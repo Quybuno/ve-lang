@@ -1,6 +1,6 @@
 # Về Làng: PROGRESS
 
-Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`. Cập nhật sau mỗi đầu việc.
+Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và mục 6 của `MILESTONE_2_PLAN.md`. Cập nhật sau mỗi đầu việc.
 
 | Đầu việc | Trạng thái | Ghi chú |
 |---|---|---|
@@ -36,7 +36,8 @@ godot --headless --path game --export-release Windows
 
 ## Làm tiếp từ đâu
 
-- T0 tới T10 đã làm xong phần máy. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.
+- T0 tới T10 đã vào `main`. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.
+- Kế hoạch Mốc 2: `MILESTONE_2_PLAN.md`. Trong lúc chờ kết quả chơi thử chỉ làm M2-T1, vì đó là nền kỹ thuật. Các đầu việc vẽ hình chờ chủ dự án duyệt lượt vẽ.
 - Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
 - Định hướng rút từ Stardew Valley đã được duyệt ngày 26/12/2026 và ghi vào `GDD.md`. Cùng ngày, Mốc 1 đổi bốn số: kho 200 lên 500, mỗi bụi cỏ tranh 5 rơm còn 2, ngô cho thêm 2 rơm, ngô chín sau 2 đêm thay vì 4.
 - Đã chạy game trên Linux (T2) và Windows 11 (T3, T4). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.
