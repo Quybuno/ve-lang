@@ -1,0 +1,14 @@
+{
+  "id": "nen_nha_lon",
+  "kich_thuoc": [4, 3],
+  "qua_dem": true,
+  "lop": [
+    {"id": "co_dai", "nhat": 6, "ra": {"rom": 4}},
+    {"id": "mai_sap", "nhat": 8, "ra": {"rom": 8}},
+    {"id": "xa_go", "nhat": 10, "ra": {"go": 20}},
+    {"id": "da_vun", "nhat": 10, "ra": {"da": 15}},
+    {"id": "gach_vo", "nhat": 8, "ra": {"da": 15}},
+    {"id": "tro_bep", "nhat": 8, "ra": {"hat_dau_nanh": 8}},
+    {"id": "nen_dat", "nhat": 10, "ra": {"dat_set": 10}}
+  ]
+}

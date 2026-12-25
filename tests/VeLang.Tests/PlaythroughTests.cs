@@ -1,0 +1,63 @@
+using VeLang.Core;
+using VeLang.Data;
+
+namespace VeLang.Tests;
+
+/// <summary>
+/// Máy chơi trọn hai tuần trên dữ liệu thật để giữ nhịp ở mục 3 của MILESTONE_2_PLAN.md. Chỉnh số trong
+/// <c>game/data</c> mà kiểm thử này báo sai thì nhịp đã lệch: xem lại số trước, đừng vội sửa kiểm thử.
+/// </summary>
+public class PlaythroughTests
+{
+    private const int TwoWeeks = 14;
+    private static readonly string[] BuildOrder = ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "nha_tranh", "kho_thoc", "kho_chung"];
+
+    /// <summary>Người mới: vừa đi vừa nghĩ, đi vòng, đọc kỹ, tới 21:00 thì về ngủ, dựng gì mới gom hàng cho món đó.</summary>
+    internal static readonly PlayStyle Newcomer = new(ThinkSeconds: 3, Detour: 1.6, ReadSeconds: 12, BedHour: 21, PlansAhead: 1);
+
+    /// <summary>Không ai chơi nhanh hơn được thế này: không nghĩ, không đi vòng, gom hàng trước cho mọi công trình.</summary>
+    internal static readonly PlayStyle Perfect = new(ThinkSeconds: 0, Detour: 1, ReadSeconds: 2, BedHour: 24, PlansAhead: BuildOrder.Length);
+
+    [Fact]
+    public void Newcomer_always_has_something_to_wake_up_for()
+    {
+        List<PlayedDay> days = Play(Newcomer);
+        double beforeFirstHousehold = days.TakeWhile(d => !d.News.Contains("chu_kha về")).Sum(d => d.Minutes);
+        Assert.True(beforeFirstHousehold <= 45, $"Hộ đầu tiên về sau {beforeFirstHousehold:0} phút.\n{Report(days)}");
+        InWindow(days, "co_may về", 5, 11);
+        InWindow(days, "làng cấp 2", 8, TwoWeeks);
+        InWindow(days, "gặt lua", 6, TwoWeeks);
+        Assert.True(days.Zip(days.Skip(1)).All(pair => pair.First.News.Count + pair.Second.News.Count > 0), $"Có hai ngày liền không có gì mới.\n{Report(days)}");
+        Assert.True(days.Take(7).All(d => d.Minutes > 5), $"Tuần đầu có ngày chưa làm gì đã hết việc.\n{Report(days)}");
+        Assert.DoesNotContain(days, d => d.News.Contains("kho đầy"));
+    }
+
+    [Fact]
+    public void Even_a_perfect_player_cannot_use_everything_up_at_once()
+    {
+        List<PlayedDay> days = Play(Perfect);
+        InWindow(days, "chu_kha về", 3, 4);
+        InWindow(days, "làng cấp 2", 6, 10);
+        int[] relics = [.. Data.Mon.Keys.Select(item => days.FindIndex(d => d.News.Contains($"chuyện {item}"))).Where(day => day >= 0)];
+        Assert.True(relics.Length == 3 && relics.Distinct().Count() == 3 && relics.Max() >= 6, $"Đồ cũ lộ ra quá sớm hoặc cùng một ngày.\n{Report(days)}");
+    }
+
+    private static GameData Data { get; } = GameData.Load(RealData.Files());
+
+    private static List<PlayedDay> Play(PlayStyle style)
+    {
+        AutoPlayer player = new(Data, style, BuildOrder);
+        List<PlayedDay> days = player.Play(TwoWeeks);
+        StateCheck.Run(Data, player.Sim.State);
+        return days;
+    }
+
+    private static void InWindow(List<PlayedDay> days, string news, int first, int last)
+    {
+        int day = days.Find(d => d.News.Contains(news))?.Day ?? int.MaxValue;
+        Assert.True(day >= first && day <= last, $"\"{news}\" phải ở ngày {first} tới {last}, đang là {(day == int.MaxValue ? "không bao giờ" : $"ngày {day}")}.\n{Report(days)}");
+    }
+
+    internal static string Report(IEnumerable<PlayedDay> days) =>
+        string.Join("\n", days.Select(d => $"{d.Day,2} {d.Minutes,5:0.0} phút, ngủ {d.BedTime} | {string.Join("; ", d.News)} | {d.Stock}"));
+}
