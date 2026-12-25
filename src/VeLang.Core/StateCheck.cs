@@ -62,6 +62,8 @@ public static class StateCheck
         Require(region != null, "nguoi_choi: vùng đang đứng không có trong bản lưu");
         VillageMap map = new(data, region);
         Require(player.Tay is not { } hand || IsAmount(data, hand.Mon, hand.So), "nguoi_choi.tay");
+        Require(player.Tui.All(s => IsAmount(data, s.Mon, s.So) && data.Mon[s.Mon].Loai == RuleIds.DoNhe) && player.Tui.DistinctBy(s => s.Mon).Count() == player.Tui.Count, "nguoi_choi.tui");
+        Require(player.DangChon == null || player.Tui.Any(s => s.Mon == player.DangChon), "nguoi_choi.dang_chon");
         Require(player.DangLam is not { } work || (data.CanBang.GiayLam.ContainsKey(work.Viec) && map.Contains(work.O) && work.BuocLam >= 0), "nguoi_choi.dang_lam");
         Require(player.X >= 0 && player.Y >= 0 && player.X < map.Cols && player.Y < map.Rows
             && map.IsWalkable(new Tile((int)player.X, (int)player.Y)), "nguoi_choi: đứng ở chỗ không đi được");

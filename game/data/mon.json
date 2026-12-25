@@ -2,5 +2,6 @@
   {"id": "go", "loai": "vat_lieu"},
   {"id": "rom", "loai": "do_kho"},
   {"id": "ngo", "loai": "do_kho"},
-  {"id": "trung", "loai": "do_tuoi"}
+  {"id": "trung", "loai": "do_tuoi"},
+  {"id": "hat_ngo", "loai": "do_nhe"}
 ]

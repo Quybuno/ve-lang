@@ -7,7 +7,7 @@ namespace VeLang.Tests;
 public class BuildingTests
 {
     private const string House = "nha_tranh";
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
     private static readonly Tile Free = new(3, 6);
 
     [Fact]
@@ -76,7 +76,7 @@ public class BuildingTests
     public void House_that_closes_the_last_way_is_refused()
     {
         // Một hàng tre chắn ngang bản đồ ở hàng 10, chỉ chừa một cửa rộng bốn ô ở cột 6 tới 9, vừa bằng căn nhà.
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         const string map = "data/ban_do/lang_cu_m1.json";
         files[map] = files[map].ReplaceLineEndings("\n")
             .Replace("\"....................................~~~~\",\n    \",,,,,,", "\"BBBBBB....BBBBBBBBBBBBBBBBBBBBBBBBBB~~~~\",\n    \",,,,,,")
@@ -136,7 +136,7 @@ public class BuildingTests
     [Fact]
     public void New_building_needs_only_data()
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         files["data/cong_trinh/kho_nho.json"] =
             """
             {"id": "kho_nho", "nhom": "kho_bai", "kich_thuoc": [2, 1], "cua": 0, "chi_phi": {"go": 10}, "so_dem": 1, "cap_lang": 1,

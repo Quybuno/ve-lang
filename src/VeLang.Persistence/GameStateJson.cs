@@ -64,6 +64,8 @@ public static class GameStateJson
         }
         if (save["nguoi_choi"] is not JsonObject player) throw new JsonException("Bản lưu thiếu nguoi_choi.");
         foreach (string key in (string[])["lang_id", "vung_id"]) player[key] = region[key]?.DeepClone();
+        player["tui"] = new JsonArray();
+        player["dang_chon"] = null;
         save["vung"] = new JsonArray(region);
     }
 

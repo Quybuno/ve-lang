@@ -29,7 +29,7 @@ public sealed class GameState(int ngay, int buocTrongNgay, int idKe, TrangThaiNg
 
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
     internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe,
-        new TrangThaiNguoiChoi(NguoiChoi.LangId, NguoiChoi.VungId, NguoiChoi.X, NguoiChoi.Y, NguoiChoi.Huong, NguoiChoi.Tay, NguoiChoi.DangLam),
+        new TrangThaiNguoiChoi(NguoiChoi.LangId, NguoiChoi.VungId, NguoiChoi.X, NguoiChoi.Y, NguoiChoi.Huong, NguoiChoi.Tay, NguoiChoi.DangLam, NguoiChoi.Tui, NguoiChoi.DangChon),
         [.. VungList.Select(v => v.Copy())]);
 }
 
@@ -82,8 +82,11 @@ public sealed class TrangThaiVung(
 public enum Huong { Len, Phai, Xuong, Trai }
 
 /// <summary><c>X</c>, <c>Y</c> là tâm hộp va chạm ở chân, tính bằng ô.</summary>
-public sealed class TrangThaiNguoiChoi(string langId, string vungId, double x, double y, Huong huong, SoHang? tay, ViecDangLam? dangLam)
+public sealed class TrangThaiNguoiChoi(
+    string langId, string vungId, double x, double y, Huong huong, SoHang? tay, ViecDangLam? dangLam, IReadOnlyList<SoHang> tui, string? dangChon)
 {
+    internal readonly List<SoHang> TuiList = [.. tui];
+
     /// <summary>Làng và vùng đang đứng.</summary>
     public string LangId { get; internal set; } = langId;
     public string VungId { get; internal set; } = vungId;
@@ -96,6 +99,12 @@ public sealed class TrangThaiNguoiChoi(string langId, string vungId, double x, d
 
     /// <summary>Việc đang làm dở, null khi rảnh. Đang làm thì không đi được.</summary>
     public ViecDangLam? DangLam { get; internal set; } = dangLam;
+
+    /// <summary>Đồ nhẹ trong túi, mỗi món một ô.</summary>
+    public IReadOnlyList<SoHang> Tui => TuiList;
+
+    /// <summary>Món trong túi được dùng trước khi gieo, null nếu chưa chọn món nào.</summary>
+    public string? DangChon { get; internal set; } = dangChon;
 }
 
 public sealed record SoHang(string Mon, int So);

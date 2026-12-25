@@ -3,7 +3,7 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Nơi duy nhất cộng, trừ hàng trên đất, trên tay, trên vai và trong kho, để hàng không tự sinh, không tự mất.</summary>
-internal sealed class StorageSystem(GameData data, GameState game, TrangThaiVung state, VillageMap map, List<IGameEvent> events)
+internal sealed class StorageSystem(GameData data, GameState game, TrangThaiVung state, VillageMap map, BagSystem bag, List<IGameEvent> events)
 {
     /// <summary>Hàng mới làm ra rơi xuống một ô: gộp vào đống cùng món gần nhất, không có đống nào gần thì thành đống mới.</summary>
     public void Drop(IReadOnlyDictionary<string, int> goods, Tile t)
@@ -23,13 +23,32 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiVung
 
     public bool CanPickUp(Tile t) => PileFor(t) != null;
 
-    /// <summary>Nhặt cho đầy tay hoặc hết đống.</summary>
+    /// <summary>Nhặt cho đầy tay, đồ nhẹ thì cho đầy ô túi, hoặc hết đống.</summary>
     public void PickUp(Tile t)
     {
         TrangThaiDong pile = PileFor(t)!;
-        int amount = Math.Min(pile.So, RoomInHand(pile.Mon));
+        int amount = Math.Min(pile.So, RoomToCarry(pile.Mon));
         TakeFrom(pile, amount);
-        game.NguoiChoi.Tay = new SoHang(pile.Mon, (game.NguoiChoi.Tay?.So ?? 0) + amount);
+        if (bag.Holds(pile.Mon)) bag.Add(pile.Mon, amount);
+        else game.NguoiChoi.Tay = new SoHang(pile.Mon, (game.NguoiChoi.Tay?.So ?? 0) + amount);
+    }
+
+    /// <summary>Trên ô có đồ nhẹ mà túi không còn chỗ.</summary>
+    public bool BagIsFull(Tile t) => state.DongList.Exists(d => d.O == t && bag.Holds(d.Mon) && bag.RoomFor(d.Mon) == 0);
+
+    /// <summary>Ô cửa một kho còn hàng, và tay đang trống.</summary>
+    public bool CanTakeOut(Tile t) => StockToTake(t)?.Values.Any(n => n > 0) == true;
+
+    public bool CanTakeOut(Tile t, string item) => StockToTake(t)?.GetValueOrDefault(item) > 0;
+
+    /// <summary>Lấy một món trong kho cho đầy tay.</summary>
+    public void TakeOut(Tile t, string item)
+    {
+        TrangThaiCongTrinh storage = map.BuildingAtDoor(t)!;
+        int amount = Math.Min(storage.TonKho![item], RoomInHand(item));
+        storage.TonKho[item] -= amount;
+        game.NguoiChoi.Tay = new SoHang(item, amount);
+        events.Add(new StorageChanged(storage.Id, item, storage.TonKho[item]));
     }
 
     public bool CanStore(Tile t) => StorageFor(t) is { } storage && RoomIn(storage) > 0;
@@ -113,9 +132,14 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiVung
     private IEnumerable<TrangThaiCongTrinh> Storages() =>
         state.CongTrinhList.Where(c => c.TonKho != null && data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
 
-    /// <summary>Đống đầu tiên trên ô mà tay nhặt được: tay trống, hoặc cùng món và chưa đầy.</summary>
-    private TrangThaiDong? PileFor(Tile t) => state.DongList.Find(d => d.O == t && RoomInHand(d.Mon) > 0);
+    private OrderedDictionary<string, int>? StockToTake(Tile t) => game.NguoiChoi.Tay == null ? map.BuildingAtDoor(t)?.TonKho : null;
 
+    /// <summary>Đống đầu tiên trên ô mà người chơi mang thêm được.</summary>
+    private TrangThaiDong? PileFor(Tile t) => state.DongList.Find(d => d.O == t && RoomToCarry(d.Mon) > 0);
+
+    private int RoomToCarry(string item) => bag.Holds(item) ? bag.RoomFor(item) : RoomInHand(item);
+
+    /// <summary>Tay trống thì mang được cả gánh, đang cầm cùng món thì tới khi đầy, đang cầm món khác thì không.</summary>
     private int RoomInHand(string item)
     {
         int capacity = data.CanBang.NguoiChoi.SucGanh;

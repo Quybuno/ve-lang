@@ -9,11 +9,11 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
 
     // Mã lỗi có chữ. KHONG_CO_GI và DANG_BAN không hiện chữ nên không có ở đây.
     private static readonly string[] ErrorCodes =
-        ["KHO_DAY", "THIEU_THUC_AN", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
+        ["KHO_DAY", "THIEU_THUC_AN", "HET_HAT", "TUI_DAY", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
     private static readonly string[] OtherTexts =
     [
         "tin.dan_ve", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "hud.ngay", "hud.phim", "hud.phim_dung",
-        "hoi.ngu", "nut.ngu", "hoi.choi_lai", "nut.choi_lai", "nut.thoi",
+        "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi",
         "dung.kich_thuoc", "dung.so_dem", "dung.doi",
         "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha",
     ];
@@ -39,7 +39,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.CongTrinh.Keys.Select(id => $"cong_trinh.{id}"),
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
             .. data.DanLang.Keys.Select(id => $"dan_lang.{id}"),
-            .. data.CanBang.GiayLam.Keys.Append(RuleIds.Ngu).Select(id => $"viec.{id}"),
+            .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Select(id => $"viec.{id}"),
             .. ErrorCodes.Select(code => $"loi.{code}"),
             .. OtherTexts,
         ];

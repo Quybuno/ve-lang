@@ -22,6 +22,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Check(s.Def.Mua.Count > 0, s.File, "mua", "Phải có ít nhất một mùa.");
             for (int i = 0; i < s.Def.Mua.Count; i++) OneOf(RuleIds.Seasons, s.Def.Mua[i], s.File, $"mua[{i}]", "mùa");
             Positive(s.Def.SoDemChin, s.File, "so_dem_chin");
+            if (Exists(data.Mon, s.Def.Hat, s.File, "hat", "món")) Check(IsLight(s.Def.Hat), s.File, "hat", $"Hạt giống phải là món \"{RuleIds.DoNhe}\".");
+            Check(sources.Cay.Count(other => other.Def.Hat == s.Def.Hat) == 1, s.File, "hat", "Hai cây không được dùng chung một loại hạt.");
             Amounts(s.Def.Ra, s.File, "ra");
         }
         foreach (Source<VatNuoi> s in sources.VatNuoi)
@@ -70,16 +72,23 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 file, $"giay_lam.{action}", "Không có việc nào tên như vậy.");
             Positive(seconds, file, $"giay_lam.{action}");
         }
-        Exists(data.Cay, c.CayGieo, file, "cay_gieo", "cây");
+        Positive(c.Tui.SoLoai, file, "tui.so_loai");
+        Positive(c.Tui.MoiLoai, file, "tui.moi_loai");
+        Amounts(c.BanDau, file, "ban_dau");
+        Check(c.BanDau.Count <= c.Tui.SoLoai, file, "ban_dau", $"Túi chỉ có {c.Tui.SoLoai} ô.");
+        foreach ((string item, int amount) in c.BanDau.Where(g => data.Mon.ContainsKey(g.Key)))
+            Check(IsLight(item) && amount <= c.Tui.MoiLoai, file, $"ban_dau.{item}", $"Phải là món \"{RuleIds.DoNhe}\", tối đa {c.Tui.MoiLoai}.");
         for (int i = 0; i < c.DungDuoc.Count; i++) Exists(data.CongTrinh, c.DungDuoc[i], file, $"dung_duoc[{i}]", "công trình");
     }
 
     private void CheckMon()
     {
         foreach (Source<Mon> s in sources.Mon)
-            Check(data.CongTrinh.Values.Any(c => c.Kho?.Loai.Contains(s.Def.Loai) == true), s.File, s.Key("loai"),
-                $"Không kho nào nhận loại \"{s.Def.Loai}\".");
+            Check(s.Def.Loai == RuleIds.DoNhe != data.CongTrinh.Values.Any(c => c.Kho?.Loai.Contains(s.Def.Loai) == true), s.File, s.Key("loai"),
+                $"Loại \"{s.Def.Loai}\" phải bỏ túi hoặc có kho nhận, không được cả hai.");
     }
+
+    private bool IsLight(string item) => data.Mon.GetValueOrDefault(item)?.Loai == RuleIds.DoNhe;
 
     private void CheckSymbols()
     {

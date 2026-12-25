@@ -6,7 +6,7 @@ namespace VeLang.Tests;
 /// <summary>Chặt cây, cắt cỏ, đống hàng, tay và kho. Cây gỗ ở (13, 3), cỏ tranh từ (21, 14), cửa kho ở (18, 10).</summary>
 public class StorageTests
 {
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
 
     [Theory]
     [InlineData(13, 4, 13, 3, "chat_cay", 90, "go", 10)]
@@ -168,7 +168,7 @@ public class StorageTests
         Assert.Null(sim.State.NguoiChoi.Tay);
         Assert.Equal(12, Storage(sim).Ton!["ngo"]);
         Assert.Equal([new StorageChanged(2, "ngo", 12), new ActionDone("cat_kho", new Tile(18, 10))], sim.DrainEvents());
-        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new Interact())); // tay trống thì không còn gì để cất
+        Assert.Equal(Result.CHON_MON, sim.Execute(new Interact())); // tay trống thì chỉ còn việc lấy hàng ra
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public class StorageTests
     [Fact]
     public void Storage_only_takes_the_kinds_it_lists()
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         const string storage = "data/cong_trinh/kho_moc1.json";
         files["data/cong_trinh/kho_go.json"] = files[storage].Replace("kho_moc1", "kho_go");
         files[storage] = files[storage].Replace(", \"vat_lieu\"", "");

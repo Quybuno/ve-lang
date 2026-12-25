@@ -9,7 +9,7 @@ namespace VeLang.Tests;
 /// <summary>Bản lưu trên đĩa: mất điện giữa lúc ghi, tệp hỏng, bản lưu của bản game mới hơn, bản lưu không khớp dữ liệu.</summary>
 public sealed class SaveFileTests : IDisposable
 {
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
 
     /// <summary>Bản lưu mẫu của Mốc 1, phiên bản 1.</summary>
     internal static readonly string Sample = ReadSample();
@@ -169,7 +169,7 @@ public sealed class SaveFileTests : IDisposable
     [Fact]
     public void Shorter_day_does_not_break_an_old_save()
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         files["data/can_bang.json"] = files["data/can_bang.json"].Replace("\"buoc_moi_phut_game\": 50", "\"buoc_moi_phut_game\": 20");
         GameData shorter = GameData.Load(files);
         GameState state = GameStateJson.FromJson(Sample.Replace("\"buoc_trong_ngay\": 1482", "\"buoc_trong_ngay\": 50000"));

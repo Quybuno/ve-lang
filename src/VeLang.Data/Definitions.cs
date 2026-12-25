@@ -19,7 +19,8 @@ public sealed record CanBang(
     int BanKinhGopDong,
     IReadOnlyList<int> BacDong,
     IReadOnlyDictionary<string, double> GiayLam,
-    string CayGieo,
+    ChiSoTui Tui,
+    IReadOnlyDictionary<string, int> BanDau,
     IReadOnlyList<string> DungDuoc)
 {
     /// <summary>Số bước từ <c>gio_day</c> tới <c>gio_dung</c>.</summary>
@@ -40,6 +41,10 @@ public sealed record CanBang(
 }
 
 public sealed record ChiSoNguoiChoi(double TocDo, int SucGanh, Box HopChan);
+
+/// <param name="SoLoai">Số món khác nhau đựng được.</param>
+/// <param name="MoiLoai">Số đơn vị tối đa của mỗi món.</param>
+public sealed record ChiSoTui(int SoLoai, int MoiLoai);
 
 public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec);
 
@@ -84,7 +89,8 @@ public sealed record CongTrinh(
 
 public sealed record Kho(IReadOnlyList<string> Loai, int SucChua, double Tam);
 
-public sealed record Cay(string Id, IReadOnlyList<string> Mua, int SoDemChin, IReadOnlyDictionary<string, int> Ra) : IDefinition;
+/// <param name="Hat">Món trong túi dùng để gieo cây này.</param>
+public sealed record Cay(string Id, string Hat, IReadOnlyList<string> Mua, int SoDemChin, IReadOnlyDictionary<string, int> Ra) : IDefinition;
 
 public sealed record VatNuoi(
     string Id, string Chuong, IReadOnlyDictionary<string, int> An, IReadOnlyDictionary<string, int> Ra) : IDefinition;
@@ -123,7 +129,11 @@ public sealed record CongTrinhCoSan(
 public static class RuleIds
 {
     /// <summary>Việc phím E có sẵn. Việc trên tài nguyên lấy thêm từ <see cref="TaiNguyen.Viec"/>.</summary>
-    public const string Nhat = "nhat", CatKho = "cat_kho", ChoAn = "cho_an", Ngu = "ngu", Gieo = "gieo", Gat = "gat", Tuoi = "tuoi";
+    public const string Nhat = "nhat", CatKho = "cat_kho", ChoAn = "cho_an", Ngu = "ngu", Gieo = "gieo", Gat = "gat", Tuoi = "tuoi",
+        LayHang = "lay_hang";
+
+    /// <summary>Loại món bỏ túi, không ôm trên tay và không vào kho.</summary>
+    public const string DoNhe = "do_nhe";
 
     /// <summary>Việc trong lịch của dân làng.</summary>
     public const string LamViec = "lam_viec", Nghi = "nghi", ONha = "o_nha";
@@ -133,6 +143,9 @@ public static class RuleIds
 
     /// <summary>Những việc mất thời gian, phải có trong <c>giay_lam</c>.</summary>
     public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi];
+
+    /// <summary>Những việc phải hỏi người chơi trước khi làm, nên giữ phím E không làm tới.</summary>
+    public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang];
     public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, Nghi, ONha];
     public static IReadOnlyList<string> Seasons { get; } = ["xuan", "ha", "thu", "dong"];
 }
