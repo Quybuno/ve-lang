@@ -140,6 +140,8 @@ public partial class Hud : CanvasLayer
     public void ShowArrival(string villagerId) =>
         ShowNews(_display.Text("tin.dan_ve", ("ten", _display.Chu[$"dan_lang.{villagerId}"])));
 
+    public void ShowRelic(string item) => ShowNews(_display.Text("tin.do_cu", ("mon", _display.Item(item))));
+
     /// <summary>Không chơi được: chỉ còn một lời báo giữa màn hình.</summary>
     public void Block(string text)
     {
@@ -185,7 +187,7 @@ public partial class Hud : CanvasLayer
         if (!_action.Visible) return;
         _actionName.Visible = hint != null;
         _message.Visible = hint == null;
-        if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data)}";
+        if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data, _sim.Map)}";
 
         // Ngay dưới ô được tác động, và không bao giờ che người chơi hay công trình phía trên.
         Tile player = new(Mathf.FloorToInt(_sim.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));

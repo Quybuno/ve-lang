@@ -60,6 +60,7 @@ public partial class WorldView : Node2D
                 DrawRect(new Rect2(x * TilePx, y * TilePx, TilePx, TilePx), Color(id));
             }
         }
+        foreach (Ruin ruin in map.Ruins) DrawRuin(ruin);
         foreach (TrangThaiRuong crop in _sim.Region.Ruong) DrawCrop(crop);
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh) DrawBuilding(c);
         foreach (IGrouping<Tile, TrangThaiDong> piles in _sim.Region.Dong.GroupBy(d => d.O)) DrawPiles(piles.Key, [.. piles]);
@@ -77,6 +78,18 @@ public partial class WorldView : Node2D
         DrawSquare(corner + new Vector2(TilePx, TilePx) / 2, size, crop.Lon >= nights ? ItemColor(def.Ra.Keys.First()) : Color("cay_non"));
     }
 
+    /// <summary>Dọn tới đâu thì lớp dưới lộ ra tới đó, từng ô một, để nhìn là biết còn bao nhiêu.</summary>
+    private void DrawRuin(Ruin ruin)
+    {
+        Tile[] ground = [.. ruin.Def.FootprintAt(ruin.O)];
+        int cleared = ground.Length * (ruin.Layer.Nhat - ruin.HitsLeft) / ruin.Layer.Nhat;
+        for (int i = 0; i < ground.Length; i++)
+        {
+            int layer = i < cleared ? ruin.Lop + 1 : ruin.Lop;
+            if (layer < ruin.Def.Lop.Count) DrawRect(new Rect2(ground[i].X * TilePx, ground[i].Y * TilePx, TilePx, TilePx), Color($"lop.{ruin.Def.Lop[layer].Id}"));
+        }
+    }
+
     private void DrawBuilding(TrangThaiCongTrinh c)
     {
         CongTrinh def = _data.CongTrinh[c.Loai];
@@ -85,7 +98,7 @@ public partial class WorldView : Node2D
         DrawRect(ground, new Color(new Color(_display.BuildingColor(c.Loai, def.Hinh[c.DemDaQua])!), alpha));
         DrawRect(DoorRect(def, c.O), new Color(Color("cua"), alpha));
         if (_evening && IsLivedIn(c, def)) DrawRect(WindowRect(def, ground), new Color(Color("cua_so_sang"), alpha));
-        if (c.Ton != null) DrawStock(ground, c.Ton);
+        if (c.Ton != null) DrawStock(ground, def.Kho!, c.Ton);
     }
 
     /// <summary>Nhà mình, hoặc nhà đã có hộ dọn về.</summary>
@@ -106,18 +119,18 @@ public partial class WorldView : Node2D
         return new Rect2(door.X * TilePx + (TilePx - DoorWidth) / 2, door.Y * TilePx - DoorHeight, DoorWidth, DoorHeight);
     }
 
-    /// <summary>Mỗi món một cột trên nền kho, theo thứ tự trong <c>mon.json</c>, cao theo lượng tồn.</summary>
-    private void DrawStock(Rect2 ground, IReadOnlyDictionary<string, int> stock)
+    /// <summary>Mỗi món kho này nhận được một cột trên nền kho, theo thứ tự trong <c>mon.json</c>, cao theo lượng tồn.</summary>
+    private void DrawStock(Rect2 ground, Kho def, IReadOnlyDictionary<string, int> stock)
     {
         // Cột đứng ngay trên cửa, chừa 1 px ở trên và ở dưới, để cột cao nhất vẫn nằm gọn trong nền.
-        string[] items = [.. _data.Mon.Values.Where(m => m.Loai != RuleIds.DoNhe).Select(m => m.Id)];
+        string[] items = [.. _data.Mon.Values.Where(m => def.Loai.Contains(m.Loai)).Select(m => m.Id)];
         float columnWidth = ground.Size.X / items.Length;
         float blockHeight = (ground.Size.Y - DoorHeight - 2) / _data.CanBang.BacDong.Count;
         Vector2 foot = new(ground.Position.X, ground.End.Y - DoorHeight - 1);
         foreach (string item in items)
         {
             for (int i = _data.CanBang.StackHeight(stock.GetValueOrDefault(item)); i > 0; i--)
-                DrawRect(new Rect2(foot.X + 2, foot.Y - i * blockHeight, columnWidth - 4, blockHeight - 1), ItemColor(item));
+                DrawRect(new Rect2(foot.X + 1, foot.Y - i * blockHeight, columnWidth - 2, blockHeight - 1), ItemColor(item));
             foot.X += columnWidth;
         }
     }

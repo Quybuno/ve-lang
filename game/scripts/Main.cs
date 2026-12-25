@@ -145,6 +145,8 @@ public partial class Main : Node2D
         if (events.Count == 0) return;
         if (events.Any(e => e is DayStarted) && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
         foreach (VillagerArrived arrived in events.OfType<VillagerArrived>()) _hud.ShowArrival(arrived.VillagerId);
+        foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
+            if (cleared.Relic is { } relic) _hud.ShowRelic(relic);
         if (events.Any(e => e is DayStarted or RegionEntered)) _player.OnMovedAway();
         if (events.Any(e => e is DayStarted) && _save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
         _world.QueueRedraw();
