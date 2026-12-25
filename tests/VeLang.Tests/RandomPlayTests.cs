@@ -18,7 +18,7 @@ public class RandomPlayTests
     private Simulation _played = null!, _reloaded = null!;
     private readonly HashSet<Result> _results = [];
     private readonly Dictionary<string, int> _expected = [];
-    private int _fed, _harvests, _eggs;
+    private int _fed, _harvests, _eggs, _moves;
     private int _reloads;
 
     [Theory]
@@ -30,6 +30,8 @@ public class RandomPlayTests
         Dictionary<string, string> files = RealData.Files();
         const string storage = "data/cong_trinh/kho_moc1.json";
         files[storage] = files[storage].Replace("\"suc_chua\": 500", $"\"suc_chua\": {capacity}");
+        const string house = "data/cong_trinh/nha_tranh.json"; // rẻ hơn, để người chơi vụng về này cũng dựng được vài căn
+        files[house] = files[house].Replace("{\"go\": 60, \"rom\": 40}", "{\"go\": 10, \"rom\": 4}");
         _data = GameData.Load(files);
         Assert.Equal(capacity, _data.CongTrinh["kho_moc1"].Kho!.SucChua);
         _random = new Random(seed);
@@ -40,8 +42,12 @@ public class RandomPlayTests
         {
             for (int turn = _random.Next(10, 40); turn > 0; turn--)
             {
-                if (_random.Next(4) == 0) HoldRandomKeys();
-                else WorkSomewhere();
+                switch (_random.Next(8))
+                {
+                    case 0 or 1: HoldRandomKeys(); break;
+                    case 2: Build(); break;
+                    default: WorkSomewhere(); break;
+                }
                 SaveAndReload();
             }
             Execute(new Sleep());
@@ -54,8 +60,9 @@ public class RandomPlayTests
         Assert.True(_reloads > 100, $"Chỉ nạp lại {_reloads} lần.");
         Assert.Superset(new HashSet<Result> { Result.OK, Result.KHONG_CO_GI, Result.DANG_BAN }, _results);
         Assert.True(_harvests > 3 && _eggs > 3, $"Chỉ gặt {_harvests} lần, có {_eggs} trứng.");
+        Assert.Superset(new HashSet<Result> { Result.NGOAI_BAN_DO, Result.O_KHONG_XAY_DUOC, Result.VUONG, Result.THIEU_VAT_LIEU }, _results);
         if (capacity < 100) Assert.Contains(Result.KHO_DAY, _results);
-        else Assert.All(["go", "rom"], item => Assert.True(state.CongTrinh[1].Ton!.GetValueOrDefault(item) > 0, item));
+        else Assert.True(state.CongTrinh.Count > 4 && _moves > 3, $"Có {state.CongTrinh.Count} công trình, dời {_moves} lần.");
     }
 
     private void HoldRandomKeys()
@@ -85,6 +92,15 @@ public class RandomPlayTests
         }
     }
 
+    /// <summary>Đặt hoặc dời nhà tới một chỗ bất kỳ, kể cả chỗ không hợp lệ.</summary>
+    private void Build()
+    {
+        Tile origin = new(_random.Next(-1, _played.Map.Cols), _random.Next(-1, _played.Map.Rows));
+        TrangThaiCongTrinh[] movable = [.. _played.State.CongTrinh.Where(c => _data.CanBang.DungDuoc.Contains(c.Loai))];
+        if (movable.Length > 0 && _random.Next(2) == 0) Execute(new MoveBuilding(movable[_random.Next(movable.Length)].Id, origin));
+        else Execute(new PlaceBuilding(_data.CanBang.DungDuoc[_random.Next(_data.CanBang.DungDuoc.Count)], origin));
+    }
+
     private IEnumerable<Tile> PlacesToGo()
     {
         VillageMap map = _played.Map;
@@ -93,7 +109,7 @@ public class RandomPlayTests
                 if (map.ResourceAt(new Tile(x, y)) != null || map.GroundAt(new Tile(x, y)).Gieo) yield return new Tile(x, y);
         foreach (TrangThaiDong pile in _played.State.Dong) yield return pile.O;
         foreach (TrangThaiCongTrinh c in _played.State.CongTrinh)
-            for (int weight = c.Ton != null && _played.State.NguoiChoi.Tay != null ? 15 : 1; weight > 0; weight--)
+            for (int weight = c.Ton != null && _played.State.NguoiChoi.Tay != null ? 15 : 3; weight > 0; weight--)
                 yield return _data.CongTrinh[c.Loai].DoorAt(c.O);
     }
 
@@ -155,6 +171,9 @@ public class RandomPlayTests
         Result result = _played.Execute(command);
         Assert.Equal(result, _reloaded.Execute(command));
         _results.Add(result);
+        if (result == Result.OK && command is MoveBuilding) _moves++;
+        if (result == Result.OK && command is PlaceBuilding place)
+            foreach ((string item, int amount) in _data.CongTrinh[place.DefId].ChiPhi) _expected[item] -= amount;
         CheckGoods();
     }
 

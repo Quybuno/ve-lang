@@ -66,6 +66,9 @@ public sealed record CongTrinh(
     /// <summary>Ô cửa, nằm ngay dưới nền, khi ô trên trái của nền là <paramref name="origin"/>.</summary>
     public Tile DoorAt(Tile origin) => new(origin.X + Cua, origin.Y + KichThuoc.Rows);
 
+    /// <summary>Dựng xong chưa, sau chừng đó đêm. Chưa xong thì chưa dùng được vào việc gì.</summary>
+    public bool IsFinished(int nights) => nights >= SoDem;
+
     /// <summary>Mọi ô nền, khi ô trên trái là <paramref name="origin"/>.</summary>
     public IEnumerable<Tile> FootprintAt(Tile origin)
     {

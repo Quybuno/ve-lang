@@ -23,6 +23,9 @@ public interface ISimulation
     /// <summary>Phím E sẽ làm gì, ở ô nào; null nếu không có gì hoặc người chơi đang làm dở việc khác.</summary>
     Hint? PeekInteract();
 
+    /// <summary>Vật liệu còn thiếu để dựng, rỗng nếu đủ.</summary>
+    IReadOnlyDictionary<string, int> Missing(string defId);
+
     /// <summary>Lấy các sự kiện phát ra từ lần gọi trước.</summary>
     IReadOnlyList<IGameEvent> DrainEvents();
 }
@@ -35,6 +38,7 @@ public sealed class Simulation : ISimulation
     private readonly FieldSystem _fields;
     private readonly AnimalSystem _animals;
     private readonly ActionSystem _actions;
+    private readonly BuildingSystem _buildings;
     private readonly List<IGameEvent> _events = [];
 
     /// <summary>Chơi tiếp từ một trạng thái, ví dụ vừa đọc từ bản lưu.</summary>
@@ -49,6 +53,7 @@ public sealed class Simulation : ISimulation
         _fields = new FieldSystem(data, state, Map, storage);
         _animals = new AnimalSystem(data, state, Map, storage);
         _actions = new ActionSystem(data, state, Map, _movement, storage, _fields, _animals, _events);
+        _buildings = new BuildingSystem(data, state, Map, _movement, storage, _events);
     }
 
     public GameState State { get; }
@@ -88,6 +93,8 @@ public sealed class Simulation : ISimulation
     {
         Interact => _actions.Check(),
         Sleep => _actions.IsBusy ? Result.DANG_BAN : Result.OK,
+        PlaceBuilding c => _buildings.CheckPlace(c.DefId, c.Origin),
+        MoveBuilding c => _buildings.CheckMove(c.BuildingId, c.Origin),
         _ => throw new ArgumentException($"Lệnh lạ: {command}.", nameof(command)),
     };
 
@@ -96,14 +103,20 @@ public sealed class Simulation : ISimulation
         Result result = Check(command);
         if (result != Result.OK) return result;
 
-        // Ngủ bằng lệnh Sleep hoặc bằng phím E ở cửa nhà mình đều như nhau.
-        Hint? hint = command is Interact ? PeekInteract() : null;
-        if (hint is { ActionId: not RuleIds.Ngu } work) _actions.Start(work);
-        else SleepUntilMorning();
+        switch (command)
+        {
+            case PlaceBuilding c: _buildings.Place(c.DefId, c.Origin); break;
+            case MoveBuilding c: _buildings.Move(c.BuildingId, c.Origin); break;
+            // Ngủ bằng lệnh Sleep hoặc bằng phím E ở cửa nhà mình đều như nhau.
+            case Interact when PeekInteract() is { ActionId: not RuleIds.Ngu } work: _actions.Start(work); break;
+            default: SleepUntilMorning(); break;
+        }
         return result;
     }
 
     public Hint? PeekInteract() => _actions.Peek();
+
+    public IReadOnlyDictionary<string, int> Missing(string defId) => _buildings.Missing(defId);
 
     public IReadOnlyList<IGameEvent> DrainEvents()
     {
@@ -119,6 +132,7 @@ public sealed class Simulation : ISimulation
     {
         // Chạy nốt ngày, người chơi đứng yên, để ngủ sớm không mất việc của dân làng.
         while (!_time.DayIsOver) Step(default);
+        _buildings.Night();
         _fields.Night();
         _animals.Night();
         _time.StartNextDay();

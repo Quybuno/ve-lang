@@ -73,7 +73,9 @@ internal sealed class StorageSystem(GameData data, GameState state, VillageMap m
         }
     }
 
-    private IEnumerable<TrangThaiCongTrinh> Storages() => state.CongTrinhList.Where(c => c.TonKho != null);
+    /// <summary>Các kho đã dựng xong.</summary>
+    private IEnumerable<TrangThaiCongTrinh> Storages() =>
+        state.CongTrinhList.Where(c => c.TonKho != null && data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
 
     /// <summary>Đống đầu tiên trên ô mà tay nhặt được: tay trống, hoặc cùng món và chưa đầy.</summary>
     private TrangThaiDong? PileFor(Tile t) => state.DongList.Find(d => d.O == t && RoomInHand(d.Mon) > 0);
