@@ -8,3 +8,6 @@ obj/
 # Chứa khóa truy cập, không bao giờ đưa lên GitHub
 .mcp.json
 .agents/mcp_config.json
+
+# Bản chơi thử đã xuất, chỉ gửi tay
+/xuat/
