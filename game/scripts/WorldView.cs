@@ -100,7 +100,7 @@ public partial class WorldView : Node2D
         Rect2 ground = new(c.O.X * TilePx, c.O.Y * TilePx, def.KichThuoc.Cols * TilePx, def.KichThuoc.Rows * TilePx);
         float alpha = c.Id == LiftedId ? 0.35f : 1;
         DrawRect(ground, new Color(new Color(_display.BuildingColor(c.Loai, def.Hinh[c.DemDaQua])!), alpha));
-        DrawRect(DoorRect(def, c.O), new Color(Color("cua"), alpha));
+        if (def.Cua != null) DrawRect(DoorRect(def, c.O), new Color(Color("cua"), alpha));
         if (_evening && IsLivedIn(c, def)) DrawRect(WindowRect(def, ground), new Color(Color("cua_so_sang"), alpha));
         if (c.Ton != null) DrawStock(ground, def.Kho!, c.Ton);
     }
@@ -116,7 +116,7 @@ public partial class WorldView : Node2D
         return new Rect2(corner + new Vector2(TilePx - WindowPx, TilePx - WindowPx) / 2, WindowPx, WindowPx);
     }
 
-    /// <summary>Cửa là ô nhỏ ở cạnh dưới của nền, ngay trên ô cửa.</summary>
+    /// <summary>Cửa là ô nhỏ ở cạnh dưới của nền, ngay trên ô cửa. Chỉ gọi khi có cửa.</summary>
     public static Rect2 DoorRect(CongTrinh def, Tile origin)
     {
         Tile door = def.DoorAt(origin);

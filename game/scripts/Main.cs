@@ -154,6 +154,7 @@ public partial class Main : Node2D
         if (morning) _hud.ForgetNews();
         if (morning && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
         if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
+        foreach (VillageLevelUp up in events.OfType<VillageLevelUp>()) _hud.ShowLevelUp(up.Level);
         foreach (VillagerArrived arrived in events.OfType<VillagerArrived>()) _hud.ShowArrival(arrived.VillagerId);
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
             if (cleared.Relic is { } relic) _hud.ShowRelic(relic);

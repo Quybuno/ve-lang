@@ -22,8 +22,8 @@ public partial class Hud : CanvasLayer
     private DisplayData _display = null!;
     private ISimulation? _sim;
     private PlayerView _player = null!;
-    private Label _clock = null!, _day = null!, _money = null!, _storageName = null!, _storageRoom = null!, _hand = null!, _actionName = null!, _message = null!, _goal = null!, _news = null!, _question = null!;
-    private Control _storage = null!, _action = null!, _ask = null!, _goalPanel = null!, _newsPanel = null!;
+    private Label _clock = null!, _day = null!, _money = null!, _hand = null!, _actionName = null!, _message = null!, _goal = null!, _news = null!, _question = null!;
+    private Control _storage = null!, _action = null!, _ask = null!, _goalPanel = null!, _newsPanel = null!, _storageTitle = null!;
     private BuildPanel _build = null!;
     private BagBar _bag = null!;
     private ChoicePanel _choice = null!;
@@ -41,16 +41,15 @@ public partial class Hud : CanvasLayer
         _day = GetNode<Label>("Top/Day/Label");
         _money = GetNode<Label>("Top/Money/Label");
         _storage = GetNode<Control>("Storage");
-        _storageName = GetNode<Label>("Storage/Rows/Title/Name");
-        _storageRoom = GetNode<Label>("Storage/Rows/Title/Room");
+        _storageTitle = GetNode<Control>("Storage/Rows/Titles/Title");
         _hand = GetNode<Label>("Hand");
         _action = GetNode<Control>("Action");
         _actionName = GetNode<Label>("Action/Label");
         _message = GetNode<Label>("Action/Message");
         _goalPanel = GetNode<Control>("Top/Goal");
         _goal = GetNode<Label>("Top/Goal/Label");
-        _newsPanel = GetNode<Control>("News");
-        _news = GetNode<Label>("News/Label");
+        _newsPanel = GetNode<Control>("Top/News");
+        _news = GetNode<Label>("Top/News/Label");
         _ask = GetNode<Control>("Ask");
         _question = GetNode<Label>("Ask/Panel/Rows/Question");
         _yes = GetNode<Button>("Ask/Panel/Rows/Buttons/Yes");
@@ -81,48 +80,74 @@ public partial class Hud : CanvasLayer
     {
         _goal.Text = GoalText();
         _money.Text = _display.Text("hud.xu", ("xu", _sim!.State.Xu));
-        TrangThaiCongTrinh? storage = Buildings().FirstOrDefault(c => c.Ton != null);
-        _storage.Visible = storage != null;
-        if (storage != null)
-        {
-            _storageName.Text = _display.Chu[$"cong_trinh.{storage.Loai}"];
-            _storageRoom.Text = $"{storage.Ton!.Values.Sum()}/{_data.CongTrinh[storage.Loai].Kho!.SucChua}";
-            // Món nào hết thì ẩn cả dòng, để bảng ngắn và chỉ nói điều đang có.
-            foreach ((string item, Label amount) in _amounts)
-            {
-                int left = storage.Ton.GetValueOrDefault(item);
-                amount.Text = left.ToString();
-                for (int i = amount.GetIndex() - 2; i <= amount.GetIndex(); i++) amount.GetParent().GetChild<Control>(i).Visible = left > 0;
-            }
-        }
+        ShowStorages([.. Buildings().Where(c => c.Ton != null && _data.CongTrinh[c.Loai].IsFinished(c.DemDaQua))]);
 
         SoHang? hand = _sim.State.NguoiChoi.Tay;
         if (hand != null) _hand.Text = $"{_display.Chu[$"mon.{hand.Mon}"]} {hand.So}";
         _bag.ShowBag(_sim.State.NguoiChoi.Tui, _sim.State.NguoiChoi.DangChon);
     }
 
+    /// <summary>Mỗi kho một dòng tên và chỗ đã dùng, bên dưới là lượng từng món cộng của mọi kho.</summary>
+    private void ShowStorages(TrangThaiCongTrinh[] storages)
+    {
+        _storage.Visible = storages.Length > 0;
+        Node titles = _storageTitle.GetParent();
+        while (titles.GetChildCount() < storages.Length) titles.AddChild(_storageTitle.Duplicate());
+        for (int i = 0; i < titles.GetChildCount(); i++)
+        {
+            Control title = titles.GetChild<Control>(i);
+            title.Visible = i < storages.Length;
+            if (!title.Visible) continue;
+            title.GetNode<Label>("Name").Text = _display.Chu[$"cong_trinh.{storages[i].Loai}"];
+            title.GetNode<Label>("Room").Text = $"{storages[i].Ton!.Values.Sum()}/{_data.CongTrinh[storages[i].Loai].Kho!.SucChua}";
+        }
+        // Món nào hết thì ẩn cả dòng, để bảng ngắn và chỉ nói điều đang có.
+        foreach ((string item, Label amount) in _amounts)
+        {
+            int left = _sim!.InStock(item);
+            amount.Text = left.ToString();
+            for (int i = amount.GetIndex() - 2; i <= amount.GetIndex(); i++) amount.GetParent().GetChild<Control>(i).Visible = left > 0;
+        }
+    }
+
     /// <summary>Nhà cửa của cả làng, vì đứng ở vùng nào cũng cần biết kho còn gì.</summary>
     private IEnumerable<TrangThaiCongTrinh> Buildings() =>
         _sim!.State.Vung.Where(v => v.LangId == _sim.Region.LangId).SelectMany(v => v.CongTrinh);
 
-    /// <summary>Nhắc cách đón hộ đầu tiên: gom hàng, đặt nhà, chờ nhà cao dần. Có nhà rồi thì thôi, chữ rỗng.</summary>
+    /// <summary>Nhắc cách đón hộ đầu tiên: gom hàng, đặt nhà, chờ nhà cao dần. Có nhà rồi thì nhắc còn thiếu gì để làng lên cấp.</summary>
     private string GoalText()
     {
         string? house = _data.CanBang.DungDuoc.FirstOrDefault(id => _data.CongTrinh[id].Nguoi != null);
         if (house == null) return "";
         (string, object) name = ("ten", _display.Chu[$"cong_trinh.{house}"]);
-        if (Buildings().FirstOrDefault(c => c.Loai == house) is { } built)
-            return _data.CongTrinh[house].IsFinished(built.DemDaQua) ? "" : _display.Text("muc_tieu.cho_nha", name);
+        TrangThaiCongTrinh[] built = [.. Buildings().Where(c => c.Loai == house)];
+        if (built.Any(c => _data.CongTrinh[house].IsFinished(c.DemDaQua))) return LevelGoalText();
+        if (built.Length > 0) return _display.Text("muc_tieu.cho_nha", name);
         IReadOnlyDictionary<string, int> missing = _sim!.Missing(house);
         return missing.Count == 0
             ? _display.Text("muc_tieu.dat_nha", name)
             : _display.Text("muc_tieu.gom_hang", name, ("mon", _display.Goods(missing)));
     }
 
+    /// <summary>Ví dụ "Để làng thành Xóm có khói bếp, còn thiếu 1 hộ dọn về, kho thóc". Ở cấp cao nhất thì rỗng.</summary>
+    private string LevelGoalText()
+    {
+        if (_sim!.NextLevel is not { } next) return "";
+        List<string> missing = [.. next.Buildings.Select(b => (b.Value > 1 ? $"{b.Value} " : "") + _display.Chu[$"cong_trinh.{b.Key}"].ToLowerInvariant())];
+        if (next.Households > 0) missing.Insert(0, _display.Text("muc_tieu.ho", ("so", next.Households)));
+        return _display.Text("muc_tieu.len_cap", ("ten", LevelName(next.LevelId)), ("thieu", string.Join(", ", missing)));
+    }
+
+    private string LevelName(string id) => _display.Chu[$"cap_lang.{id}"];
+
     /// <summary>Báo vì sao không làm được. Mã không có trong bảng chữ thì không cần báo.</summary>
     public void ShowResult(Result result)
     {
-        if (_display.Chu.TryGetValue($"loi.{result}", out string? text)) (_message.Text, _messageLeft) = (text, MessageSeconds);
+        string item = _sim!.State.NguoiChoi.Tay?.Mon ?? "";
+        bool wet = result == Result.KHO_KHONG_NHAN && _data.Mon[item].Loai == RuleIds.DoUot;
+        if (!_display.Chu.ContainsKey($"loi.{result}")) return;
+        _message.Text = _display.Text(wet ? "loi.CON_UOT" : $"loi.{result}", ("mon", item == "" ? "" : _display.Item(item)));
+        _messageLeft = MessageSeconds;
     }
 
     /// <summary>Hỏi một câu, đồng ý mới làm. Nút Thôi hoặc Esc là không làm gì.</summary>
@@ -149,6 +174,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Báo có hộ vừa dọn về.</summary>
     public void ShowArrival(string villagerId) =>
         ShowNews(_display.Text("tin.dan_ve", ("ten", _display.Chu[$"dan_lang.{villagerId}"])));
+
+    /// <param name="level">Cấp mới, đếm từ 1.</param>
+    public void ShowLevelUp(int level) => ShowNews(_display.Text("tin.len_cap", ("ten", LevelName(_data.CapLang[level - 1].Id))));
 
     public void ShowRelic(string item) => ShowNews(_display.Text("tin.do_cu", ("mon", _display.Item(item))));
 
@@ -219,7 +247,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Mỗi món một dòng: ô màu, tên, lượng tồn. Thứ tự và màu giống các cột hàng trên nền kho.</summary>
     private void AddStorageRows(Control rows)
     {
-        foreach (string item in _data.Mon.Values.Where(m => m.Loai != RuleIds.DoNhe).Select(m => m.Id))
+        foreach (string item in _data.Mon.Values.Where(m => m.Loai is not (RuleIds.DoNhe or RuleIds.DoUot)).Select(m => m.Id))
         {
             rows.AddChild(new ColorRect
             {
