@@ -18,6 +18,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và m�
 | M2-T1. Nhiều vùng | Xong 26/12/2026 | `Region` giữ các hệ thống của một vùng, `TrangThaiVung` giữ trạng thái, `VillageStock` gộp kho cả làng; lối đi `loi_di`, bản lưu phiên bản 2 (`RegionTests`). Chạy cùng chuỗi lệnh thì trùng từng số với mã Mốc 1. Dữ liệu game chưa đổi: bản đồ bãi sông thật là việc của M2-T3; đã chạy game thật trên Windows với một vùng thử |
 | M2-T2. Tay, túi, kho | Xong 26/12/2026 | `BagSystem`, lệnh `TakeGoods`, `SelectItem`; gieo tốn hạt; `ChoicePanel` là bảng chọn dùng chung, `BagBar` là thanh túi (`BagTests`). Kiểm thử luật giờ chạy trên bộ dữ liệu riêng `tests/VeLang.Tests/TestWorld`, để cân số trong `game/data` không làm sai kiểm thử; đã chạy game thật trên Windows |
 | M2-T3. Trời, đất, cây | Xong 26/12/2026 | `WeatherSystem`, `ResourceSystem`, `AccessSystem` (xét còn đường đi, dùng chung với đặt nhà); hai bản đồ thật `lang_cu`, `bai_song`; lúa, đậu nành, đất sét; mưa trên màn hình ở `WeatherView` (`WeatherTests`, `GameContentTests`). Mạ và hạt đậu chưa có chỗ mua, chờ thuyền ở M2-T5; đã chạy game thật trên Windows |
+| M2-T4. Nền nhà hoang | Xong 26/12/2026 | `RuinSystem`, `Ruin`, tiến độ ở khóa `nen_hoang` của vùng; ba nền trong `lang_cu` (`RuinTests`). Đồ cũ hiện chỉ nằm trong túi, bà Tơ nhận ở M2-T7; đã chạy game thật trên Windows |
 
 ## Lệnh
 
