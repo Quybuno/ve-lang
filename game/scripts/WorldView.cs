@@ -15,7 +15,7 @@ public partial class WorldView : Node2D
     /// <summary>Thuyền đậu bên phải bến, tính bằng ô.</summary>
     private const int BoatWidth = 5, BoatHeight = 2;
 
-    private const int DoorWidth = 8, DoorHeight = 10, WindowPx = 8, SproutPx = 4, RipePx = 11, AnimalPx = 6;
+    private const int DoorWidth = 8, DoorHeight = 10, WindowPx = 8, SproutPx = 4, RipePx = 11, AnimalPx = 6, RelicPx = 5;
 
     private GameData _data = null!;
     private DisplayData _display = null!;
@@ -67,6 +67,7 @@ public partial class WorldView : Node2D
         foreach (Ruin ruin in map.Ruins) DrawRuin(ruin);
         foreach (TrangThaiRuong crop in _sim.Region.Ruong) DrawCrop(crop);
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh) DrawBuilding(c);
+        foreach ((string person, Tile seat) in _data.BanDo[_sim.Region.BanDo].ChoNghi) DrawRelics(person, seat);
         foreach (IGrouping<Tile, TrangThaiDong> piles in _sim.Region.Dong.GroupBy(d => d.O)) DrawPiles(piles.Key, [.. piles]);
         foreach (IGrouping<int, TrangThaiVatNuoi> animals in _sim.Region.VatNuoi.GroupBy(a => a.Chuong)) DrawAnimals(animals.Key, [.. animals]);
     }
@@ -137,6 +138,14 @@ public partial class WorldView : Node2D
                 DrawRect(new Rect2(foot.X + 1, foot.Y - i * blockHeight, columnWidth - 2, blockHeight - 1), ItemColor(item));
             foot.X += columnWidth;
         }
+    }
+
+    /// <summary>Đồ cũ đã đưa cho ai thì người đó bày ngay bên trái chỗ ngồi, để lần nào đi qua cũng thấy.</summary>
+    private void DrawRelics(string person, Tile seat)
+    {
+        string[] given = [.. _sim.State.DoCuDaTrao.Where(item => _data.DanLang[person].NhanDoCu?.Contains(item) == true)];
+        for (int i = 0; i < given.Length; i++)
+            DrawSquare(new Vector2(seat.X * TilePx - RelicPx, seat.Y * TilePx + RelicPx / 2f + i * (RelicPx + 1)), RelicPx, ItemColor(given[i]));
     }
 
     /// <summary>Đống hàng trên đất là ô vuông lớn dần theo lượng. Nhiều đống trên một ô thì chia nhau bề ngang.</summary>
