@@ -13,6 +13,7 @@ public partial class Main : Node2D
     private WorldView _world = null!;
     private PlayerView _player = null!;
     private Hud _hud = null!;
+    private BuildView _build = null!;
 
     public override void _Ready()
     {
@@ -40,14 +41,16 @@ public partial class Main : Node2D
         GetNode<TargetView>("Target").Setup(data, _sim);
         _player.Setup(data, display, _sim);
         _hud.Setup(data, display, _sim, _player);
-        _hud.SleepConfirmed += () => Execute(new Interact());
+        _hud.SleepConfirmed += () => Work();
+        _build = GetNode<BuildView>("Build");
+        _build.Setup(data, display, _sim, _world, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        if (_sim == null || _hud.Asking) return;
+        if (_sim == null || _hud.Asking || _build.Active) return;
         // Giữ E thì làm tiếp việc kế, trừ ngủ. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
-        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { ActionId: not RuleIds.Ngu }) Execute(new Interact());
+        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { ActionId: not RuleIds.Ngu }) Work();
         _sim.Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
         _player.OnStepped();
         HandleEvents();
@@ -55,15 +58,25 @@ public partial class Main : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_sim == null || _hud.Asking || @event is not InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.E }) return;
-        if (_sim.PeekInteract()?.ActionId == RuleIds.Ngu) _hud.AskSleep();
-        else Execute(new Interact());
+        if (_sim == null || _hud.Asking || @event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        switch (key.PhysicalKeycode)
+        {
+            case Key.B when _build.Active: _build.Close(); break;
+            case Key.B: _build.Open(); break;
+            case Key.E when _build.Active: break;
+            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.Ngu: _hud.AskSleep(); break;
+            case Key.E: Work(); break;
+        }
     }
 
-    private void Execute(ICommand command)
+    /// <summary>Làm việc mà phím E đang báo, không được thì nói vì sao.</summary>
+    private void Work() => _hud.ShowResult(Execute(new Interact()));
+
+    private Result Execute(ICommand command)
     {
-        _hud.ShowResult(_sim!.Execute(command));
+        Result result = _sim!.Execute(command);
         HandleEvents();
+        return result;
     }
 
     private void HandleEvents()

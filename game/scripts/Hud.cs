@@ -13,6 +13,7 @@ namespace VeLang.Game;
 public partial class Hud : CanvasLayer
 {
     private const double MessageSeconds = 2;
+    private const int HelpGap = 12;
 
     private readonly Dictionary<string, Label> _amounts = [];
     private GameData _data = null!;
@@ -21,6 +22,8 @@ public partial class Hud : CanvasLayer
     private PlayerView _player = null!;
     private Label _clock = null!, _day = null!, _storageName = null!, _storageRoom = null!, _hand = null!, _actionName = null!, _message = null!;
     private Control _storage = null!, _action = null!, _ask = null!;
+    private BuildPanel _build = null!;
+    private Label _help = null!;
     private Button _yes = null!;
     private double _messageLeft;
 
@@ -43,6 +46,8 @@ public partial class Hud : CanvasLayer
         _actionName = GetNode<Label>("Action/Label");
         _message = GetNode<Label>("Action/Message");
         _ask = GetNode<Control>("Ask");
+        _build = GetNode<BuildPanel>("Build");
+        _help = GetNode<Label>("Help");
         _yes = GetNode<Button>("Ask/Panel/Rows/Buttons/Yes");
         var no = GetNode<Button>("Ask/Panel/Rows/Buttons/No");
 
@@ -73,7 +78,6 @@ public partial class Hud : CanvasLayer
         }
 
         SoHang? hand = _sim.State.NguoiChoi.Tay;
-        _hand.Visible = hand != null;
         if (hand != null) _hand.Text = $"{_display.Chu[$"mon.{hand.Mon}"]} {hand.So}";
     }
 
@@ -100,14 +104,21 @@ public partial class Hud : CanvasLayer
     {
         if (_sim == null) return;
         _clock.Text = _data.CanBang.TimeAt(_sim.State.BuocTrongNgay).ToString();
-        _day.Text = _display.Chu["hud.ngay"].Replace("{ngay}", _sim.State.Ngay.ToString());
+        _day.Text = _display.Text("hud.ngay", ("ngay", _sim.State.Ngay));
 
+        // Nhắc phím nằm sát đáy màn hình, hoặc ngay trên thanh công trình khi đang dựng nhà.
+        bool building = _build.Visible;
+        _help.Text = _display.Chu[building ? "hud.phim_dung" : "hud.phim"];
+        _help.OffsetTop = _help.OffsetBottom = building ? -_build.CoveredHeight - HelpGap : -HelpGap;
+
+        _hand.Visible = _sim.State.NguoiChoi.Tay != null && !building;
         if (_hand.Visible) Place(_hand, _player.AboveHand, above: true);
 
         // Lời báo chỉ hiện khi phím E không làm được gì, nên dùng chung một khung với tên việc.
         _messageLeft -= delta;
-        Hint? hint = Asking ? null : _sim.PeekInteract();
-        _action.Visible = hint != null || (_messageLeft > 0 && !Asking);
+        bool canWork = !Asking && !building;
+        Hint? hint = canWork ? _sim.PeekInteract() : null;
+        _action.Visible = hint != null || (_messageLeft > 0 && canWork);
         if (!_action.Visible) return;
         _actionName.Visible = hint != null;
         _message.Visible = hint == null;

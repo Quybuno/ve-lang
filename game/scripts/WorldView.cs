@@ -18,6 +18,18 @@ public partial class WorldView : Node2D
     private DisplayData _display = null!;
     private ISimulation _sim = null!;
 
+    /// <summary>Công trình đang được nhấc lên để dời thì vẽ mờ ở chỗ cũ.</summary>
+    public int? LiftedId
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            QueueRedraw();
+        }
+    }
+
     public void Setup(GameData data, DisplayData display, ISimulation sim)
     {
         (_data, _display, _sim) = (data, display, sim);
@@ -57,12 +69,17 @@ public partial class WorldView : Node2D
     {
         CongTrinh def = _data.CongTrinh[c.Loai];
         Rect2 ground = new(c.O.X * TilePx, c.O.Y * TilePx, def.KichThuoc.Cols * TilePx, def.KichThuoc.Rows * TilePx);
-        DrawRect(ground, new Color(_display.BuildingColor(c.Loai, def.Hinh[c.DemDaQua])!));
-
-        // Cửa là ô nhỏ ở cạnh dưới của nền, ngay trên ô cửa.
-        Tile door = def.DoorAt(c.O);
-        DrawRect(new Rect2(door.X * TilePx + (TilePx - DoorWidth) / 2, door.Y * TilePx - DoorHeight, DoorWidth, DoorHeight), Color("cua"));
+        float alpha = c.Id == LiftedId ? 0.35f : 1;
+        DrawRect(ground, new Color(new Color(_display.BuildingColor(c.Loai, def.Hinh[c.DemDaQua])!), alpha));
+        DrawRect(DoorRect(def, c.O), new Color(Color("cua"), alpha));
         if (c.Ton != null) DrawStock(ground, c.Ton);
+    }
+
+    /// <summary>Cửa là ô nhỏ ở cạnh dưới của nền, ngay trên ô cửa.</summary>
+    public static Rect2 DoorRect(CongTrinh def, Tile origin)
+    {
+        Tile door = def.DoorAt(origin);
+        return new Rect2(door.X * TilePx + (TilePx - DoorWidth) / 2, door.Y * TilePx - DoorHeight, DoorWidth, DoorHeight);
     }
 
     /// <summary>Mỗi món một cột trên nền kho, theo thứ tự trong <c>mon.json</c>, cao theo lượng tồn.</summary>
