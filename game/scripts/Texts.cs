@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using VeLang.Core;
 using VeLang.Data;
 
 namespace VeLang.Game;
@@ -11,7 +12,19 @@ public static class Texts
     public static string Text(this DisplayData display, string key, params (string Name, object Value)[] blanks) =>
         blanks.Aggregate(display.Chu[key], (text, b) => text.Replace($"{{{b.Name}}}", b.Value.ToString()));
 
+    /// <summary>Tên một món ở giữa câu, ví dụ "hạt ngô".</summary>
+    public static string Item(this DisplayData display, string item) => display.Chu[$"mon.{item}"].ToLowerInvariant();
+
+    /// <summary>Tên việc của phím E. Gieo hạt thì nói luôn mấy đêm chín và được gì, dọn nền thì nói đang tới lớp nào, trò chuyện thì nói với ai.</summary>
+    public static string Action(this DisplayData display, Hint hint, GameData data, VillageMap map) =>
+        map.RuinOn(hint.Tile) is { } ruin
+            ? display.Text($"viec.{hint.ActionId}", ("lop", display.Chu[$"lop.{ruin.Layer.Id}"]), ("nhat", ruin.HitsLeft))
+        : hint.VillagerId is { } person ? display.Text($"viec.{hint.ActionId}", ("ten", display.Chu[$"dan_lang.{person}"]))
+        : hint.ItemId is { } seed && data.CropFrom(seed) is { } crop
+            ? display.Text($"viec.{hint.ActionId}", ("mon", display.Item(seed)), ("dem", crop.SoDemChin), ("ra", display.Goods(crop.Ra)))
+            : display.Chu[$"viec.{hint.ActionId}"];
+
     /// <summary>Ví dụ "60 gỗ, 40 rơm".</summary>
     public static string Goods(this DisplayData display, IReadOnlyDictionary<string, int> goods) =>
-        string.Join(", ", goods.Select(g => $"{g.Value} {display.Chu[$"mon.{g.Key}"].ToLowerInvariant()}"));
+        string.Join(", ", goods.Select(g => $"{g.Value} {display.Item(g.Key)}"));
 }

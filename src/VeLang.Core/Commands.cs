@@ -6,7 +6,9 @@ namespace VeLang.Core;
 public readonly record struct MoveInput(int Dx, int Dy);
 
 /// <summary>Việc phím E sẽ làm và ô nó tác động.</summary>
-public readonly record struct Hint(string ActionId, Tile Tile);
+/// <param name="ItemId">Món trong túi sẽ dùng cho việc này, null nếu không dùng gì.</param>
+/// <param name="VillagerId">Người sẽ bắt chuyện, null nếu là việc khác.</param>
+public readonly record struct Hint(string ActionId, Tile Tile, string? ItemId = null, string? VillagerId = null);
 
 public interface ICommand;
 
@@ -15,6 +17,27 @@ public sealed record Interact : ICommand;
 
 /// <summary>Ngủ tới 06:00 hôm sau. Lúc nào cũng được, trừ khi đang làm dở việc khác.</summary>
 public sealed record Sleep : ICommand;
+
+/// <summary>Đang đứng ở cửa kho với tay trống: lấy một món cho đầy tay.</summary>
+public sealed record TakeGoods(string ItemId) : ICommand;
+
+/// <summary>Chọn một món trong túi để dùng trước.</summary>
+public sealed record SelectItem(string ItemId) : ICommand;
+
+/// <summary>Đang ở bến có thuyền: bán hàng trong kho của làng.</summary>
+public sealed record SellGoods(string ItemId, int Amount) : ICommand;
+
+/// <summary>Đang ở bến có thuyền: mua đồ nhẹ, vào thẳng túi.</summary>
+public sealed record BuyItem(string ItemId, int Amount) : ICommand;
+
+/// <summary>Đang ở bến có thuyền: mua một con giống, về thẳng chuồng còn chỗ.</summary>
+public sealed record BuyAnimal(string AnimalId) : ICommand;
+
+/// <summary>Đang đứng trước một người: đưa món đồ cũ mà người đó muốn xem. Có người đáp lễ bằng một ít đồ nhẹ.</summary>
+public sealed record GiveRelic(string ItemId) : ICommand;
+
+/// <summary>Đặt hết hàng trên tay xuống ô đang đứng, để tay không bao giờ kẹt khi kho đầy.</summary>
+public sealed record PutDown : ICommand;
 
 /// <param name="Origin">Ô trên trái của nền.</param>
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;
@@ -25,6 +48,18 @@ public sealed record MoveBuilding(int BuildingId, Tile Origin) : ICommand;
 public enum Result
 {
     OK, KHONG_CO_GI, DANG_BAN, KHO_DAY, THIEU_THUC_AN,
+
+    /// <summary>Kho không nhận loại hàng đang cầm, ví dụ thóc còn tươi.</summary>
+    KHO_KHONG_NHAN,
+
+    /// <summary>Phải hỏi người chơi chọn món trước, rồi gửi lệnh riêng của việc đó.</summary>
+    CHON_MON,
+    HET_HAT, TUI_DAY,
+
+    /// <summary>Lớp dưới của nền hoang phải chờ tới mai.</summary>
+    DE_QUA_DEM,
+    THIEU_XU, HET_CHO_NUOI,
+    CHUA_DU_CAP, VUNG_KHONG_DUNG_NHA,
     NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU,
 }
 
@@ -32,8 +67,17 @@ public interface IGameEvent;
 
 public sealed record DayStarted(int Day) : IGameEvent;
 
+/// <summary>Người chơi vừa bước sang vùng khác.</summary>
+public sealed record RegionEntered(string VillageId, string RegionId) : IGameEvent;
+
 /// <summary>Một việc của phím E vừa làm xong và có kết quả.</summary>
 public sealed record ActionDone(string ActionId, Tile Tile) : IGameEvent;
+
+/// <summary>Vừa dọn xong một lớp của nền nhà hoang.</summary>
+/// <param name="Origin">Ô trên trái của nền.</param>
+/// <param name="Layer">Chỉ số của lớp vừa dọn.</param>
+/// <param name="Relic">Món đồ cũ vừa lộ ra, null nếu chưa tới lớp cuối.</param>
+public sealed record RuinLayerCleared(Tile Origin, int Layer, string? Relic) : IGameEvent;
 
 /// <summary>Đống hàng mới có, thay đổi số lượng, hoặc vừa hết và không còn trong trạng thái.</summary>
 public sealed record PileChanged(int PileId) : IGameEvent;
@@ -41,9 +85,25 @@ public sealed record PileChanged(int PileId) : IGameEvent;
 /// <param name="Amount">Lượng tồn sau khi thay đổi.</param>
 public sealed record StorageChanged(int BuildingId, string ItemId, int Amount) : IGameEvent;
 
+/// <param name="Amount">Số còn lại trong túi, 0 là hết.</param>
+public sealed record BagChanged(string ItemId, int Amount) : IGameEvent;
+
+/// <param name="Amount">Số xu sau khi thay đổi.</param>
+public sealed record MoneyChanged(int Amount) : IGameEvent;
+
+/// <summary>Một con vật vừa được ăn, dù ai cho.</summary>
+public sealed record AnimalFed(int Id) : IGameEvent;
+
+/// <summary>Con vật mới về chuồng.</summary>
+public sealed record AnimalArrived(string AnimalId, int CoopId) : IGameEvent;
+
 /// <summary>Công trình vừa đặt, cao thêm, xong hoặc dời chỗ.</summary>
 /// <param name="Stage">Tên hình đang hiện, một phần tử của <c>hinh</c>.</param>
 public sealed record BuildingChanged(int BuildingId, string Stage) : IGameEvent;
+
+/// <summary>Sáng nay làng vừa lên cấp.</summary>
+/// <param name="Level">Cấp mới, đếm từ 1.</param>
+public sealed record VillageLevelUp(string VillageId, int Level) : IGameEvent;
 
 /// <summary>Một hộ vừa dọn về, đang đứng ở lối vào làng.</summary>
 public sealed record VillagerArrived(string VillagerId, int HouseId) : IGameEvent;

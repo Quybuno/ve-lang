@@ -6,7 +6,7 @@ namespace VeLang.Tests;
 /// <summary>Chặt cây, cắt cỏ, đống hàng, tay và kho. Cây gỗ ở (13, 3), cỏ tranh từ (21, 14), cửa kho ở (18, 10).</summary>
 public class StorageTests
 {
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
 
     [Theory]
     [InlineData(13, 4, 13, 3, "chat_cay", 90, "go", 10)]
@@ -168,7 +168,7 @@ public class StorageTests
         Assert.Null(sim.State.NguoiChoi.Tay);
         Assert.Equal(12, Storage(sim).Ton!["ngo"]);
         Assert.Equal([new StorageChanged(2, "ngo", 12), new ActionDone("cat_kho", new Tile(18, 10))], sim.DrainEvents());
-        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new Interact())); // tay trống thì không còn gì để cất
+        Assert.Equal(Result.CHON_MON, sim.Execute(new Interact())); // tay trống thì chỉ còn việc lấy hàng ra
     }
 
     [Fact]
@@ -190,17 +190,41 @@ public class StorageTests
         Assert.Empty(sim.DrainEvents());
     }
 
+    /// <summary>Kho đầy thì đặt hàng xuống đất cho rảnh tay, đúng ô đang đứng, chỉ gộp với đống cùng món trên chính ô đó.</summary>
+    [Fact]
+    public void Goods_in_hand_can_be_laid_down_anywhere()
+    {
+        Simulation sim = StandingOn(20, 20, Huong.Phai);
+        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new PutDown()));                     // tay trống
+        AddPile(sim, 21, 20, "go", 1);
+        sim.State.NguoiChoi.Tay = new SoHang("go", 7);
+        Assert.Equal(Result.OK, sim.Execute(new PutDown()));
+        Assert.Null(sim.State.NguoiChoi.Tay);
+        Assert.Equal([(new Tile(21, 20), 1), (new Tile(20, 20), 7)], sim.State.Dong.Select(d => (d.O, d.So)));
+        Assert.Equal([new PileChanged(sim.State.Dong[1].Id)], sim.DrainEvents());
+
+        sim.State.NguoiChoi.Tay = new SoHang("go", 2);
+        sim.Execute(new PutDown());
+        sim.State.NguoiChoi.Tay = new SoHang("rom", 3);
+        sim.Execute(new PutDown());
+        Assert.Equal([("go", 1), ("go", 9), ("rom", 3)], sim.State.Dong.Select(d => (d.Mon, d.So)));
+
+        sim.State.NguoiChoi.Tay = new SoHang("go", 1);
+        sim.Execute(new Interact());                                                      // đang nhặt đống bên cạnh
+        Assert.Equal(Result.DANG_BAN, sim.Execute(new PutDown()));
+    }
+
     [Fact]
     public void Storage_only_takes_the_kinds_it_lists()
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         const string storage = "data/cong_trinh/kho_moc1.json";
         files["data/cong_trinh/kho_go.json"] = files[storage].Replace("kho_moc1", "kho_go");
         files[storage] = files[storage].Replace(", \"vat_lieu\"", "");
         Simulation sim = Simulation.NewGame(GameData.Load(files));
         sim.PutPlayer(18, 10, Huong.Xuong);
         sim.State.NguoiChoi.Tay = new SoHang("go", 1);
-        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new Interact()));
+        Assert.Equal(Result.KHO_KHONG_NHAN, sim.Execute(new Interact()));
         sim.State.NguoiChoi.Tay = new SoHang("rom", 1);
         Assert.Equal("cat_kho", sim.PressE());
     }

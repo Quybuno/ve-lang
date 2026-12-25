@@ -6,7 +6,7 @@ namespace VeLang.Tests;
 public class TimeTests
 {
     private const int StepsPerDay = 54000;
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
 
     [Fact]
     public void Day_lasts_exactly_54000_steps_then_clock_stops()
@@ -87,7 +87,6 @@ public class TimeTests
 
     [Theory]
     [InlineData(9, 10, Huong.Trai)]   // quay lưng lại cửa
-    [InlineData(18, 10, Huong.Xuong)] // cửa kho
     [InlineData(0, 12, Huong.Trai)]   // trước mặt là ngoài bản đồ
     public void Interact_elsewhere_does_nothing(int x, int y, Huong facing)
     {

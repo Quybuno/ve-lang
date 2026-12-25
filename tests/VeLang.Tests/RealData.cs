@@ -4,11 +4,14 @@ namespace VeLang.Tests;
 internal static class RealData
 {
     public static readonly string RepoFolder = FindRepoFolder();
-    private static readonly string GameFolder = Path.Combine(RepoFolder, "game");
 
-    public static Dictionary<string, string> Files() =>
-        Directory.EnumerateFiles(Path.Combine(GameFolder, "data"), "*.json", SearchOption.AllDirectories)
-            .ToDictionary(f => Path.GetRelativePath(GameFolder, f).Replace('\\', '/'), File.ReadAllText);
+    /// <summary>Dữ liệu người chơi sẽ gặp. Kiểm thử luật thì dùng <see cref="TestWorld"/>.</summary>
+    public static Dictionary<string, string> Files() => ReadFolder(Path.Combine(RepoFolder, "game"));
+
+    /// <summary>Mọi tệp JSON trong thư mục <c>data</c> nằm dưới một thư mục.</summary>
+    public static Dictionary<string, string> ReadFolder(string root) =>
+        Directory.EnumerateFiles(Path.Combine(root, "data"), "*.json", SearchOption.AllDirectories)
+            .ToDictionary(f => Path.GetRelativePath(root, f).Replace('\\', '/'), File.ReadAllText);
 
     private static string FindRepoFolder()
     {

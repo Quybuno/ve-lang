@@ -5,7 +5,7 @@ namespace VeLang.Tests;
 
 public class MovementTests
 {
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
 
     [Fact]
     public void New_game_starts_at_own_door()

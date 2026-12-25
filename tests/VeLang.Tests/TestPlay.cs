@@ -28,10 +28,32 @@ internal static class TestPlay
         return action;
     }
 
-    /// <summary>Tổng một món trên đất, trên tay, trên vai và trong mọi kho.</summary>
+    /// <summary>Tổng một món ở mọi vùng: trên đất, trên tay, trong túi, trên vai và trong mọi kho.</summary>
     public static int Total(this GameState state, string item) =>
-        state.Dong.Where(d => d.Mon == item).Sum(d => d.So)
-        + (state.NguoiChoi.Tay is { } hand && hand.Mon == item ? hand.So : 0)
-        + state.DanLang.Sum(v => v.Viec is { TrangThai: TrangThaiViec.DangGanh } job && job.Mon == item ? job.So : 0)
-        + state.CongTrinh.Sum(c => c.Ton?.GetValueOrDefault(item) ?? 0);
+        (state.NguoiChoi.Tay is { } hand && hand.Mon == item ? hand.So : 0)
+        + state.NguoiChoi.Tui.Where(s => s.Mon == item).Sum(s => s.So)
+        + state.Vung.Sum(region => region.Dong.Where(d => d.Mon == item).Sum(d => d.So)
+            + region.DanLang.Sum(v => v.Viec is { TrangThai: TrangThaiViec.DangGanh } job && job.Mon == item ? job.So : 0)
+            + region.CongTrinh.Sum(c => c.Ton?.GetValueOrDefault(item) ?? 0));
+
+    /// <summary>Phần lớn kiểm thử chỉ có một vùng, nên hỏi thẳng ván chơi là hỏi vùng đầu tiên.</summary>
+    extension(GameState state)
+    {
+        public TrangThaiVung First => state.Vung[0];
+        public string LangId => state.First.LangId;
+        public string VungId => state.First.VungId;
+        public string BanDo => state.First.BanDo;
+        public IReadOnlyList<TrangThaiCongTrinh> CongTrinh => state.First.CongTrinh;
+        public IReadOnlyList<TrangThaiDong> Dong => state.First.Dong;
+        public IReadOnlyList<TrangThaiRuong> Ruong => state.First.Ruong;
+        public IReadOnlyList<Tile> DaLay => [.. state.First.DaLay.Select(t => t.O)];
+        public IReadOnlyList<TrangThaiVatNuoi> VatNuoi => state.First.VatNuoi;
+        public IReadOnlyList<TrangThaiDanLang> DanLang => state.First.DanLang;
+        public List<TrangThaiCongTrinh> CongTrinhList => state.First.CongTrinhList;
+        public List<TrangThaiDong> DongList => state.First.DongList;
+        public List<TrangThaiRuong> RuongList => state.First.RuongList;
+        public List<TaiNguyenDaLay> DaLayList => state.First.DaLayList;
+        public List<TrangThaiVatNuoi> VatNuoiList => state.First.VatNuoiList;
+        public List<TrangThaiDanLang> DanLangList => state.First.DanLangList;
+    }
 }

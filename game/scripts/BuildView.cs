@@ -57,10 +57,11 @@ public partial class BuildView : Node2D
     {
         Tile feet = new(Mathf.FloorToInt(_sim!.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));
         Visible = _panel.Visible = true;
+        _panel.ShowLevel(_sim.Level);
         _view = _camera.GetScreenCenterPosition();
         Pick(0);
         // Bóng bắt đầu với cửa ở ngay chân người chơi, để người dùng phím không phải tìm.
-        Tile corner = _data.CongTrinh[_defId].DoorAt(new Tile(0, 0));
+        Tile corner = _data.CongTrinh[_defId].AccessAt(new Tile(0, 0));
         PointAt(new Tile(feet.X - corner.X + _grab.X, feet.Y - corner.Y + _grab.Y));
     }
 
@@ -185,9 +186,10 @@ public partial class BuildView : Node2D
             _shownAt = new Tile(_pointer.X - _grab.X, _pointer.Y - _grab.Y);
             Result result = _sim!.Check(GhostCommand());
             _good = result == Result.OK;
-            _status = result != Result.OK ? _display.Text($"loi.{result}", ("mon", _display.Goods(_sim.Missing(_shown.Id))))
+            _status = result != Result.OK ? _display.Text($"loi.{result}", ("mon", _display.Goods(_sim.Missing(_shown.Id))), ("ten", _display.Chu[$"cap_lang.{_data.CapLang[_shown.CapLang - 1].Id}"]))
                 : _moving != null ? _display.Text("dung.doi")
-                : _display.Text("dung.so_dem", ("dem", _shown.SoDem));
+                : _sim.NightsToBuild(_shown.Id) is var nights && nights < _shown.SoDem ? _display.Text("dung.so_dem_giup", ("dem", nights))
+                : _display.Text("dung.so_dem", ("dem", nights));
         }
         PlaceInfo();
     }
@@ -223,22 +225,30 @@ public partial class BuildView : Node2D
     {
         if (_sim == null) return;
         DrawGrid();
-        foreach (TrangThaiCongTrinh c in _sim.State.CongTrinh)
-            if (_data.CongTrinh[c.Loai].Kho is { } storage)
-                DrawArc(Ground(_data.CongTrinh[c.Loai], c.O).GetCenter(), (float)storage.Tam * WorldView.TilePx, 0, Mathf.Tau, 96, new Color(_display.MauTam["tam_kho"]), 1);
+        bool well = _shown?.Nuoc != null;
+        foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
+            if (c != _moving) DrawRange(_data.CongTrinh[c.Loai], c.O, well);
         if (_shown == null) return;
+        DrawRange(_shown, _shownAt, well);
 
         Rect2 ground = Ground(_shown, _shownAt);
         Color edge = _good ? GoodEdge : BadEdge;
         DrawRect(ground, new Color(_display.MauTam[_good ? "bong_duoc" : "bong_hong"], 0.45f));
-        foreach (Tile t in _shown.FootprintAt(_shownAt).Append(_shown.DoorAt(_shownAt)))
+        foreach (Tile t in _shown.FootprintAt(_shownAt).Union([_shown.AccessAt(_shownAt)]))
         {
             Rect2 cell = new(t.X * WorldView.TilePx, t.Y * WorldView.TilePx, WorldView.TilePx, WorldView.TilePx);
             DrawRect(cell, _good ? GoodTile : BadTile);
             DrawRect(cell.Grow(-0.5f), new Color(edge, 0.5f), filled: false, width: 1);
         }
-        DrawRect(WorldView.DoorRect(_shown, _shownAt), new Color(_display.MauTam["cua"]));
+        if (_shown.Cua != null) DrawRect(WorldView.DoorRect(_shown, _shownAt), new Color(_display.MauTam["cua"]));
         DrawRect(ground.Grow(-0.5f), edge, filled: false, width: 1);
+    }
+
+    /// <summary>Vòng tầm của kho; riêng khi đang cầm giếng thì là vòng tầm nước.</summary>
+    private void DrawRange(CongTrinh def, Tile origin, bool well)
+    {
+        if ((well ? def.Nuoc?.Tam : def.Kho?.Tam) is { } range)
+            DrawArc(Ground(def, origin).GetCenter(), (float)range * WorldView.TilePx, 0, Mathf.Tau, 96, new Color(_display.MauTam["tam_kho"]), 1);
     }
 
     /// <summary>Kẻ ô trên mọi nền dựng được.</summary>

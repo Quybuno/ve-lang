@@ -7,7 +7,7 @@ namespace VeLang.Tests;
 public class BuildingTests
 {
     private const string House = "nha_tranh";
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
     private static readonly Tile Free = new(3, 6);
 
     [Fact]
@@ -73,10 +73,30 @@ public class BuildingTests
     }
 
     [Fact]
+    public void House_on_the_resting_place_is_refused()
+    {
+        Dictionary<string, string> files = TestWorld.Files();
+        const string map = "data/ban_do/lang_cu_m1.json";
+        files[map] = files[map].Replace("\"diem_nghi\": [30, 9]", "\"diem_nghi\": [5, 15]");
+        Simulation sim = WithMaterials(60, 40, GameData.Load(files));
+        Assert.Equal(Result.CHAN_DUONG, sim.Check(new PlaceBuilding(House, new Tile(3, 14))));
+        Assert.Equal(Result.OK, sim.Check(new PlaceBuilding(House, new Tile(6, 14))));
+    }
+
+    [Fact]
+    public void Region_closed_to_building_refuses_every_house()
+    {
+        Dictionary<string, string> files = TestWorld.Files();
+        const string map = "data/ban_do/lang_cu_m1.json";
+        files[map] = files[map].Replace("\"diem_nghi\"", "\"dung_nha\": false,\n  \"diem_nghi\"");
+        Assert.Equal(Result.VUNG_KHONG_DUNG_NHA, WithMaterials(60, 40, GameData.Load(files)).Check(new PlaceBuilding(House, new Tile(3, 6))));
+    }
+
+    [Fact]
     public void House_that_closes_the_last_way_is_refused()
     {
         // Một hàng tre chắn ngang bản đồ ở hàng 10, chỉ chừa một cửa rộng bốn ô ở cột 6 tới 9, vừa bằng căn nhà.
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         const string map = "data/ban_do/lang_cu_m1.json";
         files[map] = files[map].ReplaceLineEndings("\n")
             .Replace("\"....................................~~~~\",\n    \",,,,,,", "\"BBBBBB....BBBBBBBBBBBBBBBBBBBBBBBBBB~~~~\",\n    \",,,,,,")
@@ -136,14 +156,14 @@ public class BuildingTests
     [Fact]
     public void New_building_needs_only_data()
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         files["data/cong_trinh/kho_nho.json"] =
             """
             {"id": "kho_nho", "nhom": "kho_bai", "kich_thuoc": [2, 1], "cua": 0, "chi_phi": {"go": 10}, "so_dem": 1, "cap_lang": 1,
              "kho": {"loai": ["do_kho", "do_tuoi", "vat_lieu"], "suc_chua": 20, "tam": 5}, "hinh": ["nen", "xong"]}
             """;
         files["data/can_bang.json"] = files["data/can_bang.json"].Replace("[\"nha_tranh\"]", "[\"nha_tranh\", \"kho_nho\"]");
-        files["data/chu/vi.json"] = files["data/chu/vi.json"].Insert(1, "\"cong_trinh.kho_nho\": \"Kho nhỏ\",");
+        files["data/chu/vi.json"] = files["data/chu/vi.json"].Insert(1, "\"cong_trinh.kho_nho\": \"Kho nhỏ\", \"mo_ta.kho_nho\": \"Cất hàng\",");
         files["data/mau_tam.json"] = files["data/mau_tam.json"].Insert(1, "\"kho_nho\": \"#5D3922\",");
         GameData data = GameData.Load(files);
         Assert.Equal("Kho nhỏ", DisplayData.Load(files, data).Chu["cong_trinh.kho_nho"]);

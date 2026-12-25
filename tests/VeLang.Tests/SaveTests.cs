@@ -10,6 +10,19 @@ public class SaveTests
 {
     private const string NewGameSave =
         """
+        {"phien_ban":2,"ngay":1,"buoc_trong_ngay":0,"id_ke":5,"xu":0,"do_cu_da_trao":[],
+        "nguoi_choi":{"lang_id":"lang_chinh","vung_id":"lang_cu","x":10.5,"y":10.5,"huong":"xuong","tay":null,"dang_lam":null,"tui":[{"mon":"hat_ngo","so":99}],"dang_chon":null},
+        "vung":[{"lang_id":"lang_chinh","vung_id":"lang_cu","ban_do":"lang_cu_m1",
+        "cong_trinh":[
+        {"id":1,"loai":"nha_nguoi_choi","o":[9,7],"dem_da_qua":0},
+        {"id":2,"loai":"kho_moc1","o":[17,7],"dem_da_qua":0,"ton":{"ngo":5}},
+        {"id":3,"loai":"chuong_ga","o":[24,8],"dem_da_qua":1}],
+        "dong":[],"ruong":[],"da_lay":[],"nen_hoang":[],"vat_nuoi":[{"id":4,"loai":"ga","chuong":3,"da_an":false}],"dan_lang":[]}]}
+        """;
+
+    /// <summary>Cùng ván mới ấy, như bản Mốc 1 đã ghi ra.</summary>
+    private const string NewGameSaveOfMilestone1 =
+        """
         {"phien_ban":1,"lang_id":"lang_chinh","vung_id":"lang_cu","ban_do":"lang_cu_m1","ngay":1,"buoc_trong_ngay":0,"id_ke":5,
         "nguoi_choi":{"x":10.5,"y":10.5,"huong":"xuong","tay":null,"dang_lam":null},
         "cong_trinh":[
@@ -19,7 +32,7 @@ public class SaveTests
         "dong":[],"ruong":[],"da_lay":[],"vat_nuoi":[{"id":4,"loai":"ga","chuong":3,"da_an":false}],"dan_lang":[]}
         """;
 
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
 
     [Fact]
     public void New_game_is_written_with_the_keys_of_the_plan() =>
@@ -68,6 +81,24 @@ public class SaveTests
         Assert.Equal(3, loaded.State.DaLay.Count - 1); // cây dở tay đã chặt xong sau khi nạp
     }
 
+    [Fact]
+    public void Save_of_milestone_1_becomes_a_save_with_regions() =>
+        // Mốc 1 gieo không tốn hạt nên bản lưu cũ chưa có túi.
+        Assert.Equal(NewGameSave.ReplaceLineEndings("").Replace("{\"mon\":\"hat_ngo\",\"so\":99}", ""), GameStateJson.ToJson(GameStateJson.FromJson(NewGameSaveOfMilestone1)));
+
+    [Theory]
+    [InlineData("\"ban_do\":\"lang_cu_m1\",")]
+    [InlineData("\"dong\":[],")]
+    [InlineData("\"da_lay\":[],")]
+    [InlineData("\"ngay\":1,")]
+    [InlineData("\"nguoi_choi\":{\"x\":10.5,\"y\":10.5,\"huong\":\"xuong\",\"tay\":null,\"dang_lam\":null},")]
+    public void Damaged_save_of_milestone_1_is_refused(string missing)
+    {
+        string save = NewGameSaveOfMilestone1.ReplaceLineEndings("");
+        Assert.Equal(2, save.Split(missing).Length);
+        Assert.ThrowsAny<JsonException>(() => GameStateJson.FromJson(save.Replace(missing, "")));
+    }
+
     [Theory]
     [InlineData("\"ngay\":1,", "")]                              // thiếu khóa
     [InlineData("\"dong\":[],", "")]
@@ -79,10 +110,11 @@ public class SaveTests
     [InlineData("\"huong\":\"xuong\"", "\"huong\":2")]
     [InlineData("\"o\":[9,7]", "\"o\":[9]")]
     [InlineData("\"dong\":[]", "\"dong\":null")]
-    [InlineData("\"phien_ban\":1,", "")]                         // không rõ phiên bản
-    [InlineData("\"phien_ban\":1,", "\"phien_ban\":0,")]
-    [InlineData("\"phien_ban\":1,", "\"phien_ban\":\"1\",")]
-    [InlineData("\"dan_lang\":[]}", "\"dan_lang\":[]")]          // tệp bị cắt cụt
+    [InlineData("\"phien_ban\":2,", "")]                         // không rõ phiên bản
+    [InlineData("\"phien_ban\":2,", "\"phien_ban\":0,")]
+    [InlineData("\"phien_ban\":2,", "\"phien_ban\":\"2\",")]
+    [InlineData("\"phien_ban\":2,", "\"phien_ban\":1,")]         // nội dung không phải của phiên bản ấy
+    [InlineData("\"dan_lang\":[]}]}", "\"dan_lang\":[]}]")]      // tệp bị cắt cụt
     public void Damaged_save_is_refused(string find, string replace)
     {
         Assert.Equal(2, NewGameSave.Split(find).Length); // chỗ sửa phải có đúng một

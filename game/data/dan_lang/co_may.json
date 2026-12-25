@@ -1,0 +1,17 @@
+{
+  "id": "co_may",
+  "ve_khi": {"cong_trinh": "chuong_ga"},
+  "lich": [
+    {"tu": "06:00", "lam": "cham_vat_nuoi"},
+    {"tu": "11:00", "lam": "nghi"},
+    {"tu": "13:00", "lam": "cham_vat_nuoi"},
+    {"tu": "17:00", "lam": "nghi"},
+    {"tu": "20:00", "lam": "o_nha"}
+  ],
+  "loi": [
+    {"id": "mua", "khi": {"mua": true}},
+    {"id": "trong_ga"},
+    {"id": "de_danh_ngo"},
+    {"id": "ve_lang"}
+  ]
+}

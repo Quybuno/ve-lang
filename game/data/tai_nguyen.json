@@ -1,4 +1,5 @@
 [
-  {"ky_hieu": "T", "id": "cay_go", "di": false, "viec": "chat_cay", "ra": {"go": 10}},
-  {"ky_hieu": "r", "id": "co_tranh", "di": true, "viec": "cat_co", "ra": {"rom": 2}}
+  {"ky_hieu": "T", "id": "cay_go", "di": false, "nen": "co", "viec": "chat_cay", "ra": {"go": 10}, "moc_lai": {"so_dem": 4}},
+  {"ky_hieu": "r", "id": "co_tranh", "di": true, "nen": "co", "viec": "cat_co", "ra": {"rom": 2}, "moc_lai": {"so_dem": 4}},
+  {"ky_hieu": "s", "id": "bo_dat_set", "di": true, "nen": "bai_cat", "viec": "dao_dat", "ra": {"dat_set": 5}, "moc_lai": {"sau_mua": true}}
 ]

@@ -9,7 +9,7 @@ namespace VeLang.Tests;
 /// </summary>
 public class HaulTests
 {
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
     private static readonly Tile StorageDoor = new(18, 10);
 
     [Fact]
@@ -54,6 +54,25 @@ public class HaulTests
         IReadOnlyDictionary<string, int> stock = sim.State.CongTrinh[1].Ton!;
         Assert.Equal((40, 31, 38), (stock["go"], stock["rom"], stock["ngo"]));
         Assert.Null(sim.State.DanLang[0].Viec);
+    }
+
+    /// <summary>Hàng khô tự tìm kho thóc, để kho nhỏ còn chỗ cho gỗ đá. Kho thóc đầy hoặc ở xa thì về kho nhỏ như cũ.</summary>
+    [Theory]
+    [InlineData("rom", 100, 12, 50)]
+    [InlineData("go", 100, 12, 2)]
+    [InlineData("rom", 0, 12, 2)]
+    [InlineData("rom", 100, 1, 2)]
+    public void Goods_prefer_the_storage_made_for_them(string item, int room, int range, int expected)
+    {
+        Dictionary<string, string> files = TestWorld.Files();
+        files["data/cong_trinh/kho_thoc.json"] = files["data/cong_trinh/kho_moc1.json"].Replace("kho_moc1", "kho_thoc")
+            .Replace("[\"do_kho\", \"do_tuoi\", \"vat_lieu\"]", "[\"do_kho\"]").Replace("\"tam\": 12", $"\"tam\": {range}");
+        Simulation sim = WithKha(GameData.Load(files));
+        sim.State.CongTrinhList.Add(new TrangThaiCongTrinh(50, "kho_thoc", new Tile(20, 18), 0, new Dictionary<string, int> { ["ngo"] = 500 - room }));
+        sim.Map.Refresh();
+        AddPile(sim, 19, 12, item, 6);
+        sim.Wait(30);
+        Assert.Equal(expected, sim.State.DanLang[0].Viec!.Kho);
     }
 
     [Fact]
@@ -177,7 +196,7 @@ public class HaulTests
     [InlineData(0, 4)]   // kho còn rộng nhưng đống chỉ còn 4 chưa ai giữ
     public void Two_people_never_reserve_the_same_goods_or_room(int inStock, int second)
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         files["data/dan_lang/bac_binh.json"] = files["data/dan_lang/chu_kha.json"].Replace("chu_kha", "bac_binh");
         Simulation sim = WithKha(GameData.Load(files));
         sim.State.DanLangList.Add(new TrangThaiDanLang("bac_binh", 5, StorageDoor, StorageDoor, 0, moiVe: false, viec: null));

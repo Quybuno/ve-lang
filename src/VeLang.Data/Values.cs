@@ -10,7 +10,16 @@ public readonly record struct Tile(int X, int Y);
 
 /// <summary>Kích thước tính bằng ô. JSON ghi <c>[cột, hàng]</c>.</summary>
 [JsonConverter(typeof(TileSizeConverter))]
-public readonly record struct TileSize(int Cols, int Rows);
+public readonly record struct TileSize(int Cols, int Rows)
+{
+    /// <summary>Mọi ô của một hình chữ nhật cỡ này, từng hàng một, khi ô trên trái là <paramref name="origin"/>.</summary>
+    public IEnumerable<Tile> TilesFrom(Tile origin)
+    {
+        for (int y = 0; y < Rows; y++)
+            for (int x = 0; x < Cols; x++)
+                yield return new Tile(origin.X + x, origin.Y + y);
+    }
+}
 
 /// <summary>Hộp va chạm tính bằng ô. JSON ghi <c>[rộng, cao]</c>.</summary>
 [JsonConverter(typeof(BoxConverter))]

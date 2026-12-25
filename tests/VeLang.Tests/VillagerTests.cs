@@ -10,7 +10,7 @@ namespace VeLang.Tests;
 public class VillagerTests
 {
     private const string House = "nha_tranh", Kha = "chu_kha";
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
     private static readonly Tile Entrance = new(0, 11), HouseDoor = new(4, 9), StorageDoor = new(18, 10), Rest = new(30, 9);
 
     [Fact]
@@ -130,7 +130,7 @@ public class VillagerTests
     [Fact]
     public void Each_house_takes_one_household_and_each_person_comes_once()
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         files["data/dan_lang/a_binh.json"] = files["data/dan_lang/chu_kha.json"].Replace("chu_kha", "bac_binh");
         Simulation sim = Simulation.NewGame(GameData.Load(files));
         foreach (int y in (int[])[2, 6, 13]) sim.State.CongTrinhList.Add(new TrangThaiCongTrinh(sim.State.IdKe++, House, new Tile(3, y), 1));

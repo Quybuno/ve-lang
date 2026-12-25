@@ -9,16 +9,16 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
 
     // Mã lỗi có chữ. KHONG_CO_GI và DANG_BAN không hiện chữ nên không có ở đây.
     private static readonly string[] ErrorCodes =
-        ["KHO_DAY", "THIEU_THUC_AN", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
+        ["KHO_DAY", "KHO_KHONG_NHAN", "CON_UOT", "CHUA_DU_CAP", "THIEU_THUC_AN", "HET_HAT", "TUI_DAY", "DE_QUA_DEM", "THIEU_XU", "HET_CHO_NUOI", "VUNG_KHONG_DUNG_NHA", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
     private static readonly string[] OtherTexts =
     [
-        "tin.dan_ve", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "hud.ngay", "hud.phim", "hud.phim_dung",
-        "hoi.ngu", "nut.ngu", "hoi.choi_lai", "nut.choi_lai", "nut.thoi",
-        "dung.kich_thuoc", "dung.so_dem", "dung.doi",
-        "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha",
+        "tin.mo_dau", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "hud.ngay", "hud.ngay_mua", "hud.phim", "hud.phim_tay", "hud.phim_dung",
+        "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi", "nut.nghe_tiep", "nut.dua",
+        "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi",
+        "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha", "muc_tieu.len_cap", "muc_tieu.ho",
     ];
     private static readonly string[] OtherColors =
-        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "cay_non", "cay_chin", "bong_duoc", "bong_hong", "tam_kho"];
+        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho"];
 
     /// <summary>Màu của một công trình: tìm theo <c>id.hinh</c> trước, không có thì theo <c>id</c>.</summary>
     public string? BuildingColor(string id, string stage) =>
@@ -37,9 +37,15 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         IEnumerable<string> textKeys =
         [
             .. data.CongTrinh.Keys.Select(id => $"cong_trinh.{id}"),
+            .. data.CanBang.DungDuoc.Select(id => $"mo_ta.{id}"),
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
             .. data.DanLang.Keys.Select(id => $"dan_lang.{id}"),
-            .. data.CanBang.GiayLam.Keys.Append(RuleIds.Ngu).Select(id => $"viec.{id}"),
+            .. data.DanLang.Values.SelectMany(d => (d.Loi ?? []).Select(line => $"noi.{d.Id}.{line.Id}")),
+            .. data.DanLang.Values.SelectMany(d => d.NhanDoCu ?? []).Select(item => $"chuyen.{item}"),
+            .. data.VatNuoi.Keys.Select(id => $"vat_nuoi.{id}"),
+            .. data.CapLang.Select(level => $"cap_lang.{level.Id}"),
+            .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Select(id => $"viec.{id}"),
+            .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
             .. ErrorCodes.Select(code => $"loi.{code}"),
             .. OtherTexts,
         ];
@@ -50,6 +56,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         [
             .. data.ODat.Keys, .. data.TaiNguyen.Keys, .. data.VatNuoi.Keys, .. data.DanLang.Keys,
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
+            .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
             .. OtherColors,
         ];
         foreach (string key in colorKeys)

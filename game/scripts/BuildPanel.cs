@@ -14,10 +14,11 @@ public partial class BuildPanel : Control
     private static readonly Color Good = new("#A6EC66"), Bad = new("#FFA488");
 
     private readonly List<Button> _slots = [];
+    private GameData _data = null!;
     private DisplayData _display = null!;
     private Control _info = null!;
     private ColorRect _swatch = null!;
-    private Label _name = null!, _size = null!, _status = null!;
+    private Label _name = null!, _size = null!, _use = null!, _status = null!;
 
     /// <summary>Người chơi bấm chọn ô thứ mấy trên thanh, đếm từ 0.</summary>
     public event Action<int>? Picked;
@@ -27,11 +28,12 @@ public partial class BuildPanel : Control
 
     public void Setup(GameData data, DisplayData display)
     {
-        _display = display;
+        (_data, _display) = (data, display);
         _info = GetNode<Control>("Info");
         _swatch = GetNode<ColorRect>("Info/Rows/Title/Swatch");
         _name = GetNode<Label>("Info/Rows/Title/Name");
         _size = GetNode<Label>("Info/Rows/Size");
+        _use = GetNode<Label>("Info/Rows/Use");
         _status = GetNode<Label>("Info/Rows/Status");
 
         var bar = GetNode<Control>("Bar/Slots");
@@ -54,6 +56,13 @@ public partial class BuildPanel : Control
         }
     }
 
+    /// <summary>Công trình của cấp sau vẫn hiện nhưng mờ đi, để biết làng còn lớn tới đâu.</summary>
+    public void ShowLevel(int level)
+    {
+        for (int i = 0; i < _slots.Count; i++)
+            _slots[i].Modulate = new Color(1, 1, 1, _data.CongTrinh[_data.CanBang.DungDuoc[i]].CapLang > level ? 0.45f : 1);
+    }
+
     public void Select(int index)
     {
         for (int i = 0; i < _slots.Count; i++) _slots[i].SetPressedNoSignal(i == index);
@@ -65,6 +74,7 @@ public partial class BuildPanel : Control
         _swatch.Color = new Color(_display.BuildingColor(def.Id, def.Hinh[^1])!);
         _name.Text = _display.Chu[$"cong_trinh.{def.Id}"];
         _size.Text = _display.Text("dung.kich_thuoc", ("cot", def.KichThuoc.Cols), ("hang", def.KichThuoc.Rows));
+        _use.Text = _display.Chu[$"mo_ta.{def.Id}"];
         _status.Text = status;
         _status.AddThemeColorOverride("font_color", good ? Good : Bad);
         _info.Show();

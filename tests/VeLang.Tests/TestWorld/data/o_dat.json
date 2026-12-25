@@ -1,0 +1,8 @@
+[
+  {"ky_hieu": ".", "id": "co", "di": true, "xay": true, "gieo": false},
+  {"ky_hieu": ",", "id": "duong_dat", "di": true, "xay": false, "gieo": false},
+  {"ky_hieu": "#", "id": "ruong", "di": true, "xay": false, "gieo": true},
+  {"ky_hieu": "B", "id": "luy_tre", "di": false, "xay": false, "gieo": false},
+  {"ky_hieu": "~", "id": "song", "di": false, "xay": false, "gieo": false},
+  {"ky_hieu": "D", "id": "cay_da", "di": false, "xay": false, "gieo": false}
+]

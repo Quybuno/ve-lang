@@ -6,14 +6,14 @@ namespace VeLang.Tests;
 /// <summary>Ngô và gà. Ruộng từ (13, 14) tới (18, 17), cửa chuồng gà ở (25, 10), kho có sẵn 5 ngô.</summary>
 public class FarmTests
 {
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
     private static readonly Tile Plot = new(13, 14);
 
     [Fact]
     public void Corn_watered_two_nights_gives_corn_and_straw()
     {
         Simulation sim = AtPlot();
-        Assert.Equal(new Hint("gieo", Plot), sim.PeekInteract());
+        Assert.Equal(new Hint("gieo", Plot, "hat_ngo"), sim.PeekInteract());
         sim.PressE();
         Assert.Equal((Plot, "ngo", 0, false), Crop(sim));
 
@@ -115,7 +115,7 @@ public class FarmTests
     [Fact]
     public void One_visit_feeds_as_many_hens_as_the_corn_allows()
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         const string map = "data/ban_do/lang_cu_m1.json";
         files[map] = files[map].Replace("[\"ga\"]", "[\"ga\", \"ga\", \"ga\"]").Replace("{\"ngo\": 5}", "{\"ngo\": 2}");
         Simulation sim = Simulation.NewGame(GameData.Load(files));

@@ -2,22 +2,24 @@ using VeLang.Data;
 
 namespace VeLang.Core;
 
-/// <summary>Bản đồ ở thời điểm hiện tại: nền, tài nguyên còn lại và chỗ đi được. Suy từ dữ liệu và trạng thái, không lưu.</summary>
+/// <summary>Bản đồ của một vùng ở thời điểm hiện tại: nền, tài nguyên còn lại và chỗ đi được. Suy từ dữ liệu và trạng thái, không lưu.</summary>
 public sealed class VillageMap
 {
     private readonly GameData _data;
-    private readonly GameState _state;
+    private readonly TrangThaiVung _state;
     private readonly ODat[,] _ground;
-    private readonly TaiNguyen?[,] _resources;
+    private readonly TaiNguyen?[,] _original, _resources;
     private readonly bool[,] _walkable;
+    private readonly List<Ruin> _ruins = [];
 
-    internal VillageMap(GameData data, GameState state)
+    internal VillageMap(GameData data, TrangThaiVung state)
     {
         _data = data;
         _state = state;
         BanDo map = data.BanDo[state.BanDo];
         (Cols, Rows) = (map.KichThuoc.Cols, map.KichThuoc.Rows);
         _ground = new ODat[Cols, Rows];
+        _original = new TaiNguyen?[Cols, Rows];
         _resources = new TaiNguyen?[Cols, Rows];
         _walkable = new bool[Cols, Rows];
 
@@ -26,8 +28,8 @@ public sealed class VillageMap
             for (int x = 0; x < Cols; x++)
             {
                 char symbol = map.Nen[y][x];
-                _resources[x, y] = data.TaiNguyen.Values.FirstOrDefault(t => t.KyHieu == symbol);
-                _ground[x, y] = data.ODat.Values.FirstOrDefault(o => o.KyHieu == symbol) ?? data.ODat[RuleIds.NenTaiNguyen];
+                _original[x, y] = data.TaiNguyen.Values.FirstOrDefault(t => t.KyHieu == symbol);
+                _ground[x, y] = _original[x, y] is { } resource ? data.ODat[resource.Nen] : data.ODat.Values.First(o => o.KyHieu == symbol);
             }
         }
         Refresh();
@@ -42,28 +44,49 @@ public sealed class VillageMap
     /// <summary>Tài nguyên chưa chặt, cắt trên ô này.</summary>
     public TaiNguyen? ResourceAt(Tile t) => _resources[t.X, t.Y];
 
+    /// <summary>Tài nguyên có trên bản đồ gốc, dù đã lấy hay chưa.</summary>
+    internal TaiNguyen? OriginalResourceAt(Tile t) => _original[t.X, t.Y];
+
     /// <summary>Ngoài bản đồ thì không đi được.</summary>
     public bool IsWalkable(Tile t) => Contains(t) && _walkable[t.X, t.Y];
+
+    /// <summary>Các nền nhà hoang chưa dọn xong.</summary>
+    public IReadOnlyList<Ruin> Ruins => _ruins;
+
+    /// <summary>Nền nhà hoang chưa dọn xong phủ lên ô này.</summary>
+    public Ruin? RuinOn(Tile t) => _ruins.Find(r => r.Def.FootprintAt(r.O).Contains(t));
 
     /// <summary>Công trình có nền phủ lên ô này, kể cả khi đang dựng.</summary>
     public TrangThaiCongTrinh? BuildingOn(Tile t) =>
         _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(t));
 
+    /// <summary>Món này trải trên ô này thì khô thành món gì; null nếu đây không phải sân phơi đã xong, hoặc món không cần phơi.</summary>
+    internal string? DriesInto(Tile t, string item) =>
+        BuildingOn(t) is { } yard && _data.CongTrinh[yard.Loai] is var def && def.IsFinished(yard.DemDaQua) ? def.Phoi?.GetValueOrDefault(item) : null;
+
     /// <summary>Đi được nếu không tính công trình.</summary>
-    internal bool IsOpen(Tile t) => Contains(t) && GroundAt(t).Di && ResourceAt(t)?.Di != false;
+    internal bool IsOpen(Tile t) => Contains(t) && GroundAt(t).Di && ResourceAt(t)?.Di != false && RuinOn(t) == null;
 
     /// <summary>Công trình đã xong có ô cửa ở đây. Không bao giờ có hai, vì ô ngay trên cửa thuộc nền của chính công trình đó.</summary>
     internal TrangThaiCongTrinh? BuildingAtDoor(Tile t) =>
-        _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai] is var def && def.IsFinished(c.DemDaQua) && def.DoorAt(c.O) == t);
+        _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai] is { Cua: not null } def && def.IsFinished(c.DemDaQua) && def.DoorAt(c.O) == t);
 
-    /// <summary>Gọi sau khi công trình hoặc <c>da_lay</c> thay đổi.</summary>
+    /// <summary>Gọi sau khi công trình, <c>da_lay</c> hoặc <c>nen_hoang</c> thay đổi.</summary>
     internal void Refresh()
     {
-        foreach (Tile t in _state.DaLay) _resources[t.X, t.Y] = null;
+        _ruins.Clear();
+        foreach (NenCoSan placed in _data.BanDo[_state.BanDo].NenHoang)
+        {
+            NenHoang def = _data.NenHoang[placed.Loai];
+            TienDoNen? progress = _state.NenHoang.FirstOrDefault(n => n.O == placed.O);
+            if (progress == null || progress.Lop < def.Lop.Count) _ruins.Add(new Ruin(def, placed.O, placed.DoCu, progress?.Lop ?? 0, progress?.Nhat ?? 0));
+        }
+        Array.Copy(_original, _resources, _original.Length);
+        foreach (TaiNguyenDaLay taken in _state.DaLay) _resources[taken.O.X, taken.O.Y] = null;
         for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Cols; x++)
                 _walkable[x, y] = IsOpen(new Tile(x, y));
-        foreach (TrangThaiCongTrinh c in _state.CongTrinh)
+        foreach (TrangThaiCongTrinh c in _state.CongTrinh.Where(c => !_data.CongTrinh[c.Loai].DiQua))
             foreach (Tile t in _data.CongTrinh[c.Loai].FootprintAt(c.O))
                 _walkable[t.X, t.Y] = false;
     }

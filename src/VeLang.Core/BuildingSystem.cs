@@ -4,21 +4,22 @@ namespace VeLang.Core;
 
 /// <summary>Đặt, dời và dựng qua đêm, theo phần Đặt nhà và Dời nhà ở mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class BuildingSystem(
-    GameData data, GameState state, VillageMap map, MovementSystem movement, StorageSystem storage, VillagerSystem villagers, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung state, VillageMap map, AccessSystem access, MovementSystem movement, VillageStock stock, LevelSystem levels, HelpSystem help, VillagerSystem villagers, List<IGameEvent> events)
 {
     public Result CheckPlace(string defId, Tile origin)
     {
         CongTrinh def = Buildable(defId);
+        if (def.CapLang > levels.LevelOf(state.LangId)) return Result.CHUA_DU_CAP;
         Result result = CheckGround(def, origin, moving: null);
-        return result == Result.OK && !storage.Has(def.ChiPhi) ? Result.THIEU_VAT_LIEU : result;
+        return result == Result.OK && !stock.Has(def.ChiPhi) ? Result.THIEU_VAT_LIEU : result;
     }
 
     public void Place(string defId, Tile origin)
     {
         CongTrinh def = Buildable(defId);
-        storage.Take(def.ChiPhi);
-        IReadOnlyDictionary<string, int>? stock = def.Kho == null ? null : new Dictionary<string, int>();
-        TrangThaiCongTrinh building = new(state.IdKe++, defId, origin, demDaQua: 0, stock);
+        stock.Take(def.ChiPhi);
+        IReadOnlyDictionary<string, int>? goods = def.Kho == null ? null : new Dictionary<string, int>();
+        TrangThaiCongTrinh building = new(game.IdKe++, defId, origin, demDaQua: 0, goods);
         state.CongTrinhList.Add(building);
         OnChanged(building);
     }
@@ -39,22 +40,23 @@ internal sealed class BuildingSystem(
         OnChanged(building);
     }
 
-    /// <summary>Vật liệu mà các kho còn thiếu để dựng, rỗng nếu đủ.</summary>
+    /// <summary>Vật liệu mà các kho của làng còn thiếu để dựng, rỗng nếu đủ.</summary>
     public IReadOnlyDictionary<string, int> Missing(string defId)
     {
         IReadOnlyDictionary<string, int> cost = data.CongTrinh[defId].ChiPhi;
         return new OrderedDictionary<string, int>(data.Mon.Keys
-            .Select(item => KeyValuePair.Create(item, cost.GetValueOrDefault(item) - storage.InStock(item)))
+            .Select(item => KeyValuePair.Create(item, cost.GetValueOrDefault(item) - stock.InStock(item)))
             .Where(m => m.Value > 0));
     }
 
-    /// <summary>Công trình đang dựng cao thêm một đêm.</summary>
+    /// <summary>Công trình đang dựng cao thêm một đêm. Có người giúp thì bỏ qua những đêm cuối, nên vẫn thấy nhà cao dần.</summary>
     public void Night()
     {
         foreach (TrangThaiCongTrinh c in state.CongTrinhList)
         {
-            if (data.CongTrinh[c.Loai].IsFinished(c.DemDaQua)) continue;
-            c.DemDaQua++;
+            CongTrinh def = data.CongTrinh[c.Loai];
+            if (def.IsFinished(c.DemDaQua)) continue;
+            c.DemDaQua = c.DemDaQua + 1 >= help.NightsToBuild(def, state.LangId) ? def.SoDem : c.DemDaQua + 1;
             OnChanged(c);
         }
     }
@@ -68,25 +70,17 @@ internal sealed class BuildingSystem(
     /// <summary>Mọi luật trừ vật liệu, dừng ở lỗi đầu tiên. Khi dời thì bỏ qua chính công trình đang dời.</summary>
     private Result CheckGround(CongTrinh def, Tile origin, TrangThaiCongTrinh? moving)
     {
+        if (!data.BanDo[state.BanDo].DungNha) return Result.VUNG_KHONG_DUNG_NHA;
         Tile[] ground = [.. def.FootprintAt(origin)];
         if (!ground.All(map.Contains)) return Result.NGOAI_BAN_DO;
         if (!ground.All(t => map.GroundAt(t).Xay)) return Result.O_KHONG_XAY_DUOC;
 
-        TrangThaiCongTrinh[] others = [.. state.CongTrinh.Where(c => c != moving)];
-        HashSet<Tile> blocked = [.. others.SelectMany(c => data.CongTrinh[c.Loai].FootprintAt(c.O))];
+        IEnumerable<Tile> blocked = state.CongTrinh.Where(c => c != moving).SelectMany(c => data.CongTrinh[c.Loai].FootprintAt(c.O));
         Tile[] people = [.. state.DanLang.Where(v => !IsInside(v, moving)).SelectMany(v => (Tile[])[v.O, v.OToi])];
         HashSet<Tile> inTheWay = [.. blocked, .. state.Dong.Select(d => d.O), .. movement.TouchedTiles(), .. people];
-        if (ground.Any(t => inTheWay.Contains(t) || map.ResourceAt(t) != null)) return Result.VUONG;
+        if (ground.Any(t => inTheWay.Contains(t) || map.ResourceAt(t) != null || map.RuinOn(t) != null)) return Result.VUONG;
 
-        // Đặt thử, rồi xem từ lối vào làng còn đi tới được mọi nơi cần tới hay không.
-        blocked.UnionWith(ground);
-        BanDo village = data.BanDo[state.BanDo];
-        IReadOnlyDictionary<Tile, int> reached = Paths.DistancesFrom(village.LoiVao, t => map.IsOpen(t) && !blocked.Contains(t));
-        IEnumerable<Tile> places =
-        [
-            .. others.Select(c => data.CongTrinh[c.Loai].DoorAt(c.O)), def.DoorAt(origin), village.DiemNghi, movement.StandingTile(), .. people,
-        ];
-        return places.All(reached.ContainsKey) ? Result.OK : Result.CHAN_DUONG;
+        return access.StaysOpen(def.DiQua ? [] : ground, [def.AccessAt(origin), movement.StandingTile(), .. people], moving) ? Result.OK : Result.CHAN_DUONG;
     }
 
     private bool IsInside(TrangThaiDanLang v, TrangThaiCongTrinh? house) => v.Nha == house?.Id && villagers.IsHome(v);

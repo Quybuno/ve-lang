@@ -3,7 +3,7 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Người chơi đi 8 hướng và va chạm với ô không đi được.</summary>
-internal sealed class MovementSystem(GameData data, GameState state, VillageMap map)
+internal sealed class MovementSystem(GameData data, TrangThaiNguoiChoi player, VillageMap map)
 {
     // Sai số cho phép khi hộp nằm sát mép ô, để số thực làm tròn lệch không bị tính là chồng lên ô bên cạnh.
     private const double Epsilon = 1e-9;
@@ -17,7 +17,6 @@ internal sealed class MovementSystem(GameData data, GameState state, VillageMap 
         int dx = Math.Sign(move.Dx), dy = Math.Sign(move.Dy);
         if (dx == 0 && dy == 0) return;
 
-        TrangThaiNguoiChoi player = state.NguoiChoi;
         player.Huong = Facing(player.Huong, dx, dy);
         double length = dx != 0 && dy != 0 ? _stepLength / Math.Sqrt(2) : _stepLength;
 
@@ -29,13 +28,13 @@ internal sealed class MovementSystem(GameData data, GameState state, VillageMap 
     }
 
     /// <summary>Ô chứa tâm hộp va chạm của người chơi.</summary>
-    public Tile StandingTile() => new((int)Math.Floor(state.NguoiChoi.X), (int)Math.Floor(state.NguoiChoi.Y));
+    public Tile StandingTile() => new((int)Math.Floor(player.X), (int)Math.Floor(player.Y));
 
     /// <summary>Ô ngay trước mặt người chơi, có thể nằm ngoài bản đồ.</summary>
     public Tile FacedTile()
     {
         Tile t = StandingTile();
-        return state.NguoiChoi.Huong switch
+        return player.Huong switch
         {
             Huong.Len => t with { Y = t.Y - 1 },
             Huong.Phai => t with { X = t.X + 1 },
@@ -47,8 +46,8 @@ internal sealed class MovementSystem(GameData data, GameState state, VillageMap 
     /// <summary>Mọi ô mà hộp va chạm của người chơi đang chạm.</summary>
     public IEnumerable<Tile> TouchedTiles()
     {
-        (int left, int right) = Span(state.NguoiChoi.X, _halfWidth);
-        (int top, int bottom) = Span(state.NguoiChoi.Y, _halfHeight);
+        (int left, int right) = Span(player.X, _halfWidth);
+        (int top, int bottom) = Span(player.Y, _halfHeight);
         for (int y = top; y <= bottom; y++)
             for (int x = left; x <= right; x++)
                 yield return new Tile(x, y);
