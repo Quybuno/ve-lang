@@ -7,7 +7,7 @@
 [ext_resource type="Script" path="res://scripts/Hud.cs" id="5"]
 [ext_resource type="Script" path="res://scripts/BuildView.cs" id="6"]
 [ext_resource type="Script" path="res://scripts/BuildPanel.cs" id="7"]
-[ext_resource type="Script" path="res://scripts/VillagerView.cs" id="8"]
+[ext_resource type="Script" path="res://scripts/StandingView.cs" id="8"]
 [ext_resource type="Script" path="res://scripts/ChoicePanel.cs" id="9"]
 [ext_resource type="Script" path="res://scripts/BagBar.cs" id="10"]
 [ext_resource type="Script" path="res://scripts/WeatherView.cs" id="11"]
@@ -18,7 +18,7 @@ script = ExtResource("1")
 [node name="World" type="Node2D" parent="."]
 script = ExtResource("2")
 
-[node name="Villagers" type="Node2D" parent="."]
+[node name="Standing" type="Node2D" parent="."]
 script = ExtResource("8")
 
 [node name="Target" type="Node2D" parent="."]
