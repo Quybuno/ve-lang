@@ -12,6 +12,9 @@ public partial class WorldView : Node2D
     /// <summary>Chỗ duy nhất đổi ô sang pixel.</summary>
     public const int TilePx = 16;
 
+    /// <summary>Thuyền đậu bên phải bến, tính bằng ô.</summary>
+    private const int BoatWidth = 5, BoatHeight = 2;
+
     private const int DoorWidth = 8, DoorHeight = 10, WindowPx = 8, SproutPx = 4, RipePx = 11, AnimalPx = 6;
 
     private GameData _data = null!;
@@ -60,6 +63,7 @@ public partial class WorldView : Node2D
                 DrawRect(new Rect2(x * TilePx, y * TilePx, TilePx, TilePx), Color(id));
             }
         }
+        if (_sim.BoatIsHere && _data.BanDo[_sim.Region.BanDo].BenDo is { } pier) DrawRect(new Rect2((pier.X + 1) * TilePx, (pier.Y - 1) * TilePx, BoatWidth * TilePx, BoatHeight * TilePx), Color("thuyen"));
         foreach (Ruin ruin in map.Ruins) DrawRuin(ruin);
         foreach (TrangThaiRuong crop in _sim.Region.Ruong) DrawCrop(crop);
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh) DrawBuilding(c);

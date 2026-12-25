@@ -11,7 +11,10 @@ public sealed record Choice(string Name, string Detail, Action Pick, Color? Swat
 /// <summary>Bảng giữa màn hình để chọn một dòng bằng chuột, mũi tên hoặc phím số. Đang mở thì giờ trong game dừng.</summary>
 public partial class ChoicePanel : CenterContainer
 {
-    private const int SwatchPx = 28, Width = 620;
+    private const int SwatchPx = 28, Width = 700;
+
+    /// <summary>Dòng không bấm được có nền tối, nên chữ phải sáng mới đọc được.</summary>
+    private static readonly Color DisabledText = new("#FFF8E8", 0.6f);
 
     private Label _title = null!, _note = null!;
     private Control _rows = null!;
@@ -36,10 +39,11 @@ public partial class ChoicePanel : CenterContainer
     {
         (_title.Text, _close.Text, _choices, _stays, _noteText) = (title, close, choices, stays, note);
         Show();
-        Fill(0);
+        Fill(focus: null);
     }
 
-    private void Fill(int focus)
+    /// <param name="focus">Dòng vừa bấm, null khi mới mở bảng.</param>
+    private void Fill(int? focus)
     {
         _note.Text = _noteText?.Invoke() ?? "";
         _note.Visible = _note.Text != "";
@@ -51,8 +55,10 @@ public partial class ChoicePanel : CenterContainer
         IReadOnlyList<Choice> choices = _choices();
         for (int i = 0; i < choices.Count; i++) _rows.AddChild(Row(choices[i], i));
 
-        // Dòng vừa chọn có thể đã hết hàng, nên tìm dòng bấm được gần nhất.
-        Button? next = _rows.GetChildren().Cast<Button>().Where(b => !b.Disabled).MinBy(b => Math.Abs(b.GetIndex() - focus));
+        // Dòng vừa bấm hết bấm được thì về nút đóng, để bấm Enter liền tay không chọn nhầm dòng khác.
+        Button? next = focus is { } picked
+            ? _rows.GetChildOrNull<Button>(picked) is { Disabled: false } same ? same : null
+            : _rows.GetChildren().Cast<Button>().FirstOrDefault(b => !b.Disabled);
         (next ?? _close).GrabFocus();
     }
 
@@ -72,7 +78,8 @@ public partial class ChoicePanel : CenterContainer
         content.AddChild(name);
         content.AddChild(Text(choice.Detail));
         row.AddChild(content);
-        if (!choice.Enabled) content.Modulate = new Color(1, 1, 1, 0.45f);
+        if (!choice.Enabled)
+            foreach (Label label in content.GetChildren().OfType<Label>()) label.AddThemeColorOverride("font_color", DisabledText);
         row.Pressed += () => Pick(choice, index);
         return row;
     }

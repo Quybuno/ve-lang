@@ -104,6 +104,7 @@ public partial class Main : Node2D
             case Key.E when _build.Active: break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.Ngu: _hud.Ask("hoi.ngu", "nut.ngu", Work); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.LayHang: ChooseGoods(); break;
+            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.MuaBan: Trade(); break;
             case Key.E: Work(); break;
             case >= Key.Key1 and <= Key.Key9 when !_build.Active: _bag.PickSlot((int)(key.PhysicalKeycode - Key.Key1)); break;
             case Key.F10 when !_build.Active: _hud.Ask("hoi.choi_lai", "nut.choi_lai", StartOver, careful: true); break;
@@ -122,6 +123,12 @@ public partial class Main : Node2D
             .. _data.Mon.Keys.Where(item => stock.GetValueOrDefault(item) > 0).Select(item => new Choice(_display.Chu[$"mon.{item}"], stock[item].ToString(),
                 () => Execute(new TakeGoods(item)), new Color(_display.MauTam[$"mon.{item}"]))),
         ]);
+    }
+
+    private void Trade()
+    {
+        TradeMenu menu = new(_data, _display, _sim!, Execute);
+        _choice.Open(_display.Chu["hoi.mua_ban"], _display.Chu["nut.thoi"], menu.Choices, stays: true, menu.Note);
     }
 
     /// <summary>Chỉ có trong Mốc 1, để chơi thử lại từ đầu.</summary>
@@ -143,12 +150,15 @@ public partial class Main : Node2D
     {
         IReadOnlyList<IGameEvent> events = _sim!.DrainEvents();
         if (events.Count == 0) return;
-        if (events.Any(e => e is DayStarted) && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
+        bool morning = events.Any(e => e is DayStarted);
+        if (morning) _hud.ForgetNews();
+        if (morning && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
+        if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
         foreach (VillagerArrived arrived in events.OfType<VillagerArrived>()) _hud.ShowArrival(arrived.VillagerId);
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
             if (cleared.Relic is { } relic) _hud.ShowRelic(relic);
-        if (events.Any(e => e is DayStarted or RegionEntered)) _player.OnMovedAway();
-        if (events.Any(e => e is DayStarted) && _save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
+        if (morning || events.Any(e => e is RegionEntered)) _player.OnMovedAway();
+        if (morning && _save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
         _world.QueueRedraw();
         _player.QueueRedraw();
         _hud.OnChanged();
