@@ -30,7 +30,7 @@ dotnet test tests/VeLang.Tests
 
 ## Làm tiếp từ đâu
 
-- Việc kế tiếp: gộp `feature/t3-dong-ho-va-ngu` vào `dev`, rồi làm T4 trên nhánh `feature/` mới tách từ `dev`.
+- Việc kế tiếp: làm T4 trên nhánh `feature/` mới tách từ `dev`. T3 đã gộp vào `dev`.
 - Nhánh: `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
 - Đã chạy game trên Linux (T2) và Windows 11 (T3). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.
 - `ISimulation` còn thiếu `Missing` và `Snapshot`; lệnh, mã kết quả, sự kiện ở mục 2.4 của kế hoạch thêm dần theo đầu việc, `GameState` cũng vậy.

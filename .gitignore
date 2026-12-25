@@ -4,3 +4,7 @@ obj/
 .vs/
 .idea/
 *.user
+
+# Chứa khóa truy cập, không bao giờ đưa lên GitHub
+.mcp.json
+.agents/mcp_config.json
