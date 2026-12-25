@@ -25,4 +25,5 @@ theme/custom="res://ui_theme.tres"
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.164706, 0.101961, 0.0705882, 1)
 textures/canvas_textures/default_texture_filter=0

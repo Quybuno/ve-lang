@@ -1,0 +1,261 @@
+using System;
+using System.Linq;
+using Godot;
+using VeLang.Core;
+using VeLang.Data;
+
+namespace VeLang.Game;
+
+/// <summary>
+/// Màn dựng nhà: bóng công trình đi theo chuột hoặc phím, đặt xuống, nhấc nhà đã đặt lên để dời.
+/// Đang mở thì giờ trong game dừng. Được hay không là do lõi trả lời.
+/// </summary>
+public partial class BuildView : Node2D
+{
+    // Màu của bóng và lưới, mục 6.5 của ART_UI_SPEC.md.
+    private static readonly Color
+        GoodTile = new(150 / 255f, 240 / 255f, 90 / 255f, 0.38f), GoodEdge = new("#EBFFB8"),
+        BadTile = new(226 / 255f, 69 / 255f, 46 / 255f, 0.34f), BadEdge = new("#FFB59A"),
+        GridLine = new(1, 1, 1, 0.16f);
+
+    private const double CameraSeconds = 0.25;
+
+    private GameData _data = null!;
+    private DisplayData _display = null!;
+    private ISimulation? _sim;
+    private WorldView _world = null!;
+    private BuildPanel _panel = null!;
+    private Func<ICommand, Result> _execute = null!;
+    private Node2D _player = null!;
+    private Camera2D _camera = null!;
+
+    private string _defId = "";
+    private TrangThaiCongTrinh? _moving;
+    private Tile _pointer, _grab;
+    private bool _justPlaced;
+    private float _open;
+    private Vector2 _view;
+
+    // Thứ đang hiện: nền của bóng, hoặc của căn nhà mà con trỏ đang chỉ và có thể nhấc lên.
+    private CongTrinh? _shown;
+    private Tile _shownAt;
+    private bool _good;
+    private string _status = "";
+
+    public bool Active => Visible;
+
+    /// <param name="execute">Gửi lệnh vào lõi rồi báo cho các phần hình khác.</param>
+    public void Setup(GameData data, DisplayData display, ISimulation sim, WorldView world, Node2D player, BuildPanel panel, Func<ICommand, Result> execute)
+    {
+        (_data, _display, _sim, _world, _player, _panel, _execute) = (data, display, sim, world, player, panel, execute);
+        _camera = player.GetNode<Camera2D>("Camera");
+        panel.Setup(data, display);
+        panel.Picked += Pick;
+    }
+
+    public void Open()
+    {
+        Tile feet = new(Mathf.FloorToInt(_sim!.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));
+        Visible = _panel.Visible = true;
+        _view = _camera.GetScreenCenterPosition();
+        Pick(0);
+        // Bóng bắt đầu với cửa ở ngay chân người chơi, để người dùng phím không phải tìm.
+        Tile corner = _data.CongTrinh[_defId].DoorAt(new Tile(0, 0));
+        PointAt(new Tile(feet.X - corner.X + _grab.X, feet.Y - corner.Y + _grab.Y));
+    }
+
+    public void Close()
+    {
+        PutDown();
+        Visible = _panel.Visible = false;
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!Active) return;
+        switch (@event)
+        {
+            case InputEventMouseMotion:
+                PointAt(TileUnder(@event));
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
+                PointAt(TileUnder(@event));
+                Confirm();
+                break;
+            case InputEventKey { Pressed: true } key when HandleKey(key):
+                GetViewport().SetInputAsHandled();
+                break;
+        }
+    }
+
+    private bool HandleKey(InputEventKey key)
+    {
+        switch (key.PhysicalKeycode)
+        {
+            case Key.A or Key.Left: PointAt(_pointer with { X = _pointer.X - 1 }); return true;
+            case Key.D or Key.Right: PointAt(_pointer with { X = _pointer.X + 1 }); return true;
+            case Key.W or Key.Up: PointAt(_pointer with { Y = _pointer.Y - 1 }); return true;
+            case Key.S or Key.Down: PointAt(_pointer with { Y = _pointer.Y + 1 }); return true;
+            case Key.Enter or Key.KpEnter when !key.Echo: Confirm(); return true;
+            case Key.Escape when !key.Echo:
+                if (_moving != null) PutDown();
+                else Close();
+                return true;
+            case >= Key.Key1 and <= Key.Key8 when !key.Echo && key.PhysicalKeycode - Key.Key1 < _data.CanBang.DungDuoc.Count:
+                Pick((int)(key.PhysicalKeycode - Key.Key1));
+                return true;
+            default: return false;
+        }
+    }
+
+    /// <summary>Chọn một công trình trên thanh. Đang cầm nhà để dời thì trả nó về chỗ cũ.</summary>
+    private void Pick(int index)
+    {
+        _defId = _data.CanBang.DungDuoc[index];
+        _panel.Select(index);
+        PutDown();
+    }
+
+    private void PutDown()
+    {
+        _moving = null;
+        TileSize size = _data.CongTrinh[_defId].KichThuoc;
+        _grab = new Tile(size.Cols / 2, size.Rows / 2);
+        _justPlaced = false;
+        Refresh();
+    }
+
+    private void PointAt(Tile t)
+    {
+        t = new Tile(Mathf.Clamp(t.X, 0, _sim!.Map.Cols - 1), Mathf.Clamp(t.Y, 0, _sim.Map.Rows - 1));
+        if (t == _pointer) return;
+        _pointer = t;
+        _justPlaced = false; // vừa đặt xong thì bóng ẩn tới lần di chuyển này
+        Refresh();
+    }
+
+    /// <summary>Đặt, thả nhà đang dời, hoặc nhấc căn nhà dưới con trỏ lên.</summary>
+    private void Confirm()
+    {
+        if (_justPlaced)
+        {
+            _justPlaced = false;
+            Refresh();
+        }
+        else if (_moving == null && MovableUnderPointer() is { } building)
+        {
+            _moving = building;
+            _grab = new Tile(_pointer.X - building.O.X, _pointer.Y - building.O.Y);
+            Refresh();
+        }
+        else if (_execute(GhostCommand()) == Result.OK)
+        {
+            PutDown();
+            _justPlaced = true;
+            Refresh();
+        }
+    }
+
+    private TrangThaiCongTrinh? MovableUnderPointer() =>
+        _sim!.Map.BuildingOn(_pointer) is { } building && _data.CanBang.DungDuoc.Contains(building.Loai) ? building : null;
+
+    private ICommand GhostCommand()
+    {
+        Tile origin = new(_pointer.X - _grab.X, _pointer.Y - _grab.Y);
+        return _moving == null ? new PlaceBuilding(_defId, origin) : new MoveBuilding(_moving.Id, origin);
+    }
+
+    /// <summary>Tính lại thứ đang hiện, sau khi con trỏ, công trình đang cầm hoặc kho thay đổi.</summary>
+    private void Refresh()
+    {
+        _world.LiftedId = _moving?.Id;
+        QueueRedraw();
+        _shown = null;
+        _panel.HideInfo();
+        if (!Active || _justPlaced) return;
+
+        if (_moving == null && MovableUnderPointer() is { } building)
+        {
+            (_shown, _shownAt, _good) = (_data.CongTrinh[building.Loai], building.O, true);
+            _status = _display.Text("dung.doi");
+        }
+        else
+        {
+            _shown = _data.CongTrinh[_moving?.Loai ?? _defId];
+            _shownAt = new Tile(_pointer.X - _grab.X, _pointer.Y - _grab.Y);
+            Result result = _sim!.Check(GhostCommand());
+            _good = result == Result.OK;
+            _status = result != Result.OK ? _display.Text($"loi.{result}", ("mon", _display.Goods(_sim.Missing(_shown.Id))))
+                : _moving != null ? _display.Text("dung.doi")
+                : _display.Text("dung.so_dem", ("dem", _shown.SoDem));
+        }
+        PlaceInfo();
+    }
+
+    private void PlaceInfo() => _panel.ShowInfo(_shown!, _status, _good, GetViewport().GetCanvasTransform() * Ground(_shown!, _shownAt));
+
+    public override void _Process(double delta)
+    {
+        if (_sim == null || (!Active && _open == 0)) return;
+        MoveCamera((float)delta);
+        if (_shown != null && Active) PlaceInfo();
+    }
+
+    /// <summary>
+    /// Đang dựng nhà thì camera lướt theo con trỏ thay vì người chơi, và xuống thấp thêm một khoảng bằng thanh công trình,
+    /// để mọi ô của bản đồ đều nhìn thấy và bấm được.
+    /// </summary>
+    private void MoveCamera(float delta)
+    {
+        _open = Mathf.MoveToward(_open, Active ? 1 : 0, delta / (float)CameraSeconds);
+        Vector2 map = new Vector2(_sim!.Map.Cols, _sim.Map.Rows) * WorldView.TilePx;
+        float covered = _panel.CoveredHeight / _camera.Zoom.Y;
+        _camera.LimitBottom = Mathf.RoundToInt(map.Y + covered * _open);
+
+        Vector2 screen = GetViewportRect().Size / _camera.Zoom;
+        Vector2 room = (map + new Vector2(0, covered) - screen).Max(Vector2.Zero);
+        Vector2 target = screen / 2 + room * new Vector2(_pointer.X, _pointer.Y) / new Vector2(_sim.Map.Cols - 1, _sim.Map.Rows - 1);
+        _view = _view.Lerp(target, 1 - Mathf.Exp(-10 * delta));
+        _camera.GlobalPosition = _player.GlobalPosition.Lerp(_view, _open);
+    }
+
+    public override void _Draw()
+    {
+        if (_sim == null) return;
+        DrawGrid();
+        foreach (TrangThaiCongTrinh c in _sim.State.CongTrinh)
+            if (_data.CongTrinh[c.Loai].Kho is { } storage)
+                DrawArc(Ground(_data.CongTrinh[c.Loai], c.O).GetCenter(), (float)storage.Tam * WorldView.TilePx, 0, Mathf.Tau, 96, new Color(_display.MauTam["tam_kho"]), 1);
+        if (_shown == null) return;
+
+        Rect2 ground = Ground(_shown, _shownAt);
+        Color edge = _good ? GoodEdge : BadEdge;
+        DrawRect(ground, new Color(_display.MauTam[_good ? "bong_duoc" : "bong_hong"], 0.45f));
+        foreach (Tile t in _shown.FootprintAt(_shownAt).Append(_shown.DoorAt(_shownAt)))
+        {
+            Rect2 cell = new(t.X * WorldView.TilePx, t.Y * WorldView.TilePx, WorldView.TilePx, WorldView.TilePx);
+            DrawRect(cell, _good ? GoodTile : BadTile);
+            DrawRect(cell.Grow(-0.5f), new Color(edge, 0.5f), filled: false, width: 1);
+        }
+        DrawRect(WorldView.DoorRect(_shown, _shownAt), new Color(_display.MauTam["cua"]));
+        DrawRect(ground.Grow(-0.5f), edge, filled: false, width: 1);
+    }
+
+    /// <summary>Kẻ ô trên mọi nền dựng được.</summary>
+    private void DrawGrid()
+    {
+        for (int y = 0; y < _sim!.Map.Rows; y++)
+            for (int x = 0; x < _sim.Map.Cols; x++)
+                if (_sim.Map.GroundAt(new Tile(x, y)).Xay)
+                    DrawRect(new Rect2(x * WorldView.TilePx + 0.5f, y * WorldView.TilePx + 0.5f, WorldView.TilePx, WorldView.TilePx), GridLine, filled: false, width: 1);
+    }
+
+    private static Rect2 Ground(CongTrinh def, Tile origin) =>
+        new(origin.X * WorldView.TilePx, origin.Y * WorldView.TilePx, def.KichThuoc.Cols * WorldView.TilePx, def.KichThuoc.Rows * WorldView.TilePx);
+
+    private Tile TileUnder(InputEvent mouse)
+    {
+        Vector2 at = ((InputEventMouse)MakeInputLocal(mouse)).Position / WorldView.TilePx;
+        return new Tile(Mathf.FloorToInt(at.X), Mathf.FloorToInt(at.Y));
+    }
+}
