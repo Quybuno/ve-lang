@@ -4,7 +4,9 @@ Bản 26/12/2026. Nghiên cứu Stardew Valley để làm nền cho Về Làng, 
 
 **Độ tin cậy.** Wiki chính thức, Nexus Mods và StrategyWiki chặn truy cập tự động, nên số liệu lấy qua trích đoạn của công cụ tìm kiếm, chưa mở được trang gốc để đọc trọn. Trước khi dùng số nào để cân bằng game thì mở trang nguồn xem lại. Chỗ là suy luận của người viết thì ghi rõ "suy luận".
 
-## 1. Định hướng `[đề xuất]`
+## 1. Định hướng
+
+Chủ dự án duyệt ngày 26/12/2026: câu định hướng ngay dưới đây, ba điều phát triển thêm, lộ trình bốn mốc, và cách cùng chơi (mỗi người một làng, sang thăm nhau). Bốn điều này đã thành luật trong `GDD.md`. Chi tiết còn lại của mục 1 vẫn là `[đề xuất]`.
 
 **Về Làng giữ nhịp chơi của Stardew Valley, nhưng thứ lớn lên là cả ngôi làng, và việc nhẹ đi nhờ người dọn về chứ không nhờ máy.**
 
@@ -49,7 +51,7 @@ Cách đo khi chơi thử: cuối mỗi ngày hỏi "còn việc gì định là
 
 ### 1.5 Hai rủi ro lớn nhất
 
-1. **Ngày quá trống.** Đo từ `game/data` với người chơi hoàn hảo, luôn đi đường ngắn nhất, trong khi một ngày dài 15 phút:
+1. **Ngày quá trống.** Đo từ `game/data` với người chơi hoàn hảo, luôn đi đường ngắn nhất, trong khi một ngày dài 15 phút. Số đo lấy trước khi đổi rơm và ngô ngày 26/12/2026; số mới không làm ngày đầy hơn, nên kết luận vẫn vậy:
 
    | Việc | Thời gian |
    |---|---|
@@ -79,7 +81,7 @@ Cổng qua mốc trong GDD giữ nguyên.
 | Mùa, năm | 28 ngày, 4 mùa; một năm khoảng 26 giờ | 14 ngày, 4 mùa; một năm 14 giờ | Mùa ngắn bằng nửa, nên cây chỉ hợp từ 3 tới 8 đêm `[đề xuất]` |
 | Thể lực | 270 lúc đầu, mỗi nhát 2, tức khoảng 135 nhát; hết sức thì không chạy được [2][3] | Mốc 1 không có; sau này mệt chỉ làm chậm | Cố ý khác |
 | Thức khuya | 2:00 thì ngất; ngất ngoài nhà mất 10 % tiền, tối đa 1.000 [2] | Không phạt | Cố ý khác |
-| Cây đầu tiên | Củ cải: 4 ngày, hạt 20, bán 35 [4] | Ngô: 4 đêm, ra 3 ngô | Trùng nhịp |
+| Cây đầu tiên | Củ cải: 4 ngày, hạt 20, bán 35 [4] | Ngô trong Mốc 1: 2 đêm, ra 3 ngô và 2 rơm | Mốc 1 cố ý nhanh để buổi chơi thử 20 phút kịp thấy người dọn về; Mốc 2 nên về khoảng 4 đêm `[đề xuất]` |
 | Quên tưới | Cây đứng yên, không chết [4] | Như vậy | Giống |
 | Sang mùa mới | Cây trái mùa chết, kể cả cây đã chín [4] | Chưa nói | `[mở]`, xem mục 8 |
 | Lúa | 8 ngày, còn 6 ngày nếu cách nước không quá 3 ô; cối xay trả gạo sáng hôm sau [5] | Cây chính; ruộng ngập; cho thóc và rơm | Với Stardew là cây phụ, với mình là linh hồn |
@@ -157,6 +159,8 @@ Cổng qua mốc trong GDD giữ nguyên.
 | **Để sau bản đầu** | Kết hôn, nhiều người trong một làng cùng lúc |
 
 ## 8. Đề xuất đưa vào GDD `[đề xuất]`
+
+Đã vào `GDD.md` ngày 26/12/2026: số 3, 6, 10, 11. Số 4 và 9 nằm ở câu hỏi mở của `GDD.md`, số 1 nằm ở T10 của `MILESTONE_1_PLAN.md`. Các số còn lại chờ chốt trước mốc của chúng.
 
 | # | Đề xuất | Học từ | Mốc | Cái giá |
 |---|---|---|---|---|

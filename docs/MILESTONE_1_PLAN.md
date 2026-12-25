@@ -1,6 +1,6 @@
 # Về Làng: MILESTONE_1_PLAN
 
-Bản 25/12/2026. Mốc 1 trả lời một câu hỏi: **dựng nhà rồi thấy người dọn về có vui không**. Mọi hình là ô vuông màu. Nhãn trạng thái: xem đầu `GDD.md`. Con số trong file này là `[tạm]`, lấy từ JSON, không viết thẳng vào mã.
+Bản 26/12/2026. Mốc 1 trả lời một câu hỏi: **dựng nhà rồi thấy người dọn về có vui không**. Mọi hình là ô vuông màu. Nhãn trạng thái: xem đầu `GDD.md`. Con số trong file này là `[tạm]`, lấy từ JSON, không viết thẳng vào mã.
 
 ## 1. Phạm vi
 
@@ -16,7 +16,7 @@ Bản 25/12/2026. Mốc 1 trả lời một câu hỏi: **dựng nhà rồi th�
 
 **Không làm trong Mốc 1:** hình vẽ thật, tạo nhân vật, tiền, thể lực, đổi mùa (luôn là Xuân), thời tiết, câu cá, nước và giếng, thân thiết, lời nhờ, lễ hội, cấp làng, cây mọc lại, thu hồi, xoay, chọn mái tường, vùng khác và làng khác.
 
-**Riêng Mốc 1:** một kho nhận cả ba loại hàng; Chú Kha kiêm chở hàng; ngô thay cho lúa vì lúa cần ruộng ngập nước.
+**Riêng Mốc 1:** một kho nhận cả ba loại hàng, chứa 500 vì chưa có cách lấy hàng ra; Chú Kha kiêm chở hàng; ngô thay cho lúa vì lúa cần ruộng ngập nước, nên ngô cho cả rơm như lúa.
 
 **Cổng sang Mốc 2:** người chơi thử muốn chơi tiếp sau 20 phút mà không cần nhắc. Chưa qua thì sửa cảm giác đi lại, làm ruộng, chở hàng; không thêm nội dung. Vì chỉ có một căn nhà, người chơi thử có thể hết việc mới trước 20 phút; ghi rõ họ dừng vì chán hay vì hết việc `[đề xuất]`.
 
@@ -37,10 +37,11 @@ Nền tảng: Godot 4.8 bản .NET, C# 14, .NET 10, chạy trên PC. Godot 4 v�
 
 ```text
 ve-lang/
+  AGENTS.md                 luật chung; CLAUDE.md trỏ tới đây
   VeLang.sln
-  docs/                     GDD.md, ART_UI_SPEC.md, MILESTONE_1_PLAN.md, PROGRESS.md
+  docs/                     GDD.md, ART_UI_SPEC.md, MILESTONE_1_PLAN.md, PROGRESS.md, STARDEW_RESEARCH.md
   src/VeLang.Data/
-  src/VeLang.Core/          TimeSystem, FieldSystem, BuildingSystem, StorageSystem, VillagerSystem
+  src/VeLang.Core/          TimeSystem, MovementSystem, ActionSystem, StorageSystem, FieldSystem, BuildingSystem, VillagerSystem
   src/VeLang.Persistence/
   game/                     project.godot, VeLang.csproj, scenes/, scripts/
   game/data/                mọi JSON ở mục 6, đọc qua res://data
@@ -173,13 +174,13 @@ Lớp persistence: `void Save(string path, GameState state)` và `GameState Load
 
 Mỗi việc mất số giây thật ghi ở `giay_lam`, đổi ra bước rồi làm tròn, trong lúc đó không đi được. Làm xong mới kiểm lại điều kiện và tính kết quả. Không có việc nào hợp lệ thì trả `KHONG_CO_GI`; tay có hàng ở ô cửa kho đã đầy thì trả `KHO_DAY`; ở ô cửa chuồng mà kho hết thức ăn thì trả `THIEU_THUC_AN`.
 
-**Đống hàng.** Mọi thứ chặt, cắt, gặt, trứng đẻ đều rơi thành đống trên đất. Có đống cùng món cách không quá 2 ô, đo bằng max(|dx|, |dy|), thì cộng vào đống gần nhất, bằng nhau thì lấy `id` nhỏ hơn; không có thì tạo đống mới. Đống hàng không chặn đường.
+**Đống hàng.** Mọi thứ chặt, cắt, gặt, trứng đẻ đều rơi thành đống trên đất. Có đống cùng món cách không quá 2 ô, đo bằng max(|dx|, |dy|), thì cộng vào đống gần nhất, bằng nhau thì lấy `id` nhỏ hơn; không có thì tạo đống mới. Đống hàng không chặn đường. Một ô có nhiều đống thì `nhat` lấy đống hợp lệ có `id` nhỏ nhất.
 
 **Tay.** Một món một lúc, tối đa 10 đơn vị, giữ nguyên qua đêm. Không có túi đồ.
 
-**Kho.** Sức chứa 200 là tổng mọi món. Trên nền kho vẽ mỗi món một cột, theo thứ tự trong `mon.json`; số ô chồng lên nhau của cột là số ngưỡng trong `bac_dong` mà lượng tồn đã đạt.
+**Kho.** Sức chứa 500 là tổng mọi món. Trên nền kho vẽ mỗi món một cột, theo thứ tự trong `mon.json`; số ô chồng lên nhau của cột là số ngưỡng trong `bac_dong` mà lượng tồn đã đạt.
 
-**Ngô.** Đêm nào đã tưới thì lớn thêm 1, đủ 4 thì chín. Không tưới thì đứng yên, không chết.
+**Ngô.** Đêm nào đã tưới thì lớn thêm 1, đủ 2 thì chín. Không tưới thì đứng yên, không chết. Mỗi cây cho 3 ngô và 2 rơm. Cỏ tranh cả bản đồ chỉ cho 24 rơm mà nhà tranh cần 40, nên phải gặt ít nhất 8 cây ngô mới dựng được nhà.
 
 **Gà.** Cho ăn 1 ngô mỗi ngày thì sáng sau có 1 trứng ở ô cửa chuồng. Quên thì không có trứng, không hại gì.
 
@@ -234,10 +235,11 @@ Hợp lệ thì trừ vật liệu trong kho ngay, nhà ở hình `hinh[0]`. Hì
 
 ## 5. Đầu việc
 
-Làm theo thứ tự. Mỗi ý "Xong khi" của T1 tới T9 phải có kiểm thử tự động, chạy bằng `dotnet test`, không mở Godot. Xong một đầu việc thì mọi kiểm thử trước đó vẫn phải qua. Từ T4 có thêm hai kiểm thử chung:
+Làm theo thứ tự. Mỗi ý "Xong khi" của T1 tới T9 phải có kiểm thử tự động, chạy bằng `dotnet test`, không mở Godot. Xong một đầu việc thì mọi kiểm thử trước đó vẫn phải qua. Từ T4 có thêm ba kiểm thử chung:
 
 - **Bảo toàn hàng**, xét sau mỗi bước: với từng món, tổng trong kho, trên đất, trên tay, trên vai bằng số ban đầu cộng sinh ra trừ tiêu thụ; tồn kho không âm; tồn cộng hàng đang trên đường về không quá sức chứa; hàng đã giữ chỗ không quá số hàng của đống.
 - **Bấm bừa**: chạy 20 ngày với lệnh ngẫu nhiên có hạt giống cố định, không lỗi, bảo toàn hàng vẫn đúng.
+- **Lưu rồi nạp**: đổi trạng thái sang JSON rồi đọc ngược ở giữa chừng, chạy tiếp cùng chuỗi lệnh thì giống hệt bản không lưu. Đầu việc nào thêm trạng thái mới cũng phải qua; ghi ra tệp vẫn là việc của T9.
 
 - [ ] **T0. Khung dự án.** Cài .NET SDK 10 và Godot 4.8 bản .NET. Tạo cây thư mục 2.2, các tham chiếu theo 2.1, dự án kiểm thử.
   - Xong khi: `dotnet build` sạch; thêm `using Godot;` vào `VeLang.Core` thì lỗi biên dịch; Godot mở `game/` và chạy được một cảnh trống.
@@ -250,7 +252,7 @@ Làm theo thứ tự. Mỗi ý "Xong khi" của T1 tới T9 phải có kiểm th
 - [ ] **T4. Hàng và kho** (việc 4). Chặt cây, cắt cỏ, đống hàng, tay, cất kho, cột hàng trên nền kho.
   - Xong khi: hàng không tự sinh, không tự mất; kho đầy thì phần dư ở lại trên tay; cột hàng đổi chiều cao ở đúng các ngưỡng 1, 20, 50, 100.
 - [ ] **T5. Ngô và gà** (việc 3).
-  - Xong khi: ngô tưới đủ 4 đêm thì chín và cho 3 ngô; bỏ tưới một ngày thì chín chậm một ngày; gà được ăn thì sáng sau có 1 trứng.
+  - Xong khi: ngô tưới đủ 2 đêm thì chín và cho 3 ngô, 2 rơm; bỏ tưới một ngày thì chín chậm một ngày; gà được ăn thì sáng sau có 1 trứng. Người chơi phải biết được ngô cho cả rơm trước khi gặt, ví dụ ghi ngay ở tên việc gieo `[đề xuất]`.
 - [ ] **T6. Dựng và dời nhà** (việc 5). Màn dựng nhà, bóng, năm mã lỗi, ba hình qua hai đêm.
   - Xong khi: mỗi mã lỗi có một kiểm thử; đặt ngày 1 thì sáng ngày 2 là `khung`, sáng ngày 3 là `xong`; dời giữa chừng không mất tiến độ; thêm một tệp công trình mới, id của nó vào `dung_duoc`, tên và màu vào hai tệp ở 6.6 là dựng được, không sửa mã.
 - [ ] **T7. Dân làng về** (việc 6).
@@ -261,8 +263,9 @@ Làm theo thứ tự. Mỗi ý "Xong khi" của T1 tới T9 phải có kiểm th
   - Xong khi: lưu giữa ngày, nạp lại, chạy tiếp cùng chuỗi lệnh thì trạng thái giống hệt bản không lưu; tắt máy giữa lúc ghi vẫn mở được bản trước đó; bản lưu mẫu ở mục 7 nạp được.
 - [ ] **T10. Bản chơi thử.** Dòng báo "Chú Kha đã dọn về làng", cửa sổ sáng, xuất bản Windows. Godot 4.8 đóng gói sẵn mọi tệp `.json` trong `res://data`, không cần bộ lọc xuất.
   - Xong khi: người chưa biết game tự chơi được từ đầu tới lúc Chú Kha về.
+  - Khi chơi thử, ghi lại giờ đi ngủ từng ngày và lý do dừng chơi; cho chơi cả ngày 15 phút lẫn ngày 6 phút (`buoc_moi_phut_game` 50 và 20) để biết ngày có bị trống không `[đề xuất]`.
 
-Mốc so sánh cho T10: kịch bản tự động đi đường ngắn nhất, không nghỉ, đặt nhà sau khoảng 90 giây thật và đón Chú Kha sau khoảng 2 phút. Người thật sẽ lâu hơn nhiều. Muốn chỉnh nhịp thì sửa `chi_phi`, `suc_ganh`, `giay_lam` trong JSON.
+Mốc so sánh cho T10, ước tính từ `game/data`: người chơi hoàn hảo, luôn đi đường ngắn nhất và ngủ ngay khi hết việc, mất khoảng 90 giây thật là đủ hàng để đặt nhà vào ngày 3, rồi đón Chú Kha sáng ngày 5. Người thật sẽ lâu hơn nhiều. Muốn chỉnh nhịp thì sửa `chi_phi`, `suc_ganh`, `giay_lam`, `so_dem_chin` trong JSON.
 
 ## 6. JSON mẫu
 
@@ -329,7 +332,7 @@ Chép nguyên vào `game/data/`. Mười bốn tệp này là đủ để chơi 
 ```json
 [
   {"ky_hieu": "T", "id": "cay_go", "di": false, "viec": "chat_cay", "ra": {"go": 10}},
-  {"ky_hieu": "r", "id": "co_tranh", "di": true, "viec": "cat_co", "ra": {"rom": 5}}
+  {"ky_hieu": "r", "id": "co_tranh", "di": true, "viec": "cat_co", "ra": {"rom": 2}}
 ]
 ```
 
@@ -378,7 +381,7 @@ Chép nguyên vào `game/data/`. Mười bốn tệp này là đủ để chơi 
   "chi_phi": {},
   "so_dem": 0,
   "cap_lang": 1,
-  "kho": {"loai": ["do_kho", "do_tuoi", "vat_lieu"], "suc_chua": 200, "tam": 12},
+  "kho": {"loai": ["do_kho", "do_tuoi", "vat_lieu"], "suc_chua": 500, "tam": 12},
   "hinh": ["xong"]
 }
 ```
@@ -407,8 +410,8 @@ Chép nguyên vào `game/data/`. Mười bốn tệp này là đủ để chơi 
 {
   "id": "ngo",
   "mua": ["xuan"],
-  "so_dem_chin": 4,
-  "ra": {"ngo": 3}
+  "so_dem_chin": 2,
+  "ra": {"ngo": 3, "rom": 2}
 }
 ```
 
@@ -522,7 +525,9 @@ Hai tệp này chỉ presentation đọc. Màu công trình tìm theo `id.hinh` 
 
 ## 7. Bản lưu mẫu
 
-Ngày 3, Chú Kha đang gánh gỗ về kho. `id_ke` là số `id` sẽ cấp tiếp theo; `da_lay` là các ô tài nguyên đã chặt, cắt; `buoc_di` là số bước đã đi từ `o` sang `o_toi`; `viec.dong` chỉ có nghĩa khi `di_lay`. Số hàng khớp luật bảo toàn: 8 cây cho 80 gỗ (60 dựng nhà, 10 trên đất, 10 trên vai), 10 bụi cỏ cho 50 rơm (40 dựng nhà, 10 trong kho).
+Ngày 5, Chú Kha vừa về làng sáng nay và đang gánh chuyến gỗ đầu tiên về kho. `id_ke` là số `id` sẽ cấp tiếp theo; `da_lay` là các ô tài nguyên đã chặt, cắt; `buoc_di` là số bước đã đi từ `o` sang `o_toi`; `viec.dong` chỉ có nghĩa khi `di_lay`. Tay đang cầm hàng thì `tay` là `{"mon": "go", "so": 10}`; đang làm dở thì `dang_lam` là `{"viec": "chat_cay", "o": [15, 3], "buoc_lam": 42}`, với `buoc_lam` là số bước đã làm.
+
+Số hàng khớp luật bảo toàn. Gỗ: 8 cây cho 80, gồm 60 dựng nhà, 10 trên đất, 10 trên vai. Rơm: 12 bụi cỏ cho 24, 24 cây ngô gặt ngày 3 cho 48, trừ 40 dựng nhà còn 32. Ngô: có sẵn 5, gặt 72, gà ăn 1, còn 76.
 
 `user://luu/o_1.json`
 
@@ -532,18 +537,18 @@ Ngày 3, Chú Kha đang gánh gỗ về kho. `id_ke` là số `id` sẽ cấp ti
   "lang_id": "lang_chinh",
   "vung_id": "lang_cu",
   "ban_do": "lang_cu_m1",
-  "ngay": 3,
+  "ngay": 5,
   "buoc_trong_ngay": 1482,
-  "id_ke": 13,
+  "id_ke": 22,
   "nguoi_choi": {"x": 23.5, "y": 4.5, "huong": "len", "tay": null, "dang_lam": null},
   "cong_trinh": [
     {"id": 1, "loai": "nha_nguoi_choi", "o": [9, 7], "dem_da_qua": 0},
-    {"id": 2, "loai": "kho_moc1", "o": [17, 7], "dem_da_qua": 0, "ton": {"ngo": 4, "go": 0, "rom": 10, "trung": 1}},
+    {"id": 2, "loai": "kho_moc1", "o": [17, 7], "dem_da_qua": 0, "ton": {"go": 0, "rom": 32, "ngo": 76, "trung": 1}},
     {"id": 3, "loai": "chuong_ga", "o": [24, 8], "dem_da_qua": 1},
-    {"id": 9, "loai": "nha_tranh", "o": [3, 6], "dem_da_qua": 2}
+    {"id": 20, "loai": "nha_tranh", "o": [3, 6], "dem_da_qua": 2}
   ],
   "dong": [
-    {"id": 12, "o": [21, 3], "mon": "go", "so": 10}
+    {"id": 21, "o": [21, 3], "mon": "go", "so": 10}
   ],
   "ruong": [
     {"o": [13, 14], "cay": "ngo", "lon": 1, "da_tuoi": false},
@@ -551,14 +556,14 @@ Ngày 3, Chú Kha đang gánh gỗ về kho. `id_ke` là số `id` sẽ cấp ti
   ],
   "da_lay": [
     [16, 5], [15, 3], [17, 3], [14, 5], [19, 3], [22, 5],
-    [23, 14], [21, 14], [25, 14], [22, 15], [24, 15], [21, 16], [23, 16], [25, 16],
-    [27, 14], [26, 15], [21, 3], [23, 3]
+    [21, 14], [23, 14], [25, 14], [27, 14], [22, 15], [24, 15], [26, 15], [28, 15],
+    [21, 16], [23, 16], [25, 16], [27, 16], [21, 3], [23, 3]
   ],
   "vat_nuoi": [
     {"id": 4, "loai": "ga", "chuong": 3, "da_an": false}
   ],
   "dan_lang": [
-    {"loai": "chu_kha", "nha": 9, "o": [21, 3], "o_toi": [21, 4], "buoc_di": 12, "moi_ve": false, "viec": {"dong": 12, "mon": "go", "so": 10, "kho": 2, "trang_thai": "dang_ganh"}}
+    {"loai": "chu_kha", "nha": 20, "o": [21, 3], "o_toi": [21, 4], "buoc_di": 12, "moi_ve": false, "viec": {"dong": 21, "mon": "go", "so": 10, "kho": 2, "trang_thai": "dang_ganh"}}
   ]
 }
 ```
