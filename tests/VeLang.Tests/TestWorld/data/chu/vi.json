@@ -11,6 +11,7 @@
   "loi.KHO_DAY": "Kho đầy", "loi.THIEU_THUC_AN": "Kho hết ngô", "loi.HET_HAT": "Hết hạt giống", "loi.VUNG_KHONG_DUNG_NHA": "Vùng này không dựng nhà được", "loi.TUI_DAY": "Túi đầy", "loi.DE_QUA_DEM": "Mai dọn tiếp", "viec.don_nen": "Dọn {lop}, còn {nhat} nhát", "tin.do_cu": "Tìm thấy {mon}", "tin.dan_ve": "{ten} đã dọn về làng",
   "hud.ngay": "Xuân, ngày {ngay}", "hud.ngay_mua": "Xuân, ngày {ngay}, mưa", "tin.mua": "Hôm nay mưa", "hoi.lay_hang": "Lấy món nào?", "hoi.ngu": "Đi ngủ tới sáng mai?", "nut.ngu": "Ngủ", "nut.thoi": "Thôi", "nut.nghe_tiep": "Nghe tiếp", "nut.dua": "Đưa {mon}", "tin.mo_dau": "Chào làng", "tin.quang_ganh": "{ten} làm cho đôi quang gánh, mang được {so}",
   "hud.phim": "WASD: Đi    E: Làm, giữ để làm tiếp    1–9: Chọn hạt    B: Dựng nhà",
+  "hud.phim_tay": "Q: Đặt hàng xuống", "tin.duoc_cho": "Được cho {mon}",
   "hud.phim_dung": "Chuột hoặc mũi tên: Dời    Bấm chuột hoặc Enter: Đặt    Esc: Thôi",
   "dung.kich_thuoc": "Kích thước: {cot} × {hang} ô", "dung.so_dem": "Dựng trong {dem} đêm", "dung.so_dem_giup": "Có người giúp, {dem} đêm",
   "dung.doi": "Dời miễn phí, giữ nguyên tiến độ",

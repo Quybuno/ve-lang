@@ -33,8 +33,11 @@ public sealed record BuyItem(string ItemId, int Amount) : ICommand;
 /// <summary>Đang ở bến có thuyền: mua một con giống, về thẳng chuồng còn chỗ.</summary>
 public sealed record BuyAnimal(string AnimalId) : ICommand;
 
-/// <summary>Đang đứng trước một người: đưa món đồ cũ mà người đó muốn xem.</summary>
+/// <summary>Đang đứng trước một người: đưa món đồ cũ mà người đó muốn xem. Có người đáp lễ bằng một ít đồ nhẹ.</summary>
 public sealed record GiveRelic(string ItemId) : ICommand;
+
+/// <summary>Đặt hết hàng trên tay xuống ô đang đứng, để tay không bao giờ kẹt khi kho đầy.</summary>
+public sealed record PutDown : ICommand;
 
 /// <param name="Origin">Ô trên trái của nền.</param>
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;

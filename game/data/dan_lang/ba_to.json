@@ -1,6 +1,7 @@
 {
   "id": "ba_to",
   "nhan_do_cu": ["gach_hoa", "chum_sanh", "noi_dong"],
+  "dap_le": {"gach_hoa": {"ma_lua": 12}, "chum_sanh": {"hat_dau_nanh": 12}},
   "lich": [
     {"tu": "06:00", "lam": "nghi"},
     {"tu": "20:00", "lam": "o_nha"}

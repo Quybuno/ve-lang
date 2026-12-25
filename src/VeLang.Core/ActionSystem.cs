@@ -55,7 +55,12 @@ internal sealed class ActionSystem(
         IsBusy ? Result.DANG_BAN : Peek() is { ActionId: RuleIds.NoiChuyen } hint && talk.CanGive(hint.Tile, item) ? Result.OK : Result.KHONG_CO_GI;
 
     /// <summary>Chỉ gọi khi <see cref="CheckGive"/> cho phép.</summary>
-    public void Give(string item) => talk.Give(item);
+    public void Give(string item) => storage.Receive(talk.Give(item), movement.StandingTile());
+
+    public Result CheckPutDown() => IsBusy ? Result.DANG_BAN : player.Tay == null ? Result.KHONG_CO_GI : Result.OK;
+
+    /// <summary>Chỉ gọi khi <see cref="CheckPutDown"/> cho phép.</summary>
+    public void PutDown() => storage.PutDown(movement.StandingTile());
 
     public void Start(Hint hint) => player.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0);
 

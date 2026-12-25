@@ -19,7 +19,7 @@ public class RandomPlayTests
     private readonly HashSet<Result> _results = [];
     private readonly Dictionary<string, int> _expected = [];
     private int _fed, _harvests, _eggs, _moves, _hauls;
-    private int _fedByPeople, _talks, _relics;
+    private int _fedByPeople, _talks, _relics, _putDowns;
     private int _reloads, _crossings, _takes, _gathers, _regrown, _layers, _money, _trades, _drying, _dried;
 
     [Theory]
@@ -40,6 +40,7 @@ public class RandomPlayTests
             DryingTests.AddYard(files);
             WellTests.AddWell(files);
             PeopleTests.AddPeople(files);
+            files["data/dan_lang/ba_to.json"] = files["data/dan_lang/ba_to.json"].Replace("\"lich\"", "\"dap_le\": {\"gach_hoa\": {\"hat_ngo\": 12}}, \"lich\"");
             files[TwoRegions.Village] = files[TwoRegions.Village].Replace("\"cong_trinh\": [", "\"cong_trinh\": [{\"loai\": \"nha_tranh\", \"o\": [1, 3]}, {\"loai\": \"nha_tranh\", \"o\": [6, 3]}, {\"loai\": \"san_phoi\", \"o\": [20, 18]},");   // có sẵn hai nhà trống và sân phơi, để dân về sớm và lúa có chỗ phơi
             files["data/cay/ngo.json"] = files["data/cay/ngo.json"].Replace("\"ngo\": 3", "\"ngo\": 3, \"lua_tuoi\": 4");   // để có thứ mà phơi
             files["data/thoi_tiet.json"] = files["data/thoi_tiet.json"].Replace("{}", "{\"xuan\": [2, 6, 9, 12]}");
@@ -57,6 +58,7 @@ public class RandomPlayTests
         {
             for (int turn = _random.Next(10, 40); turn > 0; turn--)
             {
+                if (_played.State.NguoiChoi.Tay is { } hand && _random.Next(hand.Mon == "lua_tuoi" ? 60 : 20) == 0) Execute(new PutDown());   // lúa tươi thì thường mang ra sân phơi
                 switch (_random.Next(8))
                 {
                     case 0 or 1: HoldRandomKeys(); break;
@@ -80,6 +82,7 @@ public class RandomPlayTests
         Assert.True(_reloads > 100, $"Chỉ nạp lại {_reloads} lần.");
         Assert.Superset(new HashSet<Result> { Result.OK, Result.KHONG_CO_GI, Result.DANG_BAN }, _results);
         Assert.True(_takes > (capacity < 100 ? 1 : 5), $"Chỉ lấy hàng khỏi kho {_takes} lần.");
+        Assert.True(_putDowns > 2, $"Chỉ đặt hàng xuống {_putDowns} lần.");
         Assert.True(_harvests > 3 && _eggs > 3, $"Chỉ gặt {_harvests} lần, có {_eggs} trứng.");
         Assert.True(new HashSet<Result> { Result.NGOAI_BAN_DO, Result.O_KHONG_XAY_DUOC, Result.VUONG }.IsSubsetOf(_results), $"Chỉ gặp {string.Join(", ", _results)}.");
         if (!twoRegions) Assert.Contains(Result.THIEU_VAT_LIEU, _results);   // hai vùng và cây mọc lại thì ít khi thiếu
@@ -266,10 +269,12 @@ public class RandomPlayTests
         _results.Add(result);
         if (result == Result.OK && command is MoveBuilding) _moves++;
         if (result == Result.OK && command is TakeGoods) _takes++;
+        if (result == Result.OK && command is PutDown) _putDowns++;
         if (result == Result.OK && command is GiveRelic relic)
         {
             _relics++;
             _expected[relic.ItemId]--;
+            foreach ((string gift, int amount) in _data.DanLang["ba_to"].DapLe![relic.ItemId]) _expected[gift] += amount;
         }
         if (result == Result.OK && command is SellGoods or BuyItem or BuyAnimal)
         {

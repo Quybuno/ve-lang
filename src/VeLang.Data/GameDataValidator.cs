@@ -239,6 +239,12 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         for (int i = 0; i < relics.Count; i++)
             if (Exists(data.Mon, relics[i], s.File, $"nhan_do_cu[{i}]", "món"))
                 Check(IsLight(relics[i]) && data.DanLang.Values.Sum(d => d.NhanDoCu?.Count(r => r == relics[i]) ?? 0) == 1, s.File, $"nhan_do_cu[{i}]", $"Phải là món \"{RuleIds.DoNhe}\" và chỉ một người nhận.");
+        foreach ((string relic, IReadOnlyDictionary<string, int> gifts) in s.Def.DapLe ?? new Dictionary<string, IReadOnlyDictionary<string, int>>())
+        {
+            Check(relics.Contains(relic), s.File, $"dap_le.{relic}", "Không có trong nhan_do_cu.");
+            Amounts(gifts, s.File, $"dap_le.{relic}");
+            Check(gifts.Keys.All(IsLight), s.File, $"dap_le.{relic}", $"Chỉ cho được món \"{RuleIds.DoNhe}\", vì đồ cho thì vào túi.");
+        }
         CheckLoi(s, relics);
 
         IReadOnlyList<MucLich> schedule = s.Def.Lich;

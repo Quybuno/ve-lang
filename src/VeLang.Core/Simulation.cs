@@ -133,6 +133,7 @@ public sealed class Simulation : ISimulation
         TakeGoods c => _here.Actions.CheckTake(c.ItemId),
         SellGoods or BuyItem or BuyAnimal => _here.Actions.CheckTrade(command),
         GiveRelic c => _here.Actions.CheckGive(c.ItemId),
+        PutDown => _here.Actions.CheckPutDown(),
         SelectItem c => _bag.Has(c.ItemId) ? Result.OK : Result.KHONG_CO_GI,
         PlaceBuilding c => _here.Buildings.CheckPlace(c.DefId, c.Origin),
         MoveBuilding c => _here.Buildings.CheckMove(c.BuildingId, c.Origin),
@@ -151,6 +152,7 @@ public sealed class Simulation : ISimulation
             case TakeGoods c: _here.Actions.Take(c.ItemId); break;
             case SellGoods or BuyItem or BuyAnimal: _here.Actions.Trade(command); break;
             case GiveRelic c: _here.Actions.Give(c.ItemId); break;
+            case PutDown: _here.Actions.PutDown(); break;
             case SelectItem c: _bag.Select(c.ItemId); break;
             // Ngủ bằng lệnh Sleep hoặc bằng phím E ở cửa nhà mình đều như nhau.
             case Interact when PeekInteract() is { ActionId: not RuleIds.Ngu } work: _here.Actions.Start(work); break;

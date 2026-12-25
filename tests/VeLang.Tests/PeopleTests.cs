@@ -256,6 +256,37 @@ public class PeopleTests
         Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new GiveRelic("gach_hoa")));
     }
 
+    /// <summary>Đáp lễ thì vào túi. Túi không nhét hết thì phần dư nằm dưới chân, không mất.</summary>
+    [Theory]
+    [InlineData(0, 12, 0)]
+    [InlineData(90, 99, 3)]
+    [InlineData(99, 99, 12)]
+    public void Relic_is_answered_with_a_gift(int seedsBefore, int seedsAfter, int onTheGround)
+    {
+        Simulation sim = AtTheBanyan(GameData.Load(WithGift("{\"gach_hoa\": {\"hat_ngo\": 12}}")));
+        sim.State.NguoiChoi.TuiList.Clear();
+        if (seedsBefore > 0) sim.State.NguoiChoi.TuiList.Add(new SoHang("hat_ngo", seedsBefore));
+        sim.State.NguoiChoi.TuiList.Add(new SoHang("gach_hoa", 1));
+        Assert.Equal(Result.OK, sim.Execute(new GiveRelic("gach_hoa")));
+        Assert.Equal([new SoHang("hat_ngo", seedsAfter)], sim.State.NguoiChoi.Tui);
+        Assert.Equal(onTheGround == 0 ? [] : [(new Tile(Seat.X, Seat.Y + 1), "hat_ngo", onTheGround)], sim.State.Dong.Select(d => (d.O, d.Mon, d.So)));
+    }
+
+    [Theory]
+    [InlineData("{\"gach_hoa\": {\"go\": 1}}", "dap_le.gach_hoa")]                  // đồ nặng không vào túi được
+    [InlineData("{\"gach_hoa\": {\"hat_ngo\": 0}}", "dap_le.gach_hoa.hat_ngo")]
+    [InlineData("{\"gach_hoa\": {\"x\": 1}}", "dap_le.gach_hoa.x")]
+    [InlineData("{\"hat_ngo\": {\"hat_ngo\": 1}}", "dap_le.hat_ngo")]                 // món bà không nhận
+    public void Bad_gift_is_reported(string gifts, string key) =>
+        Assert.Contains(Assert.Throws<DataException>(() => GameData.Load(WithGift(gifts))).Errors, e => e.Key == key);
+
+    private static Dictionary<string, string> WithGift(string gifts)
+    {
+        Dictionary<string, string> files = AddPeople(TestWorld.Files());
+        files[Folder + "ba_to.json"] = files[Folder + "ba_to.json"].Replace("\"lich\"", $"\"dap_le\": {gifts}, \"lich\"");
+        return files;
+    }
+
     /// <summary>Mỗi điều kiện một dòng: ván mới ngày 1 trời nắng, rồi đổi đúng một thứ thì câu ấy hiện ra hoặc mất đi.</summary>
     [Theory]
     [InlineData("\"tu_ngay\": 2", false, "ngay")]

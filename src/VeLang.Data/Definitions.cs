@@ -158,6 +158,7 @@ public sealed record VatNuoi(
 /// <param name="BotDem">Có người này ở làng thì công trình xong sớm hơn chừng này đêm, nhưng vẫn mất ít nhất một đêm.</param>
 /// <param name="ThemSucGanh">Người này về làng thì người chơi mang thêm được chừng này mỗi chuyến.</param>
 /// <param name="NhanDoCu">Những món đồ cũ người này muốn xem lại; đưa món nào thì được nghe chuyện của món đó.</param>
+/// <param name="DapLe">Đồ nhẹ người này cho lại khi nhận một món đồ cũ, theo id của món đó.</param>
 /// <param name="Loi">Những điều người này hay nói, xếp từ đáng nói nhất. Null thì không bắt chuyện được.</param>
 public sealed record DanLang(
     string Id,
@@ -166,6 +167,7 @@ public sealed record DanLang(
     int BotDem = 0,
     int ThemSucGanh = 0,
     IReadOnlyList<string>? NhanDoCu = null,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>>? DapLe = null,
     IReadOnlyList<LoiThoai>? Loi = null) : IDefinition
 {
     /// <summary>Việc trong lịch lúc này: dòng cuối cùng đã tới giờ.</summary>

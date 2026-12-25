@@ -190,6 +190,30 @@ public class StorageTests
         Assert.Empty(sim.DrainEvents());
     }
 
+    /// <summary>Kho đầy thì đặt hàng xuống đất cho rảnh tay, đúng ô đang đứng, chỉ gộp với đống cùng món trên chính ô đó.</summary>
+    [Fact]
+    public void Goods_in_hand_can_be_laid_down_anywhere()
+    {
+        Simulation sim = StandingOn(20, 20, Huong.Phai);
+        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new PutDown()));                     // tay trống
+        AddPile(sim, 21, 20, "go", 1);
+        sim.State.NguoiChoi.Tay = new SoHang("go", 7);
+        Assert.Equal(Result.OK, sim.Execute(new PutDown()));
+        Assert.Null(sim.State.NguoiChoi.Tay);
+        Assert.Equal([(new Tile(21, 20), 1), (new Tile(20, 20), 7)], sim.State.Dong.Select(d => (d.O, d.So)));
+        Assert.Equal([new PileChanged(sim.State.Dong[1].Id)], sim.DrainEvents());
+
+        sim.State.NguoiChoi.Tay = new SoHang("go", 2);
+        sim.Execute(new PutDown());
+        sim.State.NguoiChoi.Tay = new SoHang("rom", 3);
+        sim.Execute(new PutDown());
+        Assert.Equal([("go", 1), ("go", 9), ("rom", 3)], sim.State.Dong.Select(d => (d.Mon, d.So)));
+
+        sim.State.NguoiChoi.Tay = new SoHang("go", 1);
+        sim.Execute(new Interact());                                                      // đang nhặt đống bên cạnh
+        Assert.Equal(Result.DANG_BAN, sim.Execute(new PutDown()));
+    }
+
     [Fact]
     public void Storage_only_takes_the_kinds_it_lists()
     {

@@ -9,7 +9,7 @@ namespace VeLang.Game;
 /// Trò chuyện với một người: một câu, nút nghe câu kế, và nút đưa món đồ cũ người đó muốn xem. Lần sau lại gần thì nghe
 /// tiếp câu chưa nghe, không lặp lại câu vừa rồi.
 /// </summary>
-public sealed class TalkMenu(DisplayData display, ISimulation sim, ChoicePanel panel, Func<ICommand, Result> execute)
+public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim, ChoicePanel panel, Func<ICommand, Result> execute)
 {
     /// <summary>Những câu mỗi người đã nói trong lượt này. Nói hết rồi thì quay lại từ đầu.</summary>
     private readonly Dictionary<string, HashSet<string>> _heard = [];
@@ -52,6 +52,9 @@ public sealed class TalkMenu(DisplayData display, ISimulation sim, ChoicePanel p
 
     private void Give(string relic)
     {
-        if (execute(new GiveRelic(relic)) == Result.OK) _text = display.Chu[$"chuyen.{relic}"];
+        if (sim.TalkHere() is not { } talk || execute(new GiveRelic(relic)) != Result.OK) return;
+        _text = display.Chu[$"chuyen.{relic}"];
+        if (data.DanLang[talk.VillagerId].DapLe?.TryGetValue(relic, out IReadOnlyDictionary<string, int>? gifts) == true)
+            _text += "\n\n" + display.Text("tin.duoc_cho", ("mon", display.Goods(gifts)));
     }
 }

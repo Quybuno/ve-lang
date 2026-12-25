@@ -6,6 +6,6 @@
   "chi_phi": {},
   "so_dem": 0,
   "cap_lang": 1,
-  "kho": {"loai": ["do_kho", "do_tuoi", "vat_lieu"], "suc_chua": 200, "tam": 12},
+  "kho": {"loai": ["do_kho", "do_tuoi", "vat_lieu"], "suc_chua": 300, "tam": 12},
   "hinh": ["xong"]
 }

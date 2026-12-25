@@ -25,10 +25,12 @@ internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung st
     public bool CanGive(Tile t, string item) => PersonAt(t) is { } person && Wants(data.DanLang[person.Loai], item) && bag.Has(item);
 
     /// <summary>Chỉ gọi khi <see cref="CanGive"/>.</summary>
-    public void Give(string item)
+    /// <returns>Đồ người ấy cho lại, rỗng nếu không cho gì.</returns>
+    public IReadOnlyDictionary<string, int> Give(string item)
     {
         bag.Take(item, 1);
         if (!game.DoCuDaTraoList.Contains(item)) game.DoCuDaTraoList.Add(item);
+        return data.DanLang.Values.First(d => Wants(d, item)).DapLe?.GetValueOrDefault(item) ?? new Dictionary<string, int>();
     }
 
     private static bool Wants(DanLang person, string item) => person.NhanDoCu?.Contains(item) == true;

@@ -59,7 +59,19 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiVung
     /// <summary>Ô này là cửa một kho, nhưng kho không nhận loại hàng đang cầm.</summary>
     public bool Refuses(Tile t) => game.NguoiChoi.Tay is { } hand && map.BuildingAtDoor(t) is { TonKho: not null } storage && !Accepts(storage, hand.Mon);
 
-    /// <summary>Trải hết hàng trên tay xuống đúng ô này.</summary>
+    /// <summary>Đồ nhẹ người ta cho: vào túi, túi không nhét hết thì phần dư nằm dưới chân.</summary>
+    public void Receive(IReadOnlyDictionary<string, int> gifts, Tile t)
+    {
+        foreach (string item in data.Mon.Keys)
+        {
+            if (!gifts.TryGetValue(item, out int amount)) continue;
+            int kept = Math.Min(amount, bag.RoomFor(item));
+            if (kept > 0) bag.Add(item, kept);
+            if (kept < amount) Drop(new Dictionary<string, int> { [item] = amount - kept }, t);
+        }
+    }
+
+    /// <summary>Đặt hết hàng trên tay xuống đúng ô này.</summary>
     public void PutDown(Tile t)
     {
         SoHang hand = game.NguoiChoi.Tay!;
