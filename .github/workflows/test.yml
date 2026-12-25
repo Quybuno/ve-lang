@@ -1,0 +1,27 @@
+# Chạy mọi kiểm thử mỗi lần đẩy mã. Không cần cài Godot: SDK của nó là một gói NuGet.
+name: Kiểm thử
+
+on:
+  push:
+    branches: [dev, "feature/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Biên dịch lõi và game
+        run: dotnet build VeLang.sln
+      - name: Chạy kiểm thử
+        run: dotnet test tests/VeLang.Tests --no-build

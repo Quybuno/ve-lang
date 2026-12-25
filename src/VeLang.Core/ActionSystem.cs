@@ -1,0 +1,70 @@
+using VeLang.Data;
+
+namespace VeLang.Core;
+
+/// <summary>Phím E, mục 3 của MILESTONE_1_PLAN.md: chọn việc, đếm thời gian, làm xong mới tính kết quả.</summary>
+internal sealed class ActionSystem(
+    GameData data, GameState state, VillageMap map, MovementSystem movement, StorageSystem storage, List<IGameEvent> events)
+{
+    public bool IsBusy => state.NguoiChoi.DangLam != null;
+
+    /// <summary>Việc phím E sẽ làm lúc này; null nếu không có gì hoặc đang bận.</summary>
+    public Hint? Peek()
+    {
+        if (IsBusy) return null;
+        foreach (Tile t in TilesInReach())
+            if (ActionsAt(t).FirstOrDefault() is { } action) return new Hint(action, t);
+        return null;
+    }
+
+    public Result Check() =>
+        IsBusy ? Result.DANG_BAN
+        : Peek() != null ? Result.OK
+        : TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
+        : Result.KHONG_CO_GI;
+
+    public void Start(Hint hint) => state.NguoiChoi.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0);
+
+    /// <summary>Làm tiếp việc đang dở thêm một bước.</summary>
+    public void Step()
+    {
+        ViecDangLam job = state.NguoiChoi.DangLam!;
+        job = job with { BuocLam = job.BuocLam + 1 };
+        bool done = job.BuocLam >= data.CanBang.StepsFor(job.Viec);
+        state.NguoiChoi.DangLam = done ? null : job;
+        // Kiểm lại điều kiện, vì mọi thứ có thể đã đổi trong lúc làm.
+        if (done && ActionsAt(job.O).Contains(job.Viec)) Finish(job.Viec, job.O);
+    }
+
+    /// <summary>Ô trước mặt trước, không có gì để làm mới tới ô đang đứng.</summary>
+    private Tile[] TilesInReach() => [movement.FacedTile(), movement.StandingTile()];
+
+    /// <summary>Mọi việc hợp lệ trên một ô, theo thứ tự của bảng phím E; việc đầu tiên là việc được chọn.</summary>
+    private IEnumerable<string> ActionsAt(Tile t)
+    {
+        if (storage.CanPickUp(t)) yield return RuleIds.Nhat;
+        if (storage.CanStore(t)) yield return RuleIds.CatKho;
+        if (map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai].ChoNgu) yield return RuleIds.Ngu;
+        if (map.Contains(t) && map.ResourceAt(t) is { } resource) yield return resource.Viec;
+    }
+
+    private void Finish(string action, Tile t)
+    {
+        switch (action)
+        {
+            case RuleIds.Nhat: storage.PickUp(t); break;
+            case RuleIds.CatKho: storage.Store(t); break;
+            default: Gather(t); break; // Việc trên tài nguyên lấy tên từ JSON.
+        }
+        events.Add(new ActionDone(action, t));
+    }
+
+    /// <summary>Chặt cây, cắt cỏ: ô chỉ còn nền, hàng rơi tại chỗ.</summary>
+    private void Gather(Tile t)
+    {
+        IReadOnlyDictionary<string, int> goods = map.ResourceAt(t)!.Ra;
+        state.DaLayList.Add(t);
+        map.Refresh();
+        storage.Drop(goods, t);
+    }
+}

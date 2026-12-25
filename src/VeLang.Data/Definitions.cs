@@ -1,0 +1,120 @@
+namespace VeLang.Data;
+
+// Tên thuộc tính trùng khóa JSON đổi sang PascalCase (so_dem thành SoDem), xem mục 2.3 của MILESTONE_1_PLAN.md.
+
+/// <summary>Định nghĩa có id, để tra theo id.</summary>
+public interface IDefinition
+{
+    string Id { get; }
+}
+
+public sealed record CanBang(
+    int BuocMoiGiay,
+    int BuocMoiPhutGame,
+    ClockTime GioDay,
+    ClockTime GioDung,
+    ChiSoNguoiChoi NguoiChoi,
+    ChiSoDanLang DanLang,
+    int BanKinhGopDong,
+    IReadOnlyList<int> BacDong,
+    IReadOnlyDictionary<string, double> GiayLam,
+    string CayGieo,
+    IReadOnlyList<string> DungDuoc)
+{
+    /// <summary>Số bước từ <c>gio_day</c> tới <c>gio_dung</c>.</summary>
+    public int BuocMoiNgay => (GioDung.Minutes - GioDay.Minutes) * BuocMoiPhutGame;
+
+    /// <summary>Giờ trong game khi đã qua chừng đó bước kể từ <c>gio_day</c>.</summary>
+    public ClockTime TimeAt(int step) => new(GioDay.Minutes + step / BuocMoiPhutGame);
+
+    /// <summary>Số bước để làm xong một việc có trong <c>giay_lam</c>.</summary>
+    public int StepsFor(string action) =>
+        Math.Max(1, (int)Math.Round(GiayLam[action] * BuocMoiGiay, MidpointRounding.AwayFromZero));
+
+    /// <summary>Đống hàng cao mấy bậc: số ngưỡng trong <c>bac_dong</c> mà lượng hàng đã đạt.</summary>
+    public int StackHeight(int amount) => BacDong.Count(threshold => amount >= threshold);
+}
+
+public sealed record ChiSoNguoiChoi(double TocDo, int SucGanh, Box HopChan);
+
+public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec);
+
+public sealed record Mon(string Id, string Loai) : IDefinition;
+
+public sealed record ODat(char KyHieu, string Id, bool Di, bool Xay, bool Gieo) : IDefinition;
+
+public sealed record TaiNguyen(char KyHieu, string Id, bool Di, string Viec, IReadOnlyDictionary<string, int> Ra) : IDefinition;
+
+/// <summary>
+/// Hành vi suy từ khóa có mặt: <c>Nguoi</c> là nhà đón hộ, <c>ChoNgu</c> là chỗ ngủ,
+/// <c>Nuoi</c> là chuồng, <c>Kho</c> là kho.
+/// </summary>
+public sealed record CongTrinh(
+    string Id,
+    string Nhom,
+    TileSize KichThuoc,
+    int Cua,
+    IReadOnlyDictionary<string, int> ChiPhi,
+    int SoDem,
+    int CapLang,
+    IReadOnlyList<string> Hinh,
+    int? Nguoi = null,
+    bool ChoNgu = false,
+    IReadOnlyDictionary<string, int>? Nuoi = null,
+    Kho? Kho = null) : IDefinition
+{
+    /// <summary>Ô cửa, nằm ngay dưới nền, khi ô trên trái của nền là <paramref name="origin"/>.</summary>
+    public Tile DoorAt(Tile origin) => new(origin.X + Cua, origin.Y + KichThuoc.Rows);
+
+    /// <summary>Mọi ô nền, khi ô trên trái là <paramref name="origin"/>.</summary>
+    public IEnumerable<Tile> FootprintAt(Tile origin)
+    {
+        for (int y = 0; y < KichThuoc.Rows; y++)
+            for (int x = 0; x < KichThuoc.Cols; x++)
+                yield return new Tile(origin.X + x, origin.Y + y);
+    }
+}
+
+public sealed record Kho(IReadOnlyList<string> Loai, int SucChua, double Tam);
+
+public sealed record Cay(string Id, IReadOnlyList<string> Mua, int SoDemChin, IReadOnlyDictionary<string, int> Ra) : IDefinition;
+
+public sealed record VatNuoi(
+    string Id, string Chuong, IReadOnlyDictionary<string, int> An, IReadOnlyDictionary<string, int> Ra) : IDefinition;
+
+public sealed record DanLang(string Id, VeKhi VeKhi, IReadOnlyList<MucLich> Lich) : IDefinition;
+
+public sealed record VeKhi(string CongTrinh);
+
+public sealed record MucLich(ClockTime Tu, string Lam);
+
+public sealed record BanDo(
+    string Id,
+    string LangId,
+    string VungId,
+    TileSize KichThuoc,
+    Tile LoiVao,
+    Tile DiemNghi,
+    IReadOnlyList<CongTrinhCoSan> CongTrinh,
+    IReadOnlyList<string> Nen) : IDefinition;
+
+public sealed record CongTrinhCoSan(
+    string Loai, Tile O, IReadOnlyDictionary<string, int>? Ton = null, IReadOnlyList<string>? VatNuoi = null);
+
+/// <summary>Các id mà mã biết tới vì chúng là luật, không phải nội dung.</summary>
+public static class RuleIds
+{
+    /// <summary>Việc phím E có sẵn. Việc trên tài nguyên lấy thêm từ <see cref="TaiNguyen.Viec"/>.</summary>
+    public const string Nhat = "nhat", CatKho = "cat_kho", ChoAn = "cho_an", Ngu = "ngu", Gieo = "gieo", Gat = "gat", Tuoi = "tuoi";
+
+    /// <summary>Việc trong lịch của dân làng.</summary>
+    public const string LamViec = "lam_viec", Nghi = "nghi", ONha = "o_nha";
+
+    /// <summary>Nền của ô có tài nguyên, cũng là nền còn lại sau khi chặt, cắt.</summary>
+    public const string NenTaiNguyen = "co";
+
+    /// <summary>Những việc mất thời gian, phải có trong <c>giay_lam</c>.</summary>
+    public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi];
+    public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, Nghi, ONha];
+    public static IReadOnlyList<string> Seasons { get; } = ["xuan", "ha", "thu", "dong"];
+}

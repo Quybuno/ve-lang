@@ -1,0 +1,11 @@
+{
+  "id": "nha_nguoi_choi",
+  "nhom": "nha_o",
+  "kich_thuoc": [4, 3],
+  "cua": 1,
+  "chi_phi": {},
+  "so_dem": 0,
+  "cap_lang": 1,
+  "cho_ngu": true,
+  "hinh": ["xong"]
+}

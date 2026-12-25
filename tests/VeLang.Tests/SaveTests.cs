@@ -1,0 +1,93 @@
+using System.Text.Json;
+using VeLang.Core;
+using VeLang.Data;
+using VeLang.Persistence;
+
+namespace VeLang.Tests;
+
+/// <summary>Đổi trạng thái sang JSON và ngược lại. Ghi ra tệp là việc của T9.</summary>
+public class SaveTests
+{
+    private const string NewGameSave =
+        """
+        {"phien_ban":1,"lang_id":"lang_chinh","vung_id":"lang_cu","ban_do":"lang_cu_m1","ngay":1,"buoc_trong_ngay":0,"id_ke":4,
+        "nguoi_choi":{"x":10.5,"y":10.5,"huong":"xuong","tay":null,"dang_lam":null},
+        "cong_trinh":[
+        {"id":1,"loai":"nha_nguoi_choi","o":[9,7],"dem_da_qua":0},
+        {"id":2,"loai":"kho_moc1","o":[17,7],"dem_da_qua":0,"ton":{"ngo":5}},
+        {"id":3,"loai":"chuong_ga","o":[24,8],"dem_da_qua":1}],
+        "dong":[],"da_lay":[]}
+        """;
+
+    private static readonly GameData Data = GameData.Load(RealData.Files());
+
+    [Fact]
+    public void New_game_is_written_with_the_keys_of_the_plan() =>
+        Assert.Equal(NewGameSave.ReplaceLineEndings(""), GameStateJson.ToJson(Simulation.NewGame(Data).State));
+
+    [Fact]
+    public void Loaded_game_continues_exactly_like_the_one_never_saved()
+    {
+        Simulation played = Simulation.NewGame(Data);
+        played.PutPlayer(13, 4, Huong.Len);
+        played.PressE();                                   // chặt cây (13, 3)
+        played.PressE();                                   // nhặt gỗ
+        played.PutPlayer(18, 10, Huong.Xuong);
+        played.PressE();                                   // cất gỗ
+        played.PutPlayer(21, 15, Huong.Len);
+        for (int i = 0; i < 2; i++) played.PressE();       // cắt cỏ (21, 14), nhặt rơm
+        played.PutPlayer(23, 15, Huong.Len);
+        played.PressE();                                   // cắt cỏ (23, 14), để rơm lại trên đất
+        for (int i = 0; i < 7; i++) played.Step(new MoveInput(1, 1));
+        played.PutPlayer(15, 4, Huong.Len);
+        played.Execute(new Interact());                    // đang chặt dở cây (15, 3)
+        played.Wait(42);
+        played.DrainEvents();
+
+        string json = GameStateJson.ToJson(played.State);
+        Assert.Contains("\"tay\":{\"mon\":\"rom\",\"so\":2},\"dang_lam\":{\"viec\":\"chat_cay\",\"o\":[15,3],\"buoc_lam\":42}", json);
+        Assert.Contains("\"ton\":{\"ngo\":5,\"go\":10}", json);
+        Assert.Contains("\"dong\":[{\"id\":", json);
+
+        Simulation loaded = new(Data, GameStateJson.FromJson(json));
+        Assert.Equal(json, GameStateJson.ToJson(loaded.State));
+        foreach (Simulation sim in (Simulation[])[played, loaded])
+        {
+            sim.Wait(60);
+            for (int i = 0; i < 50; i++) sim.Step(new MoveInput(-1, 1));
+            sim.Execute(new Sleep());
+        }
+        Assert.Equal(GameStateJson.ToJson(played.State), GameStateJson.ToJson(loaded.State));
+        Assert.Equal(played.DrainEvents(), loaded.DrainEvents());
+        Assert.Equal(3, loaded.State.DaLay.Count - 1); // cây dở tay đã chặt xong sau khi nạp
+    }
+
+    [Theory]
+    [InlineData("\"ngay\":1,", "")]                              // thiếu khóa
+    [InlineData("\"dong\":[],", "")]
+    [InlineData("\"tay\":null,", "")]
+    [InlineData("\"ngay\":1,", "\"ngay\":1,\"la\":2,")]          // khóa lạ
+    [InlineData("\"ngay\":1,", "\"ngay\":1,\"ngay\":2,")]        // khóa lặp
+    [InlineData("\"ngay\":1,", "\"ngay\":\"1\",")]               // sai kiểu
+    [InlineData("\"huong\":\"xuong\"", "\"huong\":\"cheo\"")]
+    [InlineData("\"huong\":\"xuong\"", "\"huong\":2")]
+    [InlineData("\"o\":[9,7]", "\"o\":[9]")]
+    [InlineData("\"dong\":[]", "\"dong\":null")]
+    [InlineData("\"phien_ban\":1,", "")]                         // không rõ phiên bản, hoặc phiên bản khác
+    [InlineData("\"phien_ban\":1,", "\"phien_ban\":2,")]
+    [InlineData("\"phien_ban\":1,", "\"phien_ban\":\"1\",")]
+    [InlineData("\"da_lay\":[]}", "\"da_lay\":[]")]              // tệp bị cắt cụt
+    public void Damaged_save_is_refused(string find, string replace)
+    {
+        Assert.Equal(2, NewGameSave.Split(find).Length); // chỗ sửa phải có đúng một
+        Assert.ThrowsAny<JsonException>(() => GameStateJson.FromJson(NewGameSave.Replace(find, replace)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("1")]
+    public void Text_that_is_not_a_save_is_refused(string text) =>
+        Assert.ThrowsAny<JsonException>(() => GameStateJson.FromJson(text));
+}

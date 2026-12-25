@@ -1,0 +1,124 @@
+using VeLang.Data;
+
+namespace VeLang.Core;
+
+/// <summary>Cửa vào duy nhất của lõi, mục 2.4 của MILESTONE_1_PLAN.md. Các hàm khác thêm dần theo đầu việc.</summary>
+public interface ISimulation
+{
+    /// <summary>Presentation chỉ đọc.</summary>
+    GameState State { get; }
+
+    /// <summary>Nền, tài nguyên và chỗ đi được ở thời điểm hiện tại.</summary>
+    VillageMap Map { get; }
+
+    /// <summary>Gọi đúng <c>buoc_moi_giay</c> lần mỗi giây thật.</summary>
+    void Step(MoveInput move);
+
+    /// <summary>Gọi giữa hai bước.</summary>
+    Result Execute(ICommand command);
+
+    /// <summary>Kết quả mà <see cref="Execute"/> sẽ trả về, không đổi gì.</summary>
+    Result Check(ICommand command);
+
+    /// <summary>Phím E sẽ làm gì, ở ô nào; null nếu không có gì hoặc người chơi đang làm dở việc khác.</summary>
+    Hint? PeekInteract();
+
+    /// <summary>Lấy các sự kiện phát ra từ lần gọi trước.</summary>
+    IReadOnlyList<IGameEvent> DrainEvents();
+}
+
+public sealed class Simulation : ISimulation
+{
+    private readonly GameData _data;
+    private readonly TimeSystem _time;
+    private readonly MovementSystem _movement;
+    private readonly ActionSystem _actions;
+    private readonly List<IGameEvent> _events = [];
+
+    /// <summary>Chơi tiếp từ một trạng thái, ví dụ vừa đọc từ bản lưu.</summary>
+    public Simulation(GameData data, GameState state)
+    {
+        _data = data;
+        State = state;
+        Map = new VillageMap(data, state);
+        _time = new TimeSystem(data, state);
+        _movement = new MovementSystem(data, state, Map);
+        _actions = new ActionSystem(data, state, Map, _movement, new StorageSystem(data, state, Map, _events), _events);
+    }
+
+    public GameState State { get; }
+    public VillageMap Map { get; }
+
+    /// <summary>Ván mới trên bản đồ đầu tiên có chỗ ngủ, người chơi đứng ở ô cửa nhà mình.</summary>
+    public static Simulation NewGame(GameData data)
+    {
+        BanDo map = data.BanDo.Values.First(data.HasBed);
+        TrangThaiNguoiChoi player = new(x: 0, y: 0, Huong.Xuong, tay: null, dangLam: null);
+        GameState state = new(map.LangId, map.VungId, map.Id, ngay: 1, buocTrongNgay: 0, idKe: 1, player, congTrinh: [], dong: [], daLay: []);
+        foreach (CongTrinhCoSan c in map.CongTrinh)
+        {
+            CongTrinh def = data.CongTrinh[c.Loai];
+            IReadOnlyDictionary<string, int>? stock = def.Kho == null ? null : c.Ton ?? new Dictionary<string, int>();
+            state.CongTrinhList.Add(new TrangThaiCongTrinh(state.IdKe++, c.Loai, c.O, def.SoDem, stock));
+        }
+
+        Simulation sim = new(data, state);
+        sim.PutPlayerAtHome();
+        return sim;
+    }
+
+    public void Step(MoveInput move)
+    {
+        _time.Step();
+        if (_actions.IsBusy) _actions.Step();
+        else _movement.Step(move);
+    }
+
+    public Result Check(ICommand command) => command switch
+    {
+        Interact => _actions.Check(),
+        Sleep => _actions.IsBusy ? Result.DANG_BAN : Result.OK,
+        _ => throw new ArgumentException($"Lệnh lạ: {command}.", nameof(command)),
+    };
+
+    public Result Execute(ICommand command)
+    {
+        Result result = Check(command);
+        if (result != Result.OK) return result;
+
+        // Ngủ bằng lệnh Sleep hoặc bằng phím E ở cửa nhà mình đều như nhau.
+        Hint? hint = command is Interact ? PeekInteract() : null;
+        if (hint is { ActionId: not RuleIds.Ngu } work) _actions.Start(work);
+        else SleepUntilMorning();
+        return result;
+    }
+
+    public Hint? PeekInteract() => _actions.Peek();
+
+    public IReadOnlyList<IGameEvent> DrainEvents()
+    {
+        IGameEvent[] events = [.. _events];
+        _events.Clear();
+        return events;
+    }
+
+    internal IEnumerable<Tile> PlayerTiles() => _movement.TouchedTiles();
+
+    /// <summary>Một đêm, mục 2.5 của MILESTONE_1_PLAN.md.</summary>
+    private void SleepUntilMorning()
+    {
+        // Chạy nốt ngày, người chơi đứng yên, để ngủ sớm không mất việc của dân làng.
+        while (!_time.DayIsOver) Step(default);
+        _time.StartNextDay();
+        PutPlayerAtHome();
+        _events.Add(new DayStarted(State.Ngay));
+    }
+
+    /// <summary>Đặt người chơi ở ô cửa của công trình đầu tiên có <c>cho_ngu</c>.</summary>
+    private void PutPlayerAtHome()
+    {
+        TrangThaiCongTrinh home = State.CongTrinh.First(c => _data.CongTrinh[c.Loai].ChoNgu);
+        Tile door = _data.CongTrinh[home.Loai].DoorAt(home.O);
+        (State.NguoiChoi.X, State.NguoiChoi.Y) = (door.X + 0.5, door.Y + 0.5);
+    }
+}

@@ -1,0 +1,166 @@
+using VeLang.Core;
+using VeLang.Data;
+using VeLang.Persistence;
+
+namespace VeLang.Tests;
+
+/// <summary>
+/// Ba kiểm thử chung ở mục 5 của MILESTONE_1_PLAN.md trên cùng một ván bấm bừa 20 ngày: không lỗi, hàng không tự sinh
+/// và không tự mất sau từng bước, lưu rồi nạp giữa chừng không làm ván chơi lệch đi. Đầu việc sau thêm chỗ để bấm vào
+/// <see cref="PlacesToGo"/> và hàng sinh ra, tiêu thụ vào <see cref="Expected"/>.
+/// </summary>
+public class RandomPlayTests
+{
+    private const int Days = 20;
+
+    private GameData _data = null!;
+    private Random _random = null!;
+    private Simulation _played = null!, _reloaded = null!;
+    private readonly HashSet<Result> _results = [];
+    private int _reloads;
+
+    [Theory]
+    [InlineData(1, 500)]
+    [InlineData(2, 500)]
+    [InlineData(3, 30)] // kho nhỏ để gặp cả lúc kho đầy
+    public void Twenty_random_days_lose_nothing_and_survive_reloading(int seed, int capacity)
+    {
+        Dictionary<string, string> files = RealData.Files();
+        const string storage = "data/cong_trinh/kho_moc1.json";
+        files[storage] = files[storage].Replace("\"suc_chua\": 500", $"\"suc_chua\": {capacity}");
+        _data = GameData.Load(files);
+        Assert.Equal(capacity, _data.CongTrinh["kho_moc1"].Kho!.SucChua);
+        _random = new Random(seed);
+        (_played, _reloaded) = (Simulation.NewGame(_data), Simulation.NewGame(_data));
+
+        while (_played.State.Ngay <= Days)
+        {
+            for (int turn = _random.Next(10, 40); turn > 0; turn--)
+            {
+                if (_random.Next(4) == 0) HoldRandomKeys();
+                else WorkSomewhere();
+                SaveAndReload();
+            }
+            Execute(new Sleep());
+        }
+        SaveAndReload();
+
+        // Ván bấm bừa phải thật sự chạm tới mọi thứ, nếu không thì kiểm thử này không nói lên điều gì.
+        GameState state = _played.State;
+        Assert.True(state.DaLay.Count > 15, $"Chỉ chặt, cắt {state.DaLay.Count} ô.");
+        Assert.True(_reloads > 100, $"Chỉ nạp lại {_reloads} lần.");
+        Assert.Superset(new HashSet<Result> { Result.OK, Result.KHONG_CO_GI, Result.DANG_BAN }, _results);
+        if (capacity < 100) Assert.Contains(Result.KHO_DAY, _results);
+        else Assert.All(["go", "rom"], item => Assert.True(state.CongTrinh[1].Ton!.GetValueOrDefault(item) > 0, item));
+    }
+
+    private void HoldRandomKeys()
+    {
+        MoveInput move = new(_random.Next(-1, 2), _random.Next(-1, 2));
+        for (int i = _random.Next(60); i > 0; i--) Step(move);
+    }
+
+    /// <summary>
+    /// Đi tới cạnh một chỗ có việc, quay mặt vào rồi bấm E vài lần, có khi bấm lúc còn đang bận. Game hỏi lại trước khi
+    /// ngủ, và người chơi này thường trả lời là chưa, nếu không thì ngày nào cũng quá ngắn.
+    /// </summary>
+    private void WorkSomewhere()
+    {
+        Tile[] places = [.. PlacesToGo()];
+        Tile target = places[_random.Next(places.Length)];
+        Tile[] sides = [target with { Y = target.Y + 1 }, target with { X = target.X - 1 }, target with { X = target.X + 1 }, target with { Y = target.Y - 1 }];
+        if (sides.Select(PathTo).FirstOrDefault(p => p != null) is not { } path) return;
+
+        foreach (Tile t in path)
+            while (Toward(t) is var move && move != default) Step(move);
+        Step(Toward(target));
+        for (int i = _random.Next(1, 4); i > 0; i--)
+        {
+            if (_played.PeekInteract()?.ActionId != RuleIds.Ngu || _random.Next(10) == 0) Execute(new Interact());
+            for (int wait = _random.Next(100); wait > 0; wait--) Step(default);
+        }
+    }
+
+    private IEnumerable<Tile> PlacesToGo()
+    {
+        VillageMap map = _played.Map;
+        for (int y = 0; y < map.Rows; y++)
+            for (int x = 0; x < map.Cols; x++)
+                if (map.ResourceAt(new Tile(x, y)) != null) yield return new Tile(x, y);
+        foreach (TrangThaiDong pile in _played.State.Dong) yield return pile.O;
+        foreach (TrangThaiCongTrinh c in _played.State.CongTrinh)
+            for (int weight = c.Ton != null && _played.State.NguoiChoi.Tay != null ? 15 : 1; weight > 0; weight--)
+                yield return _data.CongTrinh[c.Loai].DoorAt(c.O);
+    }
+
+    /// <summary>Số hàng phải có: có sẵn lúc đầu, cộng mọi thứ đã chặt, cắt.</summary>
+    private int Expected(string item)
+    {
+        BanDo map = _data.BanDo[_played.State.BanDo];
+        return map.CongTrinh.Sum(c => c.Ton?.GetValueOrDefault(item) ?? 0)
+            + _played.State.DaLay.Sum(t => _data.TaiNguyen.Values.First(r => r.KyHieu == map.Nen[t.Y][t.X]).Ra.GetValueOrDefault(item));
+    }
+
+    private void CheckGoods()
+    {
+        GameState state = _played.State;
+        foreach (string item in _data.Mon.Keys)
+            if (state.Total(item) is var total && total != Expected(item))
+                Assert.Fail($"{item}: phải có {Expected(item)}, đang có {total}; ngày {state.Ngay}, bước {state.BuocTrongNgay}.");
+        if (state.Dong.Any(d => d.So <= 0)) Assert.Fail("Có đống hàng rỗng.");
+        if (state.NguoiChoi.Tay is { So: < 1 or > 10 }) Assert.Fail($"Tay cầm {state.NguoiChoi.Tay}.");
+        foreach (TrangThaiCongTrinh c in state.CongTrinh)
+            if (c.Ton is { } stock && (stock.Values.Any(n => n < 0) || stock.Values.Sum() > _data.CongTrinh[c.Loai].Kho!.SucChua))
+                Assert.Fail($"Kho {c.Id} sai: {string.Join(", ", stock)}.");
+    }
+
+    private void Step(MoveInput move)
+    {
+        _played.Step(move);
+        _reloaded.Step(move);
+        CheckGoods();
+    }
+
+    private void Execute(ICommand command)
+    {
+        Result result = _played.Execute(command);
+        Assert.Equal(result, _reloaded.Execute(command));
+        _results.Add(result);
+        CheckGoods();
+    }
+
+    private void SaveAndReload()
+    {
+        string json = GameStateJson.ToJson(_reloaded.State);
+        Assert.Equal(GameStateJson.ToJson(_played.State), json);
+        Assert.Equal(_played.DrainEvents(), _reloaded.DrainEvents());
+        _reloaded = new Simulation(_data, GameStateJson.FromJson(json));
+        _reloads++;
+    }
+
+    /// <summary>Phím cần giữ để tới giữa một ô, <c>default</c> khi đã tới nơi.</summary>
+    private MoveInput Toward(Tile t)
+    {
+        double close = 0.51 * _data.CanBang.NguoiChoi.TocDo / _data.CanBang.BuocMoiGiay;
+        TrangThaiNguoiChoi player = _played.State.NguoiChoi;
+        double dx = t.X + 0.5 - player.X, dy = t.Y + 0.5 - player.Y;
+        return new MoveInput(Math.Abs(dx) > close ? Math.Sign(dx) : 0, Math.Abs(dy) > close ? Math.Sign(dy) : 0);
+    }
+
+    /// <summary>Đường ngắn nhất bốn hướng từ ô đang đứng, kể cả ô đó; null nếu không tới được.</summary>
+    private List<Tile>? PathTo(Tile goal)
+    {
+        Tile start = new((int)Math.Floor(_played.State.NguoiChoi.X), (int)Math.Floor(_played.State.NguoiChoi.Y));
+        Dictionary<Tile, Tile> next = new() { [goal] = goal };
+        Queue<Tile> queue = new(next.Keys);
+        if (!_played.Map.IsWalkable(goal)) return null;
+        while (!next.ContainsKey(start) && queue.TryDequeue(out Tile t))
+            foreach (Tile n in (Tile[])[t with { Y = t.Y - 1 }, t with { X = t.X + 1 }, t with { Y = t.Y + 1 }, t with { X = t.X - 1 }])
+                if (_played.Map.IsWalkable(n) && next.TryAdd(n, t)) queue.Enqueue(n);
+        if (!next.ContainsKey(start)) return null;
+
+        List<Tile> path = [start];
+        while (path[^1] != goal) path.Add(next[path[^1]]);
+        return path;
+    }
+}
