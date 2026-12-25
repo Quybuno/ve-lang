@@ -27,3 +27,11 @@ dotnet build VeLang.sln
 ```bash
 dotnet test tests/VeLang.Tests
 ```
+
+## Làm tiếp từ đâu
+
+- Việc kế tiếp: gộp `feature/t2-ban-do-di-lai` vào `dev`, rồi làm T3 trên nhánh `feature/` mới tách từ `dev`.
+- Nhánh: `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
+- Chưa thử trên Windows. Mới chạy game trên Linux.
+- `ISimulation` mới có `State`, `Map`, `Step`. Các hàm còn lại ở mục 2.4 của kế hoạch thêm dần theo đầu việc, `GameState` cũng vậy.
+- MCP vẽ pixel art để dành cho Mốc 2; Mốc 1 chỉ dùng ô màu.
