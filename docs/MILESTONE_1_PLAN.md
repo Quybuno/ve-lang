@@ -165,7 +165,7 @@ Lớp persistence: `void Save(string path, GameState state)` và `GameState Load
 |---|---|---|---|
 | 1 | `nhat` | Có đống hàng; tay trống, hoặc cùng món và chưa đầy | Lấy tối đa cho đủ 10 đơn vị |
 | 2 | `cat_kho` | Ô cửa kho, tay có hàng, kho còn chỗ | Cất vừa đủ chỗ, phần dư ở lại trên tay |
-| 3 | `cho_an` | Ô cửa chuồng, có con chưa ăn, kho còn thức ăn | Trừ thức ăn thẳng trong kho |
+| 3 | `cho_an` | Ô cửa chuồng, có con chưa ăn, kho còn thức ăn | Mọi con chưa ăn trong chuồng ăn một lượt, trừ thẳng trong kho, hết thức ăn thì dừng |
 | 4 | `ngu` | Ô cửa công trình có `cho_ngu` | Gọi `Sleep` |
 | 5 | `chat_cay`, `cat_co` | Có cây gỗ hoặc cỏ tranh | Ô thành cỏ, hàng rơi thành đống |
 | 6 | `gieo` | Ô ruộng trống, không có đống hàng | Gieo `cay_gieo`, chưa tưới |
@@ -227,7 +227,7 @@ Hợp lệ thì trừ vật liệu trong kho ngay, nhà ở hình `hinh[0]`. Hì
 | Phím | Việc |
 |---|---|
 | WASD hoặc mũi tên | Đi; trong màn dựng nhà thì dời bóng |
-| E | Làm việc, nhặt, cất, ngủ |
+| E | Làm việc, nhặt, cất, ngủ. Giữ thì làm tiếp việc kế, trừ ngủ |
 | B | Mở, đóng màn dựng nhà |
 | Chuột trái hoặc Enter | Đặt nhà; bấm vào nhà đã đặt để nhấc lên dời |
 | Esc | Bỏ nhà đang cầm, đóng màn dựng nhà |
@@ -501,11 +501,20 @@ Hai tệp này chỉ presentation đọc. Màu công trình tìm theo `id.hinh` 
   "cong_trinh.nha_tranh": "Nhà tranh", "cong_trinh.kho_moc1": "Kho", "cong_trinh.chuong_ga": "Chuồng gà",
   "cong_trinh.nha_nguoi_choi": "Nhà mình", "mon.go": "Gỗ", "mon.rom": "Rơm", "mon.ngo": "Ngô", "mon.trung": "Trứng",
   "dan_lang.chu_kha": "Chú Kha", "viec.nhat": "Nhặt", "viec.cat_kho": "Cất vào kho", "viec.cho_an": "Cho gà ăn",
-  "viec.ngu": "Đi ngủ", "viec.chat_cay": "Chặt cây", "viec.cat_co": "Cắt cỏ", "viec.gieo": "Gieo ngô", "viec.tuoi": "Tưới",
+  "viec.ngu": "Đi ngủ", "viec.chat_cay": "Chặt cây", "viec.cat_co": "Cắt cỏ", "viec.gieo": "Gieo ngô (cho cả rơm)", "viec.tuoi": "Tưới",
   "viec.gat": "Gặt", "loi.NGOAI_BAN_DO": "Ra ngoài bản đồ", "loi.O_KHONG_XAY_DUOC": "Không dựng được trên ô này",
   "loi.VUONG": "Vướng thứ khác", "loi.CHAN_DUONG": "Chặn mất lối đi", "loi.THIEU_VAT_LIEU": "Kho thiếu {mon}",
   "loi.KHO_DAY": "Kho đầy", "loi.THIEU_THUC_AN": "Kho hết ngô", "tin.dan_ve": "{ten} đã dọn về làng",
-  "hud.ngay": "Xuân, ngày {ngay}", "hoi.ngu": "Đi ngủ tới sáng mai?", "nut.ngu": "Ngủ", "nut.thoi": "Thôi"
+  "hud.ngay": "Xuân, ngày {ngay}", "hoi.ngu": "Đi ngủ tới sáng mai?", "nut.ngu": "Ngủ", "nut.thoi": "Thôi",
+  "hud.phim": "WASD: Đi    E: Làm, giữ để làm tiếp    B: Dựng nhà",
+  "hud.phim_dung": "Chuột hoặc mũi tên: Dời    Bấm chuột hoặc Enter: Đặt    Esc: Thôi",
+  "dung.kich_thuoc": "Kích thước: {cot} × {hang} ô", "dung.so_dem": "Dựng trong {dem} đêm",
+  "dung.doi": "Dời miễn phí, giữ nguyên tiến độ",
+  "muc_tieu.gom_hang": "Gom hàng dựng {ten}, còn thiếu {mon}", "muc_tieu.dat_nha": "Đủ hàng rồi, bấm B để đặt {ten}",
+  "muc_tieu.cho_nha": "{ten} đang dựng, ngủ qua đêm để nhà cao thêm",
+  "hoi.choi_lai": "Xóa bản lưu, chơi lại từ đầu?", "nut.choi_lai": "Chơi lại",
+  "tin.luu_hong": "Bản lưu bị hỏng, đã cất riêng và mở ván mới",
+  "tin.luu_moi_hon": "Bản lưu thuộc bản game mới hơn, hãy cập nhật game"
 }
 ```
 
