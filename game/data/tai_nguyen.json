@@ -1,4 +1,4 @@
 [
   {"ky_hieu": "T", "id": "cay_go", "di": false, "viec": "chat_cay", "ra": {"go": 10}},
-  {"ky_hieu": "r", "id": "co_tranh", "di": true, "viec": "cat_co", "ra": {"rom": 5}}
+  {"ky_hieu": "r", "id": "co_tranh", "di": true, "viec": "cat_co", "ra": {"rom": 2}}
 ]

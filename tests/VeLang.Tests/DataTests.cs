@@ -30,9 +30,9 @@ public class DataTests
         Assert.Equal(60, data.CongTrinh["nha_tranh"].ChiPhi["go"]);
         Assert.Equal(2, data.CongTrinh["nha_tranh"].Nguoi);
         Assert.True(data.CongTrinh["nha_nguoi_choi"].ChoNgu);
-        Assert.Equal(200, data.CongTrinh["kho_moc1"].Kho?.SucChua);
+        Assert.Equal(500, data.CongTrinh["kho_moc1"].Kho?.SucChua);
         Assert.Equal(6, data.CongTrinh["chuong_ga"].Nuoi?["ga"]);
-        Assert.Equal(4, data.Cay["ngo"].SoDemChin);
+        Assert.Equal(2, data.Cay["ngo"].SoDemChin);
         Assert.Equal(1, data.VatNuoi["ga"].An["ngo"]);
         Assert.Equal(new MucLich(new ClockTime(20 * 60), "o_nha"), data.DanLang["chu_kha"].Lich[^1]);
         BanDo map = data.BanDo["lang_cu_m1"];
@@ -44,6 +44,26 @@ public class DataTests
         Assert.Equal("#A7472B", display.BuildingColor("nha_nguoi_choi", "xong"));
     }
 
+    /// <summary>
+    /// Giữ ý đồ của các con số trong Mốc 1: phải làm ruộng mới đủ rơm dựng nhà, và trồng nhiều cũng không làm kho
+    /// hết chỗ cho vật liệu, vì chưa có cách lấy hàng ra.
+    /// </summary>
+    [Fact]
+    public void First_house_needs_one_harvest_and_storage_has_room_for_two()
+    {
+        GameData data = GameData.Load(RealData.Files());
+        string tiles = string.Concat(data.BanDo["lang_cu_m1"].Nen);
+        int Count(char symbol) => tiles.Count(c => c == symbol);
+        IReadOnlyDictionary<string, int> cost = data.CongTrinh["nha_tranh"].ChiPhi, corn = data.Cay["ngo"].Ra;
+        int plots = Count(data.ODat["ruong"].KyHieu);
+        int wood = Count(data.TaiNguyen["cay_go"].KyHieu) * data.TaiNguyen["cay_go"].Ra["go"];
+        int grass = Count(data.TaiNguyen["co_tranh"].KyHieu) * data.TaiNguyen["co_tranh"].Ra["rom"];
+
+        Assert.True(wood >= cost["go"]);
+        Assert.InRange(cost["rom"], grass + 1, grass + plots * corn["rom"]);
+        Assert.True(data.CongTrinh["kho_moc1"].Kho!.SucChua >= 2 * plots * corn.Values.Sum() + cost.Values.Sum());
+    }
+
     [Theory]
     // Id trỏ tới thứ không có.
     [InlineData(CanBang, "\"cay_gieo\": \"ngo\"", "\"cay_gieo\": \"x\"", "cay_gieo")]
@@ -52,12 +72,12 @@ public class DataTests
     [InlineData(CanBang, "\"gat\"", "\"x\"", "giay_lam.x")]
     [InlineData(Mon, "\"id\": \"trung\", \"loai\": \"do_tuoi\"", "\"id\": \"trung\", \"loai\": \"x\"", "[3].loai")]
     [InlineData(TaiNguyen, "\"cat_co\"", "\"x\"", "[1].viec")]
-    [InlineData(TaiNguyen, "{\"rom\": 5}", "{\"x\": 5}", "[1].ra.x")]
+    [InlineData(TaiNguyen, "{\"rom\": 2}", "{\"x\": 2}", "[1].ra.x")]
     [InlineData(NhaTranh, "\"go\"", "\"x\"", "chi_phi.x")]
     [InlineData(ChuongGa, "\"ga\"", "\"x\"", "nuoi.x")]
     [InlineData(KhoMoc1, "\"do_tuoi\"", "\"x\"", "kho.loai[1]")]
     [InlineData(Ngo, "\"xuan\"", "\"x\"", "mua[0]")]
-    [InlineData(Ngo, "{\"ngo\": 3}", "{\"x\": 3}", "ra.x")]
+    [InlineData(Ngo, "\"rom\": 2", "\"x\": 2", "ra.x")]
     [InlineData(Ga, "\"chuong_ga\"", "\"x\"", "chuong")]
     [InlineData(Ga, "\"chuong_ga\"", "\"nha_tranh\"", "chuong")]
     [InlineData(Ga, "\"trung\"", "\"x\"", "ra.x")]
@@ -89,11 +109,11 @@ public class DataTests
     [InlineData(LangCu, "\"o\": [24, 8]", "\"o\": [24, 10]", "cong_trinh[2].o")]
     [InlineData(LangCu, "\"diem_nghi\": [30, 9]", "\"diem_nghi\": [30, 8]", "diem_nghi")]
     [InlineData(LangCu, "\"loi_vao\": [0, 11]", "\"loi_vao\": [0, 1]", "loi_vao")]
-    [InlineData(LangCu, "{\"ngo\": 5}", "{\"ngo\": 201}", "cong_trinh[1].ton")]
+    [InlineData(LangCu, "{\"ngo\": 5}", "{\"ngo\": 501}", "cong_trinh[1].ton")]
     // JSON sai dạng.
     [InlineData(Ngo, "\"so_dem_chin\"", "\"so_dem\"", "so_dem")]
-    [InlineData(Ngo, "\"so_dem_chin\": 4,", "", "")]
-    [InlineData(Ngo, "\"so_dem_chin\": 4", "\"so_dem_chin\": \"4\"", "so_dem_chin")]
+    [InlineData(Ngo, "\"so_dem_chin\": 2,", "", "")]
+    [InlineData(Ngo, "\"so_dem_chin\": 2", "\"so_dem_chin\": \"2\"", "so_dem_chin")]
     [InlineData(Ngo, "[\"xuan\"]", "[null]", "mua[0]")]
     [InlineData(Ngo, "\"mua\"", "// chú thích\n\"mua\"", "")]
     [InlineData(CanBang, "24:00", "24:01", "gio_dung")]
