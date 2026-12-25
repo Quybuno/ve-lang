@@ -7,7 +7,8 @@ public readonly record struct MoveInput(int Dx, int Dy);
 
 /// <summary>Việc phím E sẽ làm và ô nó tác động.</summary>
 /// <param name="ItemId">Món trong túi sẽ dùng cho việc này, null nếu không dùng gì.</param>
-public readonly record struct Hint(string ActionId, Tile Tile, string? ItemId = null);
+/// <param name="VillagerId">Người sẽ bắt chuyện, null nếu là việc khác.</param>
+public readonly record struct Hint(string ActionId, Tile Tile, string? ItemId = null, string? VillagerId = null);
 
 public interface ICommand;
 
@@ -31,6 +32,9 @@ public sealed record BuyItem(string ItemId, int Amount) : ICommand;
 
 /// <summary>Đang ở bến có thuyền: mua một con giống, về thẳng chuồng còn chỗ.</summary>
 public sealed record BuyAnimal(string AnimalId) : ICommand;
+
+/// <summary>Đang đứng trước một người: đưa món đồ cũ mà người đó muốn xem.</summary>
+public sealed record GiveRelic(string ItemId) : ICommand;
 
 /// <param name="Origin">Ô trên trái của nền.</param>
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;
@@ -83,6 +87,9 @@ public sealed record BagChanged(string ItemId, int Amount) : IGameEvent;
 
 /// <param name="Amount">Số xu sau khi thay đổi.</param>
 public sealed record MoneyChanged(int Amount) : IGameEvent;
+
+/// <summary>Một con vật vừa được ăn, dù ai cho.</summary>
+public sealed record AnimalFed(int Id) : IGameEvent;
 
 /// <summary>Con vật mới về chuồng.</summary>
 public sealed record AnimalArrived(string AnimalId, int CoopId) : IGameEvent;

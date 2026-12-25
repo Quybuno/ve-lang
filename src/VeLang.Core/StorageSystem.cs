@@ -3,7 +3,7 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Nơi duy nhất cộng, trừ hàng trên đất, trên tay, trên vai và trong kho, để hàng không tự sinh, không tự mất.</summary>
-internal sealed class StorageSystem(GameData data, GameState game, TrangThaiVung state, VillageMap map, BagSystem bag, List<IGameEvent> events)
+internal sealed class StorageSystem(GameData data, GameState game, TrangThaiVung state, VillageMap map, BagSystem bag, HelpSystem help, List<IGameEvent> events)
 {
     /// <summary>Hàng mới làm ra rơi xuống một ô: gộp vào đống cùng món gần nhất, không có đống nào gần thì thành đống mới.</summary>
     public void Drop(IReadOnlyDictionary<string, int> goods, Tile t)
@@ -170,7 +170,7 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiVung
     /// <summary>Tay trống thì mang được cả gánh, đang cầm cùng món thì tới khi đầy, đang cầm món khác thì không.</summary>
     private int RoomInHand(string item)
     {
-        int capacity = data.CanBang.NguoiChoi.SucGanh;
+        int capacity = help.CarryLimit;
         return game.NguoiChoi.Tay is not { } hand ? capacity : hand.Mon == item ? capacity - hand.So : 0;
     }
 

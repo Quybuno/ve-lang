@@ -5,6 +5,14 @@ namespace VeLang.Core;
 /// <summary>Vật nuôi trong chuồng: cho ăn từ kho, sáng hôm sau có sản phẩm. Quên cho ăn thì chỉ không có gì, không hại.</summary>
 internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung state, VillageMap map, StorageSystem storage, List<IGameEvent> events)
 {
+    /// <summary>Mọi món mà vật nuôi cho.</summary>
+    public IReadOnlySet<string> Products { get; } = data.VatNuoi.Values.SelectMany(a => a.Ra.Keys).ToHashSet();
+
+    /// <summary>Cửa mọi chuồng đã xong.</summary>
+    public IEnumerable<Tile> CoopDoors() => state.CongTrinhList
+        .Where(c => data.CongTrinh[c.Loai] is { Nuoi: not null } def && def.IsFinished(c.DemDaQua))
+        .Select(c => data.CongTrinh[c.Loai].DoorAt(c.O));
+
     public bool HasRoomFor(string animal) => CoopFor(animal) != null;
 
     /// <summary>Thêm một con vào chuồng đầu tiên còn chỗ. Chỉ gọi khi <see cref="HasRoomFor"/>.</summary>
@@ -29,6 +37,7 @@ internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung 
             if (!storage.Has(Food(animal))) continue;
             storage.Take(Food(animal));
             animal.DaAn = true;
+            events.Add(new AnimalFed(animal.Id));
         }
     }
 

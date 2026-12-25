@@ -75,6 +75,39 @@ public class GameContentTests
         Assert.Equal(["kho_chung"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
     }
 
+    /// <summary>Có người ở sẵn để chỉ việc từ sáng đầu tiên, và người đó nhận mọi món đồ cũ dưới các nền hoang.</summary>
+    [Fact]
+    public void Somebody_is_here_from_the_start_and_wants_every_relic()
+    {
+        TrangThaiDanLang elder = Assert.Single(Simulation.NewGame(Data).State.DanLang);
+        DanLang def = Data.DanLang[elder.Loai];
+        Assert.Superset(Data.BanDo.Values.SelectMany(m => m.NenHoang).Select(n => n.DoCu).ToHashSet(), def.NhanDoCu!.ToHashSet());
+        Assert.All(Data.DanLang.Values, person => Assert.NotNull(person.Loi));
+        Assert.Contains(def.Loi!, l => l.Khi?.ChuaCoNguoi == "co_may");           // phải có người mách cách đón hộ thứ hai
+    }
+
+    /// <summary>Ba điều đích của M2-T7 trên dữ liệu thật: hai hộ về được, người chơi không đụng tới chuồng, trứng vẫn về kho.</summary>
+    [Fact]
+    public void Two_households_come_and_the_animals_look_after_themselves()
+    {
+        Simulation sim = Simulation.NewGame(Data);
+        (sim.State.CongTrinh[1].TonKho!["go"], sim.State.CongTrinh[1].TonKho!["rom"], sim.State.CongTrinh[1].TonKho!["ngo"]) = (170, 100, 30);
+        foreach (PlaceBuilding order in (PlaceBuilding[])[new("nha_tranh", new Tile(19, 9)), new("nha_tranh", new Tile(6, 15)), new("chuong_ga", new Tile(27, 19))])
+            Assert.Equal(Result.OK, sim.Execute(order));
+        while (sim.State.DanLang.Count < 3)
+        {
+            Assert.True(sim.State.Ngay <= 4, "Hai nhà và chuồng đã xong mà chưa đủ người về.");
+            sim.Execute(new Sleep());
+        }
+        Assert.Equal(0, sim.NextLevel!.Households);
+        Assert.Equal(20, sim.CarryLimit);
+
+        int coop = sim.State.CongTrinh.Single(c => c.Loai == "chuong_ga").Id;
+        for (int i = 0; i < 3; i++) sim.State.VatNuoiList.Add(new TrangThaiVatNuoi(sim.State.IdKe++, "ga", coop, daAn: false));
+        for (int day = 0; day < 4; day++) sim.Execute(new Sleep());
+        Assert.Equal((30 - 12, 9), (sim.InStock("ngo"), sim.InStock("trung")));   // bốn lần ăn, ba lứa trứng đã về kho, lứa sáng nay còn ở cửa chuồng
+    }
+
     /// <summary>Tổng mọi thứ lấy được từ tài nguyên của một vùng.</summary>
     private static Dictionary<string, int> Around(BanDo map) =>
         Data.TaiNguyen.Values.SelectMany(r => r.Ra.Select(g => (g.Key, Amount: g.Value * Count(map, r.KyHieu))))

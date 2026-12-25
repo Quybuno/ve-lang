@@ -39,7 +39,7 @@ internal sealed class BagSystem(GameData data, TrangThaiNguoiChoi player, List<I
         events.Add(new BagChanged(item, left.So));
     }
 
-    public bool CanSelect(string item) => Slot(item) >= 0;
+    public bool Has(string item) => Slot(item) >= 0;
 
     public void Select(string item) => player.DangChon = item;
 

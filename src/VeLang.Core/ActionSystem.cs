@@ -5,7 +5,7 @@ namespace VeLang.Core;
 /// <summary>Phím E, mục 3 của MILESTONE_1_PLAN.md: chọn việc, đếm thời gian, làm xong mới tính kết quả.</summary>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
-    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, HaulSystem hauls, TradeSystem trade, List<IGameEvent> events)
+    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, HaulSystem hauls, TradeSystem trade, TalkSystem talk, List<IGameEvent> events)
 {
     public bool IsBusy => player.DangLam != null;
 
@@ -14,13 +14,14 @@ internal sealed class ActionSystem(
     {
         if (IsBusy) return null;
         foreach (Tile t in TilesInReach())
-            if (ActionsAt(t).FirstOrDefault() is { } action) return new Hint(action, t, action == RuleIds.Gieo ? fields.SeedFor(t) : null);
+            if (ActionsAt(t).FirstOrDefault() is { } action)
+                return new Hint(action, t, action == RuleIds.Gieo ? fields.SeedFor(t) : null, action == RuleIds.NoiChuyen ? talk.PersonAt(t)!.Loai : null);
         return null;
     }
 
     public Result Check() =>
         IsBusy ? Result.DANG_BAN
-        : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan } ? Result.CHON_MON
+        : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan or RuleIds.NoiChuyen } ? Result.CHON_MON
         : Peek() != null ? Result.OK
         : TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
         : TilesInReach().Any(storage.Refuses) ? Result.KHO_KHONG_NHAN
@@ -47,6 +48,14 @@ internal sealed class ActionSystem(
         trade.Execute(command);
         hauls.FitToWhatIsLeft();
     }
+
+    public Conversation? Talk() => Peek() is { ActionId: RuleIds.NoiChuyen } hint ? talk.At(hint.Tile) : null;
+
+    public Result CheckGive(string item) =>
+        IsBusy ? Result.DANG_BAN : Peek() is { ActionId: RuleIds.NoiChuyen } hint && talk.CanGive(hint.Tile, item) ? Result.OK : Result.KHONG_CO_GI;
+
+    /// <summary>Chỉ gọi khi <see cref="CheckGive"/> cho phép.</summary>
+    public void Give(string item) => talk.Give(item);
 
     public void Start(Hint hint) => player.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0);
 
@@ -79,6 +88,7 @@ internal sealed class ActionSystem(
         if (fields.CanSow(t)) yield return RuleIds.Gieo;
         if (fields.CanHarvest(t)) yield return RuleIds.Gat;
         if (fields.CanWater(t)) yield return RuleIds.Tuoi;
+        if (talk.PersonAt(t) != null) yield return RuleIds.NoiChuyen;   // sau cùng, để người đứng trước kho không chắn việc cất hàng
     }
 
     private void Finish(string action, Tile t)
