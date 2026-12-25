@@ -31,6 +31,20 @@ public class GameContentTests
     public void First_seeds_fill_the_dry_field_exactly() =>
         Assert.Equal(Count(Village, Data.ODat["ruong"].KyHieu), Data.CanBang.BanDau["hat_ngo"]);
 
+    /// <summary>Hạt nào cũng phải có chỗ mua thêm, và chuyến thuyền đầu tiên tới khi người chơi còn đang háo hức.</summary>
+    [Fact]
+    public void Boat_sells_every_seed_and_comes_early()
+    {
+        Assert.All(Data.Cay.Values, c => Assert.Contains(c.Hat, Data.Thuyen.Ban.Keys));
+        Assert.True(Data.Thuyen.NgayGhe["xuan"][0] <= 3);
+        Assert.NotNull(Riverside.BenDo);
+    }
+
+    /// <summary>Mua của thuyền rồi bán lại cho thuyền thì không được lời, nếu không ai cũng chỉ đứng ở bến.</summary>
+    [Fact]
+    public void Nothing_can_be_resold_to_the_boat_for_profit() =>
+        Assert.All(Data.Thuyen.Ban, b => Assert.True(!Data.Thuyen.ThuMua.TryGetValue(b.Key, out int price) || price < b.Value));
+
     /// <summary>Mọi thứ cây cỏ quanh làng đều có lại, nên không bao giờ kẹt vì hết vật liệu.</summary>
     [Fact]
     public void Every_resource_comes_back()

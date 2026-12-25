@@ -3,8 +3,18 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Vật nuôi trong chuồng: cho ăn từ kho, sáng hôm sau có sản phẩm. Quên cho ăn thì chỉ không có gì, không hại.</summary>
-internal sealed class AnimalSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage)
+internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung state, VillageMap map, StorageSystem storage, List<IGameEvent> events)
 {
+    public bool HasRoomFor(string animal) => CoopFor(animal) != null;
+
+    /// <summary>Thêm một con vào chuồng đầu tiên còn chỗ. Chỉ gọi khi <see cref="HasRoomFor"/>.</summary>
+    public void Add(string animal)
+    {
+        TrangThaiCongTrinh coop = CoopFor(animal)!;
+        state.VatNuoiList.Add(new TrangThaiVatNuoi(game.IdKe++, animal, coop.Id, daAn: false));
+        events.Add(new AnimalArrived(animal, coop.Id));
+    }
+
     /// <summary>Ô cửa chuồng, có con chưa ăn và kho còn đủ cho ít nhất một con.</summary>
     public bool CanFeed(Tile t) => HungryAt(t).Any(a => storage.Has(Food(a)));
 
@@ -32,6 +42,11 @@ internal sealed class AnimalSystem(GameData data, TrangThaiVung state, VillageMa
             storage.Drop(data.VatNuoi[animal.Loai].Ra, data.CongTrinh[coop.Loai].DoorAt(coop.O));
         }
     }
+
+    /// <summary>Chuồng đã xong và chưa đủ số con. Sức chứa tính riêng từng loài.</summary>
+    private TrangThaiCongTrinh? CoopFor(string animal) => state.CongTrinhList.Find(c =>
+        data.CongTrinh[c.Loai] is var def && def.IsFinished(c.DemDaQua)
+        && state.VatNuoiList.Count(a => a.Chuong == c.Id && a.Loai == animal) < def.Nuoi?.GetValueOrDefault(animal));
 
     private IReadOnlyDictionary<string, int> Food(TrangThaiVatNuoi animal) => data.VatNuoi[animal.Loai].An;
 

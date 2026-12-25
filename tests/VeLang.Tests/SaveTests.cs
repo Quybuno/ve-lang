@@ -10,7 +10,7 @@ public class SaveTests
 {
     private const string NewGameSave =
         """
-        {"phien_ban":2,"ngay":1,"buoc_trong_ngay":0,"id_ke":5,
+        {"phien_ban":2,"ngay":1,"buoc_trong_ngay":0,"id_ke":5,"xu":0,
         "nguoi_choi":{"lang_id":"lang_chinh","vung_id":"lang_cu","x":10.5,"y":10.5,"huong":"xuong","tay":null,"dang_lam":null,"tui":[{"mon":"hat_ngo","so":99}],"dang_chon":null},
         "vung":[{"lang_id":"lang_chinh","vung_id":"lang_cu","ban_do":"lang_cu_m1",
         "cong_trinh":[

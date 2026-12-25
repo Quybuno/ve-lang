@@ -3,7 +3,7 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Ruộng: gieo, tưới, gặt và lớn qua đêm.</summary>
-internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage, BagSystem bag, WeatherSystem weather)
+internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage, BagSystem bag, CalendarSystem calendar)
 {
     public bool CanSow(Tile t) => IsFree(t) && SeedFor(t) != null;
 
@@ -49,7 +49,7 @@ internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap
     public string? SeedFor(Tile t) => bag.Pick(item => data.CropFrom(item) is { } crop && crop.Ngap == map.GroundAt(t).Ngap);
 
     /// <summary>Hôm nay mưa, hoặc ruộng ngập sẵn: khỏi tưới.</summary>
-    private bool IsWetAnyway(Tile t) => weather.IsRaining || map.GroundAt(t).Ngap;
+    private bool IsWetAnyway(Tile t) => calendar.IsRaining || map.GroundAt(t).Ngap;
 
     private TrangThaiRuong? CropAt(Tile t) => state.RuongList.Find(c => c.O == t);
 

@@ -14,7 +14,7 @@ public static class StateCheck
     /// <exception cref="InvalidStateException">Nêu chỗ sai đầu tiên.</exception>
     public static void Run(GameData data, GameState state)
     {
-        Require(state is { Ngay: > 0, BuocTrongNgay: >= 0 }, "ngay, buoc_trong_ngay");
+        Require(state is { Ngay: > 0, BuocTrongNgay: >= 0, Xu: >= 0 }, "ngay, buoc_trong_ngay, xu");
         Require(state.Vung.DistinctBy(v => (v.LangId, v.VungId)).Count() == state.Vung.Count, "vung: một vùng hai lần");
         int[] ids = [.. state.Vung.SelectMany(v => (int[])[.. v.CongTrinh.Select(c => c.Id), .. v.Dong.Select(d => d.Id), .. v.VatNuoi.Select(a => a.Id)])];
         Require(ids.Distinct().Count() == ids.Length && ids.All(id => id > 0 && id < state.IdKe), "id, id_ke");

@@ -17,11 +17,12 @@ public partial class Hud : CanvasLayer
     private const int HelpGap = 12;
 
     private readonly Dictionary<string, Label> _amounts = [];
+    private readonly Queue<string> _waitingNews = [];
     private GameData _data = null!;
     private DisplayData _display = null!;
     private ISimulation? _sim;
     private PlayerView _player = null!;
-    private Label _clock = null!, _day = null!, _storageName = null!, _storageRoom = null!, _hand = null!, _actionName = null!, _message = null!, _goal = null!, _news = null!, _question = null!;
+    private Label _clock = null!, _day = null!, _money = null!, _storageName = null!, _storageRoom = null!, _hand = null!, _actionName = null!, _message = null!, _goal = null!, _news = null!, _question = null!;
     private Control _storage = null!, _action = null!, _ask = null!, _goalPanel = null!, _newsPanel = null!;
     private BuildPanel _build = null!;
     private BagBar _bag = null!;
@@ -38,6 +39,7 @@ public partial class Hud : CanvasLayer
     {
         _clock = GetNode<Label>("Top/Clock/Label");
         _day = GetNode<Label>("Top/Day/Label");
+        _money = GetNode<Label>("Top/Money/Label");
         _storage = GetNode<Control>("Storage");
         _storageName = GetNode<Label>("Storage/Rows/Title/Name");
         _storageRoom = GetNode<Label>("Storage/Rows/Title/Room");
@@ -78,6 +80,7 @@ public partial class Hud : CanvasLayer
     public void OnChanged()
     {
         _goal.Text = GoalText();
+        _money.Text = _display.Text("hud.xu", ("xu", _sim!.State.Xu));
         TrangThaiCongTrinh? storage = Buildings().FirstOrDefault(c => c.Ton != null);
         _storage.Visible = storage != null;
         if (storage != null)
@@ -93,7 +96,7 @@ public partial class Hud : CanvasLayer
             }
         }
 
-        SoHang? hand = _sim!.State.NguoiChoi.Tay;
+        SoHang? hand = _sim.State.NguoiChoi.Tay;
         if (hand != null) _hand.Text = $"{_display.Chu[$"mon.{hand.Mon}"]} {hand.So}";
         _bag.ShowBag(_sim.State.NguoiChoi.Tui, _sim.State.NguoiChoi.DangChon);
     }
@@ -133,8 +136,15 @@ public partial class Hud : CanvasLayer
         (careful ? _no : _yes).GrabFocus();
     }
 
-    /// <summary>Báo một tin ở giữa phía trên màn hình, tự ẩn sau vài giây.</summary>
-    public void ShowNews(string text) => (_news.Text, _newsLeft) = (text, NewsSeconds);
+    /// <summary>Báo một tin ở giữa phía trên màn hình, tự ẩn sau vài giây. Nhiều tin một lúc thì lần lượt từng tin.</summary>
+    public void ShowNews(string text) => _waitingNews.Enqueue(text);
+
+    /// <summary>Sang ngày mới thì tin hôm qua đã cũ.</summary>
+    public void ForgetNews()
+    {
+        _waitingNews.Clear();
+        _newsLeft = 0;
+    }
 
     /// <summary>Báo có hộ vừa dọn về.</summary>
     public void ShowArrival(string villagerId) =>
@@ -166,6 +176,7 @@ public partial class Hud : CanvasLayer
         _day.Text = _display.Text(_sim.IsRaining ? "hud.ngay_mua" : "hud.ngay", ("ngay", _sim.State.Ngay));
 
         _newsLeft -= delta;
+        if (_newsLeft <= 0 && _waitingNews.TryDequeue(out string? news)) (_news.Text, _newsLeft) = (news, NewsSeconds);
         _newsPanel.Visible = _newsLeft > 0;
         // Cùng hàng với giờ và ngày để không che cây cối. Tin mới cần chỗ thì nhường.
         _goalPanel.Visible = _goal.Text != "" && !_build.Visible && !_newsPanel.Visible;
