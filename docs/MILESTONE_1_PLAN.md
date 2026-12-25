@@ -135,7 +135,7 @@ public sealed record HaulDelivered(string VillagerId, string ItemId, int Amount)
 
 Lớp data: `GameData.Load(IReadOnlyDictionary<string, string> files)`, khóa là đường dẫn như `data/cay/ngo.json`, giá trị là nội dung tệp. Chữ và màu nạp riêng bằng `DisplayData.Load(files, data)` để lõi không thấy chúng. Dữ liệu sai thì ném `DataException`, gom mọi lỗi kèm tên tệp và khóa. Presentation đọc bằng `FileAccess`, bộ kiểm thử đọc bằng `System.IO`.
 
-Lớp persistence: `void Save(string path, GameState state)` và `GameState Load(string path)`. Đường dẫn thật do presentation đưa vào.
+Lớp persistence: `void Save(string path, GameState state)` và `GameState? Load(string path)`, null khi chưa từng lưu. Đường dẫn thật do presentation đưa vào.
 
 ### 2.5 Thứ tự chạy
 
@@ -515,7 +515,8 @@ Hai tệp này chỉ presentation đọc. Màu công trình tìm theo `id.hinh` 
   "muc_tieu.cho_nha": "{ten} đang dựng, ngủ qua đêm để nhà cao thêm",
   "hoi.choi_lai": "Xóa bản lưu, chơi lại từ đầu?", "nut.choi_lai": "Chơi lại",
   "tin.luu_hong": "Bản lưu bị hỏng, đã cất riêng và mở ván mới",
-  "tin.luu_moi_hon": "Bản lưu thuộc bản game mới hơn, hãy cập nhật game"
+  "tin.luu_moi_hon": "Bản lưu thuộc bản game mới hơn, hãy cập nhật game",
+  "tin.luu_loi": "Không đọc hoặc ghi được bản lưu, hãy xem lại ổ đĩa"
 }
 ```
 
