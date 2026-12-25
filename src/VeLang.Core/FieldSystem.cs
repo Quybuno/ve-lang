@@ -3,7 +3,7 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Ruộng: gieo, tưới, gặt và lớn qua đêm.</summary>
-internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage, BagSystem bag)
+internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage, BagSystem bag, WeatherSystem weather)
 {
     public bool CanSow(Tile t) => IsFree(t) && SeedFor(t) != null;
 
@@ -28,16 +28,16 @@ internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap
         storage.Drop(data.Cay[crop.Cay].Ra, t);
     }
 
-    public bool CanWater(Tile t) => CropAt(t) is { DaTuoi: false } crop && !IsRipe(crop);
+    public bool CanWater(Tile t) => CropAt(t) is { DaTuoi: false } crop && !IsRipe(crop) && !IsWetAnyway(t);
 
     public void Water(Tile t) => CropAt(t)!.DaTuoi = true;
 
-    /// <summary>Cây đã tưới lớn thêm một đêm. Cây chưa tưới đứng yên, không chết.</summary>
+    /// <summary>Cây đủ nước lớn thêm một đêm. Cây thiếu nước đứng yên, không chết. Gọi trước khi sang ngày.</summary>
     public void Night()
     {
         foreach (TrangThaiRuong crop in state.RuongList)
         {
-            if (crop.DaTuoi && !IsRipe(crop)) crop.Lon++;
+            if ((crop.DaTuoi || IsWetAnyway(crop.O)) && !IsRipe(crop)) crop.Lon++;
             crop.DaTuoi = false;
         }
     }
@@ -46,7 +46,10 @@ internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap
     private bool IsFree(Tile t) => map.Contains(t) && map.GroundAt(t).Gieo && CropAt(t) == null && !state.DongList.Exists(d => d.O == t);
 
     /// <summary>Hạt sẽ gieo xuống ô này, null nếu không có hạt nào hợp.</summary>
-    public string? SeedFor(Tile t) => bag.Pick(item => data.CropFrom(item) != null);
+    public string? SeedFor(Tile t) => bag.Pick(item => data.CropFrom(item) is { } crop && crop.Ngap == map.GroundAt(t).Ngap);
+
+    /// <summary>Hôm nay mưa, hoặc ruộng ngập sẵn: khỏi tưới.</summary>
+    private bool IsWetAnyway(Tile t) => weather.IsRaining || map.GroundAt(t).Ngap;
 
     private TrangThaiRuong? CropAt(Tile t) => state.RuongList.Find(c => c.O == t);
 

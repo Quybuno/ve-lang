@@ -50,9 +50,19 @@ public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec);
 
 public sealed record Mon(string Id, string Loai) : IDefinition;
 
-public sealed record ODat(char KyHieu, string Id, bool Di, bool Xay, bool Gieo) : IDefinition;
+/// <param name="Ngap">Ruộng lúc nào cũng có nước: không cần tưới, và chỉ gieo được cây có <c>ngap</c>.</param>
+public sealed record ODat(char KyHieu, string Id, bool Di, bool Xay, bool Gieo, bool Ngap = false) : IDefinition;
 
-public sealed record TaiNguyen(char KyHieu, string Id, bool Di, string Viec, IReadOnlyDictionary<string, int> Ra) : IDefinition;
+/// <param name="Nen">Ô đất nằm dưới, còn lại sau khi lấy hết.</param>
+/// <param name="MocLai">Null thì không bao giờ có lại.</param>
+public sealed record TaiNguyen(
+    char KyHieu, string Id, bool Di, string Nen, string Viec, IReadOnlyDictionary<string, int> Ra, MocLai? MocLai = null) : IDefinition;
+
+/// <summary>Có lại sau chừng đó đêm, hoặc sáng sau một ngày mưa.</summary>
+public sealed record MocLai(int? SoDem = null, bool SauMua = false);
+
+/// <param name="NgayMua">Theo mùa: những ngày mưa trong mùa, đếm từ 1. Mùa không có ở đây thì không mưa.</param>
+public sealed record ThoiTiet(int SoNgayMotMua, IReadOnlyDictionary<string, IReadOnlyList<int>> NgayMua);
 
 /// <summary>
 /// Hành vi suy từ khóa có mặt: <c>Nguoi</c> là nhà đón hộ, <c>ChoNgu</c> là chỗ ngủ,
@@ -90,7 +100,9 @@ public sealed record CongTrinh(
 public sealed record Kho(IReadOnlyList<string> Loai, int SucChua, double Tam);
 
 /// <param name="Hat">Món trong túi dùng để gieo cây này.</param>
-public sealed record Cay(string Id, string Hat, IReadOnlyList<string> Mua, int SoDemChin, IReadOnlyDictionary<string, int> Ra) : IDefinition;
+/// <param name="Ngap">Chỉ gieo được ở ruộng nước.</param>
+public sealed record Cay(
+    string Id, string Hat, IReadOnlyList<string> Mua, int SoDemChin, IReadOnlyDictionary<string, int> Ra, bool Ngap = false) : IDefinition;
 
 public sealed record VatNuoi(
     string Id, string Chuong, IReadOnlyDictionary<string, int> An, IReadOnlyDictionary<string, int> Ra) : IDefinition;
@@ -117,6 +129,9 @@ public sealed record BanDo(
 {
     /// <summary>Các ô dẫn sang vùng khác của cùng một làng.</summary>
     public IReadOnlyList<LoiDi> LoiDi { get; init; } = [];
+
+    /// <summary>Vùng này có cho đặt công trình mới hay không.</summary>
+    public bool DungNha { get; init; } = true;
 }
 
 /// <summary>Bước vào ô <c>O</c> thì sang vùng <c>Vung</c>, đứng ở ô <c>Toi</c> của vùng đó.</summary>
@@ -135,11 +150,11 @@ public static class RuleIds
     /// <summary>Loại món bỏ túi, không ôm trên tay và không vào kho.</summary>
     public const string DoNhe = "do_nhe";
 
+    /// <summary>Loại món còn ướt: ôm trên tay được, nhưng chưa kho nào nhận.</summary>
+    public const string DoUot = "do_uot";
+
     /// <summary>Việc trong lịch của dân làng.</summary>
     public const string LamViec = "lam_viec", Nghi = "nghi", ONha = "o_nha";
-
-    /// <summary>Nền của ô có tài nguyên, cũng là nền còn lại sau khi chặt, cắt.</summary>
-    public const string NenTaiNguyen = "co";
 
     /// <summary>Những việc mất thời gian, phải có trong <c>giay_lam</c>.</summary>
     public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi];

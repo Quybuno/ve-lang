@@ -41,14 +41,14 @@ public sealed class TrangThaiVung(
     IReadOnlyList<TrangThaiCongTrinh> congTrinh,
     IReadOnlyList<TrangThaiDong> dong,
     IReadOnlyList<TrangThaiRuong> ruong,
-    IReadOnlyList<Tile> daLay,
+    IReadOnlyList<TaiNguyenDaLay> daLay,
     IReadOnlyList<TrangThaiVatNuoi> vatNuoi,
     IReadOnlyList<TrangThaiDanLang> danLang)
 {
     internal readonly List<TrangThaiCongTrinh> CongTrinhList = [.. congTrinh];
     internal readonly List<TrangThaiDong> DongList = [.. dong];
     internal readonly List<TrangThaiRuong> RuongList = [.. ruong];
-    internal readonly List<Tile> DaLayList = [.. daLay];
+    internal readonly List<TaiNguyenDaLay> DaLayList = [.. daLay];
     internal readonly List<TrangThaiVatNuoi> VatNuoiList = [.. vatNuoi];
     internal readonly List<TrangThaiDanLang> DanLangList = [.. danLang];
 
@@ -63,8 +63,8 @@ public sealed class TrangThaiVung(
     /// <summary>Các ô ruộng đang có cây.</summary>
     public IReadOnlyList<TrangThaiRuong> Ruong => RuongList;
 
-    /// <summary>Các ô tài nguyên đã chặt, cắt.</summary>
-    public IReadOnlyList<Tile> DaLay => DaLayList;
+    /// <summary>Các ô tài nguyên đã chặt, cắt, đào và chưa có lại.</summary>
+    public IReadOnlyList<TaiNguyenDaLay> DaLay => DaLayList;
     public IReadOnlyList<TrangThaiVatNuoi> VatNuoi => VatNuoiList;
 
     /// <summary>Những người có nhà ở vùng này, theo thứ tự dọn về.</summary>
@@ -78,6 +78,9 @@ public sealed class TrangThaiVung(
         [.. VatNuoiList.Select(a => new TrangThaiVatNuoi(a.Id, a.Loai, a.Chuong, a.DaAn))],
         [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec))]);
 }
+
+/// <param name="Ngay">Ngày đã lấy.</param>
+public sealed record TaiNguyenDaLay(Tile O, int Ngay);
 
 public enum Huong { Len, Phai, Xuong, Trai }
 

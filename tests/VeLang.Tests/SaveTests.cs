@@ -89,6 +89,8 @@ public class SaveTests
     [Theory]
     [InlineData("\"ban_do\":\"lang_cu_m1\",")]
     [InlineData("\"dong\":[],")]
+    [InlineData("\"da_lay\":[],")]
+    [InlineData("\"ngay\":1,")]
     [InlineData("\"nguoi_choi\":{\"x\":10.5,\"y\":10.5,\"huong\":\"xuong\",\"tay\":null,\"dang_lam\":null},")]
     public void Damaged_save_of_milestone_1_is_refused(string missing)
     {

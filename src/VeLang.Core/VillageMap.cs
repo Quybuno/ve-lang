@@ -8,7 +8,7 @@ public sealed class VillageMap
     private readonly GameData _data;
     private readonly TrangThaiVung _state;
     private readonly ODat[,] _ground;
-    private readonly TaiNguyen?[,] _resources;
+    private readonly TaiNguyen?[,] _original, _resources;
     private readonly bool[,] _walkable;
 
     internal VillageMap(GameData data, TrangThaiVung state)
@@ -18,6 +18,7 @@ public sealed class VillageMap
         BanDo map = data.BanDo[state.BanDo];
         (Cols, Rows) = (map.KichThuoc.Cols, map.KichThuoc.Rows);
         _ground = new ODat[Cols, Rows];
+        _original = new TaiNguyen?[Cols, Rows];
         _resources = new TaiNguyen?[Cols, Rows];
         _walkable = new bool[Cols, Rows];
 
@@ -26,8 +27,8 @@ public sealed class VillageMap
             for (int x = 0; x < Cols; x++)
             {
                 char symbol = map.Nen[y][x];
-                _resources[x, y] = data.TaiNguyen.Values.FirstOrDefault(t => t.KyHieu == symbol);
-                _ground[x, y] = data.ODat.Values.FirstOrDefault(o => o.KyHieu == symbol) ?? data.ODat[RuleIds.NenTaiNguyen];
+                _original[x, y] = data.TaiNguyen.Values.FirstOrDefault(t => t.KyHieu == symbol);
+                _ground[x, y] = _original[x, y] is { } resource ? data.ODat[resource.Nen] : data.ODat.Values.First(o => o.KyHieu == symbol);
             }
         }
         Refresh();
@@ -41,6 +42,9 @@ public sealed class VillageMap
 
     /// <summary>Tài nguyên chưa chặt, cắt trên ô này.</summary>
     public TaiNguyen? ResourceAt(Tile t) => _resources[t.X, t.Y];
+
+    /// <summary>Tài nguyên có trên bản đồ gốc, dù đã lấy hay chưa.</summary>
+    internal TaiNguyen? OriginalResourceAt(Tile t) => _original[t.X, t.Y];
 
     /// <summary>Ngoài bản đồ thì không đi được.</summary>
     public bool IsWalkable(Tile t) => Contains(t) && _walkable[t.X, t.Y];
@@ -59,7 +63,8 @@ public sealed class VillageMap
     /// <summary>Gọi sau khi công trình hoặc <c>da_lay</c> thay đổi.</summary>
     internal void Refresh()
     {
-        foreach (Tile t in _state.DaLay) _resources[t.X, t.Y] = null;
+        Array.Copy(_original, _resources, _original.Length);
+        foreach (TaiNguyenDaLay taken in _state.DaLay) _resources[taken.O.X, taken.O.Y] = null;
         for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Cols; x++)
                 _walkable[x, y] = IsOpen(new Tile(x, y));

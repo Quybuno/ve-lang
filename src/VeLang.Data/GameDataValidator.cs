@@ -9,12 +9,15 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
     public void Run()
     {
         CheckCanBang();
+        CheckThoiTiet();
         CheckMon();
         CheckSymbols();
         foreach (Source<TaiNguyen> s in sources.TaiNguyen)
         {
             Exists(data.CanBang.GiayLam, s.Def.Viec, s.File, s.Key("viec"), "việc trong giay_lam");
             Amounts(s.Def.Ra, s.File, s.Key("ra"));
+            Exists(data.ODat, s.Def.Nen, s.File, s.Key("nen"), "ô đất");
+            if (s.Def.MocLai is { } again) Check(again.SoDem > 0 != again.SauMua, s.File, s.Key("moc_lai"), "Phải có đúng một trong hai: so_dem lớn hơn 0, hoặc sau_mua.");
         }
         foreach (Source<CongTrinh> s in sources.CongTrinh) CheckCongTrinh(s);
         foreach (Source<Cay> s in sources.Cay)
@@ -23,6 +26,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             for (int i = 0; i < s.Def.Mua.Count; i++) OneOf(RuleIds.Seasons, s.Def.Mua[i], s.File, $"mua[{i}]", "mùa");
             Positive(s.Def.SoDemChin, s.File, "so_dem_chin");
             if (Exists(data.Mon, s.Def.Hat, s.File, "hat", "món")) Check(IsLight(s.Def.Hat), s.File, "hat", $"Hạt giống phải là món \"{RuleIds.DoNhe}\".");
+            Check(data.ODat.Values.Any(o => o.Gieo && o.Ngap == s.Def.Ngap), s.File, "ngap", "Không có ô ruộng nào gieo được cây này.");
             Check(sources.Cay.Count(other => other.Def.Hat == s.Def.Hat) == 1, s.File, "hat", "Hai cây không được dùng chung một loại hạt.");
             Amounts(s.Def.Ra, s.File, "ra");
         }
@@ -81,11 +85,24 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         for (int i = 0; i < c.DungDuoc.Count; i++) Exists(data.CongTrinh, c.DungDuoc[i], file, $"dung_duoc[{i}]", "công trình");
     }
 
+    private void CheckThoiTiet()
+    {
+        const string file = GameData.ThoiTietFile;
+        ThoiTiet w = data.ThoiTiet;
+        Positive(w.SoNgayMotMua, file, "so_ngay_mot_mua");
+        foreach ((string season, IReadOnlyList<int> days) in w.NgayMua)
+        {
+            OneOf(RuleIds.Seasons, season, file, $"ngay_mua.{season}", "mùa");
+            for (int i = 0; i < days.Count; i++)
+                Check(days[i] >= 1 && days[i] <= w.SoNgayMotMua, file, $"ngay_mua.{season}[{i}]", $"Phải từ 1 tới {w.SoNgayMotMua}.");
+        }
+    }
+
     private void CheckMon()
     {
         foreach (Source<Mon> s in sources.Mon)
-            Check(s.Def.Loai == RuleIds.DoNhe != data.CongTrinh.Values.Any(c => c.Kho?.Loai.Contains(s.Def.Loai) == true), s.File, s.Key("loai"),
-                $"Loại \"{s.Def.Loai}\" phải bỏ túi hoặc có kho nhận, không được cả hai.");
+            Check(s.Def.Loai is RuleIds.DoNhe or RuleIds.DoUot != data.CongTrinh.Values.Any(c => c.Kho?.Loai.Contains(s.Def.Loai) == true), s.File, s.Key("loai"),
+                $"Loại \"{s.Def.Loai}\" phải có kho nhận; riêng {RuleIds.DoNhe} và {RuleIds.DoUot} thì không kho nào được nhận.");
     }
 
     private bool IsLight(string item) => data.Mon.GetValueOrDefault(item)?.Loai == RuleIds.DoNhe;
@@ -98,7 +115,6 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 .Concat(sources.TaiNguyen.Select(s => (s.File, s.Key("ky_hieu"), s.Def.KyHieu)));
         foreach ((string file, string key, char symbol) in symbols)
             Check(seen.Add(symbol), file, key, $"Ký hiệu \"{symbol}\" bị trùng.");
-        Exists(data.ODat, RuleIds.NenTaiNguyen, GameData.ODatFile, "", "ô đất");
     }
 
     private void CheckCongTrinh(Source<CongTrinh> s)

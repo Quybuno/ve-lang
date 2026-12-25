@@ -15,7 +15,7 @@ public class DataTests
     public void Loads_every_file()
     {
         Dictionary<string, string> files = TestWorld.Files();
-        Assert.Equal(14, files.Count);
+        Assert.Equal(15, files.Count);
 
         GameData data = GameData.Load(files);
         DisplayData display = DisplayData.Load(files, data);
@@ -98,7 +98,7 @@ public class DataTests
     [InlineData(Mon, "\"rom\"", "\"Rơm\"", "[1].id")]
     [InlineData(ODat, "\"ky_hieu\": \"#\"", "\"ky_hieu\": \".\"", "[2].ky_hieu")]
     [InlineData(TaiNguyen, "\"T\"", "\"B\"", "[0].ky_hieu")]
-    [InlineData(ODat, "\"id\": \"co\"", "\"id\": \"x\"", "")]
+    [InlineData(ODat, "\"id\": \"co\"", "\"id\": \"x\"", "[0].nen", TaiNguyen)]
     [InlineData(NhaTranh, "\"nen\", ", "", "hinh")]
     [InlineData(NhaTranh, "\"cua\": 1", "\"cua\": 4", "cua")]
     [InlineData(NhaTranh, "\"go\": 60", "\"go\": 0", "chi_phi.go")]
