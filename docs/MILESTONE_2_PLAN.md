@@ -32,7 +32,13 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 | Mưa | Viết sẵn theo ngày trong JSON: ngày 2, 6, 9, 12 | Không dùng số ngẫu nhiên trong lõi; ngày mưa khỏi tưới nên có giờ làm việc khác |
 | Số nền, số lớp | Ba nền, mỗi nền ba lớp và một món đồ cũ. Mỗi nền một ngày chỉ dọn xong được một lớp (`"qua_dem": true`) | Dọn hết một nền chỉ tốn khoảng 20 giây, không giữ lại thì ngày đầu đã lộ hết đồ cũ, sáng mai không còn gì để chờ. Không muốn thì đổi thành `false`, không sửa mã |
 | Nền dọn xong dùng làm gì | Thành bãi cỏ, dựng nhà mới lên được | Nhà mới mọc trên nền cũ |
-| Việc của Chú Kha | Sáng dựng nhà, chiều gánh hàng. Có chú thì công trình bớt một đêm, ít nhất một đêm | GDD giao chú việc dựng nhà; Anh Đoàn tới cấp 2 mới về |
+| Việc của Chú Kha | Sáng dựng nhà, chiều gánh hàng; không có gì đang dựng thì sáng cũng gánh. Có chú thì công trình bớt một đêm, ít nhất một đêm | GDD giao chú việc dựng nhà; Anh Đoàn tới cấp 2 mới về |
+| Đôi quang gánh (sức mang 10 lên 20) | Có ngay khi Chú Kha về, không phải xin hay mua | Hộ đầu tiên về phải thấy nhẹ việc ngay sáng hôm đó |
+| Việc của Cô Mây | Sáng và chiều: cho mọi chuồng ăn trước, rồi mang trứng về kho, dù chuồng ở ngoài tầm kho. Không gánh thứ khác | Người chơi đặt chuồng ở đâu cũng được đỡ việc |
+| Hộ nào về lúc nào | Làng đã có công trình người ấy chờ, dựng xong, và còn một nhà trống | Mỗi hộ cần một căn nhà, như GDD mục 9 |
+| Chỗ ngồi nghỉ | Mỗi người một chỗ riêng, ghi ở `cho_nghi` của bản đồ | Ba người không đứng chồng lên nhau |
+| Tên người xưa trong chuyện bà Tơ | Ông giáo Thụ, bà Cả Nhàn, bác Lực | Chuyện phải có tên người mới ra chuyện. Đổi trong `chu/vi.json` |
+| Đồ cũ đưa rồi thì đi đâu | Bà Tơ bày cạnh chỗ ngồi | Việc mình làm phải để lại dấu thấy được |
 | Tiền | `xu`, bắt đầu với 0 | |
 | Dựng nhà ở bãi sông | Không, chỉ dựng ở làng cũ | Dân về ở theo nhà, mà mọi việc làng đang ở `lang_cu`. Vùng nào cấm thì bản đồ ghi `"dung_nha": false` |
 | Bản lưu của Mốc 1 | Không chơi tiếp được trên bản đồ mới; game cất riêng thành tệp `.hong` rồi mở ván mới | Bản đồ `lang_cu_m1` đã thay bằng `lang_cu`, nhà cửa cũ sẽ nằm đè lên ruộng và đường |
@@ -104,18 +110,18 @@ Mang đồ cũ cho bà Tơ thì nghe một chuyện. Ba nền cho 90 đá, đủ
 
 **Cấp làng.** Đọc điều kiện từ `data/cap_lang.json`: 2 hộ mới và `kho_thoc`. Công trình có `cap_lang` cao hơn cấp hiện tại thì hiện mờ, kèm điều kiện mở. Cấp tính lại từ số hộ và số công trình đã xong, không ghi trong bản lưu; sáng ra đủ điều kiện thì có tin báo. Bà Tơ không tính là hộ mới.
 
-**Người.** Bà Tơ ở dưới gốc đa, bấm E để nghe; lời đổi theo tình trạng của làng. Cô Mây về khi có chuồng gà và một nhà trống; cô cho gà ăn và mang trứng về kho.
+**Người.** Đứng trước mặt ai thì bấm E để nghe, giờ dừng khi khung trò chuyện mở; bấm "Nghe tiếp" để nghe câu khác. Mỗi câu trong `dan_lang/*.json` có thể kèm điều kiện `khi`: ngày, trời mưa, thuyền ghé, đang dựng, có hoặc chưa có công trình, người, đồ cũ đã đưa. Câu xếp trên được nói trước, và phải có ít nhất một câu lúc nào cũng nói được. Việc khác trên cùng ô, như cất hàng ở cửa kho, luôn đứng trước trò chuyện. Bà Tơ ở sẵn từ đầu, ban ngày ngồi dưới gốc đa. Có món đồ cũ trong túi thì khung trò chuyện có thêm nút đưa; đưa rồi thì nghe chuyện của món đó.
 
 ## 5. Đổi trong mã và dữ liệu
 
 ```text
-src/VeLang.Core/     Region.cs (các hệ thống của một vùng), CalendarSystem (mưa và ngày thuyền ghé), RuinSystem, TradeSystem, BagSystem, DryingSystem, LevelSystem
+src/VeLang.Core/     Region.cs (các hệ thống của một vùng), CalendarSystem (mưa và ngày thuyền ghé), RuinSystem, TradeSystem, BagSystem, DryingSystem, LevelSystem, HelpSystem (người đỡ việc gì), TalkSystem
 game/data/           thoi_tiet.json, thuyen.json, cap_lang.json, nen_hoang/, ban_do/lang_cu.json, ban_do/bai_song.json
 game/art/            hình thật, tên tệp trùng id; thiếu hình thì vẽ ô màu như Mốc 1
 game/audio/          tiếng và nhạc
 ```
 
-**Bản lưu phiên bản 2.** Mọi thứ thuộc một vùng dời vào danh sách `vung`, mỗi phần tử có `lang_id` và `vung_id`; người chơi có `lang_id`, `vung_id` riêng. Bản lưu của Mốc 1 phải nâng lên được.
+**Bản lưu phiên bản 2.** Mọi thứ thuộc một vùng dời vào danh sách `vung`, mỗi phần tử có `lang_id` và `vung_id`; người chơi có `lang_id`, `vung_id` riêng. Ván chơi có thêm `xu` là tiền và `do_cu_da_trao` là các món đồ cũ đã đưa. Bản lưu của Mốc 1 phải nâng lên được.
 
 ```json
 {
@@ -149,7 +155,7 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
   - Xong khi: mua bán không tạo ra hay làm mất hàng và xu; ngày thuyền không ghé thì bến trống.
 - [x] **M2-T6. Công trình cấp 1 và cấp làng.** `san_phoi`, `kho_thoc`, `chuong_ga`, `gieng`, và `kho_chung` của cấp 2.
   - Xong khi: hàng khô tự tìm kho thóc; đủ điều kiện thì sáng hôm sau làng lên cấp.
-- [ ] **M2-T7. Người làng.** Bà Tơ, Cô Mây, Chú Kha dựng nhà buổi sáng, khung trò chuyện.
+- [x] **M2-T7. Người làng.** Bà Tơ, Cô Mây, Chú Kha dựng nhà buổi sáng, khung trò chuyện.
   - Xong khi: Cô Mây về rồi thì cả ngày không cần tới chuồng mà gà vẫn được ăn, trứng vẫn về kho.
 - [ ] **M2-T8. Hình thật.** Theo mục 7.
 - [ ] **M2-T9. Tiếng.** Theo mục 7.
