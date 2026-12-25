@@ -1,0 +1,83 @@
+namespace VeLang.Data;
+
+/// <summary>
+/// Toàn bộ luật và danh mục đã kiểm. Duyệt các bảng luôn ra đúng một thứ tự:
+/// theo thứ tự trong tệp, hoặc theo tên tệp nếu mỗi định nghĩa một tệp.
+/// </summary>
+public sealed record GameData(
+    CanBang CanBang,
+    IReadOnlyDictionary<string, Mon> Mon,
+    IReadOnlyDictionary<string, ODat> ODat,
+    IReadOnlyDictionary<string, TaiNguyen> TaiNguyen,
+    IReadOnlyDictionary<string, CongTrinh> CongTrinh,
+    IReadOnlyDictionary<string, Cay> Cay,
+    IReadOnlyDictionary<string, VatNuoi> VatNuoi,
+    IReadOnlyDictionary<string, DanLang> DanLang,
+    IReadOnlyDictionary<string, BanDo> BanDo)
+{
+    internal const string CanBangFile = "data/can_bang.json", MonFile = "data/mon.json",
+        ODatFile = "data/o_dat.json", TaiNguyenFile = "data/tai_nguyen.json";
+    internal const string CongTrinhFolder = "data/cong_trinh/", CayFolder = "data/cay/", VatNuoiFolder = "data/vat_nuoi/",
+        DanLangFolder = "data/dan_lang/", BanDoFolder = "data/ban_do/";
+
+    private static readonly string[] KnownFiles =
+        [CanBangFile, MonFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile];
+    private static readonly string[] KnownFolders = [CongTrinhFolder, CayFolder, VatNuoiFolder, DanLangFolder, BanDoFolder];
+
+    /// <param name="files">Khóa là đường dẫn như <c>data/cay/ngo.json</c>, giá trị là nội dung tệp.</param>
+    /// <exception cref="DataException">Có tệp thiếu, thừa hoặc sai.</exception>
+    public static GameData Load(IReadOnlyDictionary<string, string> files)
+    {
+        List<DataError> errors = [];
+        foreach (string file in files.Keys.Order(StringComparer.Ordinal))
+            if (!KnownFiles.Contains(file) && !KnownFolders.Any(d => file.StartsWith(d, StringComparison.Ordinal)))
+                errors.Add(new DataError(file, "", "Tệp lạ, không thuộc danh mục nào."));
+
+        var json = new JsonFiles(files, errors);
+        var sources = new DataSources(
+            json.Read<CanBang>(CanBangFile)!,
+            json.ReadList<Mon>(MonFile),
+            json.ReadList<ODat>(ODatFile),
+            json.ReadList<TaiNguyen>(TaiNguyenFile),
+            json.ReadFolder<CongTrinh>(CongTrinhFolder),
+            json.ReadFolder<Cay>(CayFolder),
+            json.ReadFolder<VatNuoi>(VatNuoiFolder),
+            json.ReadFolder<DanLang>(DanLangFolder),
+            json.ReadFolder<BanDo>(BanDoFolder));
+        // Thiếu một tệp thì kiểm chéo chỉ sinh ra lỗi giả, nên dừng ở đây.
+        if (errors.Count > 0) throw new DataException(errors);
+
+        GameData data = new(
+            sources.CanBang, Index(sources.Mon, errors), Index(sources.ODat, errors), Index(sources.TaiNguyen, errors),
+            Index(sources.CongTrinh, errors), Index(sources.Cay, errors), Index(sources.VatNuoi, errors),
+            Index(sources.DanLang, errors), Index(sources.BanDo, errors));
+        new GameDataValidator(data, sources, errors).Run();
+        if (errors.Count > 0) throw new DataException(errors);
+        return data;
+    }
+
+    private static OrderedDictionary<string, T> Index<T>(List<Source<T>> sources, List<DataError> errors) where T : IDefinition
+    {
+        OrderedDictionary<string, T> index = new(StringComparer.Ordinal);
+        foreach (Source<T> s in sources)
+        {
+            if (!IsSnakeCase(s.Def.Id)) errors.Add(new DataError(s.File, s.Key("id"), $"Id \"{s.Def.Id}\" phải là snake_case không dấu."));
+            if (!index.TryAdd(s.Def.Id, s.Def)) errors.Add(new DataError(s.File, s.Key("id"), $"Id \"{s.Def.Id}\" bị trùng."));
+        }
+        return index;
+    }
+
+    private static bool IsSnakeCase(string id) =>
+        id.Length > 0 && char.IsAsciiLetterLower(id[0]) && id.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '_');
+}
+
+internal sealed record DataSources(
+    CanBang CanBang,
+    List<Source<Mon>> Mon,
+    List<Source<ODat>> ODat,
+    List<Source<TaiNguyen>> TaiNguyen,
+    List<Source<CongTrinh>> CongTrinh,
+    List<Source<Cay>> Cay,
+    List<Source<VatNuoi>> VatNuoi,
+    List<Source<DanLang>> DanLang,
+    List<Source<BanDo>> BanDo);

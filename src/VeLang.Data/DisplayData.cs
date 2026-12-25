@@ -1,0 +1,61 @@
+namespace VeLang.Data;
+
+/// <summary>
+/// Chữ và màu tạm, mục 6.6. Tách khỏi <see cref="GameData"/> để lõi không bao giờ thấy chữ hiển thị và màu.
+/// </summary>
+public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadOnlyDictionary<string, string> MauTam)
+{
+    internal const string ChuFile = "data/chu/vi.json", MauFile = "data/mau_tam.json";
+
+    // Mã lỗi có chữ. KHONG_CO_GI và DANG_BAN không hiện chữ nên không có ở đây.
+    private static readonly string[] ErrorCodes =
+        ["KHO_DAY", "THIEU_THUC_AN", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
+    private static readonly string[] OtherTexts = ["tin.dan_ve", "hud.ngay"];
+    private static readonly string[] OtherColors =
+        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "cay_non", "cay_chin", "bong_duoc", "bong_hong", "tam_kho"];
+
+    /// <summary>Màu của một công trình: tìm theo <c>id.hinh</c> trước, không có thì theo <c>id</c>.</summary>
+    public string? BuildingColor(string id, string stage) =>
+        MauTam.TryGetValue($"{id}.{stage}", out string? color) || MauTam.TryGetValue(id, out color) ? color : null;
+
+    /// <exception cref="DataException">Thiếu tệp, thiếu khóa hoặc màu sai dạng.</exception>
+    public static DisplayData Load(IReadOnlyDictionary<string, string> files, GameData data)
+    {
+        List<DataError> errors = [];
+        var json = new JsonFiles(files, errors);
+        var texts = json.Read<Dictionary<string, string>>(ChuFile);
+        var colors = json.Read<Dictionary<string, string>>(MauFile);
+        if (texts == null || colors == null) throw new DataException(errors);
+
+        DisplayData display = new(texts, colors);
+        IEnumerable<string> textKeys =
+        [
+            .. data.CongTrinh.Keys.Select(id => $"cong_trinh.{id}"),
+            .. data.Mon.Keys.Select(id => $"mon.{id}"),
+            .. data.DanLang.Keys.Select(id => $"dan_lang.{id}"),
+            .. data.CanBang.GiayLam.Keys.Append(RuleIds.Ngu).Select(id => $"viec.{id}"),
+            .. ErrorCodes.Select(code => $"loi.{code}"),
+            .. OtherTexts,
+        ];
+        foreach (string key in textKeys)
+            if (string.IsNullOrWhiteSpace(texts.GetValueOrDefault(key))) errors.Add(new DataError(ChuFile, key, "Thiếu chữ."));
+
+        IEnumerable<string> colorKeys =
+        [
+            .. data.ODat.Keys, .. data.TaiNguyen.Keys, .. data.VatNuoi.Keys, .. data.DanLang.Keys,
+            .. data.Mon.Keys.Select(id => $"mon.{id}"),
+            .. OtherColors,
+        ];
+        foreach (string key in colorKeys)
+            if (!colors.ContainsKey(key)) errors.Add(new DataError(MauFile, key, "Thiếu màu."));
+        foreach (CongTrinh c in data.CongTrinh.Values)
+            foreach (string stage in c.Hinh)
+                if (display.BuildingColor(c.Id, stage) == null) errors.Add(new DataError(MauFile, $"{c.Id}.{stage}", "Thiếu màu."));
+        foreach ((string key, string color) in colors)
+            if (color.Length != 7 || color[0] != '#' || !color.Skip(1).All(char.IsAsciiHexDigit))
+                errors.Add(new DataError(MauFile, key, $"Màu \"{color}\" phải có dạng #RRGGBB."));
+
+        if (errors.Count > 0) throw new DataException(errors);
+        return display;
+    }
+}

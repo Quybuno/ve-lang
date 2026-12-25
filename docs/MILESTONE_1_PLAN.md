@@ -101,7 +101,7 @@ public interface ISimulation
     GameState Snapshot();                          // bản sao sâu để lưu
 }
 
-public readonly record struct Tile(int X, int Y);
+// Tile(int X, int Y) nằm ở VeLang.Data, vì dữ liệu bản đồ cũng cần nó
 public readonly record struct MoveInput(int Dx, int Dy);   // mỗi trục: -1, 0, 1
 public readonly record struct Hint(string ActionId, Tile Tile);
 
@@ -130,7 +130,7 @@ public sealed record HaulDelivered(string VillagerId, string ItemId, int Amount)
 
 `GameState` có đúng cấu trúc của bản lưu ở mục 7.
 
-Lớp data: `GameData Load(IReadOnlyDictionary<string, string> files)`, khóa là đường dẫn, giá trị là nội dung tệp. Presentation đọc bằng `FileAccess`, bộ kiểm thử đọc bằng `System.IO`.
+Lớp data: `GameData.Load(IReadOnlyDictionary<string, string> files)`, khóa là đường dẫn như `data/cay/ngo.json`, giá trị là nội dung tệp. Chữ và màu nạp riêng bằng `DisplayData.Load(files, data)` để lõi không thấy chúng. Dữ liệu sai thì ném `DataException`, gom mọi lỗi kèm tên tệp và khóa. Presentation đọc bằng `FileAccess`, bộ kiểm thử đọc bằng `System.IO`.
 
 Lớp persistence: `void Save(string path, GameState state)` và `GameState Load(string path)`. Đường dẫn thật do presentation đưa vào.
 

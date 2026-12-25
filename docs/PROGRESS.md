@@ -5,7 +5,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`. Cập 
 | Đầu việc | Trạng thái | Ghi chú |
 |---|---|---|
 | T0. Khung dự án | Xong 25/12/2026 | Có kiểm thử giữ ranh giới bốn lớp (`LayerTests`); đã chạy cảnh trống bằng Godot 4.8 trên Linux, chế độ không màn hình |
-| T1. Dữ liệu | Chưa làm | |
+| T1. Dữ liệu | Xong 25/12/2026 | `GameData.Load`, `DisplayData.Load`; kiểm thử sửa sai từng id trong các tệp luật (`DataTests`) |
 | T2. Bản đồ và đi lại | Chưa làm | |
 | T3. Đồng hồ và ngủ | Chưa làm | |
 | T4. Hàng và kho | Chưa làm | |

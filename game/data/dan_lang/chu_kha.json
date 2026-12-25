@@ -1,0 +1,11 @@
+{
+  "id": "chu_kha",
+  "ve_khi": {"cong_trinh": "nha_tranh"},
+  "lich": [
+    {"tu": "06:00", "lam": "lam_viec"},
+    {"tu": "11:00", "lam": "nghi"},
+    {"tu": "13:00", "lam": "lam_viec"},
+    {"tu": "17:00", "lam": "nghi"},
+    {"tu": "20:00", "lam": "o_nha"}
+  ]
+}
