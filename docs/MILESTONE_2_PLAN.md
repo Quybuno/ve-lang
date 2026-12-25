@@ -31,6 +31,8 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 | Nền dọn xong dùng làm gì | Thành bãi cỏ, dựng nhà mới lên được | Nhà mới mọc trên nền cũ |
 | Việc của Chú Kha | Sáng dựng nhà, chiều gánh hàng. Có chú thì công trình bớt một đêm, ít nhất một đêm | GDD giao chú việc dựng nhà; Anh Đoàn tới cấp 2 mới về |
 | Tiền | `xu`, bắt đầu với 0 | |
+| Dựng nhà ở bãi sông | Không, chỉ dựng ở làng cũ | Dân về ở theo nhà, mà mọi việc làng đang ở `lang_cu`. Vùng nào cấm thì bản đồ ghi `"dung_nha": false` |
+| Bản lưu của Mốc 1 | Không chơi tiếp được trên bản đồ mới; game cất riêng thành tệp `.hong` rồi mở ván mới | Bản đồ `lang_cu_m1` đã thay bằng `lang_cu`, nhà cửa cũ sẽ nằm đè lên ruộng và đường |
 | Dân ở vùng khác (GDD mục 4.2 ghi: chỉ tính theo lịch, không tìm đường từng ô) | Vùng nào cũng chạy đủ mọi bước | Chỉ tính theo lịch thì người chơi vừa sang sông là việc gánh hàng trong làng dừng lại. Với hai vùng và ba người thì máy vẫn thừa sức; đông dân hơn thì xem lại |
 | Dựng nhà ở vùng không có kho | Lấy vật liệu từ mọi kho của làng, kho cùng vùng trước | GDD mục 5.3: vật liệu trừ thẳng từ kho, không phải ôm tới nơi |
 
@@ -65,7 +67,11 @@ Hộ đầu tiên về ở ngày 4, nên dù người chơi thức hết ba ngà
 
 **Túi.** Món có `"loai": "do_nhe"` tự vào túi khi nhặt, không ôm trên tay, không vào kho. Phím 1 tới 9 chọn món dùng trước. Túi đầy thì đồ nằm lại trên đất.
 
-**Cây.** Gieo một ô tốn một hạt: hạt đang chọn trong túi, hạt đó không hợp ô ruộng thì lấy hạt hợp đầu tiên. Tên việc gieo ghi luôn mấy đêm chín và được gì. Trời mưa thì mọi ô coi như đã tưới. Ruộng nước lúc nào cũng ngập nên lúa không cần tưới.
+**Cây.** Gieo một ô tốn một hạt: hạt đang chọn trong túi, hạt đó không hợp ô ruộng thì lấy hạt hợp đầu tiên. Tên việc gieo ghi luôn mấy đêm chín và được gì. Trời mưa thì mọi ô coi như đã tưới. Ruộng nước lúc nào cũng ngập nên lúa không cần tưới, và chỉ lúa mới gieo được ở đó.
+
+**Trời.** `thoi_tiet.json` ghi sẵn các ngày mưa của từng mùa, hết 14 ngày thì lặp lại. Sáng ngày mưa có tin báo.
+
+**Mọc lại.** Tài nguyên ghi `"moc_lai": {"so_dem": 4}` hoặc `{"sau_mua": true}`. Chỗ có công trình, đống hàng, ô cửa, lối đi, hoặc mọc lên thì bít mất đường, thì chưa mọc; đêm sau xét lại.
 
 | `id` | Đêm | Ruộng | Ra | Hạt |
 |---|---|---|---|---|
@@ -133,7 +139,7 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
   - Xong khi: mọi kiểm thử Mốc 1 vẫn qua; bản lưu mẫu của Mốc 1 nâng lên rồi chơi tiếp giống hệt; sang vùng bên rồi quay lại thì không mất gì; việc ở vùng vắng người chơi vẫn chạy như khi có mặt.
 - [x] **M2-T2. Tay, túi, kho.** Lấy hàng khỏi kho, túi đồ nhẹ, chọn hạt để gieo.
   - Xong khi: bảo toàn hàng tính cả túi; đầy túi thì đồ nằm lại trên đất.
-- [ ] **M2-T3. Trời, đất, cây.** Mưa, mọc lại, đất sét, ruộng nước, ba loại cây, hai bản đồ mới.
+- [x] **M2-T3. Trời, đất, cây.** Mưa, mọc lại, đất sét, ruộng nước, ba loại cây, hai bản đồ mới.
   - Xong khi: ngày mưa khỏi tưới; lúa chỉ gieo được ở ruộng nước; cây gỗ mọc lại không đè lên công trình hay người.
 - [ ] **M2-T4. Nền nhà hoang.**
   - Xong khi: dọn dở, ngủ, mai làm tiếp đúng chỗ; dọn xong dựng nhà lên được.
