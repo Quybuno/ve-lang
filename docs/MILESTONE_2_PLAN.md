@@ -21,8 +21,8 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 | Cấp 1 cất gỗ, đá ở đâu (GDD mục 11, câu 6) | Có sẵn một kho nhỏ nhận mọi thứ, chứa 200 | Không có thì người chơi kẹt ngay ngày đầu |
 | Mang đồ nhẹ (câu 8) | Túi 12 loại cho hạt giống và đồ cũ, mỗi loại tối đa 99. Hàng nặng vẫn ôm tay | Giữ được cảnh gánh hàng, bớt đi lại vô ích |
 | Lấy hàng ra khỏi kho | Đứng ở cửa kho, tay trống, bấm E thì chọn món | Mốc 1 chưa có cách nào |
-| Thuyền buôn ghé khi nào | Ngày 3, 8, 13, cả ngày | Theo nếp chợ phiên, năm ngày một lần, đủ để mong |
-| Bán hàng thế nào | Chọn món ngay tại thuyền, hàng trừ thẳng từ kho làng | Gánh từng 10 đơn vị sang vùng khác thì quá mệt |
+| Thuyền buôn ghé khi nào | Ngày 3, 8, 13 của mỗi mùa, đậu cả ngày ở bến `bai_song` | Theo nếp chợ phiên, năm ngày một lần, đủ để mong |
+| Bán hàng thế nào | Chọn món ngay tại thuyền, mỗi lần bán 10, hàng trừ thẳng từ kho làng; mua hạt mỗi lần 5, mua gà từng con và gà vào thẳng chuồng | Gánh từng 10 đơn vị sang vùng khác thì quá mệt |
 | Tầm của giếng | 8 ô từ tâm giếng | Một giếng phủ một xóm nhỏ |
 | Cây gỗ, cỏ tranh mọc lại | Sau 4 ngày | Đủ gỗ cho bốn công trình trong hai tuần |
 | Đất sét có lại | Sáng sau ngày mưa | Theo GDD mục 8 |
@@ -91,7 +91,7 @@ Hộ đầu tiên về ở ngày 4, nên dù người chơi thức hết ba ngà
 
 Mang đồ cũ cho bà Tơ thì nghe một chuyện. Ba nền cho 90 đá, đủ một cái giếng và còn dư.
 
-**Thuyền buôn.**
+**Thuyền buôn.** Đứng cuối cầu bến, bấm E thì mở bảng mua bán, giờ dừng khi bảng mở. Món nào làng chưa có vẫn hiện, để biết thuyền thu mua gì. Chưa có chuồng gà, hoặc chuồng đầy, thì không mua gà được. Sáng ngày thuyền ghé có tin báo.
 
 | Bán | Xu | Mua | Xu |
 |---|---|---|---|
@@ -106,7 +106,7 @@ Mang đồ cũ cho bà Tơ thì nghe một chuyện. Ba nền cho 90 đá, đủ
 ## 5. Đổi trong mã và dữ liệu
 
 ```text
-src/VeLang.Core/     Region.cs (các hệ thống của một vùng), WeatherSystem, RuinSystem, TradeSystem, BagSystem, LevelSystem
+src/VeLang.Core/     Region.cs (các hệ thống của một vùng), CalendarSystem (mưa và ngày thuyền ghé), RuinSystem, TradeSystem, BagSystem, LevelSystem
 game/data/           thoi_tiet.json, thuyen.json, cap_lang.json, nen_hoang/, ban_do/lang_cu.json, ban_do/bai_song.json
 game/art/            hình thật, tên tệp trùng id; thiếu hình thì vẽ ô màu như Mốc 1
 game/audio/          tiếng và nhạc
@@ -142,7 +142,7 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
   - Xong khi: ngày mưa khỏi tưới; lúa chỉ gieo được ở ruộng nước; cây gỗ mọc lại không đè lên công trình hay người.
 - [x] **M2-T4. Nền nhà hoang.**
   - Xong khi: dọn dở, ngủ, mai làm tiếp đúng chỗ; dọn xong dựng nhà lên được.
-- [ ] **M2-T5. Thuyền buôn.**
+- [x] **M2-T5. Thuyền buôn.**
   - Xong khi: mua bán không tạo ra hay làm mất hàng và xu; ngày thuyền không ghé thì bến trống.
 - [ ] **M2-T6. Công trình cấp 1 và cấp làng.** `san_phoi`, `kho_thoc`, `chuong_ga`, `gieng`.
   - Xong khi: hàng khô tự tìm kho thóc; đủ điều kiện thì sáng hôm sau làng lên cấp.
