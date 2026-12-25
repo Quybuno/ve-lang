@@ -60,12 +60,16 @@ public sealed class VillageMap
     public TrangThaiCongTrinh? BuildingOn(Tile t) =>
         _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(t));
 
+    /// <summary>Món này trải trên ô này thì khô thành món gì; null nếu đây không phải sân phơi đã xong, hoặc món không cần phơi.</summary>
+    internal string? DriesInto(Tile t, string item) =>
+        BuildingOn(t) is { } yard && _data.CongTrinh[yard.Loai] is var def && def.IsFinished(yard.DemDaQua) ? def.Phoi?.GetValueOrDefault(item) : null;
+
     /// <summary>Đi được nếu không tính công trình.</summary>
     internal bool IsOpen(Tile t) => Contains(t) && GroundAt(t).Di && ResourceAt(t)?.Di != false && RuinOn(t) == null;
 
     /// <summary>Công trình đã xong có ô cửa ở đây. Không bao giờ có hai, vì ô ngay trên cửa thuộc nền của chính công trình đó.</summary>
     internal TrangThaiCongTrinh? BuildingAtDoor(Tile t) =>
-        _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai] is var def && def.IsFinished(c.DemDaQua) && def.DoorAt(c.O) == t);
+        _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai] is { Cua: not null } def && def.IsFinished(c.DemDaQua) && def.DoorAt(c.O) == t);
 
     /// <summary>Gọi sau khi công trình, <c>da_lay</c> hoặc <c>nen_hoang</c> thay đổi.</summary>
     internal void Refresh()
@@ -82,7 +86,7 @@ public sealed class VillageMap
         for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Cols; x++)
                 _walkable[x, y] = IsOpen(new Tile(x, y));
-        foreach (TrangThaiCongTrinh c in _state.CongTrinh)
+        foreach (TrangThaiCongTrinh c in _state.CongTrinh.Where(c => !_data.CongTrinh[c.Loai].DiQua))
             foreach (Tile t in _data.CongTrinh[c.Loai].FootprintAt(c.O))
                 _walkable[t.X, t.Y] = false;
     }

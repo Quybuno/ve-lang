@@ -23,6 +23,12 @@ public interface ISimulation
     /// <summary>Ngày thuyền ghé kế tiếp, không tính hôm nay.</summary>
     int? NextBoatDay { get; }
 
+    /// <summary>Cấp của làng đang đứng, đếm từ 1.</summary>
+    int Level { get; }
+
+    /// <summary>Còn thiếu gì để làng này lên cấp kế tiếp; null nếu đã ở cấp cao nhất.</summary>
+    LevelGap? NextLevel { get; }
+
     /// <summary>Gọi đúng <c>buoc_moi_giay</c> lần mỗi giây thật.</summary>
     void Step(MoveInput move);
 
@@ -60,6 +66,7 @@ public sealed class Simulation : ISimulation
     private readonly TimeSystem _time;
     private readonly BagSystem _bag;
     private readonly CalendarSystem _calendar;
+    private readonly LevelSystem _levels;
     private readonly List<Region> _regions = [];
     private readonly List<IGameEvent> _events = [];
     private Region _here;
@@ -74,8 +81,9 @@ public sealed class Simulation : ISimulation
         _time = new TimeSystem(data, state);
         _bag = new BagSystem(data, state.NguoiChoi, _events);
         _calendar = new CalendarSystem(data, state);
+        _levels = new LevelSystem(data, state);
         AddNewRegions();
-        foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _calendar, _bag, _regions, _events));
+        foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _calendar, _levels, _bag, _regions, _events));
         _here = PlayerRegion();
     }
 
@@ -85,6 +93,8 @@ public sealed class Simulation : ISimulation
     public bool IsRaining => _calendar.IsRaining;
     public bool BoatIsHere => _calendar.BoatIsHere;
     public int? NextBoatDay => _calendar.NextBoatDay;
+    public int Level => _levels.LevelOf(Region.LangId);
+    public LevelGap? NextLevel => _levels.Next(Region.LangId);
 
     /// <summary>Ván mới trên bản đồ đầu tiên có chỗ ngủ, người chơi đứng ở ô cửa nhà mình.</summary>
     public static Simulation NewGame(GameData data)
@@ -205,10 +215,12 @@ public sealed class Simulation : ISimulation
     {
         // Chạy nốt ngày, người chơi đứng yên, để ngủ sớm không mất việc của dân làng.
         while (!_time.DayIsOver) Step(default);
+        int levelBefore = Level;
         foreach (Region region in _regions) region.Night();
         _time.StartNextDay();
         PutPlayerAtHome();
         foreach (Region region in _regions) region.Villagers.Morning();
+        if (Level > levelBefore) _events.Add(new VillageLevelUp(Region.LangId, Level));
         _events.Add(new DayStarted(State.Ngay));
     }
 

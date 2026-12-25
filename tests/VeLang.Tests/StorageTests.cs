@@ -200,7 +200,7 @@ public class StorageTests
         Simulation sim = Simulation.NewGame(GameData.Load(files));
         sim.PutPlayer(18, 10, Huong.Xuong);
         sim.State.NguoiChoi.Tay = new SoHang("go", 1);
-        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new Interact()));
+        Assert.Equal(Result.KHO_KHONG_NHAN, sim.Execute(new Interact()));
         sim.State.NguoiChoi.Tay = new SoHang("rom", 1);
         Assert.Equal("cat_kho", sim.PressE());
     }

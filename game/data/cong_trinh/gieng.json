@@ -1,0 +1,11 @@
+{
+  "id": "gieng",
+  "nhom": "ha_tang",
+  "kich_thuoc": [2, 2],
+  "cua": 0,
+  "chi_phi": {"da": 50},
+  "so_dem": 1,
+  "cap_lang": 1,
+  "nuoc": {"tam": 8, "them_o": 1},
+  "hinh": ["nen", "xong"]
+}

@@ -163,7 +163,7 @@ public class BuildingTests
              "kho": {"loai": ["do_kho", "do_tuoi", "vat_lieu"], "suc_chua": 20, "tam": 5}, "hinh": ["nen", "xong"]}
             """;
         files["data/can_bang.json"] = files["data/can_bang.json"].Replace("[\"nha_tranh\"]", "[\"nha_tranh\", \"kho_nho\"]");
-        files["data/chu/vi.json"] = files["data/chu/vi.json"].Insert(1, "\"cong_trinh.kho_nho\": \"Kho nhỏ\",");
+        files["data/chu/vi.json"] = files["data/chu/vi.json"].Insert(1, "\"cong_trinh.kho_nho\": \"Kho nhỏ\", \"mo_ta.kho_nho\": \"Cất hàng\",");
         files["data/mau_tam.json"] = files["data/mau_tam.json"].Insert(1, "\"kho_nho\": \"#5D3922\",");
         GameData data = GameData.Load(files);
         Assert.Equal("Kho nhỏ", DisplayData.Load(files, data).Chu["cong_trinh.kho_nho"]);

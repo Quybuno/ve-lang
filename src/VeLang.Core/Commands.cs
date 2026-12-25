@@ -42,6 +42,9 @@ public enum Result
 {
     OK, KHONG_CO_GI, DANG_BAN, KHO_DAY, THIEU_THUC_AN,
 
+    /// <summary>Kho không nhận loại hàng đang cầm, ví dụ thóc còn tươi.</summary>
+    KHO_KHONG_NHAN,
+
     /// <summary>Phải hỏi người chơi chọn món trước, rồi gửi lệnh riêng của việc đó.</summary>
     CHON_MON,
     HET_HAT, TUI_DAY,
@@ -49,7 +52,7 @@ public enum Result
     /// <summary>Lớp dưới của nền hoang phải chờ tới mai.</summary>
     DE_QUA_DEM,
     THIEU_XU, HET_CHO_NUOI,
-    VUNG_KHONG_DUNG_NHA,
+    CHUA_DU_CAP, VUNG_KHONG_DUNG_NHA,
     NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU,
 }
 
@@ -87,6 +90,10 @@ public sealed record AnimalArrived(string AnimalId, int CoopId) : IGameEvent;
 /// <summary>Công trình vừa đặt, cao thêm, xong hoặc dời chỗ.</summary>
 /// <param name="Stage">Tên hình đang hiện, một phần tử của <c>hinh</c>.</param>
 public sealed record BuildingChanged(int BuildingId, string Stage) : IGameEvent;
+
+/// <summary>Sáng nay làng vừa lên cấp.</summary>
+/// <param name="Level">Cấp mới, đếm từ 1.</param>
+public sealed record VillageLevelUp(string VillageId, int Level) : IGameEvent;
 
 /// <summary>Một hộ vừa dọn về, đang đứng ở lối vào làng.</summary>
 public sealed record VillagerArrived(string VillagerId, int HouseId) : IGameEvent;

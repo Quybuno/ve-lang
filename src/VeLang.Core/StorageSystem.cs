@@ -56,6 +56,25 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiVung
     /// <summary>Ô này là cửa kho nhận món đang cầm, nhưng kho đã hết chỗ.</summary>
     public bool IsFull(Tile t) => StorageFor(t) is { } storage && RoomIn(storage) <= 0;
 
+    /// <summary>Ô này là cửa một kho, nhưng kho không nhận loại hàng đang cầm.</summary>
+    public bool Refuses(Tile t) => game.NguoiChoi.Tay is { } hand && map.BuildingAtDoor(t) is { TonKho: not null } storage && !Accepts(storage, hand.Mon);
+
+    /// <summary>Trải hết hàng trên tay xuống đúng ô này.</summary>
+    public void PutDown(Tile t)
+    {
+        SoHang hand = game.NguoiChoi.Tay!;
+        game.NguoiChoi.Tay = null;
+        PutOn(t, hand.Mon, hand.So);
+    }
+
+    /// <summary>Cả đống hàng biến thành món khác, nằm nguyên chỗ cũ.</summary>
+    public void Turn(TrangThaiDong pile, string into)
+    {
+        int amount = pile.So;
+        TakeFrom(pile, amount);
+        PutOn(pile.O, into, amount);
+    }
+
     /// <summary>Cất vừa đủ chỗ, phần dư ở lại trên tay.</summary>
     public void Store(Tile t)
     {
@@ -134,8 +153,17 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiVung
 
     private OrderedDictionary<string, int>? StockToTake(Tile t) => game.NguoiChoi.Tay == null ? map.BuildingAtDoor(t)?.TonKho : null;
 
-    /// <summary>Đống đầu tiên trên ô mà người chơi mang thêm được.</summary>
-    private TrangThaiDong? PileFor(Tile t) => state.DongList.Find(d => d.O == t && RoomToCarry(d.Mon) > 0);
+    /// <summary>Đống đầu tiên trên ô mà người chơi mang thêm được. Hàng đang phơi thì để yên, không thì giữ phím E sẽ trải ra rồi lại hốt lên.</summary>
+    private TrangThaiDong? PileFor(Tile t) => state.DongList.Find(d => d.O == t && map.DriesInto(t, d.Mon) == null && RoomToCarry(d.Mon) > 0);
+
+    /// <summary>Đặt hàng xuống đúng một ô, chỉ gộp với đống cùng món đã nằm sẵn trên ô đó.</summary>
+    private void PutOn(Tile t, string item, int amount)
+    {
+        TrangThaiDong? pile = state.DongList.Find(d => d.O == t && d.Mon == item);
+        if (pile == null) state.DongList.Add(pile = new TrangThaiDong(game.IdKe++, t, item, 0));
+        pile.So += amount;
+        events.Add(new PileChanged(pile.Id));
+    }
 
     private int RoomToCarry(string item) => bag.Holds(item) ? bag.RoomFor(item) : RoomInHand(item);
 
