@@ -18,9 +18,10 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và m�
 | M2-T1. Nhiều vùng | Xong 26/12/2026 | `Region` giữ các hệ thống của một vùng, `TrangThaiVung` giữ trạng thái, `VillageStock` gộp kho cả làng; lối đi `loi_di`, bản lưu phiên bản 2 (`RegionTests`). Chạy cùng chuỗi lệnh thì trùng từng số với mã Mốc 1. Dữ liệu game chưa đổi: bản đồ bãi sông thật là việc của M2-T3; đã chạy game thật trên Windows với một vùng thử |
 | M2-T2. Tay, túi, kho | Xong 26/12/2026 | `BagSystem`, lệnh `TakeGoods`, `SelectItem`; gieo tốn hạt; `ChoicePanel` là bảng chọn dùng chung, `BagBar` là thanh túi (`BagTests`). Kiểm thử luật giờ chạy trên bộ dữ liệu riêng `tests/VeLang.Tests/TestWorld`, để cân số trong `game/data` không làm sai kiểm thử; đã chạy game thật trên Windows |
 | M2-T3. Trời, đất, cây | Xong 26/12/2026 | `CalendarSystem`, `ResourceSystem`, `AccessSystem` (xét còn đường đi, dùng chung với đặt nhà); hai bản đồ thật `lang_cu`, `bai_song`; lúa, đậu nành, đất sét; mưa trên màn hình ở `WeatherView` (`WeatherTests`, `GameContentTests`); đã chạy game thật trên Windows |
-| M2-T4. Nền nhà hoang | Xong 26/12/2026 | `RuinSystem`, `Ruin`, tiến độ ở khóa `nen_hoang` của vùng; ba nền trong `lang_cu` (`RuinTests`). Đồ cũ hiện chỉ nằm trong túi, bà Tơ nhận ở M2-T7; đã chạy game thật trên Windows |
+| M2-T4. Nền nhà hoang | Xong 26/12/2026 | `RuinSystem`, `Ruin`, tiến độ ở khóa `nen_hoang` của vùng; ba nền trong `lang_cu` (`RuinTests`). Đã chạy game thật trên Windows |
 | M2-T5. Thuyền buôn | Xong 26/12/2026 | `TradeSystem`, ngày ghé trong `CalendarSystem`, giá trong `thuyen.json`; tiền ở khóa `xu` của ván chơi; bảng mua bán ở `TradeMenu` (`TradeTests`); đã chạy game thật trên Windows |
 | M2-T6. Công trình cấp 1 và cấp làng | Xong 26/12/2026 | `DryingSystem`, `LevelSystem`, điều kiện trong `cap_lang.json`; giếng tưới ba ô một lần; bảng kho hiện mọi kho, màn dựng nhà ghi công dụng và điều kiện mở (`DryingTests`, `WellTests`, `LevelTests`); đã chạy game thật trên Windows |
+| M2-T7. Người làng | Xong 26/12/2026 | `HelpSystem`, `TalkSystem`, khung trò chuyện `TalkMenu`; bà Tơ ở sẵn, Chú Kha dựng nhà buổi sáng, Cô Mây trông gà; đồ cũ đã đưa ở khóa `do_cu_da_trao` (`PeopleTests`); đã chạy game thật trên Windows |
 
 ## Lệnh
 
@@ -52,6 +53,7 @@ godot --headless --path game --export-release Windows
 - Thêm khóa mới vào JSON thì sửa cả `game/data` lẫn `TestWorld/data`. Khối JSON trong `MILESTONE_1_PLAN.md` là dữ liệu lúc xong Mốc 1, không sửa theo nữa.
 - Bản lưu phiên bản 2 còn thêm khóa cho tới khi Mốc 2 phát hành; mỗi khóa mới phải có giá trị mặc định trong bậc nâng `MoveIntoRegions`.
 - Việc phải hỏi người chơi trước (ngủ, lấy hàng) khai trong `RuleIds.AskingActions`: phần hình mở bảng, rồi gửi lệnh riêng.
+- Lời của dân làng: id và điều kiện nằm trong `dan_lang/*.json`, chữ nằm trong `chu/vi.json` ở khóa `noi.<người>.<câu>`; chuyện của đồ cũ ở `chuyen.<món>`. Thiếu chữ thì game báo lỗi ngay khi nạp.
 - `GameContentTests` giữ ý đồ của số liệu thật, ví dụ rơm của căn nhà đầu phải có đủ từ cỏ tranh. Cân số mà kiểm thử này báo sai thì xem lại mục 3 của kế hoạch trước khi sửa kiểm thử.
 - Thêm việc cho phím E: một dòng trong `ActionsAt` và một nhánh trong `Finish` của `ActionSystem`. Hàng sinh ra, chuyển chỗ hay tiêu thụ đều phải qua `StorageSystem`. Mỗi đầu việc thêm hàng mới thì khai vào `Expect` của `RandomPlayTests`.
 - Công trình đang dựng chưa làm kho, chuồng hay chỗ ngủ được: hỏi `CongTrinh.IsFinished`, hoặc tìm qua `VillageMap.BuildingAtDoor`.
