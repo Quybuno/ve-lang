@@ -31,7 +31,8 @@ dotnet test tests/VeLang.Tests
 ## Làm tiếp từ đâu
 
 - Việc kế tiếp: làm T4 trên nhánh `feature/` mới tách từ `dev`. T3 đã gộp vào `dev`.
-- Nhánh: `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
+- Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `CLAUDE.md`); `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
+- Định hướng rút từ Stardew Valley nằm ở `docs/STARDEW_RESEARCH.md` mục 1 và mục 8, đang chờ chủ dự án duyệt. Chưa duyệt thì vẫn làm theo `GDD.md`.
 - Đã chạy game trên Linux (T2) và Windows 11 (T3). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.
 - `ISimulation` còn thiếu `Missing` và `Snapshot`; lệnh, mã kết quả, sự kiện ở mục 2.4 của kế hoạch thêm dần theo đầu việc, `GameState` cũng vậy.
 - `Execute` đang coi mọi lệnh hợp lệ là đi ngủ, vì tới T3 phím E chỉ có việc `ngu`. T4 phải tách theo việc.

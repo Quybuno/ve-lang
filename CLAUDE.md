@@ -15,3 +15,4 @@
 ## Quy ước làm việc
 - Luôn đề xuất kế hoạch và cấu trúc file trước khi tạo hoặc sửa nhiều file.
 - Sau mỗi tính năng hoàn thành, cập nhật trạng thái vào `docs/PROGRESS.md`.
+- Tài liệu nghiên cứu, định hướng và luật (`CLAUDE.md`, `.gitignore`, `docs/`) chỉ sửa ở nhánh `main`, rồi gộp `main` vào `dev`. Nhánh `dev` và `feature/<tên>` chỉ để làm tính năng.
