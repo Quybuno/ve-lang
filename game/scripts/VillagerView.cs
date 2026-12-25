@@ -4,10 +4,10 @@ using VeLang.Data;
 
 namespace VeLang.Game;
 
-/// <summary>Ô màu của dân làng, và xe trâu theo sau người vừa dọn về. Người đang ở trong nhà thì không vẽ.</summary>
+/// <summary>Ô màu của dân làng, hàng đang gánh trên đầu, và xe trâu theo sau người vừa dọn về. Người đang ở trong nhà thì không vẽ.</summary>
 public partial class VillagerView : Node2D
 {
-    private const int SizePx = 10, CartPx = 12;
+    private const int SizePx = 10, CartPx = 12, LoadPx = 6;
 
     private GameData _data = null!;
     private DisplayData _display = null!;
@@ -34,6 +34,8 @@ public partial class VillagerView : Node2D
             Vector2 center = (new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f) + way * walked) * WorldView.TilePx;
             if (v.MoiVe) DrawSquare(center - way * WorldView.TilePx, CartPx, "xe_trau");
             DrawSquare(center, SizePx, v.Loai);
+            if (v.Viec is { TrangThai: TrangThaiViec.DangGanh } job)
+                DrawSquare(center - new Vector2(0, (SizePx + LoadPx) / 2 + 1), LoadPx, $"mon.{job.Mon}");
         }
     }
 
