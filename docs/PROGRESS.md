@@ -14,7 +14,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`. Cập 
 | T7. Dân làng về | Xong 26/12/2026 | `VillagerSystem`; hộ mới vào từ lối vào làng cùng xe trâu, đi theo lịch, ở trong nhà thì ẩn (`VillagerTests`); đã chạy game thật trên Windows |
 | T8. Chở hàng | Xong 26/12/2026 | `HaulSystem` giữ chỗ hàng và chỗ trong kho; người chơi luôn được ưu tiên hơn việc chưa lấy hàng (`HaulTests`); đã chạy game thật trên Windows |
 | T9. Lưu và nạp | Xong 26/12/2026 | `SaveFile` ghi an toàn và giữ bản trước đó, `StateCheck` kiểm bản lưu khớp dữ liệu game, `SaveSlot` lưu mỗi sáng và khi đóng cửa sổ, F10 chơi lại từ đầu (`SaveFileTests`); đã chạy game thật trên Windows, cả tệp hỏng và bản lưu mới hơn |
-| T10. Bản chơi thử | Chưa làm | |
+| T10. Bản chơi thử | Máy đã xong 26/12/2026, chờ người chơi thử | Tin dân về, cửa sổ sáng từ `gio_len_den`, dòng việc trước mắt, bản Windows không cần cài .NET. Kịch bản bấm phím đi trọn từ ván mới tới lúc Chú Kha về ở sáng ngày 5; đã chạy chính tệp `VeLang.exe`. Còn thiếu ý "người chưa biết game tự chơi được" |
 
 ## Lệnh
 
@@ -28,9 +28,15 @@ dotnet build VeLang.sln
 dotnet test tests/VeLang.Tests
 ```
 
+Xuất bản Windows vào `xuat/VeLang` (thư mục không đưa lên GitHub). Cần cài khuôn xuất bản: trong Godot chọn Editor, Manage Export Templates. Muốn gửi cho người khác thì nén cả thư mục, không gửi riêng tệp `.exe`:
+
+```bash
+godot --headless --path game --export-release Windows
+```
+
 ## Làm tiếp từ đâu
 
-- T0 tới T4 đã vào `main` bằng PR, T5 tới T9 đã gộp vào `dev`. Việc kế tiếp: T10, tách nhánh mới từ `dev`.
+- T0 tới T10 đã làm xong phần máy. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.
 - Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
 - Định hướng rút từ Stardew Valley đã được duyệt ngày 26/12/2026 và ghi vào `GDD.md`. Cùng ngày, Mốc 1 đổi bốn số: kho 200 lên 500, mỗi bụi cỏ tranh 5 rơm còn 2, ngô cho thêm 2 rơm, ngô chín sau 2 đêm thay vì 4.
 - Đã chạy game trên Linux (T2) và Windows 11 (T3, T4). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.

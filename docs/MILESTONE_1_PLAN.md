@@ -222,7 +222,8 @@ Hợp lệ thì trừ vật liệu trong kho ngay, nhà ở hình `hinh[0]`. Hì
 - Camera phóng ×3, bám người chơi, không ra ngoài bản đồ.
 - Ô mà phím E sẽ tác động có viền sáng, kèm tên việc, lấy từ `PeekInteract()` và bảng chữ.
 - Việc `ngu` phải hỏi lại một câu trước khi gọi `Execute`.
-- Từ 17:00, nhà đã có người hiện một ô `cua_so_sang`.
+- Từ `gio_len_den`, nhà mình và nhà đã có hộ ở hiện một ô `cua_so_sang`.
+- Một dòng cạnh ngày nhắc việc lớn trước mắt để đón hộ đầu tiên: gom hàng, đặt nhà, chờ nhà cao. Nhà xong thì thôi nhắc.
 - HUD dùng vị trí của màn Dựng nhà trong `ART_UI_SPEC.md` mục 6.5: giờ, ngày, bảng kho, thanh công trình.
 
 | Phím | Việc |
@@ -294,6 +295,7 @@ Chép nguyên vào `game/data/`. Mười bốn tệp này là đủ để chơi 
   "buoc_moi_phut_game": 50,
   "gio_day": "06:00",
   "gio_dung": "24:00",
+  "gio_len_den": "17:00",
   "nguoi_choi": {"toc_do": 4.0, "suc_ganh": 10, "hop_chan": [0.6, 0.4]},
   "dan_lang": {"toc_do": 2.5, "suc_ganh": 10, "buoc_tim_viec": 30},
   "ban_kinh_gop_dong": 2,
@@ -511,7 +513,7 @@ Hai tệp này chỉ presentation đọc. Màu công trình tìm theo `id.hinh` 
   "hud.phim_dung": "Chuột hoặc mũi tên: Dời    Bấm chuột hoặc Enter: Đặt    Esc: Thôi",
   "dung.kich_thuoc": "Kích thước: {cot} × {hang} ô", "dung.so_dem": "Dựng trong {dem} đêm",
   "dung.doi": "Dời miễn phí, giữ nguyên tiến độ",
-  "muc_tieu.gom_hang": "Gom hàng dựng {ten}, còn thiếu {mon}", "muc_tieu.dat_nha": "Đủ hàng rồi, bấm B để đặt {ten}",
+  "muc_tieu.gom_hang": "Gom hàng về kho để dựng {ten}, còn thiếu {mon}", "muc_tieu.dat_nha": "Đủ hàng rồi, bấm B để đặt {ten}",
   "muc_tieu.cho_nha": "{ten} đang dựng, ngủ qua đêm để nhà cao thêm",
   "hoi.choi_lai": "Xóa bản lưu, chơi lại từ đầu?", "nut.choi_lai": "Chơi lại",
   "tin.luu_hong": "Bản lưu bị hỏng, đã cất riêng và mở ván mới",
