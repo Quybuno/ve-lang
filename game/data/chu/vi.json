@@ -11,7 +11,7 @@
   "hud.phim_dung": "Chuột hoặc mũi tên: Dời    Bấm chuột hoặc Enter: Đặt    Esc: Thôi",
   "dung.kich_thuoc": "Kích thước: {cot} × {hang} ô", "dung.so_dem": "Dựng trong {dem} đêm",
   "dung.doi": "Dời miễn phí, giữ nguyên tiến độ",
-  "muc_tieu.gom_hang": "Gom hàng dựng {ten}, còn thiếu {mon}", "muc_tieu.dat_nha": "Đủ hàng rồi, bấm B để đặt {ten}",
+  "muc_tieu.gom_hang": "Gom hàng về kho để dựng {ten}, còn thiếu {mon}", "muc_tieu.dat_nha": "Đủ hàng rồi, bấm B để đặt {ten}",
   "muc_tieu.cho_nha": "{ten} đang dựng, ngủ qua đêm để nhà cao thêm",
   "hoi.choi_lai": "Xóa bản lưu, chơi lại từ đầu?", "nut.choi_lai": "Chơi lại",
   "tin.luu_hong": "Bản lưu bị hỏng, đã cất riêng và mở ván mới",

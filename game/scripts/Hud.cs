@@ -8,7 +8,8 @@ using VeLang.Data;
 namespace VeLang.Game;
 
 /// <summary>
-/// Giờ, ngày, bảng kho, hàng trên tay, tên việc của phím E, tin mới và câu hỏi trước khi ngủ. Khung ở mục 6.5 của ART_UI_SPEC.md.
+/// Giờ, ngày, việc lớn trước mắt, bảng kho, hàng trên tay, tên việc của phím E, tin mới và câu hỏi trước khi ngủ.
+/// Khung ở mục 6.5 của ART_UI_SPEC.md.
 /// </summary>
 public partial class Hud : CanvasLayer
 {
@@ -20,8 +21,8 @@ public partial class Hud : CanvasLayer
     private DisplayData _display = null!;
     private ISimulation? _sim;
     private PlayerView _player = null!;
-    private Label _clock = null!, _day = null!, _storageName = null!, _storageRoom = null!, _hand = null!, _actionName = null!, _message = null!, _news = null!, _question = null!;
-    private Control _storage = null!, _action = null!, _ask = null!, _newsPanel = null!;
+    private Label _clock = null!, _day = null!, _storageName = null!, _storageRoom = null!, _hand = null!, _actionName = null!, _message = null!, _goal = null!, _news = null!, _question = null!;
+    private Control _storage = null!, _action = null!, _ask = null!, _goalPanel = null!, _newsPanel = null!;
     private BuildPanel _build = null!;
     private Label _help = null!;
     private Button _yes = null!, _no = null!;
@@ -33,8 +34,8 @@ public partial class Hud : CanvasLayer
 
     public override void _Ready()
     {
-        _clock = GetNode<Label>("Clock/Label");
-        _day = GetNode<Label>("Day/Label");
+        _clock = GetNode<Label>("Top/Clock/Label");
+        _day = GetNode<Label>("Top/Day/Label");
         _storage = GetNode<Control>("Storage");
         _storageName = GetNode<Label>("Storage/Rows/Title/Name");
         _storageRoom = GetNode<Label>("Storage/Rows/Title/Room");
@@ -42,6 +43,8 @@ public partial class Hud : CanvasLayer
         _action = GetNode<Control>("Action");
         _actionName = GetNode<Label>("Action/Label");
         _message = GetNode<Label>("Action/Message");
+        _goalPanel = GetNode<Control>("Top/Goal");
+        _goal = GetNode<Label>("Top/Goal/Label");
         _newsPanel = GetNode<Control>("News");
         _news = GetNode<Label>("News/Label");
         _ask = GetNode<Control>("Ask");
@@ -67,9 +70,10 @@ public partial class Hud : CanvasLayer
         Show();
     }
 
-    /// <summary>Gọi khi hàng trong kho hoặc trên tay có thể đã thay đổi.</summary>
+    /// <summary>Gọi khi hàng trong kho, hàng trên tay hoặc công trình có thể đã thay đổi.</summary>
     public void OnChanged()
     {
+        _goal.Text = GoalText();
         TrangThaiCongTrinh? storage = _sim!.State.CongTrinh.FirstOrDefault(c => c.Ton != null);
         _storage.Visible = storage != null;
         if (storage != null)
@@ -81,6 +85,20 @@ public partial class Hud : CanvasLayer
 
         SoHang? hand = _sim.State.NguoiChoi.Tay;
         if (hand != null) _hand.Text = $"{_display.Chu[$"mon.{hand.Mon}"]} {hand.So}";
+    }
+
+    /// <summary>Nhắc cách đón hộ đầu tiên: gom hàng, đặt nhà, chờ nhà cao dần. Có nhà rồi thì thôi, chữ rỗng.</summary>
+    private string GoalText()
+    {
+        string? house = _data.CanBang.DungDuoc.FirstOrDefault(id => _data.CongTrinh[id].Nguoi != null);
+        if (house == null) return "";
+        (string, object) name = ("ten", _display.Chu[$"cong_trinh.{house}"]);
+        if (_sim!.State.CongTrinh.FirstOrDefault(c => c.Loai == house) is { } built)
+            return _data.CongTrinh[house].IsFinished(built.DemDaQua) ? "" : _display.Text("muc_tieu.cho_nha", name);
+        IReadOnlyDictionary<string, int> missing = _sim.Missing(house);
+        return missing.Count == 0
+            ? _display.Text("muc_tieu.dat_nha", name)
+            : _display.Text("muc_tieu.gom_hang", name, ("mon", _display.Goods(missing)));
     }
 
     /// <summary>Báo vì sao không làm được. Mã không có trong bảng chữ thì không cần báo.</summary>
@@ -102,6 +120,10 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Báo một tin ở giữa phía trên màn hình, tự ẩn sau vài giây.</summary>
     public void ShowNews(string text) => (_news.Text, _newsLeft) = (text, NewsSeconds);
+
+    /// <summary>Báo có hộ vừa dọn về.</summary>
+    public void ShowArrival(string villagerId) =>
+        ShowNews(_display.Text("tin.dan_ve", ("ten", _display.Chu[$"dan_lang.{villagerId}"])));
 
     /// <summary>Không chơi được: chỉ còn một lời báo giữa màn hình.</summary>
     public void Block(string text)
@@ -128,6 +150,8 @@ public partial class Hud : CanvasLayer
 
         _newsLeft -= delta;
         _newsPanel.Visible = _newsLeft > 0;
+        // Cùng hàng với giờ và ngày để không che cây cối. Tin mới cần chỗ thì nhường.
+        _goalPanel.Visible = _goal.Text != "" && !_build.Visible && !_newsPanel.Visible;
 
         // Nhắc phím nằm sát đáy màn hình, hoặc ngay trên thanh công trình khi đang dựng nhà.
         bool building = _build.Visible;

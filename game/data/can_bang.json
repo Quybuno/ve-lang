@@ -3,6 +3,7 @@
   "buoc_moi_phut_game": 50,
   "gio_day": "06:00",
   "gio_dung": "24:00",
+  "gio_len_den": "17:00",
   "nguoi_choi": {"toc_do": 4.0, "suc_ganh": 10, "hop_chan": [0.6, 0.4]},
   "dan_lang": {"toc_do": 2.5, "suc_ganh": 10, "buoc_tim_viec": 30},
   "ban_kinh_gop_dong": 2,

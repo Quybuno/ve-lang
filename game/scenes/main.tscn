@@ -36,27 +36,39 @@ script = ExtResource("6")
 visible = false
 script = ExtResource("5")
 
-[node name="Clock" type="PanelContainer" parent="Hud"]
+[node name="Top" type="HBoxContainer" parent="Hud"]
 offset_left = 28.0
 offset_top = 26.0
-offset_right = 224.0
+offset_right = 28.0
 offset_bottom = 102.0
+mouse_filter = 2
+theme_override_constants/separation = 20
 
-[node name="Label" type="Label" parent="Hud/Clock"]
+[node name="Clock" type="PanelContainer" parent="Hud/Top"]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Hud/Top/Clock"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 38
 horizontal_alignment = 1
 
-[node name="Day" type="PanelContainer" parent="Hud"]
-offset_left = 244.0
-offset_top = 26.0
-offset_right = 434.0
-offset_bottom = 102.0
+[node name="Day" type="PanelContainer" parent="Hud/Top"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
 
-[node name="Label" type="Label" parent="Hud/Day"]
+[node name="Label" type="Label" parent="Hud/Top/Day"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 38
 horizontal_alignment = 1
+
+[node name="Goal" type="PanelContainer" parent="Hud/Top"]
+visible = false
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Hud/Top/Goal"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
 
 [node name="Storage" type="PanelContainer" parent="Hud"]
 offset_left = 1588.0

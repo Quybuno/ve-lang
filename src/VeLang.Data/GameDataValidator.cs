@@ -43,6 +43,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Positive(c.BuocMoiGiay, file, "buoc_moi_giay");
         Positive(c.BuocMoiPhutGame, file, "buoc_moi_phut_game");
         Check(c.GioDay < c.GioDung, file, "gio_dung", "Phải sau gio_day.");
+        Check(c.GioDay <= c.GioLenDen && c.GioLenDen <= c.GioDung, file, "gio_len_den", "Phải nằm giữa gio_day và gio_dung.");
         Positive(c.NguoiChoi.TocDo, file, "nguoi_choi.toc_do");
         Positive(c.NguoiChoi.SucGanh, file, "nguoi_choi.suc_ganh");
         Box box = c.NguoiChoi.HopChan;
