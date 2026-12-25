@@ -169,7 +169,7 @@ public sealed class Simulation : ISimulation
         foreach ((CongTrinhCoSan c, TrangThaiCongTrinh coop) in map.CongTrinh.Zip(buildings))
             foreach (string animal in c.VatNuoi ?? [])
                 animals.Add(new TrangThaiVatNuoi(State.IdKe++, animal, coop.Id, daAn: false));
-        return new TrangThaiVung(map.LangId, map.VungId, map.Id, buildings, dong: [], ruong: [], daLay: [], animals, danLang: []);
+        return new TrangThaiVung(map.LangId, map.VungId, map.Id, buildings, dong: [], ruong: [], daLay: [], nenHoang: [], animals, danLang: []);
     }
 
     private Region PlayerRegion() =>

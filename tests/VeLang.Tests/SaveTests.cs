@@ -17,7 +17,7 @@ public class SaveTests
         {"id":1,"loai":"nha_nguoi_choi","o":[9,7],"dem_da_qua":0},
         {"id":2,"loai":"kho_moc1","o":[17,7],"dem_da_qua":0,"ton":{"ngo":5}},
         {"id":3,"loai":"chuong_ga","o":[24,8],"dem_da_qua":1}],
-        "dong":[],"ruong":[],"da_lay":[],"vat_nuoi":[{"id":4,"loai":"ga","chuong":3,"da_an":false}],"dan_lang":[]}]}
+        "dong":[],"ruong":[],"da_lay":[],"nen_hoang":[],"vat_nuoi":[{"id":4,"loai":"ga","chuong":3,"da_an":false}],"dan_lang":[]}]}
         """;
 
     /// <summary>Cùng ván mới ấy, như bản Mốc 1 đã ghi ra.</summary>

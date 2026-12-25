@@ -15,9 +15,11 @@ public static class Texts
     /// <summary>Tên một món ở giữa câu, ví dụ "hạt ngô".</summary>
     public static string Item(this DisplayData display, string item) => display.Chu[$"mon.{item}"].ToLowerInvariant();
 
-    /// <summary>Tên việc của phím E. Gieo hạt thì nói luôn mấy đêm chín và được gì, để biết trước khi trồng.</summary>
-    public static string Action(this DisplayData display, Hint hint, GameData data) =>
-        hint.ItemId is { } seed && data.CropFrom(seed) is { } crop
+    /// <summary>Tên việc của phím E. Gieo hạt thì nói luôn mấy đêm chín và được gì, dọn nền thì nói đang tới lớp nào.</summary>
+    public static string Action(this DisplayData display, Hint hint, GameData data, VillageMap map) =>
+        map.RuinOn(hint.Tile) is { } ruin
+            ? display.Text($"viec.{hint.ActionId}", ("lop", display.Chu[$"lop.{ruin.Layer.Id}"]), ("nhat", ruin.HitsLeft))
+        : hint.ItemId is { } seed && data.CropFrom(seed) is { } crop
             ? display.Text($"viec.{hint.ActionId}", ("mon", display.Item(seed)), ("dem", crop.SoDemChin), ("ra", display.Goods(crop.Ra)))
             : display.Chu[$"viec.{hint.ActionId}"];
 

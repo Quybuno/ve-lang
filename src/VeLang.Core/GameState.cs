@@ -42,6 +42,7 @@ public sealed class TrangThaiVung(
     IReadOnlyList<TrangThaiDong> dong,
     IReadOnlyList<TrangThaiRuong> ruong,
     IReadOnlyList<TaiNguyenDaLay> daLay,
+    IReadOnlyList<TienDoNen> nenHoang,
     IReadOnlyList<TrangThaiVatNuoi> vatNuoi,
     IReadOnlyList<TrangThaiDanLang> danLang)
 {
@@ -49,6 +50,7 @@ public sealed class TrangThaiVung(
     internal readonly List<TrangThaiDong> DongList = [.. dong];
     internal readonly List<TrangThaiRuong> RuongList = [.. ruong];
     internal readonly List<TaiNguyenDaLay> DaLayList = [.. daLay];
+    internal readonly List<TienDoNen> NenHoangList = [.. nenHoang];
     internal readonly List<TrangThaiVatNuoi> VatNuoiList = [.. vatNuoi];
     internal readonly List<TrangThaiDanLang> DanLangList = [.. danLang];
 
@@ -65,6 +67,9 @@ public sealed class TrangThaiVung(
 
     /// <summary>Các ô tài nguyên đã chặt, cắt, đào và chưa có lại.</summary>
     public IReadOnlyList<TaiNguyenDaLay> DaLay => DaLayList;
+
+    /// <summary>Các nền hoang đã đụng tới, kể cả nền dọn xong rồi. Nền chưa ai động vào thì không có ở đây.</summary>
+    public IReadOnlyList<TienDoNen> NenHoang => NenHoangList;
     public IReadOnlyList<TrangThaiVatNuoi> VatNuoi => VatNuoiList;
 
     /// <summary>Những người có nhà ở vùng này, theo thứ tự dọn về.</summary>
@@ -75,12 +80,19 @@ public sealed class TrangThaiVung(
         [.. DongList.Select(d => new TrangThaiDong(d.Id, d.O, d.Mon, d.So))],
         [.. RuongList.Select(r => new TrangThaiRuong(r.O, r.Cay, r.Lon, r.DaTuoi))],
         DaLayList,
+        NenHoangList,
         [.. VatNuoiList.Select(a => new TrangThaiVatNuoi(a.Id, a.Loai, a.Chuong, a.DaAn))],
         [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec))]);
 }
 
 /// <param name="Ngay">Ngày đã lấy.</param>
 public sealed record TaiNguyenDaLay(Tile O, int Ngay);
+
+/// <param name="O">Ô trên trái của nền, như trong bản đồ.</param>
+/// <param name="Lop">Số lớp đã dọn xong; bằng số lớp của nền là đã dọn sạch.</param>
+/// <param name="Nhat">Số nhát đã làm trên lớp kế tiếp.</param>
+/// <param name="NgayXongLop">Ngày dọn xong lớp gần nhất, chỉ có nghĩa khi vừa xong một lớp; đang dở lớp mới thì là 0.</param>
+public sealed record TienDoNen(Tile O, int Lop, int Nhat, int NgayXongLop);
 
 public enum Huong { Len, Phai, Xuong, Trai }
 

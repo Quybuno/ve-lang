@@ -5,7 +5,7 @@
   "viec.ngu": "Đi ngủ", "viec.lay_hang": "Lấy hàng", "viec.chat_cay": "Chặt cây", "viec.cat_co": "Cắt cỏ", "viec.gieo": "Gieo {mon}: {dem} đêm, được {ra}", "viec.tuoi": "Tưới",
   "viec.gat": "Gặt", "loi.NGOAI_BAN_DO": "Ra ngoài bản đồ", "loi.O_KHONG_XAY_DUOC": "Không dựng được trên ô này",
   "loi.VUONG": "Vướng thứ khác", "loi.CHAN_DUONG": "Chặn mất lối đi", "loi.THIEU_VAT_LIEU": "Kho thiếu {mon}",
-  "loi.KHO_DAY": "Kho đầy", "loi.THIEU_THUC_AN": "Kho hết ngô", "loi.HET_HAT": "Hết hạt giống", "loi.VUNG_KHONG_DUNG_NHA": "Vùng này không dựng nhà được", "loi.TUI_DAY": "Túi đầy", "tin.dan_ve": "{ten} đã dọn về làng",
+  "loi.KHO_DAY": "Kho đầy", "loi.THIEU_THUC_AN": "Kho hết ngô", "loi.HET_HAT": "Hết hạt giống", "loi.VUNG_KHONG_DUNG_NHA": "Vùng này không dựng nhà được", "loi.TUI_DAY": "Túi đầy", "loi.DE_QUA_DEM": "Mai dọn tiếp", "viec.don_nen": "Dọn {lop}, còn {nhat} nhát", "tin.do_cu": "Tìm thấy {mon}", "tin.dan_ve": "{ten} đã dọn về làng",
   "hud.ngay": "Xuân, ngày {ngay}", "hud.ngay_mua": "Xuân, ngày {ngay}, mưa", "tin.mua": "Hôm nay mưa", "hoi.lay_hang": "Lấy món nào?", "hoi.ngu": "Đi ngủ tới sáng mai?", "nut.ngu": "Ngủ", "nut.thoi": "Thôi",
   "hud.phim": "WASD: Đi    E: Làm, giữ để làm tiếp    1–9: Chọn hạt    B: Dựng nhà",
   "hud.phim_dung": "Chuột hoặc mũi tên: Dời    Bấm chuột hoặc Enter: Đặt    Esc: Thôi",

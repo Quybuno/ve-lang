@@ -5,7 +5,7 @@ namespace VeLang.Core;
 /// <summary>Phím E, mục 3 của MILESTONE_1_PLAN.md: chọn việc, đếm thời gian, làm xong mới tính kết quả.</summary>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
-    StorageSystem storage, ResourceSystem resources, FieldSystem fields, AnimalSystem animals, HaulSystem hauls, List<IGameEvent> events)
+    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, AnimalSystem animals, HaulSystem hauls, List<IGameEvent> events)
 {
     public bool IsBusy => player.DangLam != null;
 
@@ -25,6 +25,7 @@ internal sealed class ActionSystem(
         : TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
         : TilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
         : TilesInReach().Any(storage.BagIsFull) ? Result.TUI_DAY
+        : TilesInReach().Any(ruins.IsResting) ? Result.DE_QUA_DEM
         : TilesInReach().Any(fields.LacksSeed) ? Result.HET_HAT
         : Result.KHONG_CO_GI;
 
@@ -61,6 +62,7 @@ internal sealed class ActionSystem(
         if (animals.CanFeed(t)) yield return RuleIds.ChoAn;
         if (map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai].ChoNgu) yield return RuleIds.Ngu;
         if (map.Contains(t) && map.ResourceAt(t) is { } resource) yield return resource.Viec;
+        if (ruins.CanDig(t)) yield return RuleIds.DonNen;
         if (fields.CanSow(t)) yield return RuleIds.Gieo;
         if (fields.CanHarvest(t)) yield return RuleIds.Gat;
         if (fields.CanWater(t)) yield return RuleIds.Tuoi;
@@ -76,6 +78,7 @@ internal sealed class ActionSystem(
             case RuleIds.Gieo: fields.Sow(t); break;
             case RuleIds.Gat: fields.Harvest(t); break;
             case RuleIds.Tuoi: fields.Water(t); break;
+            case RuleIds.DonNen: ruins.Dig(t); break;
             default: resources.Gather(t); break; // Việc trên tài nguyên lấy tên từ JSON.
         }
         hauls.FitToWhatIsLeft();

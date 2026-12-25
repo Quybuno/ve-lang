@@ -23,7 +23,7 @@ internal sealed class Region
         _resources = new ResourceSystem(game, state, Map, access, Storage, weather);
         _animals = new AnimalSystem(data, state, Map, Storage);
         HaulSystem hauls = new(data, state, Map, Storage);
-        Actions = new ActionSystem(data, game.NguoiChoi, Map, Movement, Storage, _resources, _fields, _animals, hauls, events);
+        Actions = new ActionSystem(data, game.NguoiChoi, Map, Movement, Storage, _resources, new RuinSystem(game, state, Map, Movement, Storage, events), _fields, _animals, hauls, events);
         Villagers = new VillagerSystem(data, game, state, Map, time, Storage, hauls, events);
         Buildings = new BuildingSystem(data, game, state, Map, access, Movement, new VillageStock(data, state, all), Villagers, events);
     }

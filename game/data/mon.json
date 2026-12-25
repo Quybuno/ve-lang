@@ -1,6 +1,7 @@
 [
   {"id": "go", "loai": "vat_lieu"},
   {"id": "rom", "loai": "do_kho"},
+  {"id": "da", "loai": "vat_lieu"},
   {"id": "dat_set", "loai": "vat_lieu"},
   {"id": "ngo", "loai": "do_kho"},
   {"id": "dau_nanh", "loai": "do_kho"},
@@ -8,5 +9,8 @@
   {"id": "trung", "loai": "do_tuoi"},
   {"id": "hat_ngo", "loai": "do_nhe"},
   {"id": "hat_dau_nanh", "loai": "do_nhe"},
-  {"id": "ma_lua", "loai": "do_nhe"}
+  {"id": "ma_lua", "loai": "do_nhe"},
+  {"id": "gach_hoa", "loai": "do_nhe"},
+  {"id": "chum_sanh", "loai": "do_nhe"},
+  {"id": "noi_dong", "loai": "do_nhe"}
 ]
