@@ -6,10 +6,14 @@ using VeLang.Data;
 
 namespace VeLang.Game;
 
-/// <summary>Cảnh gốc: nạp dữ liệu, mở ván, đưa phím vào lõi đúng số bước mỗi giây, báo cho phần hình khi có thay đổi.</summary>
+/// <summary>
+/// Cảnh gốc: nạp dữ liệu, mở bản lưu, đưa phím vào lõi đúng số bước mỗi giây, báo cho phần hình khi có thay đổi,
+/// lưu khi sang ngày mới và khi đóng cửa sổ.
+/// </summary>
 public partial class Main : Node2D
 {
     private Simulation? _sim;
+    private SaveSlot _save = null!;
     private WorldView _world = null!;
     private PlayerView _player = null!;
     private VillagerView _villagers = null!;
@@ -34,19 +38,30 @@ public partial class Main : Node2D
         }
 
         Engine.PhysicsTicksPerSecond = data.CanBang.BuocMoiGiay;
-        _sim = Simulation.NewGame(data);
+        _hud = GetNode<Hud>("Hud");
+        _save = new SaveSlot(data);
+        (_sim, string? news) = _save.Open();
+        if (_sim == null)
+        {
+            _hud.Block(display.Chu[news!]);
+            return;
+        }
         _world = GetNode<WorldView>("World");
         _player = GetNode<PlayerView>("Player");
-        _hud = GetNode<Hud>("Hud");
         _world.Setup(data, display, _sim);
         GetNode<TargetView>("Target").Setup(data, _sim);
         _player.Setup(data, display, _sim);
         _villagers = GetNode<VillagerView>("Villagers");
         _villagers.Setup(data, display, _sim);
         _hud.Setup(data, display, _sim, _player);
-        _hud.SleepConfirmed += () => Work();
         _build = GetNode<BuildView>("Build");
         _build.Setup(data, display, _sim, _world, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
+        if (news != null) _hud.ShowNews(display.Chu[news]);
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest && _sim != null) _save.Write(_sim);
     }
 
     /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
@@ -78,13 +93,22 @@ public partial class Main : Node2D
             case Key.B when _build.Active: _build.Close(); break;
             case Key.B: _build.Open(); break;
             case Key.E when _build.Active: break;
-            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.Ngu: _hud.AskSleep(); break;
+            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.Ngu: _hud.Ask("hoi.ngu", "nut.ngu", Work); break;
             case Key.E: Work(); break;
+            case Key.F10 when !_build.Active: _hud.Ask("hoi.choi_lai", "nut.choi_lai", StartOver, careful: true); break;
         }
     }
 
     /// <summary>Làm việc mà phím E đang báo, không được thì nói vì sao.</summary>
     private void Work() => _hud.ShowResult(Execute(new Interact()));
+
+    /// <summary>Chỉ có trong Mốc 1, để chơi thử lại từ đầu.</summary>
+    private void StartOver()
+    {
+        _sim = null;
+        _save.Delete();
+        GetTree().ReloadCurrentScene();
+    }
 
     private Result Execute(ICommand command)
     {
@@ -97,7 +121,11 @@ public partial class Main : Node2D
     {
         IReadOnlyList<IGameEvent> events = _sim!.DrainEvents();
         if (events.Count == 0) return;
-        if (events.Any(e => e is DayStarted)) _player.OnMovedAway();
+        if (events.Any(e => e is DayStarted))
+        {
+            _player.OnMovedAway();
+            if (_save.Write(_sim) is { } problem) _hud.ShowNews(problem);
+        }
         _world.QueueRedraw();
         _player.QueueRedraw();
         _hud.OnChanged();

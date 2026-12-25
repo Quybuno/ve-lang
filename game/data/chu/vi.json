@@ -15,5 +15,6 @@
   "muc_tieu.cho_nha": "{ten} đang dựng, ngủ qua đêm để nhà cao thêm",
   "hoi.choi_lai": "Xóa bản lưu, chơi lại từ đầu?", "nut.choi_lai": "Chơi lại",
   "tin.luu_hong": "Bản lưu bị hỏng, đã cất riêng và mở ván mới",
-  "tin.luu_moi_hon": "Bản lưu thuộc bản game mới hơn, hãy cập nhật game"
+  "tin.luu_moi_hon": "Bản lưu thuộc bản game mới hơn, hãy cập nhật game",
+  "tin.luu_loi": "Không đọc hoặc ghi được bản lưu, hãy xem lại ổ đĩa"
 }
