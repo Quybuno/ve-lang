@@ -7,7 +7,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`. Cập 
 | T0. Khung dự án | Xong 25/12/2026 | Có kiểm thử giữ ranh giới bốn lớp (`LayerTests`); đã chạy cảnh trống bằng Godot 4.8 trên Linux, chế độ không màn hình |
 | T1. Dữ liệu | Xong 25/12/2026 | `GameData.Load`, `DisplayData.Load`; kiểm thử sửa sai từng id trong các tệp luật (`DataTests`) |
 | T2. Bản đồ và đi lại | Xong 25/12/2026 | `VillageMap`, `MovementSystem`; đã chạy game thật trên Linux và bấm phím thử (`MovementTests`) |
-| T3. Đồng hồ và ngủ | Chưa làm | |
+| T3. Đồng hồ và ngủ | Xong 26/12/2026 | `TimeSystem`, `Execute`, `Check`, `PeekInteract`, `DrainEvents`; HUD giờ, ngày, viền ô phím E, câu hỏi trước khi ngủ; đã chạy game thật trên Windows và bấm phím thử (`TimeTests`) |
 | T4. Hàng và kho | Chưa làm | |
 | T5. Ngô và gà | Chưa làm | |
 | T6. Dựng và dời nhà | Chưa làm | |
@@ -30,8 +30,9 @@ dotnet test tests/VeLang.Tests
 
 ## Làm tiếp từ đâu
 
-- Việc kế tiếp: gộp `feature/t2-ban-do-di-lai` vào `dev`, rồi làm T3 trên nhánh `feature/` mới tách từ `dev`.
+- Việc kế tiếp: gộp `feature/t3-dong-ho-va-ngu` vào `dev`, rồi làm T4 trên nhánh `feature/` mới tách từ `dev`.
 - Nhánh: `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
-- Chưa thử trên Windows. Mới chạy game trên Linux.
-- `ISimulation` mới có `State`, `Map`, `Step`. Các hàm còn lại ở mục 2.4 của kế hoạch thêm dần theo đầu việc, `GameState` cũng vậy.
+- Đã chạy game trên Linux (T2) và Windows 11 (T3). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.
+- `ISimulation` còn thiếu `Missing` và `Snapshot`; lệnh, mã kết quả, sự kiện ở mục 2.4 của kế hoạch thêm dần theo đầu việc, `GameState` cũng vậy.
+- `Execute` đang coi mọi lệnh hợp lệ là đi ngủ, vì tới T3 phím E chỉ có việc `ngu`. T4 phải tách theo việc.
 - MCP vẽ pixel art để dành cho Mốc 2; Mốc 1 chỉ dùng ô màu.

@@ -19,7 +19,14 @@ public sealed record CanBang(
     IReadOnlyList<int> BacDong,
     IReadOnlyDictionary<string, double> GiayLam,
     string CayGieo,
-    IReadOnlyList<string> DungDuoc);
+    IReadOnlyList<string> DungDuoc)
+{
+    /// <summary>Số bước từ <c>gio_day</c> tới <c>gio_dung</c>.</summary>
+    public int BuocMoiNgay => (GioDung.Minutes - GioDay.Minutes) * BuocMoiPhutGame;
+
+    /// <summary>Giờ trong game khi đã qua chừng đó bước kể từ <c>gio_day</c>.</summary>
+    public ClockTime TimeAt(int step) => new(GioDay.Minutes + step / BuocMoiPhutGame);
+}
 
 public sealed record ChiSoNguoiChoi(double TocDo, int SucGanh, Box HopChan);
 

@@ -28,6 +28,22 @@ internal sealed class MovementSystem(GameData data, GameState state, VillageMap 
             player.Y = Slide(player.Y, dy, length, _halfHeight, Span(player.X, _halfWidth), (y, x) => new Tile(x, y));
     }
 
+    /// <summary>Ô chứa tâm hộp va chạm của người chơi.</summary>
+    public Tile StandingTile() => new((int)Math.Floor(state.NguoiChoi.X), (int)Math.Floor(state.NguoiChoi.Y));
+
+    /// <summary>Ô ngay trước mặt người chơi, có thể nằm ngoài bản đồ.</summary>
+    public Tile FacedTile()
+    {
+        Tile t = StandingTile();
+        return state.NguoiChoi.Huong switch
+        {
+            Huong.Len => t with { Y = t.Y - 1 },
+            Huong.Phai => t with { X = t.X + 1 },
+            Huong.Xuong => t with { Y = t.Y + 1 },
+            _ => t with { X = t.X - 1 },
+        };
+    }
+
     /// <summary>Mọi ô mà hộp va chạm của người chơi đang chạm.</summary>
     public IEnumerable<Tile> TouchedTiles()
     {

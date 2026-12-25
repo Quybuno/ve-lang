@@ -6,5 +6,5 @@
   "viec.gat": "Gặt", "loi.NGOAI_BAN_DO": "Ra ngoài bản đồ", "loi.O_KHONG_XAY_DUOC": "Không dựng được trên ô này",
   "loi.VUONG": "Vướng thứ khác", "loi.CHAN_DUONG": "Chặn mất lối đi", "loi.THIEU_VAT_LIEU": "Kho thiếu {mon}",
   "loi.KHO_DAY": "Kho đầy", "loi.THIEU_THUC_AN": "Kho hết ngô", "tin.dan_ve": "{ten} đã dọn về làng",
-  "hud.ngay": "Xuân, ngày {ngay}"
+  "hud.ngay": "Xuân, ngày {ngay}", "hoi.ngu": "Đi ngủ tới sáng mai?", "nut.ngu": "Ngủ", "nut.thoi": "Thôi"
 }

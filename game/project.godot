@@ -18,6 +18,10 @@ window/stretch/mode="canvas_items"
 project/assembly_name="VeLang"
 project/solution_directory=".."
 
+[gui]
+
+theme/custom="res://ui_theme.tres"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
