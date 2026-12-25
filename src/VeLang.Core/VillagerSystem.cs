@@ -1,0 +1,83 @@
+using VeLang.Data;
+
+namespace VeLang.Core;
+
+/// <summary>Dân làng: hộ mới dọn về, đi theo lịch từng ô một, theo mục 3 của MILESTONE_1_PLAN.md.</summary>
+internal sealed class VillagerSystem(
+    GameData data, GameState state, VillageMap map, TimeSystem time, StorageSystem storage, List<IGameEvent> events)
+{
+    public void Step()
+    {
+        foreach (TrangThaiDanLang v in state.DanLangList)
+        {
+            if (v.BuocDi == 0) Decide(v);
+            if (v.OToi == v.O) continue;
+            v.BuocDi++;
+            if (v.BuocDi < data.CanBang.BuocMoiO) continue;
+            v.O = v.OToi;
+            v.BuocDi = 0;
+        }
+    }
+
+    /// <summary>Đang ở trong nhà: tới giờ <c>o_nha</c> và đã về tới cửa nhà mình.</summary>
+    public bool IsHome(TrangThaiDanLang v) => !v.MoiVe && v.BuocDi == 0 && Doing(v) == RuleIds.ONha && v.O == HomeDoor(v);
+
+    /// <summary>Sáng ra mọi người ở cửa nhà mình, rồi mỗi nhà đã xong mà chưa có chủ đón một hộ, đứng ở lối vào làng.</summary>
+    public void Morning()
+    {
+        foreach (TrangThaiDanLang v in state.DanLangList)
+        {
+            PutAt(v, HomeDoor(v));
+            v.MoiVe = false;
+        }
+
+        Tile entrance = data.BanDo[state.BanDo].LoiVao;
+        foreach (TrangThaiCongTrinh house in state.CongTrinhList)
+        {
+            CongTrinh def = data.CongTrinh[house.Loai];
+            if (def.Nguoi == null || !def.IsFinished(house.DemDaQua) || state.DanLangList.Exists(v => v.Nha == house.Id)) continue;
+            DanLang? newcomer = data.DanLang.Values
+                .Where(d => d.VeKhi.CongTrinh == house.Loai && !state.DanLangList.Exists(v => v.Loai == d.Id))
+                .MinBy(d => d.Id, StringComparer.Ordinal);
+            if (newcomer == null) continue;
+            state.DanLangList.Add(new TrangThaiDanLang(newcomer.Id, house.Id, entrance, entrance, buocDi: 0, moiVe: true));
+            events.Add(new VillagerArrived(newcomer.Id, house.Id));
+        }
+    }
+
+    /// <summary>Đứng ngay ở tâm một ô, không đi đâu.</summary>
+    public static void PutAt(TrangThaiDanLang v, Tile t) => (v.O, v.OToi, v.BuocDi) = (t, t, 0);
+
+    /// <summary>Đứng đúng tâm một ô: chọn ô kế tiếp. Không lưu đường đi, nên nhà dời giữa chừng thì tự đi đường khác.</summary>
+    private void Decide(TrangThaiDanLang v)
+    {
+        if (v.MoiVe && v.O == HomeDoor(v)) v.MoiVe = false;
+        v.OToi = NextTile(v.O, Goal(v));
+    }
+
+    private Tile Goal(TrangThaiDanLang v) =>
+        v.MoiVe ? HomeDoor(v)
+        : Doing(v) switch
+        {
+            RuleIds.LamViec => storage.FirstDoor() ?? v.O, // rảnh thì đứng chờ việc ở cửa kho
+            RuleIds.Nghi => data.BanDo[state.BanDo].DiemNghi,
+            _ => HomeDoor(v),
+        };
+
+    private string Doing(TrangThaiDanLang v) => data.DanLang[v.Loai].DoingAt(time.Now);
+
+    private Tile HomeDoor(TrangThaiDanLang v)
+    {
+        TrangThaiCongTrinh house = state.CongTrinhList.Find(c => c.Id == v.Nha)!;
+        return data.CongTrinh[house.Loai].DoorAt(house.O);
+    }
+
+    /// <summary>Ô đầu tiên trên đường ngắn nhất tới đích; đứng yên nếu đã tới hoặc không có đường.</summary>
+    private Tile NextTile(Tile from, Tile goal)
+    {
+        if (from == goal) return from;
+        IReadOnlyDictionary<Tile, int> left = Paths.DistancesFrom(goal, map.IsWalkable);
+        if (!left.TryGetValue(from, out int distance)) return from;
+        return Paths.Neighbors(from).First(t => left.TryGetValue(t, out int d) && d < distance);
+    }
+}

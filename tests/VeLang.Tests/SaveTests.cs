@@ -16,7 +16,7 @@ public class SaveTests
         {"id":1,"loai":"nha_nguoi_choi","o":[9,7],"dem_da_qua":0},
         {"id":2,"loai":"kho_moc1","o":[17,7],"dem_da_qua":0,"ton":{"ngo":5}},
         {"id":3,"loai":"chuong_ga","o":[24,8],"dem_da_qua":1}],
-        "dong":[],"ruong":[],"da_lay":[],"vat_nuoi":[{"id":4,"loai":"ga","chuong":3,"da_an":false}]}
+        "dong":[],"ruong":[],"da_lay":[],"vat_nuoi":[{"id":4,"loai":"ga","chuong":3,"da_an":false}],"dan_lang":[]}
         """;
 
     private static readonly GameData Data = GameData.Load(RealData.Files());
@@ -82,7 +82,7 @@ public class SaveTests
     [InlineData("\"phien_ban\":1,", "")]                         // không rõ phiên bản, hoặc phiên bản khác
     [InlineData("\"phien_ban\":1,", "\"phien_ban\":2,")]
     [InlineData("\"phien_ban\":1,", "\"phien_ban\":\"1\",")]
-    [InlineData("\"da_an\":false}]}", "\"da_an\":false}]")]      // tệp bị cắt cụt
+    [InlineData("\"dan_lang\":[]}", "\"dan_lang\":[]")]          // tệp bị cắt cụt
     public void Damaged_save_is_refused(string find, string replace)
     {
         Assert.Equal(2, NewGameSave.Split(find).Length); // chỗ sửa phải có đúng một

@@ -23,6 +23,9 @@ public interface ISimulation
     /// <summary>Phím E sẽ làm gì, ở ô nào; null nếu không có gì hoặc người chơi đang làm dở việc khác.</summary>
     Hint? PeekInteract();
 
+    /// <summary>Người này đang ở trong nhà mình, nên không thấy trên đường.</summary>
+    bool IsHome(TrangThaiDanLang villager);
+
     /// <summary>Vật liệu còn thiếu để dựng, rỗng nếu đủ.</summary>
     IReadOnlyDictionary<string, int> Missing(string defId);
 
@@ -38,6 +41,7 @@ public sealed class Simulation : ISimulation
     private readonly FieldSystem _fields;
     private readonly AnimalSystem _animals;
     private readonly ActionSystem _actions;
+    private readonly VillagerSystem _villagers;
     private readonly BuildingSystem _buildings;
     private readonly List<IGameEvent> _events = [];
 
@@ -53,7 +57,8 @@ public sealed class Simulation : ISimulation
         _fields = new FieldSystem(data, state, Map, storage);
         _animals = new AnimalSystem(data, state, Map, storage);
         _actions = new ActionSystem(data, state, Map, _movement, storage, _fields, _animals, _events);
-        _buildings = new BuildingSystem(data, state, Map, _movement, storage, _events);
+        _villagers = new VillagerSystem(data, state, Map, _time, storage, _events);
+        _buildings = new BuildingSystem(data, state, Map, _movement, storage, _villagers, _events);
     }
 
     public GameState State { get; }
@@ -65,7 +70,7 @@ public sealed class Simulation : ISimulation
         BanDo map = data.BanDo.Values.First(data.HasBed);
         TrangThaiNguoiChoi player = new(x: 0, y: 0, Huong.Xuong, tay: null, dangLam: null);
         GameState state = new(map.LangId, map.VungId, map.Id, ngay: 1, buocTrongNgay: 0, idKe: 1, player,
-            congTrinh: [], dong: [], ruong: [], daLay: [], vatNuoi: []);
+            congTrinh: [], dong: [], ruong: [], daLay: [], vatNuoi: [], danLang: []);
         foreach (CongTrinhCoSan c in map.CongTrinh)
         {
             CongTrinh def = data.CongTrinh[c.Loai];
@@ -87,6 +92,7 @@ public sealed class Simulation : ISimulation
         _time.Step();
         if (_actions.IsBusy) _actions.Step();
         else _movement.Step(move);
+        _villagers.Step();
     }
 
     public Result Check(ICommand command) => command switch
@@ -116,6 +122,8 @@ public sealed class Simulation : ISimulation
 
     public Hint? PeekInteract() => _actions.Peek();
 
+    public bool IsHome(TrangThaiDanLang villager) => _villagers.IsHome(villager);
+
     public IReadOnlyDictionary<string, int> Missing(string defId) => _buildings.Missing(defId);
 
     public IReadOnlyList<IGameEvent> DrainEvents()
@@ -137,6 +145,7 @@ public sealed class Simulation : ISimulation
         _animals.Night();
         _time.StartNextDay();
         PutPlayerAtHome();
+        _villagers.Morning();
         _events.Add(new DayStarted(State.Ngay));
     }
 
