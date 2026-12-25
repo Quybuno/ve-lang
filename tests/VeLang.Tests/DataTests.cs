@@ -117,11 +117,13 @@ public class DataTests
     [InlineData(Ngo, "[\"xuan\"]", "[null]", "mua[0]")]
     [InlineData(Ngo, "\"mua\"", "// chú thích\n\"mua\"", "")]
     [InlineData(CanBang, "24:00", "24:01", "gio_dung")]
+    [InlineData(CanBang, "\"gio_len_den\": \"17:00\"", "\"gio_len_den\": \"05:59\"", "gio_len_den")]
     [InlineData(LangCu, "\"loi_vao\": [0, 11]", "\"loi_vao\": [0, 11, 2]", "loi_vao")]
     [InlineData(LangCu, "\"loi_vao\": [0, 11]", "\"loi_vao\": [0, 1.5]", "loi_vao")]
     // Chữ và màu.
     [InlineData(Chu, "\"cong_trinh.nha_tranh\"", "\"x\"", "cong_trinh.nha_tranh")]
     [InlineData(Chu, "\"viec.ngu\"", "\"x\"", "viec.ngu")]
+    [InlineData(Chu, "\"muc_tieu.gom_hang\"", "\"x\"", "muc_tieu.gom_hang")]
     [InlineData(Mau, "\"nha_tranh.khung\"", "\"x\"", "nha_tranh.khung")]
     [InlineData(Mau, "\"mon.go\"", "\"x\"", "mon.go")]
     [InlineData(Mau, "\"#9CBC50\"", "\"xanh\"", "co")]
@@ -142,7 +144,7 @@ public class DataTests
     public void Breaking_any_single_id_is_caught()
     {
         // Những chuỗi không trỏ tới đâu nên không có gì để kiểm.
-        string[] free = ["nhom", "lang_id", "vung_id", "nen", "gio_day", "gio_dung", "tu", "ky_hieu"];
+        string[] free = ["nhom", "lang_id", "vung_id", "nen", "gio_day", "gio_dung", "gio_len_den", "tu", "ky_hieu"];
         List<string> missed = [];
         int tried = 0;
         foreach ((string file, string text) in RealData.Files())

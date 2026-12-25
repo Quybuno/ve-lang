@@ -121,6 +121,7 @@ public partial class Main : Node2D
     {
         IReadOnlyList<IGameEvent> events = _sim!.DrainEvents();
         if (events.Count == 0) return;
+        foreach (VillagerArrived arrived in events.OfType<VillagerArrived>()) _hud.ShowArrival(arrived.VillagerId);
         if (events.Any(e => e is DayStarted))
         {
             _player.OnMovedAway();

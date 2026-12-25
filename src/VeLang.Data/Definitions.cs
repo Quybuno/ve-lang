@@ -13,6 +13,7 @@ public sealed record CanBang(
     int BuocMoiPhutGame,
     ClockTime GioDay,
     ClockTime GioDung,
+    ClockTime GioLenDen,
     ChiSoNguoiChoi NguoiChoi,
     ChiSoDanLang DanLang,
     int BanKinhGopDong,

@@ -12,11 +12,12 @@ public partial class WorldView : Node2D
     /// <summary>Chỗ duy nhất đổi ô sang pixel.</summary>
     public const int TilePx = 16;
 
-    private const int DoorWidth = 8, DoorHeight = 10, SproutPx = 4, RipePx = 11, AnimalPx = 6;
+    private const int DoorWidth = 8, DoorHeight = 10, WindowPx = 8, SproutPx = 4, RipePx = 11, AnimalPx = 6;
 
     private GameData _data = null!;
     private DisplayData _display = null!;
     private ISimulation _sim = null!;
+    private bool _evening;
 
     /// <summary>Công trình đang được nhấc lên để dời thì vẽ mờ ở chỗ cũ.</summary>
     public int? LiftedId
@@ -33,6 +34,16 @@ public partial class WorldView : Node2D
     public void Setup(GameData data, DisplayData display, ISimulation sim)
     {
         (_data, _display, _sim) = (data, display, sim);
+        QueueRedraw();
+    }
+
+    /// <summary>Tới giờ lên đèn thì vẽ lại, dù chưa có gì trong làng thay đổi.</summary>
+    public override void _Process(double delta)
+    {
+        if (_sim == null) return;
+        bool evening = _data.CanBang.TimeAt(_sim.State.BuocTrongNgay) >= _data.CanBang.GioLenDen;
+        if (evening == _evening) return;
+        _evening = evening;
         QueueRedraw();
     }
 
@@ -72,7 +83,19 @@ public partial class WorldView : Node2D
         float alpha = c.Id == LiftedId ? 0.35f : 1;
         DrawRect(ground, new Color(new Color(_display.BuildingColor(c.Loai, def.Hinh[c.DemDaQua])!), alpha));
         DrawRect(DoorRect(def, c.O), new Color(Color("cua"), alpha));
+        if (_evening && IsLivedIn(c, def)) DrawRect(WindowRect(def, ground), new Color(Color("cua_so_sang"), alpha));
         if (c.Ton != null) DrawStock(ground, c.Ton);
+    }
+
+    /// <summary>Nhà mình, hoặc nhà đã có hộ dọn về.</summary>
+    private bool IsLivedIn(TrangThaiCongTrinh c, CongTrinh def) => def.ChoNgu || _sim.State.DanLang.Any(v => v.Nha == c.Id);
+
+    /// <summary>Cửa sổ ngang hàng với cửa, ở cột ngoài cùng phía xa cửa hơn.</summary>
+    private static Rect2 WindowRect(CongTrinh def, Rect2 ground)
+    {
+        int column = def.Cua * 2 < def.KichThuoc.Cols ? def.KichThuoc.Cols - 1 : 0;
+        Vector2 corner = new(ground.Position.X + column * TilePx, ground.End.Y - TilePx);
+        return new Rect2(corner + new Vector2(TilePx - WindowPx, TilePx - WindowPx) / 2, WindowPx, WindowPx);
     }
 
     /// <summary>Cửa là ô nhỏ ở cạnh dưới của nền, ngay trên ô cửa.</summary>
