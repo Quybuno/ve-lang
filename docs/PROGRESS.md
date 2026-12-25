@@ -19,7 +19,8 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và m�
 | M2-T2. Tay, túi, kho | Xong 26/12/2026 | `BagSystem`, lệnh `TakeGoods`, `SelectItem`; gieo tốn hạt; `ChoicePanel` là bảng chọn dùng chung, `BagBar` là thanh túi (`BagTests`). Kiểm thử luật giờ chạy trên bộ dữ liệu riêng `tests/VeLang.Tests/TestWorld`, để cân số trong `game/data` không làm sai kiểm thử; đã chạy game thật trên Windows |
 | M2-T3. Trời, đất, cây | Xong 26/12/2026 | `CalendarSystem`, `ResourceSystem`, `AccessSystem` (xét còn đường đi, dùng chung với đặt nhà); hai bản đồ thật `lang_cu`, `bai_song`; lúa, đậu nành, đất sét; mưa trên màn hình ở `WeatherView` (`WeatherTests`, `GameContentTests`); đã chạy game thật trên Windows |
 | M2-T4. Nền nhà hoang | Xong 26/12/2026 | `RuinSystem`, `Ruin`, tiến độ ở khóa `nen_hoang` của vùng; ba nền trong `lang_cu` (`RuinTests`). Đồ cũ hiện chỉ nằm trong túi, bà Tơ nhận ở M2-T7; đã chạy game thật trên Windows |
-| M2-T5. Thuyền buôn | Xong 26/12/2026 | `TradeSystem`, ngày ghé trong `CalendarSystem`, giá trong `thuyen.json`; tiền ở khóa `xu` của ván chơi; bảng mua bán ở `TradeMenu` (`TradeTests`). Thóc chưa bán được vì chưa có sân phơi, thêm ở M2-T6; đã chạy game thật trên Windows |
+| M2-T5. Thuyền buôn | Xong 26/12/2026 | `TradeSystem`, ngày ghé trong `CalendarSystem`, giá trong `thuyen.json`; tiền ở khóa `xu` của ván chơi; bảng mua bán ở `TradeMenu` (`TradeTests`); đã chạy game thật trên Windows |
+| M2-T6. Công trình cấp 1 và cấp làng | Xong 26/12/2026 | `DryingSystem`, `LevelSystem`, điều kiện trong `cap_lang.json`; giếng tưới ba ô một lần; bảng kho hiện mọi kho, màn dựng nhà ghi công dụng và điều kiện mở (`DryingTests`, `WellTests`, `LevelTests`); đã chạy game thật trên Windows |
 
 ## Lệnh
 
