@@ -109,10 +109,11 @@ public partial class WorldView : Node2D
     private void DrawStock(Rect2 ground, IReadOnlyDictionary<string, int> stock)
     {
         // Cột đứng ngay trên cửa, chừa 1 px ở trên và ở dưới, để cột cao nhất vẫn nằm gọn trong nền.
-        float columnWidth = ground.Size.X / _data.Mon.Count;
+        string[] items = [.. _data.Mon.Values.Where(m => m.Loai != RuleIds.DoNhe).Select(m => m.Id)];
+        float columnWidth = ground.Size.X / items.Length;
         float blockHeight = (ground.Size.Y - DoorHeight - 2) / _data.CanBang.BacDong.Count;
         Vector2 foot = new(ground.Position.X, ground.End.Y - DoorHeight - 1);
-        foreach (string item in _data.Mon.Keys)
+        foreach (string item in items)
         {
             for (int i = _data.CanBang.StackHeight(stock.GetValueOrDefault(item)); i > 0; i--)
                 DrawRect(new Rect2(foot.X + 2, foot.Y - i * blockHeight, columnWidth - 4, blockHeight - 1), ItemColor(item));

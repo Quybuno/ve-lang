@@ -27,6 +27,9 @@ public sealed record GameData(
     /// <summary>Bản đồ có sẵn chỗ ngủ cho người chơi hay không.</summary>
     public bool HasBed(BanDo map) => map.CongTrinh.Any(c => CongTrinh.TryGetValue(c.Loai, out CongTrinh? def) && def.ChoNgu);
 
+    /// <summary>Cây mọc từ hạt này, null nếu món này không phải hạt giống.</summary>
+    public Cay? CropFrom(string seed) => Cay.Values.FirstOrDefault(c => c.Hat == seed);
+
     /// <summary>Các vùng của một làng.</summary>
     public IEnumerable<BanDo> MapsOf(string village) => BanDo.Values.Where(m => m.LangId == village);
 

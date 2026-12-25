@@ -24,6 +24,8 @@ public partial class Hud : CanvasLayer
     private Label _clock = null!, _day = null!, _storageName = null!, _storageRoom = null!, _hand = null!, _actionName = null!, _message = null!, _goal = null!, _news = null!, _question = null!;
     private Control _storage = null!, _action = null!, _ask = null!, _goalPanel = null!, _newsPanel = null!;
     private BuildPanel _build = null!;
+    private BagBar _bag = null!;
+    private ChoicePanel _choice = null!;
     private Label _help = null!;
     private Button _yes = null!, _no = null!;
     private Action? _onYes;
@@ -52,6 +54,8 @@ public partial class Hud : CanvasLayer
         _yes = GetNode<Button>("Ask/Panel/Rows/Buttons/Yes");
         _build = GetNode<BuildPanel>("Build");
         _help = GetNode<Label>("Help");
+        _bag = GetNode<BagBar>("Bag");
+        _choice = GetNode<ChoicePanel>("Choice");
         _yes.Pressed += () =>
         {
             _ask.Hide();
@@ -85,6 +89,7 @@ public partial class Hud : CanvasLayer
 
         SoHang? hand = _sim!.State.NguoiChoi.Tay;
         if (hand != null) _hand.Text = $"{_display.Chu[$"mon.{hand.Mon}"]} {hand.So}";
+        _bag.ShowBag(_sim.State.NguoiChoi.Tui, _sim.State.NguoiChoi.DangChon);
     }
 
     /// <summary>Nhà cửa của cả làng, vì đứng ở vùng nào cũng cần biết kho còn gì.</summary>
@@ -167,13 +172,14 @@ public partial class Hud : CanvasLayer
 
         // Lời báo chỉ hiện khi phím E không làm được gì, nên dùng chung một khung với tên việc.
         _messageLeft -= delta;
-        bool canWork = !Asking && !building;
+        _bag.Visible = !building;
+        bool canWork = !Asking && !building && !_choice.Visible;
         Hint? hint = canWork ? _sim.PeekInteract() : null;
         _action.Visible = hint != null || (_messageLeft > 0 && canWork);
         if (!_action.Visible) return;
         _actionName.Visible = hint != null;
         _message.Visible = hint == null;
-        if (hint is { } h) _actionName.Text = $"E: {_display.Chu[$"viec.{h.ActionId}"]}";
+        if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data)}";
 
         // Ngay dưới ô được tác động, và không bao giờ che người chơi hay công trình phía trên.
         Tile player = new(Mathf.FloorToInt(_sim.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));
@@ -194,7 +200,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Mỗi món một dòng: ô màu, tên, lượng tồn. Thứ tự và màu giống các cột hàng trên nền kho.</summary>
     private void AddStorageRows(Control rows)
     {
-        foreach (string item in _data.Mon.Keys)
+        foreach (string item in _data.Mon.Values.Where(m => m.Loai != RuleIds.DoNhe).Select(m => m.Id))
         {
             rows.AddChild(new ColorRect
             {

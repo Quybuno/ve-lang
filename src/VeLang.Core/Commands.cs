@@ -6,7 +6,8 @@ namespace VeLang.Core;
 public readonly record struct MoveInput(int Dx, int Dy);
 
 /// <summary>Việc phím E sẽ làm và ô nó tác động.</summary>
-public readonly record struct Hint(string ActionId, Tile Tile);
+/// <param name="ItemId">Món trong túi sẽ dùng cho việc này, null nếu không dùng gì.</param>
+public readonly record struct Hint(string ActionId, Tile Tile, string? ItemId = null);
 
 public interface ICommand;
 
@@ -15,6 +16,12 @@ public sealed record Interact : ICommand;
 
 /// <summary>Ngủ tới 06:00 hôm sau. Lúc nào cũng được, trừ khi đang làm dở việc khác.</summary>
 public sealed record Sleep : ICommand;
+
+/// <summary>Đang đứng ở cửa kho với tay trống: lấy một món cho đầy tay.</summary>
+public sealed record TakeGoods(string ItemId) : ICommand;
+
+/// <summary>Chọn một món trong túi để dùng trước.</summary>
+public sealed record SelectItem(string ItemId) : ICommand;
 
 /// <param name="Origin">Ô trên trái của nền.</param>
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;
@@ -25,6 +32,10 @@ public sealed record MoveBuilding(int BuildingId, Tile Origin) : ICommand;
 public enum Result
 {
     OK, KHONG_CO_GI, DANG_BAN, KHO_DAY, THIEU_THUC_AN,
+
+    /// <summary>Phải hỏi người chơi chọn món trước, rồi gửi lệnh riêng của việc đó.</summary>
+    CHON_MON,
+    HET_HAT, TUI_DAY,
     NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU,
 }
 
@@ -43,6 +54,9 @@ public sealed record PileChanged(int PileId) : IGameEvent;
 
 /// <param name="Amount">Lượng tồn sau khi thay đổi.</param>
 public sealed record StorageChanged(int BuildingId, string ItemId, int Amount) : IGameEvent;
+
+/// <param name="Amount">Số còn lại trong túi, 0 là hết.</param>
+public sealed record BagChanged(string ItemId, int Amount) : IGameEvent;
 
 /// <summary>Công trình vừa đặt, cao thêm, xong hoặc dời chỗ.</summary>
 /// <param name="Stage">Tên hình đang hiện, một phần tử của <c>hinh</c>.</param>

@@ -12,9 +12,9 @@ public class DataTests
         ChuKha = "data/dan_lang/chu_kha.json", LangCu = "data/ban_do/lang_cu_m1.json", Chu = "data/chu/vi.json", Mau = "data/mau_tam.json";
 
     [Fact]
-    public void Loads_every_real_file()
+    public void Loads_every_file()
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         Assert.Equal(14, files.Count);
 
         GameData data = GameData.Load(files);
@@ -23,7 +23,7 @@ public class DataTests
         Assert.Equal(new ClockTime(6 * 60), data.CanBang.GioDay);
         Assert.Equal(new ClockTime(24 * 60), data.CanBang.GioDung);
         Assert.Equal(new Box(0.6, 0.4), data.CanBang.NguoiChoi.HopChan);
-        Assert.Equal(["go", "rom", "ngo", "trung"], data.Mon.Keys);
+        Assert.Equal(["go", "rom", "ngo", "trung", "hat_ngo"], data.Mon.Keys);
         Assert.Equal('~', data.ODat["song"].KyHieu);
         Assert.Equal(10, data.TaiNguyen["cay_go"].Ra["go"]);
         Assert.Equal(new TileSize(4, 3), data.CongTrinh["nha_tranh"].KichThuoc);
@@ -51,7 +51,7 @@ public class DataTests
     [Fact]
     public void First_house_needs_one_harvest_and_storage_has_room_for_two()
     {
-        GameData data = GameData.Load(RealData.Files());
+        GameData data = GameData.Load(TestWorld.Files());
         string tiles = string.Concat(data.BanDo["lang_cu_m1"].Nen);
         int Count(char symbol) => tiles.Count(c => c == symbol);
         IReadOnlyDictionary<string, int> cost = data.CongTrinh["nha_tranh"].ChiPhi, corn = data.Cay["ngo"].Ra;
@@ -66,7 +66,13 @@ public class DataTests
 
     [Theory]
     // Id trỏ tới thứ không có.
-    [InlineData(CanBang, "\"cay_gieo\": \"ngo\"", "\"cay_gieo\": \"x\"", "cay_gieo")]
+    [InlineData(CanBang, "{\"hat_ngo\": 99}", "{\"x\": 99}", "ban_dau.x")]
+    [InlineData(CanBang, "{\"hat_ngo\": 99}", "{\"go\": 9}", "ban_dau.go")]
+    [InlineData(CanBang, "{\"hat_ngo\": 99}", "{\"hat_ngo\": 100}", "ban_dau.hat_ngo")]
+    [InlineData(CanBang, "\"so_loai\": 12", "\"so_loai\": 0", "tui.so_loai")]
+    [InlineData(Ngo, "\"hat_ngo\"", "\"x\"", "hat")]
+    [InlineData(Ngo, "\"hat_ngo\"", "\"go\"", "hat")]
+    [InlineData(KhoMoc1, "\"do_tuoi\"", "\"do_nhe\"", "[4].loai", Mon)]
     [InlineData(CanBang, "[\"nha_tranh\"]", "[\"x\"]", "dung_duoc[0]")]
     [InlineData(CanBang, "\"gat\"", "\"x\"", "giay_lam.gat")]
     [InlineData(CanBang, "\"gat\"", "\"x\"", "giay_lam.x")]
@@ -127,16 +133,16 @@ public class DataTests
     [InlineData(Mau, "\"nha_tranh.khung\"", "\"x\"", "nha_tranh.khung")]
     [InlineData(Mau, "\"mon.go\"", "\"x\"", "mon.go")]
     [InlineData(Mau, "\"#9CBC50\"", "\"xanh\"", "co")]
-    public void Bad_data_is_reported_with_file_and_key(string file, string find, string replace, string key)
+    public void Bad_data_is_reported_with_file_and_key(string file, string find, string replace, string key, string? reportedIn = null)
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         Assert.Equal(2, files[file].Split(find).Length); // chỗ sửa phải có đúng một
         files[file] = files[file].Replace(find, replace);
 
         DataException e = Assert.Throws<DataException>(() => LoadAll(files));
 
-        Assert.Contains(e.Errors, x => x.File == file && x.Key == key);
-        Assert.Contains(file, e.Message);
+        Assert.Contains(e.Errors, x => x.File == (reportedIn ?? file) && x.Key == key);
+        Assert.Contains(reportedIn ?? file, e.Message);
     }
 
     /// <summary>Sửa sai lần lượt từng chuỗi là id trong mọi tệp luật; không chỗ nào được lọt.</summary>
@@ -147,7 +153,7 @@ public class DataTests
         string[] free = ["nhom", "lang_id", "vung_id", "nen", "gio_day", "gio_dung", "gio_len_den", "tu", "ky_hieu"];
         List<string> missed = [];
         int tried = 0;
-        foreach ((string file, string text) in RealData.Files())
+        foreach ((string file, string text) in TestWorld.Files())
         {
             if (file is Chu or Mau) continue;
             int count = Strings(JsonNode.Parse(text)!).Count;
@@ -157,12 +163,12 @@ public class DataTests
                 JsonValue target = Strings(root)[i];
                 string path = target.GetPath();
                 if (free.Any(k => path.EndsWith("." + k) || path.Contains($".{k}["))) continue;
-                // Id bản đồ chưa có nơi nào dùng; hình của công trình có màu chung theo id thì không cần màu riêng.
-                if (path == "$.id" && file == LangCu || path.StartsWith("$.hinh") && file != NhaTranh) continue;
+                // Id bản đồ và id cây chưa có nơi nào dùng; hình của công trình có màu chung theo id thì không cần màu riêng.
+                if (path == "$.id" && file is LangCu or Ngo || path.StartsWith("$.hinh") && file != NhaTranh) continue;
 
                 tried++;
                 target.ReplaceWith(target.GetValue<string>() + "_sai");
-                Dictionary<string, string> files = RealData.Files();
+                Dictionary<string, string> files = TestWorld.Files();
                 files[file] = root.ToJsonString();
                 if (Record.Exception(() => LoadAll(files)) is not DataException) missed.Add($"{file} {path}");
             }
@@ -174,7 +180,7 @@ public class DataTests
     [Fact]
     public void Missing_and_unknown_files_are_reported()
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         files.Remove(Mon);
         files["data/cong_trnh/gieng.json"] = "{}";
         DataException e = Assert.Throws<DataException>(() => GameData.Load(files));
@@ -185,7 +191,7 @@ public class DataTests
     public void Needs_a_map_with_a_bed_to_start_on()
     {
         const string home = "data/cong_trinh/nha_nguoi_choi.json";
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         files[home] = files[home].Replace("\"cho_ngu\": true", "\"cho_ngu\": false");
         DataException e = Assert.Throws<DataException>(() => GameData.Load(files));
         Assert.Equal("data/ban_do/", Assert.Single(e.Errors).File);
@@ -194,7 +200,7 @@ public class DataTests
     [Fact]
     public void Order_does_not_depend_on_file_enumeration()
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         var reversed = files.Reverse().ToDictionary();
         Assert.Equal(GameData.Load(files).CongTrinh.Keys, GameData.Load(reversed).CongTrinh.Keys);
     }

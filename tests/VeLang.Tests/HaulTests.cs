@@ -9,7 +9,7 @@ namespace VeLang.Tests;
 /// </summary>
 public class HaulTests
 {
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
     private static readonly Tile StorageDoor = new(18, 10);
 
     [Fact]
@@ -177,7 +177,7 @@ public class HaulTests
     [InlineData(0, 4)]   // kho còn rộng nhưng đống chỉ còn 4 chưa ai giữ
     public void Two_people_never_reserve_the_same_goods_or_room(int inStock, int second)
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         files["data/dan_lang/bac_binh.json"] = files["data/dan_lang/chu_kha.json"].Replace("chu_kha", "bac_binh");
         Simulation sim = WithKha(GameData.Load(files));
         sim.State.DanLangList.Add(new TrangThaiDanLang("bac_binh", 5, StorageDoor, StorageDoor, 0, moiVe: false, viec: null));

@@ -11,7 +11,7 @@ public class SaveTests
     private const string NewGameSave =
         """
         {"phien_ban":2,"ngay":1,"buoc_trong_ngay":0,"id_ke":5,
-        "nguoi_choi":{"lang_id":"lang_chinh","vung_id":"lang_cu","x":10.5,"y":10.5,"huong":"xuong","tay":null,"dang_lam":null},
+        "nguoi_choi":{"lang_id":"lang_chinh","vung_id":"lang_cu","x":10.5,"y":10.5,"huong":"xuong","tay":null,"dang_lam":null,"tui":[{"mon":"hat_ngo","so":99}],"dang_chon":null},
         "vung":[{"lang_id":"lang_chinh","vung_id":"lang_cu","ban_do":"lang_cu_m1",
         "cong_trinh":[
         {"id":1,"loai":"nha_nguoi_choi","o":[9,7],"dem_da_qua":0},
@@ -32,7 +32,7 @@ public class SaveTests
         "dong":[],"ruong":[],"da_lay":[],"vat_nuoi":[{"id":4,"loai":"ga","chuong":3,"da_an":false}],"dan_lang":[]}
         """;
 
-    private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly GameData Data = GameData.Load(TestWorld.Files());
 
     [Fact]
     public void New_game_is_written_with_the_keys_of_the_plan() =>
@@ -83,7 +83,8 @@ public class SaveTests
 
     [Fact]
     public void Save_of_milestone_1_becomes_a_save_with_regions() =>
-        Assert.Equal(NewGameSave.ReplaceLineEndings(""), GameStateJson.ToJson(GameStateJson.FromJson(NewGameSaveOfMilestone1)));
+        // Mốc 1 gieo không tốn hạt nên bản lưu cũ chưa có túi.
+        Assert.Equal(NewGameSave.ReplaceLineEndings("").Replace("{\"mon\":\"hat_ngo\",\"so\":99}", ""), GameStateJson.ToJson(GameStateJson.FromJson(NewGameSaveOfMilestone1)));
 
     [Theory]
     [InlineData("\"ban_do\":\"lang_cu_m1\",")]

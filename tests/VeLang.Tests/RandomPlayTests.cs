@@ -19,7 +19,7 @@ public class RandomPlayTests
     private readonly HashSet<Result> _results = [];
     private readonly Dictionary<string, int> _expected = [];
     private int _fed, _harvests, _eggs, _moves, _hauls;
-    private int _reloads, _crossings;
+    private int _reloads, _crossings, _takes;
 
     [Theory]
     [InlineData(1, 500, false)]
@@ -27,7 +27,7 @@ public class RandomPlayTests
     [InlineData(3, 30, false)] // kho nhỏ để gặp cả lúc kho đầy
     public void Twenty_random_days_lose_nothing_and_survive_reloading(int seed, int capacity, bool twoRegions)
     {
-        Dictionary<string, string> files = twoRegions ? TwoRegions.Files() : RealData.Files();
+        Dictionary<string, string> files = twoRegions ? TwoRegions.Files() : TestWorld.Files();
         const string storage = "data/cong_trinh/kho_moc1.json";
         files[storage] = files[storage].Replace("\"suc_chua\": 500", $"\"suc_chua\": {capacity}");
         const string house = "data/cong_trinh/nha_tranh.json"; // rẻ hơn, để người chơi vụng về này cũng dựng được vài căn
@@ -60,6 +60,7 @@ public class RandomPlayTests
         if (twoRegions) Assert.True(_crossings > 20 && state.Vung[1].DaLay.Count > 3, $"Sang vùng bên {_crossings} lần, làm {state.Vung[1].DaLay.Count} việc ở đó.");
         Assert.True(_reloads > 100, $"Chỉ nạp lại {_reloads} lần.");
         Assert.Superset(new HashSet<Result> { Result.OK, Result.KHONG_CO_GI, Result.DANG_BAN }, _results);
+        Assert.True(_takes > (capacity < 100 ? 1 : 5), $"Chỉ lấy hàng khỏi kho {_takes} lần.");
         Assert.True(_harvests > 3 && _eggs > 3, $"Chỉ gặt {_harvests} lần, có {_eggs} trứng.");
         Assert.Superset(new HashSet<Result> { Result.NGOAI_BAN_DO, Result.O_KHONG_XAY_DUOC, Result.VUONG, Result.THIEU_VAT_LIEU }, _results);
         if (capacity < 100) Assert.Contains(Result.KHO_DAY, _results);
@@ -91,7 +92,8 @@ public class RandomPlayTests
         Step(Toward(target));
         for (int i = _random.Next(1, 4); i > 0; i--)
         {
-            if (_played.PeekInteract()?.ActionId != RuleIds.Ngu || _random.Next(10) == 0) Execute(new Interact());
+            if (_played.PeekInteract()?.ActionId == RuleIds.LayHang) Execute(new TakeGoods(_data.Mon.Keys.ElementAt(_random.Next(_data.Mon.Count))));
+            else if (_played.PeekInteract()?.ActionId != RuleIds.Ngu || _random.Next(10) == 0) Execute(new Interact());
             for (int wait = _random.Next(100); wait > 0; wait--) Step(default);
         }
     }
@@ -135,8 +137,11 @@ public class RandomPlayTests
         switch (e)
         {
             case ActionDone(RuleIds.Gat, _):
-                Add(_data.Cay[_data.CanBang.CayGieo].Ra, 1);
+                Add(_data.Cay["ngo"].Ra, 1);
                 _harvests++;
+                break;
+            case ActionDone(RuleIds.Gieo, _):
+                _expected[_data.Cay["ngo"].Hat]--;
                 break;
             case ActionDone(RuleIds.ChoAn, _):
                 _fed = _played.State.VatNuoi.Count(a => a.DaAn);
@@ -199,6 +204,7 @@ public class RandomPlayTests
         Assert.Equal(result, _reloaded.Execute(command));
         _results.Add(result);
         if (result == Result.OK && command is MoveBuilding) _moves++;
+        if (result == Result.OK && command is TakeGoods) _takes++;
         if (result == Result.OK && command is PlaceBuilding place)
             foreach ((string item, int amount) in _data.CongTrinh[place.DefId].ChiPhi) _expected[item] -= amount;
         CheckGoods();

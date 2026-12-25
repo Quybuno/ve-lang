@@ -13,6 +13,7 @@ namespace VeLang.Game;
 public partial class Main : Node2D
 {
     private Simulation? _sim;
+    private GameData _data = null!;
     private DisplayData _display = null!;
     private SaveSlot _save = null!;
     private WorldView _world = null!;
@@ -20,6 +21,8 @@ public partial class Main : Node2D
     private VillagerView _villagers = null!;
     private Hud _hud = null!;
     private BuildView _build = null!;
+    private BagBar _bag = null!;
+    private ChoicePanel _choice = null!;
 
     public override void _Ready()
     {
@@ -27,7 +30,7 @@ public partial class Main : Node2D
         GameData data;
         try
         {
-            data = GameData.Load(files);
+            _data = data = GameData.Load(files);
             _display = DisplayData.Load(files, data);
         }
         catch (DataException e)
@@ -53,6 +56,10 @@ public partial class Main : Node2D
         _player.Setup(data, _display, _sim);
         _villagers = GetNode<VillagerView>("Villagers");
         _villagers.Setup(data, _display, _sim);
+        _choice = GetNode<ChoicePanel>("Hud/Choice");
+        _bag = GetNode<BagBar>("Hud/Bag");
+        _bag.Setup(_display);
+        _bag.Picked += item => Execute(new SelectItem(item));
         _hud.Setup(data, _display, _sim, _player);
         _build = GetNode<BuildView>("Build");
         _build.Setup(data, _display, _sim, _world, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
@@ -65,7 +72,7 @@ public partial class Main : Node2D
     }
 
     /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
-    private bool Paused => _hud.Asking || _build.Active;
+    private bool Paused => _hud.Asking || _build.Active || _choice.Visible;
 
     public override void _Process(double delta)
     {
@@ -78,8 +85,8 @@ public partial class Main : Node2D
     public override void _PhysicsProcess(double delta)
     {
         if (_sim == null || Paused) return;
-        // Giữ E thì làm tiếp việc kế, trừ ngủ. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
-        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { ActionId: not RuleIds.Ngu }) Work();
+        // Giữ E thì làm tiếp việc kế, trừ việc phải hỏi trước. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
+        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { } hint && !RuleIds.AskingActions.Contains(hint.ActionId)) Work();
         _sim.Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
         _player.OnStepped();
         HandleEvents();
@@ -94,13 +101,26 @@ public partial class Main : Node2D
             case Key.B: _build.Open(); break;
             case Key.E when _build.Active: break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.Ngu: _hud.Ask("hoi.ngu", "nut.ngu", Work); break;
+            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.LayHang: ChooseGoods(); break;
             case Key.E: Work(); break;
+            case >= Key.Key1 and <= Key.Key9 when !_build.Active: _bag.PickSlot((int)(key.PhysicalKeycode - Key.Key1)); break;
             case Key.F10 when !_build.Active: _hud.Ask("hoi.choi_lai", "nut.choi_lai", StartOver, careful: true); break;
         }
     }
 
     /// <summary>Làm việc mà phím E đang báo, không được thì nói vì sao.</summary>
     private void Work() => _hud.ShowResult(Execute(new Interact()));
+
+    /// <summary>Hỏi muốn lấy món nào trong kho đang đứng trước.</summary>
+    private void ChooseGoods()
+    {
+        IReadOnlyDictionary<string, int> stock = _sim!.StockHere()!;
+        _choice.Open(_display.Chu["hoi.lay_hang"], _display.Chu["nut.thoi"], () =>
+        [
+            .. _data.Mon.Keys.Where(item => stock.GetValueOrDefault(item) > 0).Select(item => new Choice(_display.Chu[$"mon.{item}"], stock[item].ToString(),
+                () => Execute(new TakeGoods(item)), new Color(_display.MauTam[$"mon.{item}"]))),
+        ]);
+    }
 
     /// <summary>Chỉ có trong Mốc 1, để chơi thử lại từ đầu.</summary>
     private void StartOver()

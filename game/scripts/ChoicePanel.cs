@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace VeLang.Game;
+
+/// <summary>Một dòng để chọn: ô màu, tên, và một chi tiết ngắn ở bên phải như số lượng hoặc giá.</summary>
+public sealed record Choice(string Name, string Detail, Action Pick, Color? Swatch = null, bool Enabled = true);
+
+/// <summary>Bảng giữa màn hình để chọn một dòng bằng chuột, mũi tên hoặc phím số. Đang mở thì giờ trong game dừng.</summary>
+public partial class ChoicePanel : CenterContainer
+{
+    private const int SwatchPx = 28, Width = 620;
+
+    private Label _title = null!, _note = null!;
+    private Control _rows = null!;
+    private Button _close = null!;
+    private Func<IReadOnlyList<Choice>> _choices = null!;
+    private Func<string>? _noteText;
+    private bool _stays;
+
+    public override void _Ready()
+    {
+        _title = GetNode<Label>("Panel/Rows/Title");
+        _note = GetNode<Label>("Panel/Rows/Note");
+        _rows = GetNode<Control>("Panel/Rows/Items");
+        _close = GetNode<Button>("Panel/Rows/Close");
+        _close.Pressed += Hide;
+    }
+
+    /// <param name="choices">Được gọi lại sau mỗi lần chọn nếu bảng còn mở, để số liệu luôn mới.</param>
+    /// <param name="stays">Chọn xong thì bảng vẫn mở, ví dụ khi mua bán.</param>
+    /// <param name="note">Dòng nhỏ dưới tiêu đề.</param>
+    public void Open(string title, string close, Func<IReadOnlyList<Choice>> choices, bool stays = false, Func<string>? note = null)
+    {
+        (_title.Text, _close.Text, _choices, _stays, _noteText) = (title, close, choices, stays, note);
+        Show();
+        Fill(0);
+    }
+
+    private void Fill(int focus)
+    {
+        _note.Text = _noteText?.Invoke() ?? "";
+        _note.Visible = _note.Text != "";
+        foreach (Node old in _rows.GetChildren())
+        {
+            _rows.RemoveChild(old);
+            old.QueueFree();
+        }
+        IReadOnlyList<Choice> choices = _choices();
+        for (int i = 0; i < choices.Count; i++) _rows.AddChild(Row(choices[i], i));
+
+        // Dòng vừa chọn có thể đã hết hàng, nên tìm dòng bấm được gần nhất.
+        Button? next = _rows.GetChildren().Cast<Button>().Where(b => !b.Disabled).MinBy(b => Math.Abs(b.GetIndex() - focus));
+        (next ?? _close).GrabFocus();
+    }
+
+    private Button Row(Choice choice, int index)
+    {
+        Button row = new() { CustomMinimumSize = new Vector2(Width, 60), Disabled = !choice.Enabled };
+        HBoxContainer content = new() { MouseFilter = MouseFilterEnum.Ignore };
+        content.SetAnchorsPreset(LayoutPreset.FullRect);
+        content.AddThemeConstantOverride("separation", 16);
+        content.OffsetLeft = 20;
+        content.OffsetRight = -20;
+        content.AddChild(Text(index < 9 ? $"{index + 1}" : " "));
+        if (choice.Swatch is { } color)
+            content.AddChild(new ColorRect { Color = color, CustomMinimumSize = new Vector2(SwatchPx, SwatchPx), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore });
+        Label name = Text(choice.Name);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        content.AddChild(name);
+        content.AddChild(Text(choice.Detail));
+        row.AddChild(content);
+        if (!choice.Enabled) content.Modulate = new Color(1, 1, 1, 0.45f);
+        row.Pressed += () => Pick(choice, index);
+        return row;
+    }
+
+    private void Pick(Choice choice, int index)
+    {
+        if (!_stays) Hide();
+        choice.Pick();
+        if (Visible) Fill(index);
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!Visible || @event is not InputEventKey { Pressed: true } key) return;
+        // Mọi phím đều dừng ở đây, để bấm E hay B lúc bảng đang mở không làm gì ở phía sau.
+        GetViewport().SetInputAsHandled();
+        if (key.PhysicalKeycode == Key.Escape || (key.PhysicalKeycode == Key.E && !key.Echo)) Hide();
+        else if (!key.Echo && key.PhysicalKeycode is >= Key.Key1 and <= Key.Key9)
+        {
+            int index = (int)(key.PhysicalKeycode - Key.Key1);
+            if (index < _rows.GetChildCount() && _rows.GetChild<Button>(index) is { Disabled: false } row) row.EmitSignal(BaseButton.SignalName.Pressed);
+        }
+    }
+
+    private static Label Text(string text) => new() { Text = text, ThemeTypeVariation = "SlotLabel", MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+}

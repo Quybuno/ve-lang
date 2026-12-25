@@ -11,13 +11,13 @@ internal sealed class Region
     private readonly FieldSystem _fields;
     private readonly AnimalSystem _animals;
 
-    public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, IReadOnlyList<Region> all, List<IGameEvent> events)
+    public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, BagSystem bag, IReadOnlyList<Region> all, List<IGameEvent> events)
     {
         State = state;
         Map = new VillageMap(data, state);
         Movement = new MovementSystem(data, game.NguoiChoi, Map);
-        Storage = new StorageSystem(data, game, state, Map, events);
-        _fields = new FieldSystem(data, state, Map, Storage);
+        Storage = new StorageSystem(data, game, state, Map, bag, events);
+        _fields = new FieldSystem(data, state, Map, Storage, bag);
         _animals = new AnimalSystem(data, state, Map, Storage);
         HaulSystem hauls = new(data, state, Map, Storage);
         Actions = new ActionSystem(data, game.NguoiChoi, state, Map, Movement, Storage, _fields, _animals, hauls, events);

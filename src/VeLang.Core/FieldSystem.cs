@@ -3,13 +3,20 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Ruộng: gieo, tưới, gặt và lớn qua đêm.</summary>
-internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage)
+internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage, BagSystem bag)
 {
-    /// <summary>Ô ruộng trống và không có đống hàng nào nằm trên.</summary>
-    public bool CanSow(Tile t) =>
-        map.Contains(t) && map.GroundAt(t).Gieo && CropAt(t) == null && !state.DongList.Exists(d => d.O == t);
+    public bool CanSow(Tile t) => IsFree(t) && SeedFor(t) != null;
 
-    public void Sow(Tile t) => state.RuongList.Add(new TrangThaiRuong(t, data.CanBang.CayGieo, lon: 0, daTuoi: false));
+    /// <summary>Ô gieo được nhưng trong túi không có hạt nào hợp.</summary>
+    public bool LacksSeed(Tile t) => IsFree(t) && SeedFor(t) == null;
+
+    /// <summary>Gieo hạt đang chọn; hạt đó không hợp ô này thì gieo hạt hợp đầu tiên trong túi.</summary>
+    public void Sow(Tile t)
+    {
+        string seed = SeedFor(t)!;
+        bag.Take(seed, 1);
+        state.RuongList.Add(new TrangThaiRuong(t, data.CropFrom(seed)!.Id, lon: 0, daTuoi: false));
+    }
 
     public bool CanHarvest(Tile t) => CropAt(t) is { } crop && IsRipe(crop);
 
@@ -34,6 +41,12 @@ internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap
             crop.DaTuoi = false;
         }
     }
+
+    /// <summary>Ô ruộng trống và không có đống hàng nào nằm trên.</summary>
+    private bool IsFree(Tile t) => map.Contains(t) && map.GroundAt(t).Gieo && CropAt(t) == null && !state.DongList.Exists(d => d.O == t);
+
+    /// <summary>Hạt sẽ gieo xuống ô này, null nếu không có hạt nào hợp.</summary>
+    public string? SeedFor(Tile t) => bag.Pick(item => data.CropFrom(item) != null);
 
     private TrangThaiRuong? CropAt(Tile t) => state.RuongList.Find(c => c.O == t);
 

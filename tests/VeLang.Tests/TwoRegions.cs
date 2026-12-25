@@ -15,7 +15,7 @@ internal static class TwoRegions
 
     public static Dictionary<string, string> Files()
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = TestWorld.Files();
         files[Village] = files[Village].Replace("\"diem_nghi\"",
             """
             "loi_di": [{"o": [20, 23], "vung": "bai_song", "toi": [9, 4]}],
