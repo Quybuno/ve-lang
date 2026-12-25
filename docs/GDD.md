@@ -1,6 +1,6 @@
 # Về Làng: GDD
 
-Bản 25/12/2026. Luật chơi và nội dung. Hình, màu, màn hình: xem `ART_UI_SPEC.md`. Việc làm ngay: xem `MILESTONE_1_PLAN.md`; trong Mốc 1, số của file đó được ưu tiên.
+Bản 26/12/2026. Luật chơi và nội dung. Hình, màu, màn hình: xem `ART_UI_SPEC.md`. Việc làm ngay: xem `MILESTONE_1_PLAN.md`; trong Mốc 1, số của file đó được ưu tiên.
 
 Nhãn dùng chung cho cả ba file:
 
@@ -13,6 +13,7 @@ Nhãn dùng chung cho cả ba file:
 
 ## 1. Ý tưởng cốt lõi
 
+- **Định hướng (chốt 26/12/2026):** giữ nhịp chơi của Stardew Valley, nhưng thứ lớn lên là cả ngôi làng, và việc nhẹ đi nhờ người dọn về chứ không nhờ máy. Lý do và số liệu: `STARDEW_RESEARCH.md`.
 - Game nông trại và dựng làng, 2D pixel, chơi đơn, nhịp chậm, bối cảnh làng quê đồng bằng Bắc Bộ. "Về Làng" là tên tạm.
 - Người chơi về một ngôi làng gần như bỏ hoang, trồng trọt, chăn nuôi và tự dựng lại nhà cửa, kho bãi để dân quay về.
 - Ngôi làng là thứ người chơi chăm, nông trại là nguồn nuôi nó. Mỗi căn nhà dựng xong có một hộ dọn về, mang theo nghề mới, món hàng mới, chuyện mới.
@@ -38,18 +39,28 @@ Tính năng nào trái một trong bốn điều này thì không làm.
 - Hạn chót cho lời nhờ của dân làng.
 - Dùng lại hình, nhạc, lời thoại, tên gọi của Stardew Valley hay game khác.
 
-**Giữ như Stardew Valley:** trồng theo mùa và tưới mỗi ngày, câu cá (trò nhỏ, đơn giản hơn), tặng quà để thân thiết.
+**Giữ như Stardew Valley:** trồng theo mùa và tưới mỗi ngày, chăn nuôi, câu cá (trò nhỏ, đơn giản hơn), tặng quà để thân thiết, lễ hội, lưu khi ngủ. Quan trọng nhất là nhịp: tối nào cũng có thứ đáng chờ sáng mai.
 
-**Để sau bản đầu:** kết hôn, sinh con, chơi nhiều người, bản điện thoại.
+**Phát triển thêm:**
+
+| Stardew Valley | Về Làng |
+|---|---|
+| Vòi tưới, máy móc làm thay người chơi | Mỗi hộ dọn về đỡ một việc: gánh hàng, trông gà, tưới ruộng (mục 9) |
+| Phục hồi một tòa nhà cộng đồng | Phục hồi cả làng, từng căn nhà |
+| Hầm mỏ để khám phá | Nền nhà hoang: dọn từng lớp, tìm đồ cũ, nghe bà Tơ kể chuyện người từng ở (mục 8.1) |
+
+**Không phạt, nhưng vẫn phải chọn:** mỗi ngày có khoảng năm việc muốn làm và đủ giờ cho ba, bỏ lại việc nào cũng không mất gì `[đề xuất]`.
+
+**Để sau bản đầu:** kết hôn, sinh con, nhiều người chơi chung một làng cùng lúc, bản điện thoại.
 
 ## 3. Vòng lặp chơi
 
-1. Làm đồng, chăm vật nuôi, nhặt gỗ và đá.
+1. Làm đồng, chăm vật nuôi, nhặt gỗ và đá, dọn nền nhà hoang.
 2. Đưa hàng về kho. Phần dư đem bán.
 3. Dựng công trình bằng vật liệu trong kho. Nhà cao dần qua từng đêm.
 4. Dân mới dọn về, mỗi căn nhà đón một hộ.
 5. Làng có nghề mới, mở bản vẽ và món hàng mới.
-6. Việc tay chân nhẹ đi vì dân làng lo chở hàng, trông gà. Quay lại bước 1.
+6. Việc tay chân nhẹ đi vì dân làng lo chở hàng, trông gà, tưới ruộng. Quay lại bước 1.
 
 - Ngày mẫu: sáng xem nhà đêm qua dựng tới đâu, tưới vườn, nhặt trứng; trưa chặt tre hoặc đào đất sét; chiều cất kho, đặt móng nhà mới; tối ghé quán nước rồi ngủ.
 - Mục tiêu đo được: hộ đầu tiên dọn về trong một giờ chơi đầu.
@@ -63,13 +74,15 @@ Tính năng nào trái một trong bốn điều này thì không làm.
 - Cấu trúc: làng (`lang_id`) → vùng (`vung_id`) → bản đồ ô lưới. Mỗi vùng là một bản đồ riêng nối với vùng bên cạnh, không làm một bản đồ liền mạch.
 - Mọi trạng thái lưu có `lang_id` và `vung_id` ngay từ Mốc 1. Cấm viết mã theo kiểu chỉ có một làng.
 - Tới hết Mốc 4 chỉ làm nội dung cho một làng, `lang_chinh`, để không trái trụ cột 3 `[đề xuất]`. Lối sang làng khác là bến đò ở Bãi sông `[đề xuất]`.
+- **Cùng chơi (chốt 26/12/2026):** mỗi người chơi có làng riêng và sang thăm làng của nhau. Bản đầu chưa chơi chung một làng cùng lúc.
+- Khi sang thăm thì đi đò, dạo chơi và để lại quà, không sửa được làng bạn. Hai bên gửi nhau tệp làng, không cần máy chủ `[đề xuất]`.
 - `[mở]` Số làng, tên và nghề riêng từng làng, cách đi và thời gian đi, có được dựng nhà ở làng khác không, kho các làng có nối nhau không.
 
 ### 4.2 Bốn vùng của `lang_chinh`
 
 | `vung_id` | Vùng | Có gì | Mở khi |
 |---|---|---|---|
-| `lang_cu` | Làng cũ | Đất dựng nhà, nông trại, nền nhà hoang; cây dại, đá vụn, cỏ tranh đủ cho cấp 1 | Từ đầu |
+| `lang_cu` | Làng cũ | Đất dựng nhà, nông trại, nền nhà hoang (mục 8.1); cây dại, đá vụn, cỏ tranh đủ cho cấp 1 | Từ đầu |
 | `bai_song` | Bãi sông | Đất sét, chỗ câu cá, bến đò | Từ đầu |
 | `doi_tre` | Đồi tre | Nhiều gỗ, tre, mỏ đá, rau rừng | Làng cấp 2 |
 | `dong_ben_song` | Đồng bên kia sông | Ruộng lớn, đất dựng xóm thứ hai | Có cầu gỗ |
@@ -181,6 +194,11 @@ Hàng làm ra (đồ mộc, bánh, tương) vào `kho_chung`. Loại của từn
 - Kho đầy thì xưởng tạm nghỉ, không phạt.
 - Chuỗi mẫu: ruộng lúa → `san_phoi` → `kho_thoc` → `coi_xay` → `bep_lang` → `cho_lang`. Đầu game người chơi tự làm cả chuỗi, sau đó giao dần từng khâu cho dân.
 
+### 5.5 Thuyền buôn
+
+- Ghé bến đò ở `bai_song` từ làng cấp 1, mua hàng dư và bán hạt giống. Có chợ thì bán ở chợ được giá hơn.
+- `[mở]` Mấy ngày ghé một lần, giá mua, giá bán.
+
 ## 6. Cây trồng
 
 | Mùa | Cây | Luật riêng |
@@ -191,7 +209,7 @@ Hàng làm ra (đồ mộc, bánh, tương) vào `kho_chung`. Loại của từn
 | `dong` | `su_hao` su hào, `bap_cai` bắp cải, `ca_chua` cà chua | Mùa đông vẫn trồng được |
 | Lâu năm | `chuoi` chuối, `buoi` bưởi, `tre` tre | |
 
-- Việc nhẹ dần: tưới tay → mương nước → trâu cày cả luống.
+- Việc nhẹ dần: tưới tay → mương nước → trâu cày cả luống. Có hộ làm ruộng về thì họ nhận tưới và gặt (mục 9).
 - Mỗi món phải có chỗ dùng trong làng, không chỉ để bán.
 - `[mở]` Số ngày chín, sản lượng, giá bán. Riêng ngô có số `[tạm]` trong Mốc 1.
 
@@ -218,9 +236,22 @@ Hàng làm ra (đồ mộc, bánh, tương) vào `kho_chung`. Loại của từn
 | `dat_set` | Đào ở bãi sông | Sau mỗi trận mưa |
 | `rom` | Cắt cỏ dại, cỏ tranh lúc đầu, sau đó từ vụ lúa | Theo vụ |
 
+### 8.1 Nền nhà hoang
+
+Chỗ để khám phá, thay cho hầm mỏ. Có từ Mốc 2.
+
+- Mỗi nền có vài lớp như cỏ dại, đá vụn, gạch vỡ. Dọn lớp nào được vật liệu của lớp đó. Làm dở thì mai làm tiếp.
+- Lớp cuối có một món đồ cũ, ví dụ viên gạch hoa, cái chum, nồi đồng. Mang cho bà Tơ thì được nghe chuyện người từng ở đó.
+- Không quái, không câu đố, không mất gì. Nền phải ngắn, ở gần và có bất ngờ.
+- Con cháu nhà ấy có thể chính là một hộ dọn về sau này `[đề xuất]`.
+- `[mở]` Số nền, số lớp, vật liệu mỗi lớp, nền dọn xong dùng làm gì.
+
 ## 9. Dân làng
 
 Bản đầu có 12 nhân vật: bà Tơ ở sẵn, 11 người về cùng 8 hộ. Mỗi hộ cần một căn nhà trống. Sáu người dưới đây đã có hồ sơ, sáu người còn lại `[mở]`.
+
+- Mỗi hộ dọn về phải đỡ người chơi một việc: chú Kha dựng nhà (riêng Mốc 1 thì gánh hàng), cô Mây trông gà vịt, anh Đoàn gánh hàng, ông Gốm lo gạch ngói, chị Sen đem hàng đi bán.
+- Tưới là việc phải làm mỗi ngày mà chưa ai đỡ, nên một trong sáu người còn lại là người làm ruộng, nhận tưới và gặt. Tên, lịch, về khi có công trình nào: `[mở]`.
 
 | `id` | Tên | Nghề | Về khi có | Mang lại | Thích |
 |---|---|---|---|---|---|
@@ -261,15 +292,21 @@ Chưa qua cổng thì không thêm nội dung. Muốn thêm một tính năng th
 | Mốc | Nội dung | Qua cổng khi |
 |---|---|---|
 | 1 | Ô vuông màu: một loại cây, một con gà, một kho, một nhà, một dân làng | Người chơi thử muốn chơi tiếp sau 20 phút mà không cần nhắc |
-| 2 | Một mùa, làng cấp 1, hình và âm thanh đúng chất lượng phát hành | Người lạ đón được hộ đầu tiên trong một giờ, không cần hướng dẫn |
-| 3 | Demo công khai: làng cấp 1 và 2, hai mùa, trang Steam | Phần lớn người chơi demo đi hết nội dung và hỏi khi nào có bản đầy đủ |
-| 4 | Bản đầu: 20 công trình, 12 nhân vật, bốn mùa, năm cấp làng | Chơi trọn một năm trong game mà không lỗi chặn, không kẹt vật liệu |
+| 2 | Một mùa, làng cấp 1, hai tuần đầu thật hay; nền nhà hoang, thuyền buôn; hình và âm thanh đúng chất lượng phát hành | Người lạ đón được hộ đầu tiên trong một giờ, không cần hướng dẫn |
+| 3 | Demo công khai: làng cấp 1 và 2, hai mùa, trang Steam; hộ làm ruộng; bạn bè sang thăm làng nhau | Phần lớn người chơi demo đi hết nội dung và hỏi khi nào có bản đầy đủ |
+| 4 | Bản đầu: 20 công trình, 12 nhân vật, bốn mùa, năm cấp làng; không thêm tính năng mới | Chơi trọn một năm trong game mà không lỗi chặn, không kẹt vật liệu |
 | 5 | Phát hành, sửa theo phản hồi, sau đó mới tính phần mở rộng | - |
+
+Để có chỗ cho các phần mới: dời màn Tạo nhân vật sang Mốc 3, hoãn bản tiếng Anh và trang Steam, demo chỉ gửi bạn bè `[đề xuất]`.
 
 ## 11. Câu hỏi mở
 
 1. Nhiều làng: mọi điểm `[mở]` ở mục 4.1.
 2. (Đã chốt 25/12/2026) Dùng C#, nên không làm bản demo chạy trên trình duyệt.
-3. Mục tiêu dự án: học, hồ sơ năng lực, hay bán trên Steam.
-4. Làm một mình hay có nhóm; ai vẽ, ai làm âm thanh.
+3. (Đã chốt 26/12/2026) Làm để chủ dự án và mọi người cùng chơi cho vui, nên phải làm thật tốt.
+4. (Đã chốt 26/12/2026) Chủ dự án, Claude Code và Antigravity làm hết. Hình dựng bằng ba MCP đã cài: PixelLab, SpriteAI, Godot.
 5. Tên chính thức. "Về Làng" chưa được kiểm tra trùng tên.
+6. Cấp 1 chưa có chỗ cất gỗ và đá: chỉ `kho_chung` nhận, mà nó mở ở cấp 2 và cần 120 gỗ lấy từ kho. Cho sẵn một kho nhỏ nhận mọi thứ từ đầu game `[đề xuất]`. Cần chốt trước Mốc 2.
+7. Nhà tranh nào cũng cần 40 rơm, mà lúa chỉ có vụ xuân. Cho lúa hai vụ, xuân và thu, như vụ chiêm và vụ mùa `[đề xuất]`. Cần chốt trước Mốc 3.
+8. Mang hạt giống, quà, cần câu bằng gì. Có túi nhỏ cho đồ nhẹ; gỗ, rơm, thóc, gạch vẫn phải gánh `[đề xuất]`. Cần chốt trước Mốc 2.
+9. Sang mùa mới thì cây còn trên ruộng ra sao. Cây chín chờ gặt, cây non trả lại hạt `[đề xuất]`. Cần chốt trước Mốc 3.
