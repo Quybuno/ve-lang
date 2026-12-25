@@ -46,6 +46,8 @@ public partial class Main : Node2D
     public override void _PhysicsProcess(double delta)
     {
         if (_sim == null || _hud.Asking) return;
+        // Giữ E thì làm tiếp việc kế, trừ ngủ. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
+        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { ActionId: not RuleIds.Ngu }) Execute(new Interact());
         _sim.Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
         _player.OnStepped();
         HandleEvents();
