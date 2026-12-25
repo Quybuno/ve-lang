@@ -4,25 +4,26 @@ using VeLang.Data;
 
 namespace VeLang.Game;
 
-/// <summary>Ô màu của người chơi và hàng đang cầm trên đầu. Camera là nút con nên tự bám theo.</summary>
+/// <summary>Chỗ đứng của người chơi trên màn hình, nội suy giữa hai bước. Camera là nút con nên tự bám theo. Hình vẽ ở <see cref="StandingView"/>.</summary>
 public partial class PlayerView : Node2D
 {
-    private const int SizePx = 10, HandPx = 6;
-
-    private DisplayData _display = null!;
     private ISimulation? _sim;
-    private float _feetPx;
+    private Camera2D _camera = null!;
+    private float _loadTopPx;
     private Vector2 _previous, _current;
 
     /// <summary>Điểm ngay trên hàng đang cầm, tính theo màn hình.</summary>
-    public Vector2 AboveHand => GetGlobalTransformWithCanvas() * new Vector2(0, _feetPx - SizePx - HandPx - 2);
+    public Vector2 AboveHand => GetGlobalTransformWithCanvas() * new Vector2(0, _loadTopPx);
 
-    public void Setup(GameData data, DisplayData display, ISimulation sim)
+    /// <summary>Bước vừa rồi có đi hay không.</summary>
+    public bool Walking => _previous != _current;
+
+    public void Setup(GameData data, Pictures pictures, ISimulation sim)
     {
-        (_display, _sim) = (display, sim);
-        _feetPx = (float)(data.CanBang.NguoiChoi.HopChan.Height / 2 * WorldView.TilePx);
+        _sim = sim;
+        _camera = GetNode<Camera2D>("Camera");
+        _loadTopPx = StandingView.FeetPx(data) - StandingView.HeightWithLoad(pictures.Find(StandingView.PlayerKey));
         OnMovedAway();
-        QueueRedraw();
     }
 
     /// <summary>Gọi sau mỗi bước của lõi.</summary>
@@ -31,25 +32,19 @@ public partial class PlayerView : Node2D
     /// <summary>Gọi khi lõi đặt người chơi sang chỗ khác, có thể ở vùng khác: hình tới thẳng nơi đó, không trượt.</summary>
     public void OnMovedAway()
     {
-        _previous = _current = Position = StatePosition();
-        var camera = GetNode<Camera2D>("Camera");
-        camera.LimitLeft = camera.LimitTop = 0;
-        camera.LimitRight = _sim!.Map.Cols * WorldView.TilePx;
-        camera.LimitBottom = _sim.Map.Rows * WorldView.TilePx;
+        _previous = _current = StatePosition();
+        Position = Snap(_current);
+        _camera.LimitLeft = _camera.LimitTop = 0;
+        _camera.LimitRight = _sim!.Map.Cols * WorldView.TilePx;
+        _camera.LimitBottom = _sim.Map.Rows * WorldView.TilePx;
     }
 
     /// <summary>Màn hình có thể vẽ nhiều lần giữa hai bước, nên nội suy cho mượt.</summary>
     /// <param name="part">Đã qua mấy phần của bước hiện tại, từ 0 tới 1.</param>
-    public void ShowAt(float part) => Position = _previous.Lerp(_current, part);
+    public void ShowAt(float part) => Position = Snap(_previous.Lerp(_current, part));
 
-    public override void _Draw()
-    {
-        if (_sim == null) return;
-        float top = _feetPx - SizePx;
-        DrawRect(new Rect2(-SizePx / 2, top, SizePx, SizePx), new Color(_display.MauTam["nguoi_choi"]));
-        if (_sim.State.NguoiChoi.Tay is { } hand)
-            DrawRect(new Rect2(-HandPx / 2, top - HandPx - 1, HandPx, HandPx), new Color(_display.MauTam[$"mon.{hand.Mon}"]));
-    }
+    /// <summary>Làm tròn về đúng điểm ảnh của màn hình, để mọi chấm của hình pixel to bằng nhau khi đang đi.</summary>
+    public Vector2 Snap(Vector2 world) => (world * _camera.Zoom).Round() / _camera.Zoom;
 
     private Vector2 StatePosition() =>
         new((float)_sim!.State.NguoiChoi.X * WorldView.TilePx, (float)_sim.State.NguoiChoi.Y * WorldView.TilePx);

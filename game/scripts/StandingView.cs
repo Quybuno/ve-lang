@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using VeLang.Core;
+using VeLang.Data;
+
+namespace VeLang.Game;
+
+/// <summary>
+/// Vẽ công trình, cây, đống hàng, vật nuôi và người, bằng hình thật nếu có, không thì bằng ô màu. Thứ đứng cao vẽ theo thứ tự chân:
+/// chân ở thấp hơn thì vẽ sau, nên mái nhà che được người đứng phía sau. Người đi liên tục nên khung hình nào cũng vẽ lại.
+/// </summary>
+public partial class StandingView : Node2D
+{
+    private const int DoorWidth = 8, DoorHeight = 10, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
+
+    // Người: ô màu, rồi khung hình thật và phần có vẽ trong khung, mục 1 của ART_UI_SPEC.md.
+    private const int PersonPx = 10, FrameWidth = 24, FrameHeight = 32, FrameBodyPx = 26;
+    private const double SecondsPerFrame = 0.2;
+
+    /// <summary>Khóa của người chơi trong <c>mau_tam.json</c> và <c>res://art</c>.</summary>
+    public const string PlayerKey = "nguoi_choi";
+
+    private GameData _data = null!;
+    private DisplayData _display = null!;
+    private Pictures _pictures = null!;
+    private PlayerView _player = null!;
+    private ISimulation? _sim;
+    private float _part, _feetPx;
+    private int _steps;
+
+    /// <summary>Công trình đang được nhấc lên để dời thì vẽ mờ ở chỗ cũ.</summary>
+    public int? LiftedId { get; set; }
+
+    public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, PlayerView player)
+    {
+        (_data, _display, _pictures, _sim, _player) = (data, display, pictures, sim, player);
+        _feetPx = FeetPx(data);
+    }
+
+    /// <summary>Từ tâm hộp va chạm xuống tới chân.</summary>
+    public static float FeetPx(GameData data) => (float)(data.CanBang.NguoiChoi.HopChan.Height / 2 * WorldView.TilePx);
+
+    /// <summary>Từ chân tới ngay trên hàng đang cầm trên đầu.</summary>
+    public static float HeightWithLoad(Texture2D? person) => BodyHeight(person) + LoadPx + 2;
+
+    private static int BodyHeight(Texture2D? person) => person == null ? PersonPx : FrameBodyPx;
+
+    /// <summary>Gọi sau mỗi bước của lõi. Giờ dừng thì dáng đi cũng dừng.</summary>
+    public void OnStepped() => _steps++;
+
+    /// <param name="part">Đã qua mấy phần của bước hiện tại, từ 0 tới 1, để hình đi mượt giữa hai bước.</param>
+    public void ShowAt(float part)
+    {
+        _part = part;
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        if (_sim == null) return;
+        // Đồ nằm sát đất không che ai: công trình đi qua được, rồi hàng để trên đó.
+        foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
+            if (_data.CongTrinh[c.Loai].DiQua) DrawBuilding(c);
+        foreach (IGrouping<Tile, TrangThaiDong> piles in _sim.Region.Dong.GroupBy(d => d.O)) DrawPiles(piles.Key, [.. piles]);
+
+        List<(float Foot, Action Draw)> standing = [];
+        foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
+            if (!_data.CongTrinh[c.Loai].DiQua) standing.Add((GroundOf(c).End.Y, () => DrawBuilding(c)));
+        AddTrees(standing);
+        foreach (IGrouping<int, TrangThaiVatNuoi> animals in _sim.Region.VatNuoi.GroupBy(a => a.Chuong)) AddAnimals(standing, animals.Key, [.. animals]);
+        foreach (TrangThaiDanLang v in _sim.Region.DanLang)
+            if (!_sim.IsHome(v)) AddVillager(standing, v);
+        AddPerson(standing, _player.Position, PlayerKey, _sim.State.NguoiChoi.Huong, _player.Walking, _sim.State.NguoiChoi.Tay?.Mon);
+        // Cùng chân thì giữ thứ tự đã thêm.
+        foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
+    }
+
+    /// <summary>Tài nguyên chặn đường như cây gỗ. Thứ đi qua được như cỏ tranh thì nằm trong nền.</summary>
+    private void AddTrees(List<(float, Action)> standing)
+    {
+        VillageMap map = _sim!.Map;
+        for (int y = 0; y < map.Rows; y++)
+            for (int x = 0; x < map.Cols; x++)
+                if (map.ResourceAt(new Tile(x, y)) is { Di: false } resource)
+                    AddThing(standing, new Vector2(x + 0.5f, y + 1) * WorldView.TilePx, resource.Id, WorldView.TilePx);
+    }
+
+    /// <summary>Con chưa ăn ra đứng trước chuồng chờ, con ăn rồi ở trong chuồng. Nhìn từ xa là biết đã cho ăn chưa.</summary>
+    private void AddAnimals(List<(float, Action)> standing, int coopId, IReadOnlyList<TrangThaiVatNuoi> animals)
+    {
+        TrangThaiCongTrinh coop = _sim!.Region.CongTrinh.First(c => c.Id == coopId);
+        Rect2 ground = GroundOf(coop);
+        float width = ground.Size.X / _data.CongTrinh[coop.Loai].Nuoi!.Values.Sum();
+        for (int i = 0; i < animals.Count; i++)
+        {
+            string id = animals[i].Loai;
+            float x = ground.Position.X + (i + 0.5f) * width;
+            if (!animals[i].DaAn) AddThing(standing, new Vector2(x, ground.End.Y + (WorldView.TilePx + AnimalPx) / 2f), id, AnimalPx);
+            else if (PictureOf(coop) == null)
+                standing.Add((ground.End.Y, () => DrawSquare(new Vector2(x, ground.Position.Y + WorldView.TilePx / 2f), AnimalPx, Color(id))));
+        }
+    }
+
+    private void AddVillager(List<(float, Action)> standing, TrangThaiDanLang v)
+    {
+        Vector2 way = new(v.OToi.X - v.O.X, v.OToi.Y - v.O.Y);
+        float walked = v.BuocDi == 0 ? 0 : (v.BuocDi - 1 + _part) / _data.CanBang.BuocMoiO;
+        Vector2 center = _player.Snap((new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f) + way * walked) * WorldView.TilePx);
+        if (v.MoiVe) AddThing(standing, center - way * WorldView.TilePx + new Vector2(0, CartPx / 2f), "xe_trau", CartPx);
+        Huong facing = way.X > 0 ? Huong.Phai : way.X < 0 ? Huong.Trai : way.Y < 0 ? Huong.Len : Huong.Xuong;
+        AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, v.Viec is { TrangThai: TrangThaiViec.DangGanh } job ? job.Mon : null);
+    }
+
+    /// <param name="center">Tâm hộp va chạm ở chân.</param>
+    /// <param name="load">Món đang cầm hoặc đang gánh, vẽ trên đầu.</param>
+    private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load)
+    {
+        Vector2 foot = center + new Vector2(0, _feetPx);
+        standing.Add((foot.Y, () =>
+        {
+            Texture2D? picture = _pictures.Find(id);
+            if (picture == null) DrawSquare(foot - new Vector2(0, PersonPx / 2f), PersonPx, Color(id));
+            else DrawTextureRectRegion(picture, new Rect2(foot - new Vector2(FrameWidth / 2f, FrameHeight), FrameWidth, FrameHeight), FrameOf(picture, facing, walking));
+            if (load != null) DrawSquare(foot - new Vector2(0, BodyHeight(picture) + 1 + LoadPx / 2f), LoadPx, ItemColor(load));
+        }));
+    }
+
+    /// <summary>Tệp hình người: mỗi hàng một hướng theo thứ tự xuống, lên, trái, phải; mỗi cột một hình của dáng đi. Chỉ có một hàng thì hướng nào cũng dùng hàng đó.</summary>
+    private Rect2 FrameOf(Texture2D picture, Huong facing, bool walking)
+    {
+        int row = facing switch { Huong.Xuong => 0, Huong.Len => 1, Huong.Trai => 2, _ => 3 };
+        int column = walking ? (int)(_steps / (_data.CanBang.BuocMoiGiay * SecondsPerFrame)) : 0;
+        return new Rect2(column % (picture.GetWidth() / FrameWidth) * FrameWidth, row % (picture.GetHeight() / FrameHeight) * FrameHeight, FrameWidth, FrameHeight);
+    }
+
+    private void AddThing(List<(float, Action)> standing, Vector2 foot, string id, int squarePx) => standing.Add((foot.Y, () =>
+    {
+        if (_pictures.Find(id) is { } picture) Pictures.DrawStanding(this, picture, foot, Colors.White);
+        else DrawSquare(foot - new Vector2(0, squarePx / 2f), squarePx, Color(id));
+    }));
+
+    private Texture2D? PictureOf(TrangThaiCongTrinh c) => _pictures.Find($"{c.Loai}.{_data.CongTrinh[c.Loai].Hinh[c.DemDaQua]}");
+
+    private void DrawBuilding(TrangThaiCongTrinh c)
+    {
+        CongTrinh def = _data.CongTrinh[c.Loai];
+        Rect2 ground = GroundOf(c);
+        float alpha = c.Id == LiftedId ? 0.35f : 1;
+        bool lit = _data.CanBang.TimeAt(_sim!.State.BuocTrongNgay) >= _data.CanBang.GioLenDen && IsLivedIn(c, def);
+        if (PictureOf(c) is { } picture)
+        {
+            Pictures.DrawStanding(this, picture, new Vector2(ground.GetCenter().X, ground.End.Y), new Color(1, 1, 1, alpha));
+            if (lit) DrawRect(DoorRect(def, c.O), new Color(Color("cua_so_sang"), alpha));
+        }
+        else
+        {
+            DrawRect(ground, new Color(new Color(_display.BuildingColor(c.Loai, def.Hinh[c.DemDaQua])!), alpha));
+            if (def.Cua != null) DrawRect(DoorRect(def, c.O), new Color(Color("cua"), alpha));
+            if (lit) DrawRect(WindowRect(def, ground), new Color(Color("cua_so_sang"), alpha));
+        }
+        if (c.Ton != null) DrawStock(ground, def.Kho!, c.Ton);
+    }
+
+    private Rect2 GroundOf(TrangThaiCongTrinh c) => WorldView.GroundRect(_data.CongTrinh[c.Loai], c.O);
+
+    /// <summary>Nhà mình, hoặc nhà đã có hộ dọn về.</summary>
+    private bool IsLivedIn(TrangThaiCongTrinh c, CongTrinh def) => def.ChoNgu || _sim!.Region.DanLang.Any(v => v.Nha == c.Id);
+
+    /// <summary>Cửa sổ ngang hàng với cửa, ở cột ngoài cùng phía xa cửa hơn.</summary>
+    private static Rect2 WindowRect(CongTrinh def, Rect2 ground)
+    {
+        int column = def.Cua * 2 < def.KichThuoc.Cols ? def.KichThuoc.Cols - 1 : 0;
+        Vector2 corner = new(ground.Position.X + column * WorldView.TilePx, ground.End.Y - WorldView.TilePx);
+        return new Rect2(corner + new Vector2(WorldView.TilePx - WindowPx, WorldView.TilePx - WindowPx) / 2, WindowPx, WindowPx);
+    }
+
+    /// <summary>Cửa là ô nhỏ ở cạnh dưới của nền, ngay trên ô cửa. Chỉ gọi khi có cửa.</summary>
+    public static Rect2 DoorRect(CongTrinh def, Tile origin)
+    {
+        Tile door = def.DoorAt(origin);
+        return new Rect2(door.X * WorldView.TilePx + (WorldView.TilePx - DoorWidth) / 2, door.Y * WorldView.TilePx - DoorHeight, DoorWidth, DoorHeight);
+    }
+
+    /// <summary>Mỗi món kho này nhận được một cột trên nền kho, theo thứ tự trong <c>mon.json</c>, cao theo lượng tồn.</summary>
+    private void DrawStock(Rect2 ground, Kho def, IReadOnlyDictionary<string, int> stock)
+    {
+        // Cột đứng ngay trên cửa, chừa 1 px ở trên và ở dưới, để cột cao nhất vẫn nằm gọn trong nền.
+        string[] items = [.. _data.Mon.Values.Where(m => def.Loai.Contains(m.Loai)).Select(m => m.Id)];
+        float columnWidth = ground.Size.X / items.Length;
+        float blockHeight = (ground.Size.Y - DoorHeight - 2) / _data.CanBang.BacDong.Count;
+        Vector2 foot = new(ground.Position.X, ground.End.Y - DoorHeight - 1);
+        foreach (string item in items)
+        {
+            for (int i = _data.CanBang.StackHeight(stock.GetValueOrDefault(item)); i > 0; i--)
+                DrawRect(new Rect2(foot.X + 1, foot.Y - i * blockHeight, columnWidth - 2, blockHeight - 1), ItemColor(item));
+            foot.X += columnWidth;
+        }
+    }
+
+    /// <summary>Đống hàng trên đất là ô vuông lớn dần theo lượng. Nhiều đống trên một ô thì chia nhau bề ngang.</summary>
+    private void DrawPiles(Tile t, IReadOnlyList<TrangThaiDong> piles)
+    {
+        float width = (float)WorldView.TilePx / piles.Count;
+        for (int i = 0; i < piles.Count; i++)
+        {
+            // Từ nửa bề ngang khi còn ít tới gần đầy khi đạt ngưỡng cao nhất.
+            float size = width * (3 + 4f * _data.CanBang.StackHeight(piles[i].So) / _data.CanBang.BacDong.Count) / 8;
+            DrawSquare(new Vector2(t.X * WorldView.TilePx + (i + 0.5f) * width, (t.Y + 0.5f) * WorldView.TilePx), size, ItemColor(piles[i].Mon));
+        }
+    }
+
+    private void DrawSquare(Vector2 center, float size, Color color) => DrawRect(new Rect2(center - new Vector2(size, size) / 2, size, size), color);
+
+    private Color Color(string key) => new(_display.MauTam[key]);
+
+    private Color ItemColor(string item) => Color($"mon.{item}");
+}

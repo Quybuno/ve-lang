@@ -23,7 +23,8 @@ public partial class BuildView : Node2D
     private GameData _data = null!;
     private DisplayData _display = null!;
     private ISimulation? _sim;
-    private WorldView _world = null!;
+    private Pictures _pictures = null!;
+    private StandingView _standing = null!;
     private BuildPanel _panel = null!;
     private Func<ICommand, Result> _execute = null!;
     private Node2D _player = null!;
@@ -38,6 +39,7 @@ public partial class BuildView : Node2D
 
     // Thứ đang hiện: nền của bóng, hoặc của căn nhà mà con trỏ đang chỉ và có thể nhấc lên.
     private CongTrinh? _shown;
+    private int _shownNights;
     private Tile _shownAt;
     private bool _good;
     private string _status = "";
@@ -45,9 +47,9 @@ public partial class BuildView : Node2D
     public bool Active => Visible;
 
     /// <param name="execute">Gửi lệnh vào lõi rồi báo cho các phần hình khác.</param>
-    public void Setup(GameData data, DisplayData display, ISimulation sim, WorldView world, Node2D player, BuildPanel panel, Func<ICommand, Result> execute)
+    public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, StandingView standing, Node2D player, BuildPanel panel, Func<ICommand, Result> execute)
     {
-        (_data, _display, _sim, _world, _player, _panel, _execute) = (data, display, sim, world, player, panel, execute);
+        (_data, _display, _pictures, _sim, _standing, _player, _panel, _execute) = (data, display, pictures, sim, standing, player, panel, execute);
         _camera = player.GetNode<Camera2D>("Camera");
         panel.Setup(data, display);
         panel.Picked += Pick;
@@ -169,7 +171,7 @@ public partial class BuildView : Node2D
     /// <summary>Tính lại thứ đang hiện, sau khi con trỏ, công trình đang cầm hoặc kho thay đổi.</summary>
     private void Refresh()
     {
-        _world.LiftedId = _moving?.Id;
+        _standing.LiftedId = _moving?.Id;
         QueueRedraw();
         _shown = null;
         _panel.HideInfo();
@@ -177,12 +179,13 @@ public partial class BuildView : Node2D
 
         if (_moving == null && MovableUnderPointer() is { } building)
         {
-            (_shown, _shownAt, _good) = (_data.CongTrinh[building.Loai], building.O, true);
+            (_shown, _shownNights, _shownAt, _good) = (_data.CongTrinh[building.Loai], building.DemDaQua, building.O, true);
             _status = _display.Text("dung.doi");
         }
         else
         {
             _shown = _data.CongTrinh[_moving?.Loai ?? _defId];
+            _shownNights = _moving?.DemDaQua ?? _shown.SoDem;
             _shownAt = new Tile(_pointer.X - _grab.X, _pointer.Y - _grab.Y);
             Result result = _sim!.Check(GhostCommand());
             _good = result == Result.OK;
@@ -194,7 +197,7 @@ public partial class BuildView : Node2D
         PlaceInfo();
     }
 
-    private void PlaceInfo() => _panel.ShowInfo(_shown!, _status, _good, GetViewport().GetCanvasTransform() * Ground(_shown!, _shownAt));
+    private void PlaceInfo() => _panel.ShowInfo(_shown!, _status, _good, GetViewport().GetCanvasTransform() * WorldView.GroundRect(_shown!, _shownAt));
 
     public override void _Process(double delta)
     {
@@ -231,16 +234,19 @@ public partial class BuildView : Node2D
         if (_shown == null) return;
         DrawRange(_shown, _shownAt, well);
 
-        Rect2 ground = Ground(_shown, _shownAt);
+        Rect2 ground = WorldView.GroundRect(_shown, _shownAt);
         Color edge = _good ? GoodEdge : BadEdge;
-        DrawRect(ground, new Color(_display.MauTam[_good ? "bong_duoc" : "bong_hong"], 0.45f));
+        Color tint = new(_display.MauTam[_good ? "bong_duoc" : "bong_hong"]);
+        Texture2D? picture = _pictures.Find($"{_shown.Id}.{_shown.Hinh[_shownNights]}");
+        if (picture == null) DrawRect(ground, new Color(tint, 0.45f));
+        else Pictures.DrawStanding(this, picture, new Vector2(ground.GetCenter().X, ground.End.Y), new Color(tint, 0.8f));
         foreach (Tile t in _shown.FootprintAt(_shownAt).Union([_shown.AccessAt(_shownAt)]))
         {
             Rect2 cell = new(t.X * WorldView.TilePx, t.Y * WorldView.TilePx, WorldView.TilePx, WorldView.TilePx);
             DrawRect(cell, _good ? GoodTile : BadTile);
             DrawRect(cell.Grow(-0.5f), new Color(edge, 0.5f), filled: false, width: 1);
         }
-        if (_shown.Cua != null) DrawRect(WorldView.DoorRect(_shown, _shownAt), new Color(_display.MauTam["cua"]));
+        if (picture == null && _shown.Cua != null) DrawRect(StandingView.DoorRect(_shown, _shownAt), new Color(_display.MauTam["cua"]));
         DrawRect(ground.Grow(-0.5f), edge, filled: false, width: 1);
     }
 
@@ -248,7 +254,7 @@ public partial class BuildView : Node2D
     private void DrawRange(CongTrinh def, Tile origin, bool well)
     {
         if ((well ? def.Nuoc?.Tam : def.Kho?.Tam) is { } range)
-            DrawArc(Ground(def, origin).GetCenter(), (float)range * WorldView.TilePx, 0, Mathf.Tau, 96, new Color(_display.MauTam["tam_kho"]), 1);
+            DrawArc(WorldView.GroundRect(def, origin).GetCenter(), (float)range * WorldView.TilePx, 0, Mathf.Tau, 96, new Color(_display.MauTam["tam_kho"]), 1);
     }
 
     /// <summary>Kẻ ô trên mọi nền dựng được.</summary>
@@ -259,9 +265,6 @@ public partial class BuildView : Node2D
                 if (_sim.Map.GroundAt(new Tile(x, y)).Xay)
                     DrawRect(new Rect2(x * WorldView.TilePx + 0.5f, y * WorldView.TilePx + 0.5f, WorldView.TilePx, WorldView.TilePx), GridLine, filled: false, width: 1);
     }
-
-    private static Rect2 Ground(CongTrinh def, Tile origin) =>
-        new(origin.X * WorldView.TilePx, origin.Y * WorldView.TilePx, def.KichThuoc.Cols * WorldView.TilePx, def.KichThuoc.Rows * WorldView.TilePx);
 
     private Tile TileUnder(InputEvent mouse)
     {

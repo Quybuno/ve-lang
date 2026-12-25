@@ -18,7 +18,7 @@ public partial class Main : Node2D
     private SaveSlot _save = null!;
     private WorldView _world = null!;
     private PlayerView _player = null!;
-    private VillagerView _villagers = null!;
+    private StandingView _standing = null!;
     private Hud _hud = null!;
     private BuildView _build = null!;
     private BagBar _bag = null!;
@@ -50,13 +50,14 @@ public partial class Main : Node2D
             _hud.Block(_display.Chu[news!]);
             return;
         }
+        Pictures pictures = new();
         _world = GetNode<WorldView>("World");
         _player = GetNode<PlayerView>("Player");
-        _world.Setup(data, _display, _sim);
+        _world.Setup(data, _display, pictures, _sim);
         GetNode<TargetView>("Target").Setup(data, _sim);
-        _player.Setup(data, _display, _sim);
-        _villagers = GetNode<VillagerView>("Villagers");
-        _villagers.Setup(data, _display, _sim);
+        _player.Setup(data, pictures, _sim);
+        _standing = GetNode<StandingView>("Standing");
+        _standing.Setup(data, _display, pictures, _sim, _player);
         _choice = GetNode<ChoicePanel>("Hud/Choice");
         _bag = GetNode<BagBar>("Hud/Bag");
         _bag.Setup(_display);
@@ -64,7 +65,7 @@ public partial class Main : Node2D
         GetNode<WeatherView>("Sky/Weather").Setup(_sim);
         _hud.Setup(data, _display, _sim, _player);
         _build = GetNode<BuildView>("Build");
-        _build.Setup(data, _display, _sim, _world, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
+        _build.Setup(data, _display, pictures, _sim, _standing, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         if (news != null) _hud.ShowNews(_display.Chu[news]);
         if (_sim.State is { Ngay: 1, BuocTrongNgay: 0 }) _hud.ShowNews(_display.Chu["tin.mo_dau"]);
@@ -83,7 +84,7 @@ public partial class Main : Node2D
         if (_sim == null) return;
         float part = Paused ? 1 : (float)Engine.GetPhysicsInterpolationFraction();
         _player.ShowAt(part);
-        _villagers.ShowAt(part);
+        _standing.ShowAt(part);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -93,6 +94,7 @@ public partial class Main : Node2D
         if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { } hint && !RuleIds.AskingActions.Contains(hint.ActionId)) Work();
         _sim.Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
         _player.OnStepped();
+        _standing.OnStepped();
         HandleEvents();
     }
 
@@ -166,7 +168,6 @@ public partial class Main : Node2D
         if (morning || events.Any(e => e is RegionEntered)) _player.OnMovedAway();
         if (morning && _save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
         _world.QueueRedraw();
-        _player.QueueRedraw();
         _hud.OnChanged();
     }
 
