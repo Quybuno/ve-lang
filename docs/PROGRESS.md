@@ -30,10 +30,10 @@ dotnet test tests/VeLang.Tests
 
 ## Làm tiếp từ đâu
 
-- T4 nằm ở nhánh `feature/t4-hang-va-kho`, chờ duyệt để gộp vào `dev`. Việc kế tiếp: T5, tách nhánh mới từ `dev` sau khi gộp.
-- Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`); `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
+- T0 tới T4 đã gộp vào `dev`, rồi đưa vào `main` bằng PR. Việc kế tiếp: T5, tách nhánh mới từ `dev`.
+- Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
 - Định hướng rút từ Stardew Valley đã được duyệt ngày 26/12/2026 và ghi vào `GDD.md`. Cùng ngày, Mốc 1 đổi bốn số: kho 200 lên 500, mỗi bụi cỏ tranh 5 rơm còn 2, ngô cho thêm 2 rơm, ngô chín sau 2 đêm thay vì 4.
-- Đã chạy game trên Linux (T2) và Windows 11 (T3). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.
+- Đã chạy game trên Linux (T2) và Windows 11 (T3, T4). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.
 - `ISimulation` còn thiếu `Missing` và `Snapshot`; lệnh, mã kết quả, sự kiện ở mục 2.4 của kế hoạch thêm dần theo đầu việc, `GameState` cũng vậy.
 - Thêm việc cho phím E: một dòng trong `ActionsAt` và một nhánh trong `Finish` của `ActionSystem`. Hàng sinh ra, chuyển chỗ hay tiêu thụ đều phải qua `StorageSystem`. Mỗi đầu việc thêm hàng mới thì khai vào `Expected` của `RandomPlayTests`.
 - T5: gieo và tưới 24 ô ruộng là 48 lần bấm E. Cho giữ E để làm tiếp ô sau `[đề xuất]`.
