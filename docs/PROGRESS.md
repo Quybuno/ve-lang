@@ -11,7 +11,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`. Cập 
 | T4. Hàng và kho | Xong 26/12/2026 | `ActionSystem` cho phím E, `StorageSystem` cho mọi chỗ cộng trừ hàng, `GameStateJson`; đống hàng, cột hàng trên nền kho, bảng kho, hàng trên tay; kiểm thử kho, bấm bừa 20 ngày, lưu rồi nạp (`StorageTests`, `RandomPlayTests`, `SaveTests`); đã chạy game thật trên Windows, cả bấm chuột vào nút Ngủ và nút Thôi |
 | T5. Ngô và gà | Xong 26/12/2026 | `FieldSystem`, `AnimalSystem`; ô ruộng ướt, cây lớn dần, gà đói đứng chờ trước chuồng, giữ E để làm tiếp (`FarmTests`); đã chạy game thật trên Windows |
 | T6. Dựng và dời nhà | Xong 26/12/2026 | `BuildingSystem`, `Paths`; màn dựng nhà có bóng, nhãn, thanh công trình, vòng tầm kho, dời nhà bằng chuột hoặc phím (`BuildingTests`); đã chạy game thật trên Windows |
-| T7. Dân làng về | Chưa làm | |
+| T7. Dân làng về | Xong 26/12/2026 | `VillagerSystem`; hộ mới vào từ lối vào làng cùng xe trâu, đi theo lịch, ở trong nhà thì ẩn (`VillagerTests`); đã chạy game thật trên Windows |
 | T8. Chở hàng | Chưa làm | |
 | T9. Lưu và nạp | Chưa làm | |
 | T10. Bản chơi thử | Chưa làm | |
@@ -30,7 +30,7 @@ dotnet test tests/VeLang.Tests
 
 ## Làm tiếp từ đâu
 
-- T0 tới T4 đã vào `main` bằng PR, T5 và T6 đã gộp vào `dev`. Việc kế tiếp: T7, tách nhánh mới từ `dev`.
+- T0 tới T4 đã vào `main` bằng PR, T5 tới T7 đã gộp vào `dev`. Việc kế tiếp: T8, tách nhánh mới từ `dev`.
 - Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
 - Định hướng rút từ Stardew Valley đã được duyệt ngày 26/12/2026 và ghi vào `GDD.md`. Cùng ngày, Mốc 1 đổi bốn số: kho 200 lên 500, mỗi bụi cỏ tranh 5 rơm còn 2, ngô cho thêm 2 rơm, ngô chín sau 2 đêm thay vì 4.
 - Đã chạy game trên Linux (T2) và Windows 11 (T3, T4). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.

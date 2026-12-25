@@ -98,6 +98,7 @@ public interface ISimulation
     Result Execute(ICommand command);              // gọi giữa hai bước
     Result Check(ICommand command);                // như Execute nhưng không đổi gì; dùng để tô bóng nhà
     Hint? PeekInteract();                          // phím E sẽ làm gì, ở ô nào; null nếu không có gì
+    bool IsHome(TrangThaiDanLang villager);        // đang ở trong nhà mình nên không vẽ ra
     IReadOnlyDictionary<string, int> Missing(string defId);   // vật liệu còn thiếu để dựng, rỗng nếu đủ
     IReadOnlyList<IGameEvent> DrainEvents();       // lấy sự kiện từ lần gọi trước
     GameState Snapshot();                          // bản sao sâu để lưu
@@ -196,7 +197,7 @@ Mỗi việc mất số giây thật ghi ở `giay_lam`, đổi ra bước rồi
 
 Hợp lệ thì trừ vật liệu trong kho ngay, nhà ở hình `hinh[0]`. Hình đang hiện là `hinh[dem_da_qua]`.
 
-**Dời nhà.** Chỉ dời công trình có trong `dung_duoc`. Miễn phí, giữ `dem_da_qua`. Dùng cùng bộ xét, bỏ qua chính nó và bỏ `THIEU_VAT_LIEU`. Ngô, đống hàng, cây không bị ảnh hưởng.
+**Dời nhà.** Chỉ dời công trình có trong `dung_duoc`. Miễn phí, giữ `dem_da_qua`. Dùng cùng bộ xét, bỏ qua chính nó và bỏ `THIEU_VAT_LIEU`. Ngô, đống hàng, cây không bị ảnh hưởng. Người đang ở trong nhà thì đi theo nhà, và không tính là vướng.
 
 **Dân về.** Lúc sang ngày, mỗi nhà có `nguoi`, đã xong, chưa có chủ sẽ đón người đầu tiên, theo thứ tự `id`, có `ve_khi.cong_trinh` trùng loại nhà và chưa về. Người đó xuất hiện ở `loi_vao` lúc 06:00 cùng một xe trâu, đi thẳng về nhà (`moi_ve` = true), tới cửa nhà rồi mới theo lịch.
 
