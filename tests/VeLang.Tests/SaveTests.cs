@@ -5,18 +5,18 @@ using VeLang.Persistence;
 
 namespace VeLang.Tests;
 
-/// <summary>Đổi trạng thái sang JSON và ngược lại. Ghi ra tệp là việc của T9.</summary>
+/// <summary>Đổi trạng thái sang JSON và ngược lại. Ghi ra tệp: xem <see cref="SaveFileTests"/>.</summary>
 public class SaveTests
 {
     private const string NewGameSave =
         """
-        {"phien_ban":1,"lang_id":"lang_chinh","vung_id":"lang_cu","ban_do":"lang_cu_m1","ngay":1,"buoc_trong_ngay":0,"id_ke":4,
+        {"phien_ban":1,"lang_id":"lang_chinh","vung_id":"lang_cu","ban_do":"lang_cu_m1","ngay":1,"buoc_trong_ngay":0,"id_ke":5,
         "nguoi_choi":{"x":10.5,"y":10.5,"huong":"xuong","tay":null,"dang_lam":null},
         "cong_trinh":[
         {"id":1,"loai":"nha_nguoi_choi","o":[9,7],"dem_da_qua":0},
         {"id":2,"loai":"kho_moc1","o":[17,7],"dem_da_qua":0,"ton":{"ngo":5}},
         {"id":3,"loai":"chuong_ga","o":[24,8],"dem_da_qua":1}],
-        "dong":[],"da_lay":[]}
+        "dong":[],"ruong":[],"da_lay":[],"vat_nuoi":[{"id":4,"loai":"ga","chuong":3,"da_an":false}],"dan_lang":[]}
         """;
 
     private static readonly GameData Data = GameData.Load(RealData.Files());
@@ -39,6 +39,10 @@ public class SaveTests
         played.PutPlayer(23, 15, Huong.Len);
         played.PressE();                                   // cắt cỏ (23, 14), để rơm lại trên đất
         for (int i = 0; i < 7; i++) played.Step(new MoveInput(1, 1));
+        played.PutPlayer(13, 13, Huong.Xuong);
+        for (int i = 0; i < 2; i++) played.PressE();       // gieo, tưới (13, 14)
+        played.PutPlayer(25, 11, Huong.Len);
+        played.PressE();                                   // cho gà ăn
         played.PutPlayer(15, 4, Huong.Len);
         played.Execute(new Interact());                    // đang chặt dở cây (15, 3)
         played.Wait(42);
@@ -46,7 +50,9 @@ public class SaveTests
 
         string json = GameStateJson.ToJson(played.State);
         Assert.Contains("\"tay\":{\"mon\":\"rom\",\"so\":2},\"dang_lam\":{\"viec\":\"chat_cay\",\"o\":[15,3],\"buoc_lam\":42}", json);
-        Assert.Contains("\"ton\":{\"ngo\":5,\"go\":10}", json);
+        Assert.Contains("\"ton\":{\"ngo\":4,\"go\":10}", json);
+        Assert.Contains("\"ruong\":[{\"o\":[13,14],\"cay\":\"ngo\",\"lon\":0,\"da_tuoi\":true}]", json);
+        Assert.Contains("\"da_an\":true", json);
         Assert.Contains("\"dong\":[{\"id\":", json);
 
         Simulation loaded = new(Data, GameStateJson.FromJson(json));
@@ -73,10 +79,10 @@ public class SaveTests
     [InlineData("\"huong\":\"xuong\"", "\"huong\":2")]
     [InlineData("\"o\":[9,7]", "\"o\":[9]")]
     [InlineData("\"dong\":[]", "\"dong\":null")]
-    [InlineData("\"phien_ban\":1,", "")]                         // không rõ phiên bản, hoặc phiên bản khác
-    [InlineData("\"phien_ban\":1,", "\"phien_ban\":2,")]
+    [InlineData("\"phien_ban\":1,", "")]                         // không rõ phiên bản
+    [InlineData("\"phien_ban\":1,", "\"phien_ban\":0,")]
     [InlineData("\"phien_ban\":1,", "\"phien_ban\":\"1\",")]
-    [InlineData("\"da_lay\":[]}", "\"da_lay\":[]")]              // tệp bị cắt cụt
+    [InlineData("\"dan_lang\":[]}", "\"dan_lang\":[]")]          // tệp bị cắt cụt
     public void Damaged_save_is_refused(string find, string replace)
     {
         Assert.Equal(2, NewGameSave.Split(find).Length); // chỗ sửa phải có đúng một

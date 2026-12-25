@@ -4,7 +4,8 @@ namespace VeLang.Core;
 
 /// <summary>Phím E, mục 3 của MILESTONE_1_PLAN.md: chọn việc, đếm thời gian, làm xong mới tính kết quả.</summary>
 internal sealed class ActionSystem(
-    GameData data, GameState state, VillageMap map, MovementSystem movement, StorageSystem storage, List<IGameEvent> events)
+    GameData data, GameState state, VillageMap map, MovementSystem movement,
+    StorageSystem storage, FieldSystem fields, AnimalSystem animals, HaulSystem hauls, List<IGameEvent> events)
 {
     public bool IsBusy => state.NguoiChoi.DangLam != null;
 
@@ -21,6 +22,7 @@ internal sealed class ActionSystem(
         IsBusy ? Result.DANG_BAN
         : Peek() != null ? Result.OK
         : TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
+        : TilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
         : Result.KHONG_CO_GI;
 
     public void Start(Hint hint) => state.NguoiChoi.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0);
@@ -44,8 +46,12 @@ internal sealed class ActionSystem(
     {
         if (storage.CanPickUp(t)) yield return RuleIds.Nhat;
         if (storage.CanStore(t)) yield return RuleIds.CatKho;
+        if (animals.CanFeed(t)) yield return RuleIds.ChoAn;
         if (map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai].ChoNgu) yield return RuleIds.Ngu;
         if (map.Contains(t) && map.ResourceAt(t) is { } resource) yield return resource.Viec;
+        if (fields.CanSow(t)) yield return RuleIds.Gieo;
+        if (fields.CanHarvest(t)) yield return RuleIds.Gat;
+        if (fields.CanWater(t)) yield return RuleIds.Tuoi;
     }
 
     private void Finish(string action, Tile t)
@@ -54,8 +60,13 @@ internal sealed class ActionSystem(
         {
             case RuleIds.Nhat: storage.PickUp(t); break;
             case RuleIds.CatKho: storage.Store(t); break;
+            case RuleIds.ChoAn: animals.Feed(t); break;
+            case RuleIds.Gieo: fields.Sow(t); break;
+            case RuleIds.Gat: fields.Harvest(t); break;
+            case RuleIds.Tuoi: fields.Water(t); break;
             default: Gather(t); break; // Việc trên tài nguyên lấy tên từ JSON.
         }
+        hauls.FitToWhatIsLeft();
         events.Add(new ActionDone(action, t));
     }
 

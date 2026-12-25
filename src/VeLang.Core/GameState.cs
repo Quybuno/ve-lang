@@ -20,11 +20,17 @@ public sealed class GameState(
     TrangThaiNguoiChoi nguoiChoi,
     IReadOnlyList<TrangThaiCongTrinh> congTrinh,
     IReadOnlyList<TrangThaiDong> dong,
-    IReadOnlyList<Tile> daLay)
+    IReadOnlyList<TrangThaiRuong> ruong,
+    IReadOnlyList<Tile> daLay,
+    IReadOnlyList<TrangThaiVatNuoi> vatNuoi,
+    IReadOnlyList<TrangThaiDanLang> danLang)
 {
     internal readonly List<TrangThaiCongTrinh> CongTrinhList = [.. congTrinh];
     internal readonly List<TrangThaiDong> DongList = [.. dong];
+    internal readonly List<TrangThaiRuong> RuongList = [.. ruong];
     internal readonly List<Tile> DaLayList = [.. daLay];
+    internal readonly List<TrangThaiVatNuoi> VatNuoiList = [.. vatNuoi];
+    internal readonly List<TrangThaiDanLang> DanLangList = [.. danLang];
 
     public string LangId { get; } = langId;
     public string VungId { get; } = vungId;
@@ -45,8 +51,25 @@ public sealed class GameState(
     /// <summary>Các đống hàng trên đất, <c>Id</c> tăng dần.</summary>
     public IReadOnlyList<TrangThaiDong> Dong => DongList;
 
+    /// <summary>Các ô ruộng đang có cây.</summary>
+    public IReadOnlyList<TrangThaiRuong> Ruong => RuongList;
+
     /// <summary>Các ô tài nguyên đã chặt, cắt.</summary>
     public IReadOnlyList<Tile> DaLay => DaLayList;
+    public IReadOnlyList<TrangThaiVatNuoi> VatNuoi => VatNuoiList;
+
+    /// <summary>Những người đã về làng, theo thứ tự dọn về.</summary>
+    public IReadOnlyList<TrangThaiDanLang> DanLang => DanLangList;
+
+    /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
+    internal GameState Copy() => new(LangId, VungId, BanDo, Ngay, BuocTrongNgay, IdKe,
+        new TrangThaiNguoiChoi(NguoiChoi.X, NguoiChoi.Y, NguoiChoi.Huong, NguoiChoi.Tay, NguoiChoi.DangLam),
+        [.. CongTrinhList.Select(c => new TrangThaiCongTrinh(c.Id, c.Loai, c.O, c.DemDaQua, c.Ton))],
+        [.. DongList.Select(d => new TrangThaiDong(d.Id, d.O, d.Mon, d.So))],
+        [.. RuongList.Select(r => new TrangThaiRuong(r.O, r.Cay, r.Lon, r.DaTuoi))],
+        DaLayList,
+        [.. VatNuoiList.Select(a => new TrangThaiVatNuoi(a.Id, a.Loai, a.Chuong, a.DaAn))],
+        [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec))]);
 }
 
 public enum Huong { Len, Phai, Xuong, Trai }
@@ -91,3 +114,47 @@ public sealed class TrangThaiDong(int id, Tile o, string mon, int so)
     public string Mon { get; } = mon;
     public int So { get; internal set; } = so;
 }
+
+/// <summary>Một cây trên ô ruộng.</summary>
+public sealed class TrangThaiRuong(Tile o, string cay, int lon, bool daTuoi)
+{
+    public Tile O { get; } = o;
+    public string Cay { get; } = cay;
+
+    /// <summary>Số đêm đã được tưới, dừng ở <c>so_dem_chin</c>.</summary>
+    public int Lon { get; internal set; } = lon;
+    public bool DaTuoi { get; internal set; } = daTuoi;
+}
+
+/// <summary>Một con vật; <c>Chuong</c> là id của công trình nó ở.</summary>
+public sealed class TrangThaiVatNuoi(int id, string loai, int chuong, bool daAn)
+{
+    public int Id { get; } = id;
+    public string Loai { get; } = loai;
+    public int Chuong { get; } = chuong;
+    public bool DaAn { get; internal set; } = daAn;
+}
+
+/// <summary>Một người dân đã về làng. Đi từng ô một, từ tâm ô <c>O</c> sang tâm ô <c>OToi</c>; đứng yên thì hai ô là một.</summary>
+/// <param name="nha">Id của căn nhà người này ở.</param>
+/// <param name="buocDi">Số bước đã đi từ <c>O</c> sang <c>OToi</c>.</param>
+/// <param name="moiVe">Vừa dọn về, chưa về tới nhà.</param>
+/// <param name="viec">Việc chở hàng đang làm, null khi không có.</param>
+public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, int buocDi, bool moiVe, ViecCho? viec)
+{
+    public string Loai { get; } = loai;
+    public int Nha { get; } = nha;
+    public Tile O { get; internal set; } = o;
+    public Tile OToi { get; internal set; } = oToi;
+    public int BuocDi { get; internal set; } = buocDi;
+    public bool MoiVe { get; internal set; } = moiVe;
+    public ViecCho? Viec { get; internal set; } = viec;
+}
+
+/// <summary>Một chuyến chở hàng về kho.</summary>
+/// <param name="Dong">Id của đống hàng, chỉ có nghĩa khi đang đi lấy.</param>
+/// <param name="So">Lượng đang giữ chỗ khi đi lấy, hoặc đang ở trên vai khi gánh về.</param>
+/// <param name="Kho">Id của kho nhận hàng.</param>
+public sealed record ViecCho(int Dong, string Mon, int So, int Kho, TrangThaiViec TrangThai);
+
+public enum TrangThaiViec { DiLay, DangGanh }

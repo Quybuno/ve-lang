@@ -6,23 +6,29 @@ using VeLang.Data;
 
 namespace VeLang.Game;
 
-/// <summary>Cảnh gốc: nạp dữ liệu, mở ván, đưa phím vào lõi đúng số bước mỗi giây, báo cho phần hình khi có thay đổi.</summary>
+/// <summary>
+/// Cảnh gốc: nạp dữ liệu, mở bản lưu, đưa phím vào lõi đúng số bước mỗi giây, báo cho phần hình khi có thay đổi,
+/// lưu khi sang ngày mới và khi đóng cửa sổ.
+/// </summary>
 public partial class Main : Node2D
 {
     private Simulation? _sim;
+    private DisplayData _display = null!;
+    private SaveSlot _save = null!;
     private WorldView _world = null!;
     private PlayerView _player = null!;
+    private VillagerView _villagers = null!;
     private Hud _hud = null!;
+    private BuildView _build = null!;
 
     public override void _Ready()
     {
         Dictionary<string, string> files = DataFiles.ReadAll();
         GameData data;
-        DisplayData display;
         try
         {
             data = GameData.Load(files);
-            display = DisplayData.Load(files, data);
+            _display = DisplayData.Load(files, data);
         }
         catch (DataException e)
         {
@@ -32,20 +38,48 @@ public partial class Main : Node2D
         }
 
         Engine.PhysicsTicksPerSecond = data.CanBang.BuocMoiGiay;
-        _sim = Simulation.NewGame(data);
+        _hud = GetNode<Hud>("Hud");
+        _save = new SaveSlot(data);
+        (_sim, string? news) = _save.Open();
+        if (_sim == null)
+        {
+            _hud.Block(_display.Chu[news!]);
+            return;
+        }
         _world = GetNode<WorldView>("World");
         _player = GetNode<PlayerView>("Player");
-        _hud = GetNode<Hud>("Hud");
-        _world.Setup(data, display, _sim);
+        _world.Setup(data, _display, _sim);
         GetNode<TargetView>("Target").Setup(data, _sim);
-        _player.Setup(data, display, _sim);
-        _hud.Setup(data, display, _sim, _player);
-        _hud.SleepConfirmed += () => Execute(new Interact());
+        _player.Setup(data, _display, _sim);
+        _villagers = GetNode<VillagerView>("Villagers");
+        _villagers.Setup(data, _display, _sim);
+        _hud.Setup(data, _display, _sim, _player);
+        _build = GetNode<BuildView>("Build");
+        _build.Setup(data, _display, _sim, _world, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
+        if (news != null) _hud.ShowNews(_display.Chu[news]);
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest && _sim != null) _save.Write(_sim);
+    }
+
+    /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
+    private bool Paused => _hud.Asking || _build.Active;
+
+    public override void _Process(double delta)
+    {
+        if (_sim == null) return;
+        float part = Paused ? 1 : (float)Engine.GetPhysicsInterpolationFraction();
+        _player.ShowAt(part);
+        _villagers.ShowAt(part);
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        if (_sim == null || _hud.Asking) return;
+        if (_sim == null || Paused) return;
+        // Giữ E thì làm tiếp việc kế, trừ ngủ. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
+        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { ActionId: not RuleIds.Ngu }) Work();
         _sim.Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
         _player.OnStepped();
         HandleEvents();
@@ -53,22 +87,46 @@ public partial class Main : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_sim == null || _hud.Asking || @event is not InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.E }) return;
-        if (_sim.PeekInteract()?.ActionId == RuleIds.Ngu) _hud.AskSleep();
-        else Execute(new Interact());
+        if (_sim == null || _hud.Asking || @event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        switch (key.PhysicalKeycode)
+        {
+            case Key.B when _build.Active: _build.Close(); break;
+            case Key.B: _build.Open(); break;
+            case Key.E when _build.Active: break;
+            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.Ngu: _hud.Ask("hoi.ngu", "nut.ngu", Work); break;
+            case Key.E: Work(); break;
+            case Key.F10 when !_build.Active: _hud.Ask("hoi.choi_lai", "nut.choi_lai", StartOver, careful: true); break;
+        }
     }
 
-    private void Execute(ICommand command)
+    /// <summary>Làm việc mà phím E đang báo, không được thì nói vì sao.</summary>
+    private void Work() => _hud.ShowResult(Execute(new Interact()));
+
+    /// <summary>Chỉ có trong Mốc 1, để chơi thử lại từ đầu.</summary>
+    private void StartOver()
     {
-        _hud.ShowResult(_sim!.Execute(command));
+        _sim = null;
+        _save.Delete();
+        GetTree().ReloadCurrentScene();
+    }
+
+    private Result Execute(ICommand command)
+    {
+        Result result = _sim!.Execute(command);
         HandleEvents();
+        return result;
     }
 
     private void HandleEvents()
     {
         IReadOnlyList<IGameEvent> events = _sim!.DrainEvents();
         if (events.Count == 0) return;
-        if (events.Any(e => e is DayStarted)) _player.OnMovedAway();
+        foreach (VillagerArrived arrived in events.OfType<VillagerArrived>()) _hud.ShowArrival(arrived.VillagerId);
+        if (events.Any(e => e is DayStarted))
+        {
+            _player.OnMovedAway();
+            if (_save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
+        }
         _world.QueueRedraw();
         _player.QueueRedraw();
         _hud.OnChanged();

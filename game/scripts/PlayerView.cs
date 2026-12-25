@@ -36,9 +36,9 @@ public partial class PlayerView : Node2D
     /// <summary>Gọi khi lõi đặt người chơi sang chỗ khác, để hình không trượt tới đó.</summary>
     public void OnMovedAway() => _previous = _current = StatePosition();
 
-    // Màn hình có thể vẽ nhiều lần giữa hai bước, nên nội suy cho mượt.
-    public override void _Process(double delta) =>
-        Position = _previous.Lerp(_current, (float)Engine.GetPhysicsInterpolationFraction());
+    /// <summary>Màn hình có thể vẽ nhiều lần giữa hai bước, nên nội suy cho mượt.</summary>
+    /// <param name="part">Đã qua mấy phần của bước hiện tại, từ 0 tới 1.</param>
+    public void ShowAt(float part) => Position = _previous.Lerp(_current, part);
 
     public override void _Draw()
     {

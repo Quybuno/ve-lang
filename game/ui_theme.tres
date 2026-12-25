@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=5 format=3]
+[gd_resource type="Theme" load_steps=7 format=3]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 20.0
@@ -44,6 +44,26 @@ border_width_right = 6
 border_width_bottom = 6
 border_color = Color(1, 0.811765, 0.121569, 1)
 
+[sub_resource type="StyleBoxFlat" id="slot_selected"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 0.929412, 0.690196, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(1, 0.811765, 0.121569, 1)
+
+[sub_resource type="StyleBoxFlat" id="slot_empty"]
+bg_color = Color(0.941176, 0.811765, 0.596078, 0.25)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.72549, 0.513726, 0.313726, 0.5)
+
 [resource]
 default_font_size = 28
 Button/colors/font_color = Color(0.290196, 0.172549, 0.101961, 1)
@@ -57,3 +77,10 @@ Button/styles/normal = SubResource("button")
 Button/styles/pressed = SubResource("button_hover")
 Label/colors/font_color = Color(1, 0.972549, 0.909804, 1)
 PanelContainer/styles/panel = SubResource("panel")
+Slot/base_type = &"Button"
+Slot/styles/disabled = SubResource("slot_empty")
+Slot/styles/hover_pressed = SubResource("slot_selected")
+Slot/styles/pressed = SubResource("slot_selected")
+SlotLabel/base_type = &"Label"
+SlotLabel/colors/font_color = Color(0.290196, 0.172549, 0.101961, 1)
+SlotLabel/font_sizes/font_size = 24

@@ -45,9 +45,16 @@ public sealed class VillageMap
     /// <summary>Ngoài bản đồ thì không đi được.</summary>
     public bool IsWalkable(Tile t) => Contains(t) && _walkable[t.X, t.Y];
 
-    /// <summary>Công trình có ô cửa ở đây. Không bao giờ có hai, vì ô ngay trên cửa thuộc nền của chính công trình đó.</summary>
+    /// <summary>Công trình có nền phủ lên ô này, kể cả khi đang dựng.</summary>
+    public TrangThaiCongTrinh? BuildingOn(Tile t) =>
+        _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(t));
+
+    /// <summary>Đi được nếu không tính công trình.</summary>
+    internal bool IsOpen(Tile t) => Contains(t) && GroundAt(t).Di && ResourceAt(t)?.Di != false;
+
+    /// <summary>Công trình đã xong có ô cửa ở đây. Không bao giờ có hai, vì ô ngay trên cửa thuộc nền của chính công trình đó.</summary>
     internal TrangThaiCongTrinh? BuildingAtDoor(Tile t) =>
-        _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai].DoorAt(c.O) == t);
+        _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai] is var def && def.IsFinished(c.DemDaQua) && def.DoorAt(c.O) == t);
 
     /// <summary>Gọi sau khi công trình hoặc <c>da_lay</c> thay đổi.</summary>
     internal void Refresh()
@@ -55,7 +62,7 @@ public sealed class VillageMap
         foreach (Tile t in _state.DaLay) _resources[t.X, t.Y] = null;
         for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Cols; x++)
-                _walkable[x, y] = _ground[x, y].Di && _resources[x, y]?.Di != false;
+                _walkable[x, y] = IsOpen(new Tile(x, y));
         foreach (TrangThaiCongTrinh c in _state.CongTrinh)
             foreach (Tile t in _data.CongTrinh[c.Loai].FootprintAt(c.O))
                 _walkable[t.X, t.Y] = false;

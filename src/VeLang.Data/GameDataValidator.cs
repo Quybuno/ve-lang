@@ -43,6 +43,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Positive(c.BuocMoiGiay, file, "buoc_moi_giay");
         Positive(c.BuocMoiPhutGame, file, "buoc_moi_phut_game");
         Check(c.GioDay < c.GioDung, file, "gio_dung", "Phải sau gio_day.");
+        Check(c.GioDay <= c.GioLenDen && c.GioLenDen <= c.GioDung, file, "gio_len_den", "Phải nằm giữa gio_day và gio_dung.");
         Positive(c.NguoiChoi.TocDo, file, "nguoi_choi.toc_do");
         Positive(c.NguoiChoi.SucGanh, file, "nguoi_choi.suc_ganh");
         Box box = c.NguoiChoi.HopChan;
@@ -163,23 +164,11 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
 
         // Mọi nơi phải đi tới được từ lối vào.
-        HashSet<Tile> reached = [];
-        Queue<Tile> queue = new();
-        Visit(map.LoiVao);
-        while (queue.TryDequeue(out Tile t))
-        {
-            Visit(t with { Y = t.Y - 1 });
-            Visit(t with { X = t.X + 1 });
-            Visit(t with { Y = t.Y + 1 });
-            Visit(t with { X = t.X - 1 });
-        }
+        IReadOnlyDictionary<Tile, int> reached =
+            Paths.DistancesFrom(map.LoiVao, t => InMap(t) && !occupied.Contains(t) && Walkable(map.Nen[t.Y][t.X]));
         foreach ((Tile t, string key) in places)
-            Check(reached.Contains(t), s.File, key, $"Ô [{t.X}, {t.Y}] không đi tới được từ loi_vao.");
+            Check(reached.ContainsKey(t), s.File, key, $"Ô [{t.X}, {t.Y}] không đi tới được từ loi_vao.");
 
-        void Visit(Tile t)
-        {
-            if (InMap(t) && !occupied.Contains(t) && Walkable(map.Nen[t.Y][t.X]) && reached.Add(t)) queue.Enqueue(t);
-        }
         bool Walkable(char symbol) => grounds.TryGetValue(symbol, out ODat? g) ? g.Di : resources[symbol].Di;
         bool InMap(Tile t) => t.X >= 0 && t.Y >= 0 && t.X < map.KichThuoc.Cols && t.Y < map.KichThuoc.Rows;
     }

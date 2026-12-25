@@ -13,6 +13,7 @@ public sealed record CanBang(
     int BuocMoiPhutGame,
     ClockTime GioDay,
     ClockTime GioDung,
+    ClockTime GioLenDen,
     ChiSoNguoiChoi NguoiChoi,
     ChiSoDanLang DanLang,
     int BanKinhGopDong,
@@ -30,6 +31,9 @@ public sealed record CanBang(
     /// <summary>Số bước để làm xong một việc có trong <c>giay_lam</c>.</summary>
     public int StepsFor(string action) =>
         Math.Max(1, (int)Math.Round(GiayLam[action] * BuocMoiGiay, MidpointRounding.AwayFromZero));
+
+    /// <summary>Số bước dân làng đi hết một ô.</summary>
+    public int BuocMoiO => Math.Max(1, (int)Math.Round(BuocMoiGiay / DanLang.TocDo, MidpointRounding.AwayFromZero));
 
     /// <summary>Đống hàng cao mấy bậc: số ngưỡng trong <c>bac_dong</c> mà lượng hàng đã đạt.</summary>
     public int StackHeight(int amount) => BacDong.Count(threshold => amount >= threshold);
@@ -66,6 +70,9 @@ public sealed record CongTrinh(
     /// <summary>Ô cửa, nằm ngay dưới nền, khi ô trên trái của nền là <paramref name="origin"/>.</summary>
     public Tile DoorAt(Tile origin) => new(origin.X + Cua, origin.Y + KichThuoc.Rows);
 
+    /// <summary>Dựng xong chưa, sau chừng đó đêm. Chưa xong thì chưa dùng được vào việc gì.</summary>
+    public bool IsFinished(int nights) => nights >= SoDem;
+
     /// <summary>Mọi ô nền, khi ô trên trái là <paramref name="origin"/>.</summary>
     public IEnumerable<Tile> FootprintAt(Tile origin)
     {
@@ -82,7 +89,11 @@ public sealed record Cay(string Id, IReadOnlyList<string> Mua, int SoDemChin, IR
 public sealed record VatNuoi(
     string Id, string Chuong, IReadOnlyDictionary<string, int> An, IReadOnlyDictionary<string, int> Ra) : IDefinition;
 
-public sealed record DanLang(string Id, VeKhi VeKhi, IReadOnlyList<MucLich> Lich) : IDefinition;
+public sealed record DanLang(string Id, VeKhi VeKhi, IReadOnlyList<MucLich> Lich) : IDefinition
+{
+    /// <summary>Việc trong lịch lúc này: dòng cuối cùng đã tới giờ.</summary>
+    public string DoingAt(ClockTime time) => Lich.Last(l => l.Tu <= time).Lam;
+}
 
 public sealed record VeKhi(string CongTrinh);
 

@@ -10,7 +10,13 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
     // Mã lỗi có chữ. KHONG_CO_GI và DANG_BAN không hiện chữ nên không có ở đây.
     private static readonly string[] ErrorCodes =
         ["KHO_DAY", "THIEU_THUC_AN", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
-    private static readonly string[] OtherTexts = ["tin.dan_ve", "hud.ngay", "hoi.ngu", "nut.ngu", "nut.thoi"];
+    private static readonly string[] OtherTexts =
+    [
+        "tin.dan_ve", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "hud.ngay", "hud.phim", "hud.phim_dung",
+        "hoi.ngu", "nut.ngu", "hoi.choi_lai", "nut.choi_lai", "nut.thoi",
+        "dung.kich_thuoc", "dung.so_dem", "dung.doi",
+        "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha",
+    ];
     private static readonly string[] OtherColors =
         ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "cay_non", "cay_chin", "bong_duoc", "bong_hong", "tam_kho"];
 
