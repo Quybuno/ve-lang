@@ -32,6 +32,8 @@ public sealed class Simulation : ISimulation
     private readonly GameData _data;
     private readonly TimeSystem _time;
     private readonly MovementSystem _movement;
+    private readonly FieldSystem _fields;
+    private readonly AnimalSystem _animals;
     private readonly ActionSystem _actions;
     private readonly List<IGameEvent> _events = [];
 
@@ -43,7 +45,10 @@ public sealed class Simulation : ISimulation
         Map = new VillageMap(data, state);
         _time = new TimeSystem(data, state);
         _movement = new MovementSystem(data, state, Map);
-        _actions = new ActionSystem(data, state, Map, _movement, new StorageSystem(data, state, Map, _events), _events);
+        StorageSystem storage = new(data, state, Map, _events);
+        _fields = new FieldSystem(data, state, Map, storage);
+        _animals = new AnimalSystem(data, state, Map, storage);
+        _actions = new ActionSystem(data, state, Map, _movement, storage, _fields, _animals, _events);
     }
 
     public GameState State { get; }
@@ -54,13 +59,18 @@ public sealed class Simulation : ISimulation
     {
         BanDo map = data.BanDo.Values.First(data.HasBed);
         TrangThaiNguoiChoi player = new(x: 0, y: 0, Huong.Xuong, tay: null, dangLam: null);
-        GameState state = new(map.LangId, map.VungId, map.Id, ngay: 1, buocTrongNgay: 0, idKe: 1, player, congTrinh: [], dong: [], daLay: []);
+        GameState state = new(map.LangId, map.VungId, map.Id, ngay: 1, buocTrongNgay: 0, idKe: 1, player,
+            congTrinh: [], dong: [], ruong: [], daLay: [], vatNuoi: []);
         foreach (CongTrinhCoSan c in map.CongTrinh)
         {
             CongTrinh def = data.CongTrinh[c.Loai];
             IReadOnlyDictionary<string, int>? stock = def.Kho == null ? null : c.Ton ?? new Dictionary<string, int>();
             state.CongTrinhList.Add(new TrangThaiCongTrinh(state.IdKe++, c.Loai, c.O, def.SoDem, stock));
         }
+        // Công trình lấy id trước, vật nuôi sau, theo thứ tự trong bản đồ.
+        foreach ((CongTrinhCoSan c, TrangThaiCongTrinh coop) in map.CongTrinh.Zip(state.CongTrinhList))
+            foreach (string animal in c.VatNuoi ?? [])
+                state.VatNuoiList.Add(new TrangThaiVatNuoi(state.IdKe++, animal, coop.Id, daAn: false));
 
         Simulation sim = new(data, state);
         sim.PutPlayerAtHome();
@@ -109,6 +119,8 @@ public sealed class Simulation : ISimulation
     {
         // Chạy nốt ngày, người chơi đứng yên, để ngủ sớm không mất việc của dân làng.
         while (!_time.DayIsOver) Step(default);
+        _fields.Night();
+        _animals.Night();
         _time.StartNextDay();
         PutPlayerAtHome();
         _events.Add(new DayStarted(State.Ngay));

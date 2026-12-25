@@ -6,13 +6,13 @@ using VeLang.Data;
 
 namespace VeLang.Game;
 
-/// <summary>Vẽ nền, tài nguyên, công trình và đống hàng bằng ô màu. Chỉ đọc trạng thái, có thay đổi thì vẽ lại.</summary>
+/// <summary>Vẽ nền, tài nguyên, ruộng, công trình, đống hàng và vật nuôi bằng ô màu. Chỉ đọc trạng thái, có thay đổi thì vẽ lại.</summary>
 public partial class WorldView : Node2D
 {
     /// <summary>Chỗ duy nhất đổi ô sang pixel.</summary>
     public const int TilePx = 16;
 
-    private const int DoorWidth = 8, DoorHeight = 10;
+    private const int DoorWidth = 8, DoorHeight = 10, SproutPx = 4, RipePx = 11, AnimalPx = 6;
 
     private GameData _data = null!;
     private DisplayData _display = null!;
@@ -34,11 +34,23 @@ public partial class WorldView : Node2D
             {
                 Tile t = new(x, y);
                 string id = map.ResourceAt(t)?.Id ?? map.GroundAt(t).Id;
-                DrawRect(new Rect2(x * TilePx, y * TilePx, TilePx, TilePx), new Color(_display.MauTam[id]));
+                DrawRect(new Rect2(x * TilePx, y * TilePx, TilePx, TilePx), Color(id));
             }
         }
+        foreach (TrangThaiRuong crop in _sim.State.Ruong) DrawCrop(crop);
         foreach (TrangThaiCongTrinh c in _sim.State.CongTrinh) DrawBuilding(c);
         foreach (IGrouping<Tile, TrangThaiDong> piles in _sim.State.Dong.GroupBy(d => d.O)) DrawPiles(piles.Key, [.. piles]);
+        foreach (IGrouping<int, TrangThaiVatNuoi> animals in _sim.State.VatNuoi.GroupBy(a => a.Chuong)) DrawAnimals(animals.Key, [.. animals]);
+    }
+
+    /// <summary>Cây to dần theo số đêm đã lớn, chín thì đổi màu. Ô tưới rồi có nền sẫm.</summary>
+    private void DrawCrop(TrangThaiRuong crop)
+    {
+        Vector2 corner = new Vector2(crop.O.X, crop.O.Y) * TilePx;
+        if (crop.DaTuoi) DrawRect(new Rect2(corner, TilePx, TilePx), Color("ruong_uot"));
+        int nights = _data.Cay[crop.Cay].SoDemChin;
+        float size = SproutPx + (RipePx - SproutPx) * Mathf.Min(1f, (float)crop.Lon / nights);
+        DrawSquare(corner + new Vector2(TilePx, TilePx) / 2, size, Color(crop.Lon >= nights ? "cay_chin" : "cay_non"));
     }
 
     private void DrawBuilding(TrangThaiCongTrinh c)
@@ -49,8 +61,7 @@ public partial class WorldView : Node2D
 
         // Cửa là ô nhỏ ở cạnh dưới của nền, ngay trên ô cửa.
         Tile door = def.DoorAt(c.O);
-        DrawRect(new Rect2(door.X * TilePx + (TilePx - DoorWidth) / 2, door.Y * TilePx - DoorHeight, DoorWidth, DoorHeight),
-            new Color(_display.MauTam["cua"]));
+        DrawRect(new Rect2(door.X * TilePx + (TilePx - DoorWidth) / 2, door.Y * TilePx - DoorHeight, DoorWidth, DoorHeight), Color("cua"));
         if (c.Ton != null) DrawStock(ground, c.Ton);
     }
 
@@ -78,9 +89,27 @@ public partial class WorldView : Node2D
             // Từ nửa bề ngang khi còn ít tới gần đầy khi đạt ngưỡng cao nhất.
             float size = width * (3 + 4f * _data.CanBang.StackHeight(piles[i].So) / _data.CanBang.BacDong.Count) / 8;
             Vector2 center = new((t.X * TilePx) + (i + 0.5f) * width, (t.Y + 0.5f) * TilePx);
-            DrawRect(new Rect2(center - new Vector2(size, size) / 2, size, size), ItemColor(piles[i].Mon));
+            DrawSquare(center, size, ItemColor(piles[i].Mon));
         }
     }
 
-    private Color ItemColor(string item) => new(_display.MauTam[$"mon.{item}"]);
+    /// <summary>Con chưa ăn ra đứng trước chuồng chờ, con ăn rồi ở trong chuồng. Nhìn từ xa là biết đã cho ăn chưa.</summary>
+    private void DrawAnimals(int coopId, IReadOnlyList<TrangThaiVatNuoi> animals)
+    {
+        TrangThaiCongTrinh coop = _sim.State.CongTrinh.First(c => c.Id == coopId);
+        CongTrinh def = _data.CongTrinh[coop.Loai];
+        float width = (float)def.KichThuoc.Cols * TilePx / def.Nuoi!.Values.Sum();
+        for (int i = 0; i < animals.Count; i++)
+        {
+            float row = animals[i].DaAn ? 0.5f : def.KichThuoc.Rows + 0.5f;
+            Vector2 center = new(coop.O.X * TilePx + (i + 0.5f) * width, (coop.O.Y + row) * TilePx);
+            DrawSquare(center, AnimalPx, Color(animals[i].Loai));
+        }
+    }
+
+    private void DrawSquare(Vector2 center, float size, Color color) => DrawRect(new Rect2(center - new Vector2(size, size) / 2, size, size), color);
+
+    private Color Color(string key) => new(_display.MauTam[key]);
+
+    private Color ItemColor(string item) => Color($"mon.{item}");
 }

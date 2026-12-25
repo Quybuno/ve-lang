@@ -20,11 +20,15 @@ public sealed class GameState(
     TrangThaiNguoiChoi nguoiChoi,
     IReadOnlyList<TrangThaiCongTrinh> congTrinh,
     IReadOnlyList<TrangThaiDong> dong,
-    IReadOnlyList<Tile> daLay)
+    IReadOnlyList<TrangThaiRuong> ruong,
+    IReadOnlyList<Tile> daLay,
+    IReadOnlyList<TrangThaiVatNuoi> vatNuoi)
 {
     internal readonly List<TrangThaiCongTrinh> CongTrinhList = [.. congTrinh];
     internal readonly List<TrangThaiDong> DongList = [.. dong];
+    internal readonly List<TrangThaiRuong> RuongList = [.. ruong];
     internal readonly List<Tile> DaLayList = [.. daLay];
+    internal readonly List<TrangThaiVatNuoi> VatNuoiList = [.. vatNuoi];
 
     public string LangId { get; } = langId;
     public string VungId { get; } = vungId;
@@ -45,8 +49,12 @@ public sealed class GameState(
     /// <summary>Các đống hàng trên đất, <c>Id</c> tăng dần.</summary>
     public IReadOnlyList<TrangThaiDong> Dong => DongList;
 
+    /// <summary>Các ô ruộng đang có cây.</summary>
+    public IReadOnlyList<TrangThaiRuong> Ruong => RuongList;
+
     /// <summary>Các ô tài nguyên đã chặt, cắt.</summary>
     public IReadOnlyList<Tile> DaLay => DaLayList;
+    public IReadOnlyList<TrangThaiVatNuoi> VatNuoi => VatNuoiList;
 }
 
 public enum Huong { Len, Phai, Xuong, Trai }
@@ -90,4 +98,24 @@ public sealed class TrangThaiDong(int id, Tile o, string mon, int so)
     public Tile O { get; } = o;
     public string Mon { get; } = mon;
     public int So { get; internal set; } = so;
+}
+
+/// <summary>Một cây trên ô ruộng.</summary>
+public sealed class TrangThaiRuong(Tile o, string cay, int lon, bool daTuoi)
+{
+    public Tile O { get; } = o;
+    public string Cay { get; } = cay;
+
+    /// <summary>Số đêm đã được tưới, dừng ở <c>so_dem_chin</c>.</summary>
+    public int Lon { get; internal set; } = lon;
+    public bool DaTuoi { get; internal set; } = daTuoi;
+}
+
+/// <summary>Một con vật; <c>Chuong</c> là id của công trình nó ở.</summary>
+public sealed class TrangThaiVatNuoi(int id, string loai, int chuong, bool daAn)
+{
+    public int Id { get; } = id;
+    public string Loai { get; } = loai;
+    public int Chuong { get; } = chuong;
+    public bool DaAn { get; internal set; } = daAn;
 }

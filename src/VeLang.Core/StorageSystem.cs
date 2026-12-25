@@ -51,6 +51,30 @@ internal sealed class StorageSystem(GameData data, GameState state, VillageMap m
         events.Add(new StorageChanged(storage.Id, hand.Mon, stock[hand.Mon]));
     }
 
+    /// <summary>Mọi kho cộng lại có đủ các món này.</summary>
+    public bool Has(IReadOnlyDictionary<string, int> goods) => goods.All(g => InStock(g.Key) >= g.Value);
+
+    public int InStock(string item) => Storages().Sum(s => s.TonKho!.GetValueOrDefault(item));
+
+    /// <summary>Lấy hàng ra dùng, kho đứng trước trong danh sách bị lấy trước. Chỉ gọi khi <see cref="Has"/>.</summary>
+    public void Take(IReadOnlyDictionary<string, int> goods)
+    {
+        foreach (string item in data.Mon.Keys)
+        {
+            int left = goods.GetValueOrDefault(item);
+            foreach (TrangThaiCongTrinh storage in Storages())
+            {
+                int amount = Math.Min(left, storage.TonKho!.GetValueOrDefault(item));
+                if (amount == 0) continue;
+                left -= amount;
+                storage.TonKho![item] -= amount;
+                events.Add(new StorageChanged(storage.Id, item, storage.TonKho[item]));
+            }
+        }
+    }
+
+    private IEnumerable<TrangThaiCongTrinh> Storages() => state.CongTrinhList.Where(c => c.TonKho != null);
+
     /// <summary>Đống đầu tiên trên ô mà tay nhặt được: tay trống, hoặc cùng món và chưa đầy.</summary>
     private TrangThaiDong? PileFor(Tile t) => state.DongList.Find(d => d.O == t && RoomInHand(d.Mon) > 0);
 

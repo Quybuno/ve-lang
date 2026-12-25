@@ -17,7 +17,7 @@ public sealed record Interact : ICommand;
 public sealed record Sleep : ICommand;
 
 /// <summary>Các mã khác ở mục 2.4 của MILESTONE_1_PLAN.md thêm dần theo đầu việc.</summary>
-public enum Result { OK, KHONG_CO_GI, DANG_BAN, KHO_DAY }
+public enum Result { OK, KHONG_CO_GI, DANG_BAN, KHO_DAY, THIEU_THUC_AN }
 
 public interface IGameEvent;
 
