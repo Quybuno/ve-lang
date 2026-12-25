@@ -6,11 +6,11 @@
 - Kế hoạch Mốc 1: @docs/MILESTONE_1_PLAN.md
 
 ## Nguyên tắc kỹ thuật (Luật sắt)
-- Engine: Godot 4 (ngôn ngữ: [Điền GDScript hoặc C#]).
+- Engine: Godot 4.8 bản .NET (ngôn ngữ: C# 14, .NET 10).
 - Mốc hiện tại: Mốc 1 (Prototype dùng hình khối tạm, KHÔNG vẽ pixel art phức tạp).
-- Kiến trúc bắt buộc: Tách cứng `core/` (lõi mô phỏng thuần dữ liệu, không gọi node hiển thị Godot) khỏi `presentation/`.
+- Kiến trúc bắt buộc: Tách cứng lõi mô phỏng thuần dữ liệu `src/VeLang.Core` (không gọi Godot) khỏi phần hiển thị `game/`. Bốn lớp data, core, persistence, presentation: xem mục 2 của `docs/MILESTONE_1_PLAN.md`.
 - Đa làng / Thế giới mở: Đóng gói dữ liệu từng làng vào cấu trúc `VillageData` thay vì biến toàn cục.
-- Data-driven: Mọi thông số công trình, cây trồng, vật nuôi đọc từ `data/*.json`.
+- Data-driven: Mọi thông số công trình, cây trồng, vật nuôi đọc từ `game/data/**/*.json`.
 
 ## Quy ước làm việc
 - Luôn đề xuất kế hoạch và cấu trúc file trước khi tạo hoặc sửa nhiều file.

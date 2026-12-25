@@ -1,0 +1,23 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Về Làng"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "C#")
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+
+[dotnet]
+
+project/assembly_name="VeLang"
+project/solution_directory=".."
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0

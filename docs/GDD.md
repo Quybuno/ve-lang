@@ -269,7 +269,7 @@ Chưa qua cổng thì không thêm nội dung. Muốn thêm một tính năng th
 ## 11. Câu hỏi mở
 
 1. Nhiều làng: mọi điểm `[mở]` ở mục 4.1.
-2. Có cần bản demo chạy trên trình duyệt không? Câu này quyết định C# hay GDScript, phải trả lời trước Mốc 1.
+2. (Đã chốt 25/12/2026) Dùng C#, nên không làm bản demo chạy trên trình duyệt.
 3. Mục tiêu dự án: học, hồ sơ năng lực, hay bán trên Steam.
 4. Làm một mình hay có nhóm; ai vẽ, ai làm âm thanh.
 5. Tên chính thức. "Về Làng" chưa được kiểm tra trùng tên.

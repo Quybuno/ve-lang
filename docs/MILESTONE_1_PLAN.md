@@ -22,7 +22,7 @@ Bản 25/12/2026. Mốc 1 trả lời một câu hỏi: **dựng nhà rồi th�
 
 ## 2. Kiến trúc
 
-Nền tảng `[đề xuất]`: Godot 4.8 bản .NET, C# 14, .NET 10, chạy trên PC. Godot 4 với C# chưa xuất được ra web; nếu cần demo trên trình duyệt thì đổi sang GDScript trước T0. Cách chia bốn lớp giữ nguyên trong cả hai trường hợp.
+Nền tảng: Godot 4.8 bản .NET, C# 14, .NET 10, chạy trên PC. Godot 4 với C# chưa xuất được ra web, nên không có demo trên trình duyệt.
 
 ### 2.1 Bốn lớp
 
@@ -38,7 +38,7 @@ Nền tảng `[đề xuất]`: Godot 4.8 bản .NET, C# 14, .NET 10, chạy trê
 ```text
 ve-lang/
   VeLang.sln
-  docs/                     GDD.md, ART_UI_SPEC.md, MILESTONE_1_PLAN.md
+  docs/                     GDD.md, ART_UI_SPEC.md, MILESTONE_1_PLAN.md, PROGRESS.md
   src/VeLang.Data/
   src/VeLang.Core/          TimeSystem, FieldSystem, BuildingSystem, StorageSystem, VillagerSystem
   src/VeLang.Persistence/
@@ -271,7 +271,9 @@ Chép nguyên vào `game/data/`. Mười bốn tệp này là đủ để chơi 
 
 - UTF-8, không chú thích trong JSON. Id viết `snake_case` không dấu, không đổi sau khi đã có bản lưu.
 - Khóa hay gặp: `o` ô `[x, y]`; `mon` món hàng; `so` số lượng; `ra` sinh ra; `an` ăn; `cua` cột cửa, đếm từ 0; `di`, `xay`, `gieo` là đi được, dựng được, gieo được.
-- Id không trùng; mọi id được nhắc tới đều tồn tại; `mau_tam.json` và `chu/vi.json` có đủ khóa cho mọi id.
+- Id không trùng; mọi id được nhắc tới đều tồn tại; hai tệp ở 6.6 có đủ khóa cho mọi id hiện ra màn hình.
+  - `chu/vi.json`: mọi công trình (`cong_trinh.`), món (`mon.`), dân làng (`dan_lang.`), việc phím E (`viec.`) và mã lỗi (`loi.`), trừ `OK`, `KHONG_CO_GI`, `DANG_BAN` vì ba mã này không hiện chữ. Ô đất, tài nguyên, cây, vật nuôi chưa cần tên.
+  - `mau_tam.json`: mọi ô đất, tài nguyên, món (`mon.`), vật nuôi, dân làng, công trình (theo `id`, hoặc đủ mọi `id.hinh`). Cây trồng dùng chung `cay_non`, `cay_chin`.
 - `hinh` có đúng `so_dem` + 1 phần tử. `cua` nhỏ hơn số cột.
 - Bản đồ đúng số hàng, số cột; mọi ký hiệu có trong `o_dat.json` hoặc `tai_nguyen.json`. Ô có tài nguyên thì nền là `co`.
 - Công trình có sẵn không chồng nhau, nằm trên ô `xay`. `loi_vao`, `diem_nghi`, mọi ô cửa đi tới được từ nhau.
@@ -519,7 +521,7 @@ Hai tệp này chỉ presentation đọc. Màu công trình tìm theo `id.hinh` 
 
 ## 7. Bản lưu mẫu
 
-Ngày 3, Chú Kha đang gánh gỗ về kho. `id_ke` là số `id` sẽ cấp tiếp theo; `da_lay` là các ô tài nguyên đã chặt, cắt; `buoc_di` là số bước đã đi từ `o` sang `o_toi`; `viec.dong` chỉ có nghĩa khi `di_lay`.
+Ngày 3, Chú Kha đang gánh gỗ về kho. `id_ke` là số `id` sẽ cấp tiếp theo; `da_lay` là các ô tài nguyên đã chặt, cắt; `buoc_di` là số bước đã đi từ `o` sang `o_toi`; `viec.dong` chỉ có nghĩa khi `di_lay`. Số hàng khớp luật bảo toàn: 8 cây cho 80 gỗ (60 dựng nhà, 10 trên đất, 10 trên vai), 10 bụi cỏ cho 50 rơm (40 dựng nhà, 10 trong kho).
 
 `user://luu/o_1.json`
 
@@ -531,27 +533,31 @@ Ngày 3, Chú Kha đang gánh gỗ về kho. `id_ke` là số `id` sẽ cấp ti
   "ban_do": "lang_cu_m1",
   "ngay": 3,
   "buoc_trong_ngay": 1482,
-  "id_ke": 9,
+  "id_ke": 13,
   "nguoi_choi": {"x": 23.5, "y": 4.5, "huong": "len", "tay": null, "dang_lam": null},
   "cong_trinh": [
     {"id": 1, "loai": "nha_nguoi_choi", "o": [9, 7], "dem_da_qua": 0},
     {"id": 2, "loai": "kho_moc1", "o": [17, 7], "dem_da_qua": 0, "ton": {"ngo": 4, "go": 0, "rom": 10, "trung": 1}},
     {"id": 3, "loai": "chuong_ga", "o": [24, 8], "dem_da_qua": 1},
-    {"id": 6, "loai": "nha_tranh", "o": [3, 6], "dem_da_qua": 2}
+    {"id": 9, "loai": "nha_tranh", "o": [3, 6], "dem_da_qua": 2}
   ],
   "dong": [
-    {"id": 8, "o": [21, 3], "mon": "go", "so": 10}
+    {"id": 12, "o": [21, 3], "mon": "go", "so": 10}
   ],
   "ruong": [
     {"o": [13, 14], "cay": "ngo", "lon": 1, "da_tuoi": false},
     {"o": [14, 14], "cay": "ngo", "lon": 1, "da_tuoi": false}
   ],
-  "da_lay": [[21, 14], [22, 15], [21, 3], [23, 3]],
+  "da_lay": [
+    [16, 5], [15, 3], [17, 3], [14, 5], [19, 3], [22, 5],
+    [23, 14], [21, 14], [25, 14], [22, 15], [24, 15], [21, 16], [23, 16], [25, 16],
+    [27, 14], [26, 15], [21, 3], [23, 3]
+  ],
   "vat_nuoi": [
     {"id": 4, "loai": "ga", "chuong": 3, "da_an": false}
   ],
   "dan_lang": [
-    {"loai": "chu_kha", "nha": 6, "o": [21, 3], "o_toi": [21, 4], "buoc_di": 12, "moi_ve": false, "viec": {"dong": 8, "mon": "go", "so": 10, "kho": 2, "trang_thai": "dang_ganh"}}
+    {"loai": "chu_kha", "nha": 9, "o": [21, 3], "o_toi": [21, 4], "buoc_di": 12, "moi_ve": false, "viec": {"dong": 12, "mon": "go", "so": 10, "kho": 2, "trang_thai": "dang_ganh"}}
   ]
 }
 ```
