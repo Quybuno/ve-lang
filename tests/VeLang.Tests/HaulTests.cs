@@ -172,17 +172,19 @@ public class HaulTests
         Assert.Contains(new HaulDelivered("chu_kha", "go", 8), sim.DrainEvents());
     }
 
-    [Fact]
-    public void Two_people_never_reserve_the_same_goods_or_room()
+    [Theory]
+    [InlineData(488, 2)] // 14 gỗ nhưng kho chỉ còn 12 chỗ
+    [InlineData(0, 4)]   // kho còn rộng nhưng đống chỉ còn 4 chưa ai giữ
+    public void Two_people_never_reserve_the_same_goods_or_room(int inStock, int second)
     {
         Dictionary<string, string> files = RealData.Files();
         files["data/dan_lang/bac_binh.json"] = files["data/dan_lang/chu_kha.json"].Replace("chu_kha", "bac_binh");
         Simulation sim = WithKha(GameData.Load(files));
         sim.State.DanLangList.Add(new TrangThaiDanLang("bac_binh", 5, StorageDoor, StorageDoor, 0, moiVe: false, viec: null));
         AddPile(sim, 20, 12, "go", 14);
-        sim.State.CongTrinh[1].TonKho!["ngo"] = 488;
+        sim.State.CongTrinh[1].TonKho!["ngo"] = inStock;
         sim.Wait(30);
-        Assert.Equal([10, 2], sim.State.DanLang.Select(v => v.Viec!.So)); // 14 gỗ nhưng kho chỉ còn 12 chỗ
+        Assert.Equal([10, second], sim.State.DanLang.Select(v => v.Viec!.So));
 
         sim.State.CongTrinh[1].TonKho!["ngo"] = 0;
         sim.PutPlayer(20, 13, Huong.Len);
