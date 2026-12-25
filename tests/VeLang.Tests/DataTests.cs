@@ -160,6 +160,16 @@ public class DataTests
     }
 
     [Fact]
+    public void Needs_a_map_with_a_bed_to_start_on()
+    {
+        const string home = "data/cong_trinh/nha_nguoi_choi.json";
+        Dictionary<string, string> files = RealData.Files();
+        files[home] = files[home].Replace("\"cho_ngu\": true", "\"cho_ngu\": false");
+        DataException e = Assert.Throws<DataException>(() => GameData.Load(files));
+        Assert.Equal("data/ban_do/", Assert.Single(e.Errors).File);
+    }
+
+    [Fact]
     public void Order_does_not_depend_on_file_enumeration()
     {
         Dictionary<string, string> files = RealData.Files();

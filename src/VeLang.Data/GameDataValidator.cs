@@ -31,6 +31,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
         foreach (Source<DanLang> s in sources.DanLang) CheckDanLang(s);
         Check(sources.BanDo.Count > 0, GameData.BanDoFolder, "", "Phải có ít nhất một bản đồ.");
+        Check(data.BanDo.Values.Any(data.HasBed), GameData.BanDoFolder, "",
+            "Phải có một bản đồ đặt sẵn công trình có cho_ngu, để ván mới bắt đầu ở đó.");
         foreach (Source<BanDo> s in sources.BanDo) CheckBanDo(s);
     }
 

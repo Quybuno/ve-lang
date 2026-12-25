@@ -24,6 +24,9 @@ public sealed record GameData(
         [CanBangFile, MonFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile];
     private static readonly string[] KnownFolders = [CongTrinhFolder, CayFolder, VatNuoiFolder, DanLangFolder, BanDoFolder];
 
+    /// <summary>Bản đồ có sẵn chỗ ngủ cho người chơi hay không.</summary>
+    public bool HasBed(BanDo map) => map.CongTrinh.Any(c => CongTrinh.TryGetValue(c.Loai, out CongTrinh? def) && def.ChoNgu);
+
     /// <param name="files">Khóa là đường dẫn như <c>data/cay/ngo.json</c>, giá trị là nội dung tệp.</param>
     /// <exception cref="DataException">Có tệp thiếu, thừa hoặc sai.</exception>
     public static GameData Load(IReadOnlyDictionary<string, string> files)

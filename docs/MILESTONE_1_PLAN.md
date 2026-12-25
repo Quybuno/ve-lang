@@ -92,6 +92,7 @@ namespace VeLang.Core;
 public interface ISimulation
 {
     GameState State { get; }                       // presentation chỉ đọc
+    VillageMap Map { get; }                        // nền, tài nguyên còn lại, ô đi được; chỉ đọc
     void Step(MoveInput move);                     // gọi đúng 60 lần mỗi giây thật
     Result Execute(ICommand command);              // gọi giữa hai bước
     Result Check(ICommand command);                // như Execute nhưng không đổi gì; dùng để tô bóng nhà
@@ -276,7 +277,7 @@ Chép nguyên vào `game/data/`. Mười bốn tệp này là đủ để chơi 
   - `mau_tam.json`: mọi ô đất, tài nguyên, món (`mon.`), vật nuôi, dân làng, công trình (theo `id`, hoặc đủ mọi `id.hinh`). Cây trồng dùng chung `cay_non`, `cay_chin`.
 - `hinh` có đúng `so_dem` + 1 phần tử. `cua` nhỏ hơn số cột.
 - Bản đồ đúng số hàng, số cột; mọi ký hiệu có trong `o_dat.json` hoặc `tai_nguyen.json`. Ô có tài nguyên thì nền là `co`.
-- Công trình có sẵn không chồng nhau, nằm trên ô `xay`. `loi_vao`, `diem_nghi`, mọi ô cửa đi tới được từ nhau.
+- Công trình có sẵn không chồng nhau, nằm trên ô `xay`. `loi_vao`, `diem_nghi`, mọi ô cửa đi tới được từ nhau. Ván mới bắt đầu ở bản đồ đầu tiên có công trình `cho_ngu` đặt sẵn; phải có ít nhất một bản đồ như vậy.
 - `lich` xếp theo giờ tăng dần, dòng đầu đúng `gio_day`.
 
 ### 6.2 Luật và danh mục
