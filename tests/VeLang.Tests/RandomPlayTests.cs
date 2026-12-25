@@ -18,7 +18,7 @@ public class RandomPlayTests
     private Simulation _played = null!, _reloaded = null!;
     private readonly HashSet<Result> _results = [];
     private readonly Dictionary<string, int> _expected = [];
-    private int _fed, _harvests, _eggs, _moves;
+    private int _fed, _harvests, _eggs, _moves, _hauls;
     private int _reloads;
 
     [Theory]
@@ -62,7 +62,8 @@ public class RandomPlayTests
         Assert.True(_harvests > 3 && _eggs > 3, $"Chỉ gặt {_harvests} lần, có {_eggs} trứng.");
         Assert.Superset(new HashSet<Result> { Result.NGOAI_BAN_DO, Result.O_KHONG_XAY_DUOC, Result.VUONG, Result.THIEU_VAT_LIEU }, _results);
         if (capacity < 100) Assert.Contains(Result.KHO_DAY, _results);
-        else Assert.True(state.CongTrinh.Count > 4 && _moves > 3 && state.DanLang.Count == 1, $"Có {state.CongTrinh.Count} công trình, dời {_moves} lần.");
+        else Assert.True(state.CongTrinh.Count > 4 && _moves > 3, $"Có {state.CongTrinh.Count} công trình, dời {_moves} lần.");
+        Assert.True(_hauls > 20 || capacity < 100, $"Chỉ chở {_hauls} chuyến.");
     }
 
     private void HoldRandomKeys()
@@ -92,13 +93,21 @@ public class RandomPlayTests
         }
     }
 
-    /// <summary>Đặt hoặc dời nhà tới một chỗ bất kỳ, kể cả chỗ không hợp lệ.</summary>
+    /// <summary>Đặt hoặc dời nhà tới một chỗ bất kỳ, kể cả chỗ không hợp lệ. Có khi rê bóng vài chỗ để tìm chỗ được.</summary>
     private void Build()
     {
-        Tile origin = new(_random.Next(-1, _played.Map.Cols), _random.Next(-1, _played.Map.Rows));
         TrangThaiCongTrinh[] movable = [.. _played.State.CongTrinh.Where(c => _data.CanBang.DungDuoc.Contains(c.Loai))];
-        if (movable.Length > 0 && _random.Next(2) == 0) Execute(new MoveBuilding(movable[_random.Next(movable.Length)].Id, origin));
-        else Execute(new PlaceBuilding(_data.CanBang.DungDuoc[_random.Next(_data.CanBang.DungDuoc.Count)], origin));
+        int? moved = movable.Length > 0 && _random.Next(2) == 0 ? movable[_random.Next(movable.Length)].Id : null;
+        string def = _data.CanBang.DungDuoc[_random.Next(_data.CanBang.DungDuoc.Count)];
+        ICommand command;
+        int tries = _random.Next(2) == 0 ? 1 : 20;
+        do
+        {
+            Tile origin = new(_random.Next(-1, _played.Map.Cols), _random.Next(-1, _played.Map.Rows));
+            command = moved is { } id ? new MoveBuilding(id, origin) : new PlaceBuilding(def, origin);
+        }
+        while (--tries > 0 && _played.Check(command) != Result.OK);
+        Execute(command);
     }
 
     private IEnumerable<Tile> PlacesToGo()
@@ -109,7 +118,7 @@ public class RandomPlayTests
                 if (map.ResourceAt(new Tile(x, y)) != null || map.GroundAt(new Tile(x, y)).Gieo) yield return new Tile(x, y);
         foreach (TrangThaiDong pile in _played.State.Dong) yield return pile.O;
         foreach (TrangThaiCongTrinh c in _played.State.CongTrinh)
-            for (int weight = c.Ton != null && _played.State.NguoiChoi.Tay != null ? 15 : 3; weight > 0; weight--)
+            for (int weight = c.Ton != null && _played.State.NguoiChoi.Tay != null ? 15 : _data.CongTrinh[c.Loai].Nuoi != null ? 8 : 2; weight > 0; weight--)
                 yield return _data.CongTrinh[c.Loai].DoorAt(c.O);
     }
 
@@ -130,6 +139,7 @@ public class RandomPlayTests
             case ActionDone(var action, var t) when !RuleIds.TimedActions.Contains(action):
                 Add(_data.TaiNguyen.Values.First(r => r.KyHieu == map.Nen[t.Y][t.X]).Ra, 1);
                 break;
+            case HaulDelivered: _hauls++; break;
             case DayStarted:
                 Add(_data.VatNuoi["ga"].Ra, _fed);
                 _eggs += _fed;
@@ -154,9 +164,14 @@ public class RandomPlayTests
                 Assert.Fail($"{item}: phải có {_expected[item]}, đang có {total}; ngày {state.Ngay}, bước {state.BuocTrongNgay}.");
         if (state.Dong.Any(d => d.So <= 0)) Assert.Fail("Có đống hàng rỗng.");
         if (state.NguoiChoi.Tay is { So: < 1 or > 10 }) Assert.Fail($"Tay cầm {state.NguoiChoi.Tay}.");
+        ViecCho[] jobs = [.. state.DanLang.Where(v => v.Viec != null).Select(v => v.Viec!)];
         foreach (TrangThaiCongTrinh c in state.CongTrinh)
-            if (c.Ton is { } stock && (stock.Values.Any(n => n < 0) || stock.Values.Sum() > _data.CongTrinh[c.Loai].Kho!.SucChua))
-                Assert.Fail($"Kho {c.Id} sai: {string.Join(", ", stock)}.");
+            if (c.Ton is { } stock && (stock.Values.Any(n => n < 0)
+                || stock.Values.Sum() + jobs.Where(j => j.Kho == c.Id).Sum(j => j.So) > _data.CongTrinh[c.Loai].Kho!.SucChua))
+                Assert.Fail($"Kho {c.Id} sai: {string.Join(", ", stock)}; đang chở {string.Join(", ", jobs)}.");
+        foreach (ViecCho job in jobs)
+            if (job.So is < 1 or > 10 || (job.TrangThai == TrangThaiViec.DiLay && !(state.Dong.FirstOrDefault(d => d.Id == job.Dong)?.So >= job.So)))
+                Assert.Fail($"Việc chở sai: {job}.");
     }
 
     private void Step(MoveInput move)
