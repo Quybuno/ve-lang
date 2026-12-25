@@ -70,6 +70,7 @@ public static class GameStateJson
         region["nen_hoang"] = new JsonArray();
         player["tui"] = new JsonArray();
         player["dang_chon"] = null;
+        save["xu"] = 0;
         save["vung"] = new JsonArray(region);
     }
 

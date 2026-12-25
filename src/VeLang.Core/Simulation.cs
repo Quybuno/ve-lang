@@ -17,6 +17,12 @@ public interface ISimulation
     /// <summary>Hôm nay trời mưa.</summary>
     bool IsRaining { get; }
 
+    /// <summary>Hôm nay thuyền buôn đang đậu ở bến.</summary>
+    bool BoatIsHere { get; }
+
+    /// <summary>Ngày thuyền ghé kế tiếp, không tính hôm nay.</summary>
+    int? NextBoatDay { get; }
+
     /// <summary>Gọi đúng <c>buoc_moi_giay</c> lần mỗi giây thật.</summary>
     void Step(MoveInput move);
 
@@ -35,6 +41,9 @@ public interface ISimulation
     /// <summary>Người này đang ở trong nhà mình, nên không thấy trên đường.</summary>
     bool IsHome(TrangThaiDanLang villager);
 
+    /// <summary>Lượng một món trong mọi kho của làng.</summary>
+    int InStock(string item);
+
     /// <summary>Vật liệu mà cả làng còn thiếu để dựng, rỗng nếu đủ.</summary>
     IReadOnlyDictionary<string, int> Missing(string defId);
 
@@ -50,7 +59,7 @@ public sealed class Simulation : ISimulation
     private readonly GameData _data;
     private readonly TimeSystem _time;
     private readonly BagSystem _bag;
-    private readonly WeatherSystem _weather;
+    private readonly CalendarSystem _calendar;
     private readonly List<Region> _regions = [];
     private readonly List<IGameEvent> _events = [];
     private Region _here;
@@ -64,23 +73,25 @@ public sealed class Simulation : ISimulation
         State = state;
         _time = new TimeSystem(data, state);
         _bag = new BagSystem(data, state.NguoiChoi, _events);
-        _weather = new WeatherSystem(data, state);
+        _calendar = new CalendarSystem(data, state);
         AddNewRegions();
-        foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _weather, _bag, _regions, _events));
+        foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _calendar, _bag, _regions, _events));
         _here = PlayerRegion();
     }
 
     public GameState State { get; }
     public TrangThaiVung Region => _here.State;
     public VillageMap Map => _here.Map;
-    public bool IsRaining => _weather.IsRaining;
+    public bool IsRaining => _calendar.IsRaining;
+    public bool BoatIsHere => _calendar.BoatIsHere;
+    public int? NextBoatDay => _calendar.NextBoatDay;
 
     /// <summary>Ván mới trên bản đồ đầu tiên có chỗ ngủ, người chơi đứng ở ô cửa nhà mình.</summary>
     public static Simulation NewGame(GameData data)
     {
         BanDo map = data.BanDo.Values.First(data.HasBed);
         TrangThaiNguoiChoi player = new(map.LangId, map.VungId, x: 0, y: 0, Huong.Xuong, tay: null, dangLam: null, tui: [.. data.CanBang.BanDau.Select(g => new SoHang(g.Key, g.Value))], dangChon: null);
-        Simulation sim = new(data, new GameState(ngay: 1, buocTrongNgay: 0, idKe: 1, player, vung: []));
+        Simulation sim = new(data, new GameState(ngay: 1, buocTrongNgay: 0, idKe: 1, xu: 0, player, vung: []));
         sim.PutPlayerAtHome();
         return sim;
     }
@@ -98,6 +109,7 @@ public sealed class Simulation : ISimulation
         Interact => _here.Actions.Check(),
         Sleep => _here.Actions.IsBusy ? Result.DANG_BAN : Result.OK,
         TakeGoods c => _here.Actions.CheckTake(c.ItemId),
+        SellGoods or BuyItem or BuyAnimal => _here.Actions.CheckTrade(command),
         SelectItem c => _bag.CanSelect(c.ItemId) ? Result.OK : Result.KHONG_CO_GI,
         PlaceBuilding c => _here.Buildings.CheckPlace(c.DefId, c.Origin),
         MoveBuilding c => _here.Buildings.CheckMove(c.BuildingId, c.Origin),
@@ -114,6 +126,7 @@ public sealed class Simulation : ISimulation
             case PlaceBuilding c: _here.Buildings.Place(c.DefId, c.Origin); break;
             case MoveBuilding c: _here.Buildings.Move(c.BuildingId, c.Origin); break;
             case TakeGoods c: _here.Actions.Take(c.ItemId); break;
+            case SellGoods or BuyItem or BuyAnimal: _here.Actions.Trade(command); break;
             case SelectItem c: _bag.Select(c.ItemId); break;
             // Ngủ bằng lệnh Sleep hoặc bằng phím E ở cửa nhà mình đều như nhau.
             case Interact when PeekInteract() is { ActionId: not RuleIds.Ngu } work: _here.Actions.Start(work); break;
@@ -129,6 +142,8 @@ public sealed class Simulation : ISimulation
 
     public bool IsHome(TrangThaiDanLang villager) =>
         _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.IsHome(villager);
+
+    public int InStock(string item) => _here.Stock.InStock(item);
 
     public IReadOnlyDictionary<string, int> Missing(string defId) => _here.Buildings.Missing(defId);
 

@@ -9,28 +9,31 @@ namespace VeLang.Core;
 internal sealed class Region
 {
     private readonly FieldSystem _fields;
-    private readonly AnimalSystem _animals;
     private readonly ResourceSystem _resources;
 
-    public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, WeatherSystem weather, BagSystem bag, IReadOnlyList<Region> all, List<IGameEvent> events)
+    public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, CalendarSystem calendar, BagSystem bag, IReadOnlyList<Region> all, List<IGameEvent> events)
     {
         State = state;
         Map = new VillageMap(data, state);
         Movement = new MovementSystem(data, game.NguoiChoi, Map);
         Storage = new StorageSystem(data, game, state, Map, bag, events);
         AccessSystem access = new(data, state, Map);
-        _fields = new FieldSystem(data, state, Map, Storage, bag, weather);
-        _resources = new ResourceSystem(game, state, Map, access, Storage, weather);
-        _animals = new AnimalSystem(data, state, Map, Storage);
+        _fields = new FieldSystem(data, state, Map, Storage, bag, calendar);
+        _resources = new ResourceSystem(game, state, Map, access, Storage, calendar);
+        Animals = new AnimalSystem(data, game, state, Map, Storage, events);
         HaulSystem hauls = new(data, state, Map, Storage);
-        Actions = new ActionSystem(data, game.NguoiChoi, Map, Movement, Storage, _resources, new RuinSystem(game, state, Map, Movement, Storage, events), _fields, _animals, hauls, events);
+        Stock = new VillageStock(data, state, all);
+        TradeSystem trade = new(data, game, state, calendar, Stock, bag, all, events);
+        Actions = new ActionSystem(data, game.NguoiChoi, Map, Movement, Storage, _resources, new RuinSystem(game, state, Map, Movement, Storage, events), _fields, Animals, hauls, trade, events);
         Villagers = new VillagerSystem(data, game, state, Map, time, Storage, hauls, events);
-        Buildings = new BuildingSystem(data, game, state, Map, access, Movement, new VillageStock(data, state, all), Villagers, events);
+        Buildings = new BuildingSystem(data, game, state, Map, access, Movement, Stock, Villagers, events);
     }
 
     public TrangThaiVung State { get; }
     public VillageMap Map { get; }
     public StorageSystem Storage { get; }
+    public VillageStock Stock { get; }
+    public AnimalSystem Animals { get; }
     public VillagerSystem Villagers { get; }
 
     // Ba hệ thống dưới đây làm theo lệnh của người chơi, nên chỉ dùng ở vùng người chơi đang đứng.
@@ -44,7 +47,7 @@ internal sealed class Region
         Villagers.Night();
         Buildings.Night();
         _fields.Night();
-        _animals.Night();
+        Animals.Night();
         _resources.Night();
     }
 }

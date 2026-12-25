@@ -4,7 +4,7 @@ namespace VeLang.Core;
 
 /// <summary>Cây gỗ, cỏ, đất sét: lấy đi và mọc lại.</summary>
 internal sealed class ResourceSystem(
-    GameState game, TrangThaiVung state, VillageMap map, AccessSystem access, StorageSystem storage, WeatherSystem weather)
+    GameState game, TrangThaiVung state, VillageMap map, AccessSystem access, StorageSystem storage, CalendarSystem calendar)
 {
     /// <summary>Ô chỉ còn nền, hàng rơi tại chỗ.</summary>
     public void Gather(Tile t)
@@ -28,7 +28,7 @@ internal sealed class ResourceSystem(
     }
 
     private bool IsDue(MocLai? again, TaiNguyenDaLay taken) =>
-        again != null && (again.SauMua && weather.IsRaining || again.SoDem is { } nights && game.Ngay + 1 - taken.Ngay >= nights);
+        again != null && (again.SauMua && calendar.IsRaining || again.SoDem is { } nights && game.Ngay + 1 - taken.Ngay >= nights);
 
     private bool IsOccupied(Tile t) =>
         map.BuildingOn(t) != null || access.IsNeeded(t) || state.DongList.Exists(d => d.O == t);

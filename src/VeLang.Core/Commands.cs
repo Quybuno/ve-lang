@@ -23,6 +23,15 @@ public sealed record TakeGoods(string ItemId) : ICommand;
 /// <summary>Chọn một món trong túi để dùng trước.</summary>
 public sealed record SelectItem(string ItemId) : ICommand;
 
+/// <summary>Đang ở bến có thuyền: bán hàng trong kho của làng.</summary>
+public sealed record SellGoods(string ItemId, int Amount) : ICommand;
+
+/// <summary>Đang ở bến có thuyền: mua đồ nhẹ, vào thẳng túi.</summary>
+public sealed record BuyItem(string ItemId, int Amount) : ICommand;
+
+/// <summary>Đang ở bến có thuyền: mua một con giống, về thẳng chuồng còn chỗ.</summary>
+public sealed record BuyAnimal(string AnimalId) : ICommand;
+
 /// <param name="Origin">Ô trên trái của nền.</param>
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;
 
@@ -39,6 +48,7 @@ public enum Result
 
     /// <summary>Lớp dưới của nền hoang phải chờ tới mai.</summary>
     DE_QUA_DEM,
+    THIEU_XU, HET_CHO_NUOI,
     VUNG_KHONG_DUNG_NHA,
     NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU,
 }
@@ -67,6 +77,12 @@ public sealed record StorageChanged(int BuildingId, string ItemId, int Amount) :
 
 /// <param name="Amount">Số còn lại trong túi, 0 là hết.</param>
 public sealed record BagChanged(string ItemId, int Amount) : IGameEvent;
+
+/// <param name="Amount">Số xu sau khi thay đổi.</param>
+public sealed record MoneyChanged(int Amount) : IGameEvent;
+
+/// <summary>Con vật mới về chuồng.</summary>
+public sealed record AnimalArrived(string AnimalId, int CoopId) : IGameEvent;
 
 /// <summary>Công trình vừa đặt, cao thêm, xong hoặc dời chỗ.</summary>
 /// <param name="Stage">Tên hình đang hiện, một phần tử của <c>hinh</c>.</param>

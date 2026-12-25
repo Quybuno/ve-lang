@@ -9,7 +9,7 @@ namespace VeLang.Core;
 /// Lớp persistence dựng lại trạng thái qua hàm dựng của từng lớp trong tệp này: mỗi tham số là một khóa của bản lưu
 /// và trùng tên với một thuộc tính. Thêm trạng thái mới thì phải thêm cả hai, và nâng <c>phien_ban</c>.
 /// </remarks>
-public sealed class GameState(int ngay, int buocTrongNgay, int idKe, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung)
+public sealed class GameState(int ngay, int buocTrongNgay, int idKe, int xu, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung)
 {
     internal readonly List<TrangThaiVung> VungList = [.. vung];
 
@@ -22,13 +22,16 @@ public sealed class GameState(int ngay, int buocTrongNgay, int idKe, TrangThaiNg
     /// <summary>Số id sẽ cấp tiếp theo cho công trình, đống hàng, vật nuôi. Id không trùng giữa các vùng.</summary>
     public int IdKe { get; internal set; } = idKe;
 
+    /// <summary>Tiền của cả làng.</summary>
+    public int Xu { get; internal set; } = xu;
+
     public TrangThaiNguoiChoi NguoiChoi { get; } = nguoiChoi;
 
     /// <summary>Mọi vùng của mọi làng đã có trong ván này.</summary>
     public IReadOnlyList<TrangThaiVung> Vung => VungList;
 
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
-    internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe,
+    internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu,
         new TrangThaiNguoiChoi(NguoiChoi.LangId, NguoiChoi.VungId, NguoiChoi.X, NguoiChoi.Y, NguoiChoi.Huong, NguoiChoi.Tay, NguoiChoi.DangLam, NguoiChoi.Tui, NguoiChoi.DangChon),
         [.. VungList.Select(v => v.Copy())]);
 }

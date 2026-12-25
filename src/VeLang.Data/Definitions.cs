@@ -64,6 +64,21 @@ public sealed record MocLai(int? SoDem = null, bool SauMua = false);
 /// <param name="NgayMua">Theo mùa: những ngày mưa trong mùa, đếm từ 1. Mùa không có ở đây thì không mưa.</param>
 public sealed record ThoiTiet(int SoNgayMotMua, IReadOnlyDictionary<string, IReadOnlyList<int>> NgayMua);
 
+/// <summary>Thuyền buôn: ghé ngày nào, mua gì, bán gì, giá bao nhiêu xu một đơn vị.</summary>
+/// <param name="NgayGhe">Theo mùa: những ngày thuyền ghé trong mùa, đếm từ 1.</param>
+/// <param name="ThuMua">Hàng thuyền mua của làng.</param>
+/// <param name="Ban">Đồ nhẹ thuyền bán cho người chơi.</param>
+/// <param name="BanVatNuoi">Con giống thuyền bán.</param>
+/// <param name="LoThuMua">Mỗi lần bấm thì làng bán chừng này đơn vị, kho còn ít hơn thì bán hết.</param>
+/// <param name="LoBan">Mỗi lần bấm thì người chơi mua chừng này đơn vị.</param>
+public sealed record Thuyen(
+    IReadOnlyDictionary<string, IReadOnlyList<int>> NgayGhe,
+    IReadOnlyDictionary<string, int> ThuMua,
+    IReadOnlyDictionary<string, int> Ban,
+    IReadOnlyDictionary<string, int> BanVatNuoi,
+    int LoThuMua,
+    int LoBan);
+
 /// <summary>
 /// Hành vi suy từ khóa có mặt: <c>Nguoi</c> là nhà đón hộ, <c>ChoNgu</c> là chỗ ngủ,
 /// <c>Nuoi</c> là chuồng, <c>Kho</c> là kho.
@@ -138,6 +153,9 @@ public sealed record BanDo(
     /// <summary>Các nền nhà hoang có từ đầu. Chưa dọn xong thì chặn đường và không dựng nhà lên được.</summary>
     public IReadOnlyList<NenCoSan> NenHoang { get; init; } = [];
 
+    /// <summary>Ô đứng để mua bán khi thuyền buôn ghé, null nếu vùng này không có bến.</summary>
+    public Tile? BenDo { get; init; }
+
     /// <summary>Vùng này có cho đặt công trình mới hay không.</summary>
     public bool DungNha { get; init; } = true;
 }
@@ -156,7 +174,7 @@ public static class RuleIds
 {
     /// <summary>Việc phím E có sẵn. Việc trên tài nguyên lấy thêm từ <see cref="TaiNguyen.Viec"/>.</summary>
     public const string Nhat = "nhat", CatKho = "cat_kho", ChoAn = "cho_an", Ngu = "ngu", Gieo = "gieo", Gat = "gat", Tuoi = "tuoi",
-        LayHang = "lay_hang", DonNen = "don_nen";
+        LayHang = "lay_hang", DonNen = "don_nen", MuaBan = "mua_ban";
 
     /// <summary>Loại món bỏ túi, không ôm trên tay và không vào kho.</summary>
     public const string DoNhe = "do_nhe";
@@ -171,7 +189,7 @@ public static class RuleIds
     public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi, DonNen];
 
     /// <summary>Những việc phải hỏi người chơi trước khi làm, nên giữ phím E không làm tới.</summary>
-    public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang];
+    public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang, MuaBan];
     public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, Nghi, ONha];
     public static IReadOnlyList<string> Seasons { get; } = ["xuan", "ha", "thu", "dong"];
 }

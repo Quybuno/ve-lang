@@ -5,7 +5,7 @@ namespace VeLang.Core;
 /// <summary>Phím E, mục 3 của MILESTONE_1_PLAN.md: chọn việc, đếm thời gian, làm xong mới tính kết quả.</summary>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
-    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, AnimalSystem animals, HaulSystem hauls, List<IGameEvent> events)
+    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, AnimalSystem animals, HaulSystem hauls, TradeSystem trade, List<IGameEvent> events)
 {
     public bool IsBusy => player.DangLam != null;
 
@@ -20,7 +20,7 @@ internal sealed class ActionSystem(
 
     public Result Check() =>
         IsBusy ? Result.DANG_BAN
-        : Peek() is { ActionId: RuleIds.LayHang } ? Result.CHON_MON
+        : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan } ? Result.CHON_MON
         : Peek() != null ? Result.OK
         : TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
         : TilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
@@ -36,6 +36,16 @@ internal sealed class ActionSystem(
 
     /// <summary>Chỉ gọi khi <see cref="CheckTake"/> cho phép.</summary>
     public void Take(string item) => storage.TakeOut(Peek()!.Value.Tile, item);
+
+    public Result CheckTrade(ICommand command) =>
+        IsBusy ? Result.DANG_BAN : Peek() is { ActionId: RuleIds.MuaBan } ? trade.Check(command) : Result.KHONG_CO_GI;
+
+    /// <summary>Chỉ gọi khi <see cref="CheckTrade"/> cho phép.</summary>
+    public void Trade(ICommand command)
+    {
+        trade.Execute(command);
+        hauls.FitToWhatIsLeft();
+    }
 
     public void Start(Hint hint) => player.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0);
 
@@ -59,6 +69,7 @@ internal sealed class ActionSystem(
         if (storage.CanPickUp(t)) yield return RuleIds.Nhat;
         if (storage.CanStore(t)) yield return RuleIds.CatKho;
         if (storage.CanTakeOut(t)) yield return RuleIds.LayHang;
+        if (trade.CanTrade(t)) yield return RuleIds.MuaBan;
         if (animals.CanFeed(t)) yield return RuleIds.ChoAn;
         if (map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai].ChoNgu) yield return RuleIds.Ngu;
         if (map.Contains(t) && map.ResourceAt(t) is { } resource) yield return resource.Viec;

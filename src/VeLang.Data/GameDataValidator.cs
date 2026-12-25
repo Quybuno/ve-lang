@@ -10,6 +10,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
     {
         CheckCanBang();
         CheckThoiTiet();
+        CheckThuyen();
         CheckMon();
         CheckSymbols();
         foreach (Source<TaiNguyen> s in sources.TaiNguyen)
@@ -91,11 +92,39 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         const string file = GameData.ThoiTietFile;
         ThoiTiet w = data.ThoiTiet;
         Positive(w.SoNgayMotMua, file, "so_ngay_mot_mua");
-        foreach ((string season, IReadOnlyList<int> days) in w.NgayMua)
+        CheckDays(w.NgayMua, file, "ngay_mua");
+    }
+
+    private void CheckThuyen()
+    {
+        const string file = GameData.ThuyenFile;
+        Thuyen boat = data.Thuyen;
+        CheckDays(boat.NgayGhe, file, "ngay_ghe");
+        Positive(boat.LoThuMua, file, "lo_thu_mua");
+        Positive(boat.LoBan, file, "lo_ban");
+        Amounts(boat.ThuMua, file, "thu_mua");
+        Amounts(boat.Ban, file, "ban");
+        foreach (string item in boat.ThuMua.Keys.Where(data.Mon.ContainsKey))
+            Check(data.CongTrinh.Values.Any(c => c.Kho?.Loai.Contains(data.Mon[item].Loai) == true), file, $"thu_mua.{item}", "Hàng bán lấy từ kho, mà không kho nào nhận món này.");
+        foreach (string item in boat.Ban.Keys.Where(data.Mon.ContainsKey))
+            Check(IsLight(item), file, $"ban.{item}", $"Đồ mua về bỏ túi, nên phải là món \"{RuleIds.DoNhe}\".");
+        foreach ((string animal, int price) in boat.BanVatNuoi)
         {
-            OneOf(RuleIds.Seasons, season, file, $"ngay_mua.{season}", "mùa");
+            Exists(data.VatNuoi, animal, file, $"ban_vat_nuoi.{animal}", "vật nuôi");
+            Positive(price, file, $"ban_vat_nuoi.{animal}");
+        }
+        if (boat.NgayGhe.Values.Any(days => days.Count > 0))
+            Check(data.BanDo.Values.Any(m => m.BenDo != null), file, "ngay_ghe", "Có ngày thuyền ghé thì phải có một bản đồ có ben_do.");
+    }
+
+    /// <summary>Những ngày trong mùa viết sẵn, theo từng mùa.</summary>
+    private void CheckDays(IReadOnlyDictionary<string, IReadOnlyList<int>> daysOfSeasons, string file, string key)
+    {
+        foreach ((string season, IReadOnlyList<int> days) in daysOfSeasons)
+        {
+            OneOf(RuleIds.Seasons, season, file, $"{key}.{season}", "mùa");
             for (int i = 0; i < days.Count; i++)
-                Check(days[i] >= 1 && days[i] <= w.SoNgayMotMua, file, $"ngay_mua.{season}[{i}]", $"Phải từ 1 tới {w.SoNgayMotMua}.");
+                Check(days[i] >= 1 && days[i] <= data.ThoiTiet.SoNgayMotMua, file, $"{key}.{season}[{i}]", $"Phải từ 1 tới {data.ThoiTiet.SoNgayMotMua}.");
         }
     }
 
@@ -245,6 +274,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
 
         for (int i = 0; i < map.LoiDi.Count; i++) places.Add((map.LoiDi[i].O, $"loi_di[{i}].o"));
+
+        if (map.BenDo is { } pier) places.Add((pier, "ben_do"));
 
         // Mọi nơi phải đi tới được từ lối vào.
         IReadOnlyDictionary<Tile, int> reached =
