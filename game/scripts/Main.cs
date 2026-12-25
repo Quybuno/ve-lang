@@ -1,14 +1,16 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using VeLang.Core;
 using VeLang.Data;
 
 namespace VeLang.Game;
 
-/// <summary>Cảnh gốc: nạp dữ liệu, mở ván, đưa phím vào lõi đúng số bước mỗi giây.</summary>
+/// <summary>Cảnh gốc: nạp dữ liệu, mở ván, đưa phím vào lõi đúng số bước mỗi giây, báo cho phần hình khi có thay đổi.</summary>
 public partial class Main : Node2D
 {
     private Simulation? _sim;
+    private WorldView _world = null!;
     private PlayerView _player = null!;
     private Hud _hud = null!;
 
@@ -31,12 +33,13 @@ public partial class Main : Node2D
 
         Engine.PhysicsTicksPerSecond = data.CanBang.BuocMoiGiay;
         _sim = Simulation.NewGame(data);
+        _world = GetNode<WorldView>("World");
         _player = GetNode<PlayerView>("Player");
         _hud = GetNode<Hud>("Hud");
-        GetNode<WorldView>("World").Setup(data, display, _sim);
-        GetNode<TargetView>("Target").Setup(_sim);
+        _world.Setup(data, display, _sim);
+        GetNode<TargetView>("Target").Setup(data, _sim);
         _player.Setup(data, display, _sim);
-        _hud.Setup(data, display, _sim);
+        _hud.Setup(data, display, _sim, _player);
         _hud.SleepConfirmed += () => Execute(new Interact());
     }
 
@@ -57,14 +60,18 @@ public partial class Main : Node2D
 
     private void Execute(ICommand command)
     {
-        _sim!.Execute(command);
+        _hud.ShowResult(_sim!.Execute(command));
         HandleEvents();
     }
 
     private void HandleEvents()
     {
-        foreach (IGameEvent e in _sim!.DrainEvents())
-            if (e is DayStarted) _player.OnMovedAway();
+        IReadOnlyList<IGameEvent> events = _sim!.DrainEvents();
+        if (events.Count == 0) return;
+        if (events.Any(e => e is DayStarted)) _player.OnMovedAway();
+        _world.QueueRedraw();
+        _player.QueueRedraw();
+        _hud.OnChanged();
     }
 
     private static int Axis(Key minus, Key minusArrow, Key plus, Key plusArrow) =>
