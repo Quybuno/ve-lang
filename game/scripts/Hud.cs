@@ -8,11 +8,11 @@ using VeLang.Data;
 namespace VeLang.Game;
 
 /// <summary>
-/// Giờ, ngày, bảng kho, hàng trên tay, tên việc của phím E và câu hỏi trước khi ngủ. Khung ở mục 6.5 của ART_UI_SPEC.md.
+/// Giờ, ngày, bảng kho, hàng trên tay, tên việc của phím E, tin mới và câu hỏi trước khi ngủ. Khung ở mục 6.5 của ART_UI_SPEC.md.
 /// </summary>
 public partial class Hud : CanvasLayer
 {
-    private const double MessageSeconds = 2;
+    private const double MessageSeconds = 2, NewsSeconds = 6;
     private const int HelpGap = 12;
 
     private readonly Dictionary<string, Label> _amounts = [];
@@ -20,22 +20,19 @@ public partial class Hud : CanvasLayer
     private DisplayData _display = null!;
     private ISimulation? _sim;
     private PlayerView _player = null!;
-    private Label _clock = null!, _day = null!, _storageName = null!, _storageRoom = null!, _hand = null!, _actionName = null!, _message = null!;
-    private Control _storage = null!, _action = null!, _ask = null!;
+    private Label _clock = null!, _day = null!, _storageName = null!, _storageRoom = null!, _hand = null!, _actionName = null!, _message = null!, _news = null!, _question = null!;
+    private Control _storage = null!, _action = null!, _ask = null!, _newsPanel = null!;
     private BuildPanel _build = null!;
     private Label _help = null!;
-    private Button _yes = null!;
-    private double _messageLeft;
-
-    /// <summary>Người chơi đồng ý đi ngủ.</summary>
-    public event Action? SleepConfirmed;
+    private Button _yes = null!, _no = null!;
+    private Action? _onYes;
+    private double _messageLeft, _newsLeft;
 
     /// <summary>Đang chờ trả lời. Trong lúc này giờ trong game dừng.</summary>
     public bool Asking => _ask.Visible;
 
-    public void Setup(GameData data, DisplayData display, ISimulation sim, PlayerView player)
+    public override void _Ready()
     {
-        (_data, _display, _sim, _player) = (data, display, sim, player);
         _clock = GetNode<Label>("Clock/Label");
         _day = GetNode<Label>("Day/Label");
         _storage = GetNode<Control>("Storage");
@@ -45,21 +42,26 @@ public partial class Hud : CanvasLayer
         _action = GetNode<Control>("Action");
         _actionName = GetNode<Label>("Action/Label");
         _message = GetNode<Label>("Action/Message");
+        _newsPanel = GetNode<Control>("News");
+        _news = GetNode<Label>("News/Label");
         _ask = GetNode<Control>("Ask");
+        _question = GetNode<Label>("Ask/Panel/Rows/Question");
+        _yes = GetNode<Button>("Ask/Panel/Rows/Buttons/Yes");
         _build = GetNode<BuildPanel>("Build");
         _help = GetNode<Label>("Help");
-        _yes = GetNode<Button>("Ask/Panel/Rows/Buttons/Yes");
-        var no = GetNode<Button>("Ask/Panel/Rows/Buttons/No");
-
-        GetNode<Label>("Ask/Panel/Rows/Question").Text = display.Chu["hoi.ngu"];
-        _yes.Text = display.Chu["nut.ngu"];
-        no.Text = display.Chu["nut.thoi"];
         _yes.Pressed += () =>
         {
             _ask.Hide();
-            SleepConfirmed?.Invoke();
+            _onYes?.Invoke();
         };
-        no.Pressed += _ask.Hide;
+        _no = GetNode<Button>("Ask/Panel/Rows/Buttons/No");
+        _no.Pressed += _ask.Hide;
+    }
+
+    public void Setup(GameData data, DisplayData display, ISimulation sim, PlayerView player)
+    {
+        (_data, _display, _sim, _player) = (data, display, sim, player);
+        _no.Text = display.Chu["nut.thoi"];
         AddStorageRows(GetNode<Control>("Storage/Rows/Items"));
         OnChanged();
         Show();
@@ -87,10 +89,28 @@ public partial class Hud : CanvasLayer
         if (_display.Chu.TryGetValue($"loi.{result}", out string? text)) (_message.Text, _messageLeft) = (text, MessageSeconds);
     }
 
-    public void AskSleep()
+    /// <summary>Hỏi một câu, đồng ý mới làm. Nút Thôi hoặc Esc là không làm gì.</summary>
+    /// <param name="careful">Việc không lấy lại được: để sẵn nút Thôi, lỡ tay bấm Enter cũng không sao.</param>
+    public void Ask(string question, string yes, Action onYes, bool careful = false)
     {
+        _onYes = onYes;
+        _question.Text = _display.Chu[question];
+        _yes.Text = _display.Chu[yes];
         _ask.Show();
-        _yes.GrabFocus();
+        (careful ? _no : _yes).GrabFocus();
+    }
+
+    /// <summary>Báo một tin ở giữa phía trên màn hình, tự ẩn sau vài giây.</summary>
+    public void ShowNews(string text) => (_news.Text, _newsLeft) = (text, NewsSeconds);
+
+    /// <summary>Không chơi được: chỉ còn một lời báo giữa màn hình.</summary>
+    public void Block(string text)
+    {
+        foreach (Node child in GetChildren())
+            if (child is Control control) control.Visible = control == _ask;
+        _question.Text = text;
+        GetNode<Control>("Ask/Panel/Rows/Buttons").Hide();
+        Show();
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -105,6 +125,9 @@ public partial class Hud : CanvasLayer
         if (_sim == null) return;
         _clock.Text = _data.CanBang.TimeAt(_sim.State.BuocTrongNgay).ToString();
         _day.Text = _display.Text("hud.ngay", ("ngay", _sim.State.Ngay));
+
+        _newsLeft -= delta;
+        _newsPanel.Visible = _newsLeft > 0;
 
         // Nhắc phím nằm sát đáy màn hình, hoặc ngay trên thanh công trình khi đang dựng nhà.
         bool building = _build.Visible;

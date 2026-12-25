@@ -60,6 +60,16 @@ public sealed class GameState(
 
     /// <summary>Những người đã về làng, theo thứ tự dọn về.</summary>
     public IReadOnlyList<TrangThaiDanLang> DanLang => DanLangList;
+
+    /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
+    internal GameState Copy() => new(LangId, VungId, BanDo, Ngay, BuocTrongNgay, IdKe,
+        new TrangThaiNguoiChoi(NguoiChoi.X, NguoiChoi.Y, NguoiChoi.Huong, NguoiChoi.Tay, NguoiChoi.DangLam),
+        [.. CongTrinhList.Select(c => new TrangThaiCongTrinh(c.Id, c.Loai, c.O, c.DemDaQua, c.Ton))],
+        [.. DongList.Select(d => new TrangThaiDong(d.Id, d.O, d.Mon, d.So))],
+        [.. RuongList.Select(r => new TrangThaiRuong(r.O, r.Cay, r.Lon, r.DaTuoi))],
+        DaLayList,
+        [.. VatNuoiList.Select(a => new TrangThaiVatNuoi(a.Id, a.Loai, a.Chuong, a.DaAn))],
+        [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec))]);
 }
 
 public enum Huong { Len, Phai, Xuong, Trai }

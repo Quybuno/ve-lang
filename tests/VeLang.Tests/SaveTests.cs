@@ -5,7 +5,7 @@ using VeLang.Persistence;
 
 namespace VeLang.Tests;
 
-/// <summary>Đổi trạng thái sang JSON và ngược lại. Ghi ra tệp là việc của T9.</summary>
+/// <summary>Đổi trạng thái sang JSON và ngược lại. Ghi ra tệp: xem <see cref="SaveFileTests"/>.</summary>
 public class SaveTests
 {
     private const string NewGameSave =
@@ -79,8 +79,8 @@ public class SaveTests
     [InlineData("\"huong\":\"xuong\"", "\"huong\":2")]
     [InlineData("\"o\":[9,7]", "\"o\":[9]")]
     [InlineData("\"dong\":[]", "\"dong\":null")]
-    [InlineData("\"phien_ban\":1,", "")]                         // không rõ phiên bản, hoặc phiên bản khác
-    [InlineData("\"phien_ban\":1,", "\"phien_ban\":2,")]
+    [InlineData("\"phien_ban\":1,", "")]                         // không rõ phiên bản
+    [InlineData("\"phien_ban\":1,", "\"phien_ban\":0,")]
     [InlineData("\"phien_ban\":1,", "\"phien_ban\":\"1\",")]
     [InlineData("\"dan_lang\":[]}", "\"dan_lang\":[]")]          // tệp bị cắt cụt
     public void Damaged_save_is_refused(string find, string replace)

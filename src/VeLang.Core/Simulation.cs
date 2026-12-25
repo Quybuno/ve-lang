@@ -31,6 +31,9 @@ public interface ISimulation
 
     /// <summary>Lấy các sự kiện phát ra từ lần gọi trước.</summary>
     IReadOnlyList<IGameEvent> DrainEvents();
+
+    /// <summary>Bản sao sâu của trạng thái, để lưu.</summary>
+    GameState Snapshot();
 }
 
 public sealed class Simulation : ISimulation
@@ -45,9 +48,11 @@ public sealed class Simulation : ISimulation
     private readonly BuildingSystem _buildings;
     private readonly List<IGameEvent> _events = [];
 
-    /// <summary>Chơi tiếp từ một trạng thái, ví dụ vừa đọc từ bản lưu.</summary>
+    /// <summary>Chơi tiếp từ một trạng thái. Trạng thái đọc từ bản lưu phải qua <see cref="StateCheck"/> trước.</summary>
     public Simulation(GameData data, GameState state)
     {
+        // Ngày vừa được chỉnh ngắn lại thì bản lưu cũ có thể đang ở sau giờ cuối ngày.
+        state.BuocTrongNgay = Math.Min(state.BuocTrongNgay, data.CanBang.BuocMoiNgay);
         _data = data;
         State = state;
         Map = new VillageMap(data, state);
@@ -133,6 +138,8 @@ public sealed class Simulation : ISimulation
         _events.Clear();
         return events;
     }
+
+    public GameState Snapshot() => State.Copy();
 
     internal IEnumerable<Tile> PlayerTiles() => _movement.TouchedTiles();
 

@@ -6,6 +6,9 @@ using VeLang.Core;
 
 namespace VeLang.Persistence;
 
+/// <summary>Bản lưu do một bản game mới hơn ghi ra, bản này không hiểu được và không được ghi đè lên.</summary>
+public sealed class NewerSaveException(int version) : Exception($"Bản lưu có phien_ban {version}, mới hơn bản game này.");
+
 /// <summary>
 /// Đổi <see cref="GameState"/> thành JSON của bản lưu ở mục 7 của MILESTONE_1_PLAN.md và ngược lại.
 /// Chỉ đổi chữ, không mở tệp. Khóa thiếu, khóa lạ, khóa lặp đều là lỗi, để bản lưu hỏng không âm thầm mất dữ liệu.
@@ -13,7 +16,12 @@ namespace VeLang.Persistence;
 public static class GameStateJson
 {
     private const string VersionKey = "phien_ban";
-    private const int Version = 1;
+
+    /// <summary>
+    /// Các bậc nâng bản lưu cũ: phần tử đầu nâng từ phiên bản 1 lên 2, phần tử sau từ 2 lên 3. Đổi cấu trúc bản lưu
+    /// thì thêm một bậc ở cuối, không sửa bậc cũ.
+    /// </summary>
+    private static readonly IReadOnlyList<Action<JsonObject>> Upgrades = [];
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerOptions.Strict)
     {
@@ -25,18 +33,23 @@ public static class GameStateJson
     public static string ToJson(GameState state)
     {
         JsonObject save = JsonSerializer.SerializeToNode(state, Options)!.AsObject();
-        save.Insert(0, VersionKey, Version);
+        save.Insert(0, VersionKey, Upgrades.Count + 1);
         return save.ToJsonString();
     }
 
-    /// <exception cref="JsonException">Bản lưu hỏng, hoặc thuộc phiên bản mà bản game này không đọc được.</exception>
-    public static GameState FromJson(string json)
+    /// <exception cref="JsonException">Bản lưu hỏng.</exception>
+    /// <exception cref="NewerSaveException">Bản lưu thuộc bản game mới hơn.</exception>
+    public static GameState FromJson(string json) => FromJson(json, Upgrades);
+
+    internal static GameState FromJson(string json, IReadOnlyList<Action<JsonObject>> upgrades)
     {
         JsonNode? node = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false });
         if (node is not JsonObject save) throw new JsonException("Bản lưu phải là một đối tượng JSON.");
-        if (save[VersionKey] is not JsonValue value || !value.TryGetValue(out int version) || version != Version)
-            throw new JsonException($"Bản lưu phải có {VersionKey} là {Version}.");
+        if (save[VersionKey] is not JsonValue value || !value.TryGetValue(out int version) || version < 1)
+            throw new JsonException($"Bản lưu phải có {VersionKey} là số từ 1.");
+        if (version > upgrades.Count + 1) throw new NewerSaveException(version);
         save.Remove(VersionKey);
+        foreach (Action<JsonObject> upgrade in upgrades.Skip(version - 1)) upgrade(save);
         return save.Deserialize<GameState>(Options)!;
     }
 
