@@ -74,7 +74,7 @@ public partial class Hud : CanvasLayer
     public void OnChanged()
     {
         _goal.Text = GoalText();
-        TrangThaiCongTrinh? storage = _sim!.State.CongTrinh.FirstOrDefault(c => c.Ton != null);
+        TrangThaiCongTrinh? storage = Buildings().FirstOrDefault(c => c.Ton != null);
         _storage.Visible = storage != null;
         if (storage != null)
         {
@@ -83,9 +83,13 @@ public partial class Hud : CanvasLayer
             foreach ((string item, Label amount) in _amounts) amount.Text = storage.Ton.GetValueOrDefault(item).ToString();
         }
 
-        SoHang? hand = _sim.State.NguoiChoi.Tay;
+        SoHang? hand = _sim!.State.NguoiChoi.Tay;
         if (hand != null) _hand.Text = $"{_display.Chu[$"mon.{hand.Mon}"]} {hand.So}";
     }
+
+    /// <summary>Nhà cửa của cả làng, vì đứng ở vùng nào cũng cần biết kho còn gì.</summary>
+    private IEnumerable<TrangThaiCongTrinh> Buildings() =>
+        _sim!.State.Vung.Where(v => v.LangId == _sim.Region.LangId).SelectMany(v => v.CongTrinh);
 
     /// <summary>Nhắc cách đón hộ đầu tiên: gom hàng, đặt nhà, chờ nhà cao dần. Có nhà rồi thì thôi, chữ rỗng.</summary>
     private string GoalText()
@@ -93,9 +97,9 @@ public partial class Hud : CanvasLayer
         string? house = _data.CanBang.DungDuoc.FirstOrDefault(id => _data.CongTrinh[id].Nguoi != null);
         if (house == null) return "";
         (string, object) name = ("ten", _display.Chu[$"cong_trinh.{house}"]);
-        if (_sim!.State.CongTrinh.FirstOrDefault(c => c.Loai == house) is { } built)
+        if (Buildings().FirstOrDefault(c => c.Loai == house) is { } built)
             return _data.CongTrinh[house].IsFinished(built.DemDaQua) ? "" : _display.Text("muc_tieu.cho_nha", name);
-        IReadOnlyDictionary<string, int> missing = _sim.Missing(house);
+        IReadOnlyDictionary<string, int> missing = _sim!.Missing(house);
         return missing.Count == 0
             ? _display.Text("muc_tieu.dat_nha", name)
             : _display.Text("muc_tieu.gom_hang", name, ("mon", _display.Goods(missing)));

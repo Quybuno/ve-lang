@@ -3,6 +3,9 @@ namespace VeLang.Data;
 /// <summary>Kiểm chéo theo mục 6.1 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class GameDataValidator(GameData data, DataSources sources, List<DataError> errors)
 {
+    /// <summary>Các ô đi tới được từ lối vào của từng bản đồ đúng kích thước, để kiểm lối đi giữa hai vùng.</summary>
+    private readonly Dictionary<BanDo, IReadOnlyDictionary<Tile, int>> _reached = new(ReferenceEqualityComparer.Instance);
+
     public void Run()
     {
         CheckCanBang();
@@ -33,7 +36,10 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Check(sources.BanDo.Count > 0, GameData.BanDoFolder, "", "Phải có ít nhất một bản đồ.");
         Check(data.BanDo.Values.Any(data.HasBed), GameData.BanDoFolder, "",
             "Phải có một bản đồ đặt sẵn công trình có cho_ngu, để ván mới bắt đầu ở đó.");
+        foreach (IGrouping<(string, string), Source<BanDo>> same in sources.BanDo.GroupBy(s => (s.Def.LangId, s.Def.VungId)))
+            foreach (Source<BanDo> s in same.Skip(1)) Fail(s.File, "vung_id", $"Vùng \"{s.Def.VungId}\" của làng này đã có bản đồ khác.");
         foreach (Source<BanDo> s in sources.BanDo) CheckBanDo(s);
+        foreach (Source<BanDo> s in sources.BanDo) CheckLoiDi(s);
     }
 
     private void CheckCanBang()
@@ -128,6 +134,27 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
     }
 
+    /// <summary>Lối đi phải dẫn tới một chỗ đứng được ở vùng khác cùng làng, và ở đó phải có lối quay lại.</summary>
+    private void CheckLoiDi(Source<BanDo> s)
+    {
+        for (int i = 0; i < s.Def.LoiDi.Count; i++)
+        {
+            LoiDi way = s.Def.LoiDi[i];
+            string key = $"loi_di[{i}]";
+            BanDo? target = data.MapsOf(s.Def.LangId).FirstOrDefault(m => m.VungId == way.Vung && m != s.Def);
+            if (target == null)
+            {
+                Fail(s.File, $"{key}.vung", $"Làng này không có vùng nào khác tên \"{way.Vung}\".");
+                continue;
+            }
+            Check(target.LoiDi.Any(back => back.Vung == s.Def.VungId), s.File, $"{key}.vung", $"Vùng \"{way.Vung}\" không có lối quay lại.");
+            // Bản đồ kia có lỗi thì chưa biết chỗ nào đi được; lỗi đó đã được báo riêng.
+            if (_reached.TryGetValue(target, out IReadOnlyDictionary<Tile, int>? reached))
+                Check(reached.ContainsKey(way.Toi) && target.LoiDi.All(other => other.O != way.Toi), s.File, $"{key}.toi",
+                    $"Ô [{way.Toi.X}, {way.Toi.Y}] của vùng \"{way.Vung}\" phải đi tới được và không phải là một lối đi.");
+        }
+    }
+
     private void CheckBanDo(Source<BanDo> s)
     {
         BanDo map = s.Def;
@@ -163,11 +190,14 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             CheckContents(s.File, key, placed, def);
         }
 
+        for (int i = 0; i < map.LoiDi.Count; i++) places.Add((map.LoiDi[i].O, $"loi_di[{i}].o"));
+
         // Mọi nơi phải đi tới được từ lối vào.
         IReadOnlyDictionary<Tile, int> reached =
             Paths.DistancesFrom(map.LoiVao, t => InMap(t) && !occupied.Contains(t) && Walkable(map.Nen[t.Y][t.X]));
         foreach ((Tile t, string key) in places)
             Check(reached.ContainsKey(t), s.File, key, $"Ô [{t.X}, {t.Y}] không đi tới được từ loi_vao.");
+        _reached[map] = reached;
 
         bool Walkable(char symbol) => grounds.TryGetValue(symbol, out ODat? g) ? g.Di : resources[symbol].Di;
         bool InMap(Tile t) => t.X >= 0 && t.Y >= 0 && t.X < map.KichThuoc.Cols && t.Y < map.KichThuoc.Rows;
@@ -210,9 +240,11 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
 
     private void Positive(double value, string file, string key) => Check(value > 0, file, key, "Phải lớn hơn 0.");
 
+    private void Fail(string file, string key, string message) => errors.Add(new DataError(file, key, message));
+
     private bool Check(bool ok, string file, string key, string message)
     {
-        if (!ok) errors.Add(new DataError(file, key, message));
+        if (!ok) Fail(file, key, message);
         return ok;
     }
 }

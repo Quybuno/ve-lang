@@ -10,7 +10,9 @@ namespace VeLang.Tests;
 public sealed class SaveFileTests : IDisposable
 {
     private static readonly GameData Data = GameData.Load(RealData.Files());
-    private static readonly string Sample = ReadSample();
+
+    /// <summary>Bản lưu mẫu của Mốc 1, phiên bản 1.</summary>
+    internal static readonly string Sample = ReadSample();
 
     private readonly string _folder = Directory.CreateTempSubdirectory("velang").FullName;
     private string Main => Path.Combine(_folder, "luu", "o_1.json");
@@ -74,7 +76,7 @@ public sealed class SaveFileTests : IDisposable
     public void Newer_save_is_refused_and_left_alone()
     {
         foreach (int d in (int[])[1, 2]) SaveFile.Save(Main, OnDay(d));
-        string newer = File.ReadAllText(Main).Replace("\"phien_ban\":1", "\"phien_ban\":99");
+        string newer = File.ReadAllText(Main).Replace("\"phien_ban\":2", "\"phien_ban\":99");
         File.WriteAllText(Main, newer);
         Assert.Throws<NewerSaveException>(() => SaveFile.Load(Main)); // không lặng lẽ quay về bản cũ
         Assert.Equal(newer, File.ReadAllText(Main));
@@ -84,7 +86,8 @@ public sealed class SaveFileTests : IDisposable
     [Fact]
     public void Old_save_is_upgraded_one_version_at_a_time()
     {
-        string old = GameStateJson.ToJson(OnDay(4)).Replace("\"ngay\":4", "\"hom\":3");
+        string current = GameStateJson.ToJson(OnDay(4)).Replace("\"ngay\":4", "\"hom\":3");
+        string old = current.Replace("\"phien_ban\":2", "\"phien_ban\":1");
         Action<JsonObject>[] upgrades =
         [
             save => { save["ngay"] = save["hom"]!.GetValue<int>(); save.Remove("hom"); },
@@ -94,7 +97,7 @@ public sealed class SaveFileTests : IDisposable
         string second = old.Replace("\"hom\"", "\"ngay\"").Replace("\"phien_ban\":1", "\"phien_ban\":2");
         Assert.Equal(4, GameStateJson.FromJson(second, upgrades).Ngay);
         Assert.Throws<NewerSaveException>(() => GameStateJson.FromJson(second.Replace("\"phien_ban\":2", "\"phien_ban\":4"), upgrades));
-        Assert.ThrowsAny<JsonException>(() => GameStateJson.FromJson(old)); // không có bậc nâng thì cấu trúc cũ là lỗi
+        Assert.ThrowsAny<JsonException>(() => GameStateJson.FromJson(current)); // không còn bậc nâng nào thì cấu trúc cũ là lỗi
     }
 
     [Fact]
@@ -102,7 +105,10 @@ public sealed class SaveFileTests : IDisposable
     {
         GameState state = GameStateJson.FromJson(Sample);
         StateCheck.Run(Data, state);
-        Assert.Equal(JsonNode.Parse(Sample)!.ToJsonString(), GameStateJson.ToJson(state));
+        JsonNode old = JsonNode.Parse(Sample)!, now = JsonNode.Parse(GameStateJson.ToJson(state))!;
+        foreach (string key in (string[])["ngay", "buoc_trong_ngay", "id_ke"]) Assert.Equal(old[key]!.ToJsonString(), now[key]!.ToJsonString());
+        foreach (string key in (string[])["lang_id", "vung_id", "ban_do", "cong_trinh", "dong", "ruong", "da_lay", "vat_nuoi", "dan_lang"])
+            Assert.Equal(old[key]!.ToJsonString(), now["vung"]![0]![key]!.ToJsonString());
         // Số hàng khớp luật bảo toàn như phần giải thích ở mục 7.
         Assert.Equal((20, 32, 76, 1), (state.Total("go"), state.Total("rom"), state.Total("ngo"), state.Total("trung")));
 

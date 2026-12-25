@@ -4,7 +4,7 @@ namespace VeLang.Core;
 
 /// <summary>Dân làng: hộ mới dọn về, đi từng ô một theo lịch và theo việc đang chở, theo mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class VillagerSystem(
-    GameData data, GameState state, VillageMap map, TimeSystem time, StorageSystem storage, HaulSystem hauls, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, StorageSystem storage, HaulSystem hauls, List<IGameEvent> events)
 {
     public void Step()
     {
@@ -48,7 +48,7 @@ internal sealed class VillagerSystem(
             CongTrinh def = data.CongTrinh[house.Loai];
             if (def.Nguoi == null || !def.IsFinished(house.DemDaQua) || state.DanLangList.Exists(v => v.Nha == house.Id)) continue;
             DanLang? newcomer = data.DanLang.Values
-                .Where(d => d.VeKhi.CongTrinh == house.Loai && !state.DanLangList.Exists(v => v.Loai == d.Id))
+                .Where(d => d.VeKhi.CongTrinh == house.Loai && !game.VungList.Exists(r => r.DanLangList.Exists(v => v.Loai == d.Id)))
                 .MinBy(d => d.Id, StringComparer.Ordinal);
             if (newcomer == null) continue;
             state.DanLangList.Add(new TrangThaiDanLang(newcomer.Id, house.Id, entrance, entrance, buocDi: 0, moiVe: true, viec: null));
@@ -74,7 +74,7 @@ internal sealed class VillagerSystem(
             if (v.Viec!.TrangThai == TrangThaiViec.DiLay) storage.Load(v);
             else storage.Unload(v);
         }
-        if (working && v.Viec == null && state.BuocTrongNgay % data.CanBang.DanLang.BuocTimViec == 0) hauls.Find(v);
+        if (working && v.Viec == null && game.BuocTrongNgay % data.CanBang.DanLang.BuocTimViec == 0) hauls.Find(v);
 
         Tile goal = Goal(v);
         v.OToi = NextTile(v.O, goal);

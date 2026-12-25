@@ -3,7 +3,7 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Vật nuôi trong chuồng: cho ăn từ kho, sáng hôm sau có sản phẩm. Quên cho ăn thì chỉ không có gì, không hại.</summary>
-internal sealed class AnimalSystem(GameData data, GameState state, VillageMap map, StorageSystem storage)
+internal sealed class AnimalSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage)
 {
     /// <summary>Ô cửa chuồng, có con chưa ăn và kho còn đủ cho ít nhất một con.</summary>
     public bool CanFeed(Tile t) => HungryAt(t).Any(a => storage.Has(Food(a)));

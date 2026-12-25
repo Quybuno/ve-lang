@@ -3,21 +3,41 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>
-/// Trạng thái của một làng, cùng cấu trúc với bản lưu ở mục 7 của MILESTONE_1_PLAN.md.
-/// Bên ngoài lõi chỉ đọc được; các phần khác của bản lưu thêm dần theo đầu việc.
+/// Trạng thái của cả ván chơi, cùng cấu trúc với bản lưu ở mục 5 của MILESTONE_2_PLAN.md. Bên ngoài lõi chỉ đọc được.
 /// </summary>
 /// <remarks>
 /// Lớp persistence dựng lại trạng thái qua hàm dựng của từng lớp trong tệp này: mỗi tham số là một khóa của bản lưu
-/// và trùng tên với một thuộc tính. Thêm trạng thái mới thì phải thêm cả hai.
+/// và trùng tên với một thuộc tính. Thêm trạng thái mới thì phải thêm cả hai, và nâng <c>phien_ban</c>.
 /// </remarks>
-public sealed class GameState(
+public sealed class GameState(int ngay, int buocTrongNgay, int idKe, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung)
+{
+    internal readonly List<TrangThaiVung> VungList = [.. vung];
+
+    /// <summary>Đếm từ 1.</summary>
+    public int Ngay { get; internal set; } = ngay;
+
+    /// <summary>Số bước đã qua kể từ <c>gio_day</c>.</summary>
+    public int BuocTrongNgay { get; internal set; } = buocTrongNgay;
+
+    /// <summary>Số id sẽ cấp tiếp theo cho công trình, đống hàng, vật nuôi. Id không trùng giữa các vùng.</summary>
+    public int IdKe { get; internal set; } = idKe;
+
+    public TrangThaiNguoiChoi NguoiChoi { get; } = nguoiChoi;
+
+    /// <summary>Mọi vùng của mọi làng đã có trong ván này.</summary>
+    public IReadOnlyList<TrangThaiVung> Vung => VungList;
+
+    /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
+    internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe,
+        new TrangThaiNguoiChoi(NguoiChoi.LangId, NguoiChoi.VungId, NguoiChoi.X, NguoiChoi.Y, NguoiChoi.Huong, NguoiChoi.Tay, NguoiChoi.DangLam),
+        [.. VungList.Select(v => v.Copy())]);
+}
+
+/// <summary>Mọi thứ nằm trên bản đồ của một vùng.</summary>
+public sealed class TrangThaiVung(
     string langId,
     string vungId,
     string banDo,
-    int ngay,
-    int buocTrongNgay,
-    int idKe,
-    TrangThaiNguoiChoi nguoiChoi,
     IReadOnlyList<TrangThaiCongTrinh> congTrinh,
     IReadOnlyList<TrangThaiDong> dong,
     IReadOnlyList<TrangThaiRuong> ruong,
@@ -35,17 +55,6 @@ public sealed class GameState(
     public string LangId { get; } = langId;
     public string VungId { get; } = vungId;
     public string BanDo { get; } = banDo;
-
-    /// <summary>Đếm từ 1.</summary>
-    public int Ngay { get; internal set; } = ngay;
-
-    /// <summary>Số bước đã qua kể từ <c>gio_day</c>.</summary>
-    public int BuocTrongNgay { get; internal set; } = buocTrongNgay;
-
-    /// <summary>Số id sẽ cấp tiếp theo cho công trình, đống hàng, vật nuôi.</summary>
-    public int IdKe { get; internal set; } = idKe;
-
-    public TrangThaiNguoiChoi NguoiChoi { get; } = nguoiChoi;
     public IReadOnlyList<TrangThaiCongTrinh> CongTrinh => CongTrinhList;
 
     /// <summary>Các đống hàng trên đất, <c>Id</c> tăng dần.</summary>
@@ -58,12 +67,10 @@ public sealed class GameState(
     public IReadOnlyList<Tile> DaLay => DaLayList;
     public IReadOnlyList<TrangThaiVatNuoi> VatNuoi => VatNuoiList;
 
-    /// <summary>Những người đã về làng, theo thứ tự dọn về.</summary>
+    /// <summary>Những người có nhà ở vùng này, theo thứ tự dọn về.</summary>
     public IReadOnlyList<TrangThaiDanLang> DanLang => DanLangList;
 
-    /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
-    internal GameState Copy() => new(LangId, VungId, BanDo, Ngay, BuocTrongNgay, IdKe,
-        new TrangThaiNguoiChoi(NguoiChoi.X, NguoiChoi.Y, NguoiChoi.Huong, NguoiChoi.Tay, NguoiChoi.DangLam),
+    internal TrangThaiVung Copy() => new(LangId, VungId, BanDo,
         [.. CongTrinhList.Select(c => new TrangThaiCongTrinh(c.Id, c.Loai, c.O, c.DemDaQua, c.Ton))],
         [.. DongList.Select(d => new TrangThaiDong(d.Id, d.O, d.Mon, d.So))],
         [.. RuongList.Select(r => new TrangThaiRuong(r.O, r.Cay, r.Lon, r.DaTuoi))],
@@ -75,8 +82,11 @@ public sealed class GameState(
 public enum Huong { Len, Phai, Xuong, Trai }
 
 /// <summary><c>X</c>, <c>Y</c> là tâm hộp va chạm ở chân, tính bằng ô.</summary>
-public sealed class TrangThaiNguoiChoi(double x, double y, Huong huong, SoHang? tay, ViecDangLam? dangLam)
+public sealed class TrangThaiNguoiChoi(string langId, string vungId, double x, double y, Huong huong, SoHang? tay, ViecDangLam? dangLam)
 {
+    /// <summary>Làng và vùng đang đứng.</summary>
+    public string LangId { get; internal set; } = langId;
+    public string VungId { get; internal set; } = vungId;
     public double X { get; internal set; } = x;
     public double Y { get; internal set; } = y;
     public Huong Huong { get; internal set; } = huong;

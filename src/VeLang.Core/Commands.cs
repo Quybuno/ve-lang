@@ -32,6 +32,9 @@ public interface IGameEvent;
 
 public sealed record DayStarted(int Day) : IGameEvent;
 
+/// <summary>Người chơi vừa bước sang vùng khác.</summary>
+public sealed record RegionEntered(string VillageId, string RegionId) : IGameEvent;
+
 /// <summary>Một việc của phím E vừa làm xong và có kết quả.</summary>
 public sealed record ActionDone(string ActionId, Tile Tile) : IGameEvent;
 

@@ -19,15 +19,15 @@ public class RandomPlayTests
     private readonly HashSet<Result> _results = [];
     private readonly Dictionary<string, int> _expected = [];
     private int _fed, _harvests, _eggs, _moves, _hauls;
-    private int _reloads;
+    private int _reloads, _crossings;
 
     [Theory]
-    [InlineData(1, 500)]
-    [InlineData(2, 500)]
-    [InlineData(3, 30)] // kho nhỏ để gặp cả lúc kho đầy
-    public void Twenty_random_days_lose_nothing_and_survive_reloading(int seed, int capacity)
+    [InlineData(1, 500, false)]
+    [InlineData(2, 500, true)]
+    [InlineData(3, 30, false)] // kho nhỏ để gặp cả lúc kho đầy
+    public void Twenty_random_days_lose_nothing_and_survive_reloading(int seed, int capacity, bool twoRegions)
     {
-        Dictionary<string, string> files = RealData.Files();
+        Dictionary<string, string> files = twoRegions ? TwoRegions.Files() : RealData.Files();
         const string storage = "data/cong_trinh/kho_moc1.json";
         files[storage] = files[storage].Replace("\"suc_chua\": 500", $"\"suc_chua\": {capacity}");
         const string house = "data/cong_trinh/nha_tranh.json"; // rẻ hơn, để người chơi vụng về này cũng dựng được vài căn
@@ -57,12 +57,13 @@ public class RandomPlayTests
         // Ván bấm bừa phải thật sự chạm tới mọi thứ, nếu không thì kiểm thử này không nói lên điều gì.
         GameState state = _played.State;
         Assert.True(state.DaLay.Count > 15, $"Chỉ chặt, cắt {state.DaLay.Count} ô.");
+        if (twoRegions) Assert.True(_crossings > 20 && state.Vung[1].DaLay.Count > 3, $"Sang vùng bên {_crossings} lần, làm {state.Vung[1].DaLay.Count} việc ở đó.");
         Assert.True(_reloads > 100, $"Chỉ nạp lại {_reloads} lần.");
         Assert.Superset(new HashSet<Result> { Result.OK, Result.KHONG_CO_GI, Result.DANG_BAN }, _results);
         Assert.True(_harvests > 3 && _eggs > 3, $"Chỉ gặt {_harvests} lần, có {_eggs} trứng.");
         Assert.Superset(new HashSet<Result> { Result.NGOAI_BAN_DO, Result.O_KHONG_XAY_DUOC, Result.VUONG, Result.THIEU_VAT_LIEU }, _results);
         if (capacity < 100) Assert.Contains(Result.KHO_DAY, _results);
-        else Assert.True(state.CongTrinh.Count > 4 && _moves > 3, $"Có {state.CongTrinh.Count} công trình, dời {_moves} lần.");
+        else Assert.True(state.Vung.Sum(v => v.CongTrinh.Count) > 4 && _moves > 3, $"Có {state.Vung.Sum(v => v.CongTrinh.Count)} công trình, dời {_moves} lần.");
         Assert.True(_hauls > 20 || capacity < 100, $"Chỉ chở {_hauls} chuyến.");
     }
 
@@ -83,8 +84,10 @@ public class RandomPlayTests
         Tile[] sides = [target with { Y = target.Y + 1 }, target with { X = target.X - 1 }, target with { X = target.X + 1 }, target with { Y = target.Y - 1 }];
         if (sides.Select(PathTo).FirstOrDefault(p => p != null) is not { } path) return;
 
+        TrangThaiVung region = _played.Region;
         foreach (Tile t in path)
-            while (Toward(t) is var move && move != default) Step(move);
+            while (_played.Region == region && Toward(t) is var move && move != default) Step(move);
+        if (_played.Region != region) return;
         Step(Toward(target));
         for (int i = _random.Next(1, 4); i > 0; i--)
         {
@@ -96,7 +99,7 @@ public class RandomPlayTests
     /// <summary>Đặt hoặc dời nhà tới một chỗ bất kỳ, kể cả chỗ không hợp lệ. Có khi rê bóng vài chỗ để tìm chỗ được.</summary>
     private void Build()
     {
-        TrangThaiCongTrinh[] movable = [.. _played.State.CongTrinh.Where(c => _data.CanBang.DungDuoc.Contains(c.Loai))];
+        TrangThaiCongTrinh[] movable = [.. _played.Region.CongTrinh.Where(c => _data.CanBang.DungDuoc.Contains(c.Loai))];
         int? moved = movable.Length > 0 && _random.Next(2) == 0 ? movable[_random.Next(movable.Length)].Id : null;
         string def = _data.CanBang.DungDuoc[_random.Next(_data.CanBang.DungDuoc.Count)];
         ICommand command;
@@ -116,8 +119,11 @@ public class RandomPlayTests
         for (int y = 0; y < map.Rows; y++)
             for (int x = 0; x < map.Cols; x++)
                 if (map.ResourceAt(new Tile(x, y)) != null || map.GroundAt(new Tile(x, y)).Gieo) yield return new Tile(x, y);
-        foreach (TrangThaiDong pile in _played.State.Dong) yield return pile.O;
-        foreach (TrangThaiCongTrinh c in _played.State.CongTrinh)
+        // Đường đi không tránh lối sang vùng khác, nên thỉnh thoảng còn bước nhầm qua đó.
+        foreach (LoiDi way in _data.BanDo[_played.Region.BanDo].LoiDi)
+            for (int weight = 6; weight > 0; weight--) yield return way.O with { Y = way.O.Y == 0 ? -1 : way.O.Y + 1 };
+        foreach (TrangThaiDong pile in _played.Region.Dong) yield return pile.O;
+        foreach (TrangThaiCongTrinh c in _played.Region.CongTrinh)
             for (int weight = c.Ton != null && _played.State.NguoiChoi.Tay != null ? 15 : _data.CongTrinh[c.Loai].Nuoi != null ? 8 : 2; weight > 0; weight--)
                 yield return _data.CongTrinh[c.Loai].DoorAt(c.O);
     }
@@ -125,7 +131,7 @@ public class RandomPlayTests
     /// <summary>Số hàng phải có: có sẵn lúc đầu, cộng mọi thứ sinh ra, trừ mọi thứ tiêu thụ, tính theo sự kiện.</summary>
     private void Expect(IGameEvent e)
     {
-        BanDo map = _data.BanDo[_played.State.BanDo];
+        BanDo map = _data.BanDo[_played.Region.BanDo];
         switch (e)
         {
             case ActionDone(RuleIds.Gat, _):
@@ -140,6 +146,7 @@ public class RandomPlayTests
                 Add(_data.TaiNguyen.Values.First(r => r.KyHieu == map.Nen[t.Y][t.X]).Ra, 1);
                 break;
             case HaulDelivered: _hauls++; break;
+            case RegionEntered: _crossings++; break;
             case DayStarted:
                 Add(_data.VatNuoi["ga"].Ra, _fed);
                 _eggs += _fed;
@@ -162,8 +169,13 @@ public class RandomPlayTests
         foreach (string item in _data.Mon.Keys)
             if (state.Total(item) is var total && total != _expected[item])
                 Assert.Fail($"{item}: phải có {_expected[item]}, đang có {total}; ngày {state.Ngay}, bước {state.BuocTrongNgay}.");
-        if (state.Dong.Any(d => d.So <= 0)) Assert.Fail("Có đống hàng rỗng.");
         if (state.NguoiChoi.Tay is { So: < 1 or > 10 }) Assert.Fail($"Tay cầm {state.NguoiChoi.Tay}.");
+        foreach (TrangThaiVung region in state.Vung) CheckGoods(region);
+    }
+
+    private void CheckGoods(TrangThaiVung state)
+    {
+        if (state.Dong.Any(d => d.So <= 0)) Assert.Fail("Có đống hàng rỗng.");
         ViecCho[] jobs = [.. state.DanLang.Where(v => v.Viec != null).Select(v => v.Viec!)];
         foreach (TrangThaiCongTrinh c in state.CongTrinh)
             if (c.Ton is { } stock && (stock.Values.Any(n => n < 0)

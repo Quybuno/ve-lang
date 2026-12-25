@@ -2,16 +2,16 @@ using VeLang.Data;
 
 namespace VeLang.Core;
 
-/// <summary>Bản đồ ở thời điểm hiện tại: nền, tài nguyên còn lại và chỗ đi được. Suy từ dữ liệu và trạng thái, không lưu.</summary>
+/// <summary>Bản đồ của một vùng ở thời điểm hiện tại: nền, tài nguyên còn lại và chỗ đi được. Suy từ dữ liệu và trạng thái, không lưu.</summary>
 public sealed class VillageMap
 {
     private readonly GameData _data;
-    private readonly GameState _state;
+    private readonly TrangThaiVung _state;
     private readonly ODat[,] _ground;
     private readonly TaiNguyen?[,] _resources;
     private readonly bool[,] _walkable;
 
-    internal VillageMap(GameData data, GameState state)
+    internal VillageMap(GameData data, TrangThaiVung state)
     {
         _data = data;
         _state = state;
