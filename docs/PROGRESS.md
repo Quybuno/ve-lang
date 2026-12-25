@@ -15,6 +15,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và m�
 | T8. Chở hàng | Xong 26/12/2026 | `HaulSystem` giữ chỗ hàng và chỗ trong kho; người chơi luôn được ưu tiên hơn việc chưa lấy hàng (`HaulTests`); đã chạy game thật trên Windows |
 | T9. Lưu và nạp | Xong 26/12/2026 | `SaveFile` ghi an toàn và giữ bản trước đó, `StateCheck` kiểm bản lưu khớp dữ liệu game, `SaveSlot` lưu mỗi sáng và khi đóng cửa sổ, F10 chơi lại từ đầu (`SaveFileTests`); đã chạy game thật trên Windows, cả tệp hỏng và bản lưu mới hơn |
 | T10. Bản chơi thử | Máy đã xong 26/12/2026, chờ người chơi thử | Tin dân về, cửa sổ sáng từ `gio_len_den`, dòng việc trước mắt, bản Windows không cần cài .NET. Kịch bản bấm phím đi trọn từ ván mới tới lúc Chú Kha về ở sáng ngày 5; đã chạy chính tệp `VeLang.exe`. Còn thiếu ý "người chưa biết game tự chơi được" |
+| M2-T1. Nhiều vùng | Xong 26/12/2026 | `Region` giữ các hệ thống của một vùng, `TrangThaiVung` giữ trạng thái, `VillageStock` gộp kho cả làng; lối đi `loi_di`, bản lưu phiên bản 2 (`RegionTests`). Chạy cùng chuỗi lệnh thì trùng từng số với mã Mốc 1. Dữ liệu game chưa đổi: bản đồ bãi sông thật là việc của M2-T3; đã chạy game thật trên Windows với một vùng thử |
 
 ## Lệnh
 
@@ -37,11 +38,12 @@ godot --headless --path game --export-release Windows
 ## Làm tiếp từ đâu
 
 - T0 tới T10 đã vào `main`. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.
-- Kế hoạch Mốc 2: `MILESTONE_2_PLAN.md`. Trong lúc chờ kết quả chơi thử chỉ làm M2-T1, vì đó là nền kỹ thuật. Các đầu việc vẽ hình chờ chủ dự án duyệt lượt vẽ.
+- Kế hoạch Mốc 2: `MILESTONE_2_PLAN.md`. Làm liên tục trên `dev`, song song với việc chờ chơi thử. Các đầu việc vẽ hình chờ chủ dự án duyệt lượt vẽ.
 - Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
 - Định hướng rút từ Stardew Valley đã được duyệt ngày 26/12/2026 và ghi vào `GDD.md`. Cùng ngày, Mốc 1 đổi bốn số: kho 200 lên 500, mỗi bụi cỏ tranh 5 rơm còn 2, ngô cho thêm 2 rơm, ngô chín sau 2 đêm thay vì 4.
 - Đã chạy game trên Linux (T2) và Windows 11 (T3, T4). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.
 - Đổi cấu trúc bản lưu thì tăng `phien_ban` và thêm một bậc nâng vào `Upgrades` của `GameStateJson`. Thêm trạng thái mới thì thêm phần kiểm vào `StateCheck`.
+- Trạng thái của một vùng nằm ở `TrangThaiVung`, của cả ván nằm ở `GameState`. Hệ thống nào chỉ lo một vùng thì tạo trong `Region`.
 - Thêm việc cho phím E: một dòng trong `ActionsAt` và một nhánh trong `Finish` của `ActionSystem`. Hàng sinh ra, chuyển chỗ hay tiêu thụ đều phải qua `StorageSystem`. Mỗi đầu việc thêm hàng mới thì khai vào `Expect` của `RandomPlayTests`.
 - Công trình đang dựng chưa làm kho, chuồng hay chỗ ngủ được: hỏi `CongTrinh.IsFinished`, hoặc tìm qua `VillageMap.BuildingAtDoor`.
 - Khi người chơi cất hàng, kho chừa chỗ cho hàng đang trên vai dân làng, không chừa cho chuyến mới đang đi lấy.

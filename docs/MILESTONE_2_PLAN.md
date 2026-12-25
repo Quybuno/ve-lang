@@ -12,7 +12,7 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 
 **Cổng sang Mốc 3:** người lạ đón được hộ đầu tiên trong một giờ, không cần hướng dẫn.
 
-**Trước đó còn cổng Mốc 1:** người chơi thử muốn chơi tiếp sau 20 phút. Trong lúc chờ, chỉ làm M2-T1 vì nó là nền kỹ thuật, không phải nội dung. Kết quả chơi thử có thể đổi thứ tự hoặc số của các đầu việc sau.
+**Trước đó còn cổng Mốc 1:** người chơi thử muốn chơi tiếp sau 20 phút. Ngày 26/12/2026 chủ dự án dặn làm liên tục, không dừng giữa các bước, nên Mốc 2 làm song song với việc chờ chơi thử thay vì đợi như `GDD.md` mục 10. Đổi lại, kết quả chơi thử có thể bắt sửa số hoặc bỏ bớt phần đã làm. Bản dùng để chơi thử cổng Mốc 1 là mã ở `fee8936`.
 
 ## 2. Các điểm đã chọn để làm được `[đề xuất]`
 
@@ -31,6 +31,8 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 | Nền dọn xong dùng làm gì | Thành bãi cỏ, dựng nhà mới lên được | Nhà mới mọc trên nền cũ |
 | Việc của Chú Kha | Sáng dựng nhà, chiều gánh hàng. Có chú thì công trình bớt một đêm, ít nhất một đêm | GDD giao chú việc dựng nhà; Anh Đoàn tới cấp 2 mới về |
 | Tiền | `xu`, bắt đầu với 0 | |
+| Dân ở vùng khác (GDD mục 4.2 ghi: chỉ tính theo lịch, không tìm đường từng ô) | Vùng nào cũng chạy đủ mọi bước | Chỉ tính theo lịch thì người chơi vừa sang sông là việc gánh hàng trong làng dừng lại. Với hai vùng và ba người thì máy vẫn thừa sức; đông dân hơn thì xem lại |
+| Dựng nhà ở vùng không có kho | Lấy vật liệu từ mọi kho của làng, kho cùng vùng trước | GDD mục 5.3: vật liệu trừ thẳng từ kho, không phải ôm tới nơi |
 
 ## 3. Nhịp hai tuần
 
@@ -57,7 +59,7 @@ Hộ đầu tiên về ở ngày 4, nên dù người chơi thức hết ba ngà
 
 ## 4. Luật mới
 
-**Vùng.** Mỗi vùng là một bản đồ, có đồng hồ chung. Bước vào ô `loi_di` thì sang vùng bên cạnh, đứng ở ô ghi trong `toi`. Vùng không có người chơi vẫn chạy đủ mọi bước, để kết quả không phụ thuộc người chơi đứng ở đâu.
+**Vùng.** Mỗi vùng là một bản đồ, có đồng hồ chung. Bản đồ ghi `"loi_di": [{"o": [20, 23], "vung": "bai_song", "toi": [9, 4]}]`: chân bước vào ô `o` thì sang ngay vùng `vung`, đứng ở ô `toi` của vùng đó. Hai vùng phải có lối qua lại nhau. Không dựng được thứ gì chặn mất ô `o` và ô `toi`. Ngủ ở đâu thì sáng ra cũng đứng trước nhà mình. Vùng không có người chơi vẫn chạy đủ mọi bước, để kết quả không phụ thuộc người chơi đứng ở đâu.
 
 **Kho và tay.** Cửa kho, tay trống, bấm E: chọn món, lấy cho đầy tay. Quang gánh nâng sức mang từ 10 lên 20.
 
@@ -125,7 +127,7 @@ game/audio/          tiếng và nhạc
 
 Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một nhánh từ `dev`.
 
-- [ ] **M2-T1. Nhiều vùng.** Trạng thái theo vùng, lối đi giữa hai vùng, bản lưu phiên bản 2.
+- [x] **M2-T1. Nhiều vùng.** Trạng thái theo vùng, lối đi giữa hai vùng, bản lưu phiên bản 2.
   - Xong khi: mọi kiểm thử Mốc 1 vẫn qua; bản lưu mẫu của Mốc 1 nâng lên rồi chơi tiếp giống hệt; sang vùng bên rồi quay lại thì không mất gì; việc ở vùng vắng người chơi vẫn chạy như khi có mặt.
 - [ ] **M2-T2. Tay, túi, kho.** Lấy hàng khỏi kho, túi đồ nhẹ, chọn hạt để gieo.
   - Xong khi: bảo toàn hàng tính cả túi; đầy túi thì đồ nằm lại trên đất.
