@@ -44,3 +44,6 @@ public sealed record StorageChanged(int BuildingId, string ItemId, int Amount) :
 /// <summary>Công trình vừa đặt, cao thêm, xong hoặc dời chỗ.</summary>
 /// <param name="Stage">Tên hình đang hiện, một phần tử của <c>hinh</c>.</param>
 public sealed record BuildingChanged(int BuildingId, string Stage) : IGameEvent;
+
+/// <summary>Một hộ vừa dọn về, đang đứng ở lối vào làng.</summary>
+public sealed record VillagerArrived(string VillagerId, int HouseId) : IGameEvent;

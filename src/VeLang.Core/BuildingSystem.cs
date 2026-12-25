@@ -4,7 +4,7 @@ namespace VeLang.Core;
 
 /// <summary>Đặt, dời và dựng qua đêm, theo phần Đặt nhà và Dời nhà ở mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class BuildingSystem(
-    GameData data, GameState state, VillageMap map, MovementSystem movement, StorageSystem storage, List<IGameEvent> events)
+    GameData data, GameState state, VillageMap map, MovementSystem movement, StorageSystem storage, VillagerSystem villagers, List<IGameEvent> events)
 {
     public Result CheckPlace(string defId, Tile origin)
     {
@@ -29,11 +29,13 @@ internal sealed class BuildingSystem(
         return CheckGround(data.CongTrinh[building.Loai], origin, building);
     }
 
-    /// <summary>Miễn phí, giữ nguyên số đêm đã dựng.</summary>
+    /// <summary>Miễn phí, giữ nguyên số đêm đã dựng. Người đang ở trong nhà thì đi theo nhà.</summary>
     public void Move(int buildingId, Tile origin)
     {
         TrangThaiCongTrinh building = Movable(buildingId);
+        TrangThaiDanLang[] inside = [.. state.DanLangList.Where(v => IsInside(v, building))];
         building.O = origin;
+        foreach (TrangThaiDanLang v in inside) VillagerSystem.PutAt(v, data.CongTrinh[building.Loai].DoorAt(origin));
         OnChanged(building);
     }
 
@@ -72,7 +74,8 @@ internal sealed class BuildingSystem(
 
         TrangThaiCongTrinh[] others = [.. state.CongTrinh.Where(c => c != moving)];
         HashSet<Tile> blocked = [.. others.SelectMany(c => data.CongTrinh[c.Loai].FootprintAt(c.O))];
-        HashSet<Tile> inTheWay = [.. blocked, .. state.Dong.Select(d => d.O), .. movement.TouchedTiles()];
+        Tile[] people = [.. state.DanLang.Where(v => !IsInside(v, moving)).SelectMany(v => (Tile[])[v.O, v.OToi])];
+        HashSet<Tile> inTheWay = [.. blocked, .. state.Dong.Select(d => d.O), .. movement.TouchedTiles(), .. people];
         if (ground.Any(t => inTheWay.Contains(t) || map.ResourceAt(t) != null)) return Result.VUONG;
 
         // Đặt thử, rồi xem từ lối vào làng còn đi tới được mọi nơi cần tới hay không.
@@ -81,10 +84,12 @@ internal sealed class BuildingSystem(
         IReadOnlyDictionary<Tile, int> reached = Paths.DistancesFrom(village.LoiVao, t => map.IsOpen(t) && !blocked.Contains(t));
         IEnumerable<Tile> places =
         [
-            .. others.Select(c => data.CongTrinh[c.Loai].DoorAt(c.O)), def.DoorAt(origin), village.DiemNghi, movement.StandingTile(),
+            .. others.Select(c => data.CongTrinh[c.Loai].DoorAt(c.O)), def.DoorAt(origin), village.DiemNghi, movement.StandingTile(), .. people,
         ];
         return places.All(reached.ContainsKey) ? Result.OK : Result.CHAN_DUONG;
     }
+
+    private bool IsInside(TrangThaiDanLang v, TrangThaiCongTrinh? house) => v.Nha == house?.Id && villagers.IsHome(v);
 
     private CongTrinh Buildable(string defId) =>
         data.CanBang.DungDuoc.Contains(defId)

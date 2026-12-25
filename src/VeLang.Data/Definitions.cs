@@ -31,6 +31,9 @@ public sealed record CanBang(
     public int StepsFor(string action) =>
         Math.Max(1, (int)Math.Round(GiayLam[action] * BuocMoiGiay, MidpointRounding.AwayFromZero));
 
+    /// <summary>Số bước dân làng đi hết một ô.</summary>
+    public int BuocMoiO => Math.Max(1, (int)Math.Round(BuocMoiGiay / DanLang.TocDo, MidpointRounding.AwayFromZero));
+
     /// <summary>Đống hàng cao mấy bậc: số ngưỡng trong <c>bac_dong</c> mà lượng hàng đã đạt.</summary>
     public int StackHeight(int amount) => BacDong.Count(threshold => amount >= threshold);
 }
@@ -85,7 +88,11 @@ public sealed record Cay(string Id, IReadOnlyList<string> Mua, int SoDemChin, IR
 public sealed record VatNuoi(
     string Id, string Chuong, IReadOnlyDictionary<string, int> An, IReadOnlyDictionary<string, int> Ra) : IDefinition;
 
-public sealed record DanLang(string Id, VeKhi VeKhi, IReadOnlyList<MucLich> Lich) : IDefinition;
+public sealed record DanLang(string Id, VeKhi VeKhi, IReadOnlyList<MucLich> Lich) : IDefinition
+{
+    /// <summary>Việc trong lịch lúc này: dòng cuối cùng đã tới giờ.</summary>
+    public string DoingAt(ClockTime time) => Lich.Last(l => l.Tu <= time).Lam;
+}
 
 public sealed record VeKhi(string CongTrinh);
 

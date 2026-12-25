@@ -7,6 +7,8 @@ internal sealed class TimeSystem(GameData data, GameState state)
 {
     public bool DayIsOver => state.BuocTrongNgay >= data.CanBang.BuocMoiNgay;
 
+    public ClockTime Now => data.CanBang.TimeAt(state.BuocTrongNgay);
+
     public void Step()
     {
         if (!DayIsOver) state.BuocTrongNgay++;

@@ -22,13 +22,15 @@ public sealed class GameState(
     IReadOnlyList<TrangThaiDong> dong,
     IReadOnlyList<TrangThaiRuong> ruong,
     IReadOnlyList<Tile> daLay,
-    IReadOnlyList<TrangThaiVatNuoi> vatNuoi)
+    IReadOnlyList<TrangThaiVatNuoi> vatNuoi,
+    IReadOnlyList<TrangThaiDanLang> danLang)
 {
     internal readonly List<TrangThaiCongTrinh> CongTrinhList = [.. congTrinh];
     internal readonly List<TrangThaiDong> DongList = [.. dong];
     internal readonly List<TrangThaiRuong> RuongList = [.. ruong];
     internal readonly List<Tile> DaLayList = [.. daLay];
     internal readonly List<TrangThaiVatNuoi> VatNuoiList = [.. vatNuoi];
+    internal readonly List<TrangThaiDanLang> DanLangList = [.. danLang];
 
     public string LangId { get; } = langId;
     public string VungId { get; } = vungId;
@@ -55,6 +57,9 @@ public sealed class GameState(
     /// <summary>Các ô tài nguyên đã chặt, cắt.</summary>
     public IReadOnlyList<Tile> DaLay => DaLayList;
     public IReadOnlyList<TrangThaiVatNuoi> VatNuoi => VatNuoiList;
+
+    /// <summary>Những người đã về làng, theo thứ tự dọn về.</summary>
+    public IReadOnlyList<TrangThaiDanLang> DanLang => DanLangList;
 }
 
 public enum Huong { Len, Phai, Xuong, Trai }
@@ -118,4 +123,18 @@ public sealed class TrangThaiVatNuoi(int id, string loai, int chuong, bool daAn)
     public string Loai { get; } = loai;
     public int Chuong { get; } = chuong;
     public bool DaAn { get; internal set; } = daAn;
+}
+
+/// <summary>Một người dân đã về làng. Đi từng ô một, từ tâm ô <c>O</c> sang tâm ô <c>OToi</c>; đứng yên thì hai ô là một.</summary>
+/// <param name="nha">Id của căn nhà người này ở.</param>
+/// <param name="buocDi">Số bước đã đi từ <c>O</c> sang <c>OToi</c>.</param>
+/// <param name="moiVe">Vừa dọn về, chưa về tới nhà.</param>
+public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, int buocDi, bool moiVe)
+{
+    public string Loai { get; } = loai;
+    public int Nha { get; } = nha;
+    public Tile O { get; internal set; } = o;
+    public Tile OToi { get; internal set; } = oToi;
+    public int BuocDi { get; internal set; } = buocDi;
+    public bool MoiVe { get; internal set; } = moiVe;
 }

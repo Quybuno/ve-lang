@@ -62,7 +62,7 @@ public class RandomPlayTests
         Assert.True(_harvests > 3 && _eggs > 3, $"Chỉ gặt {_harvests} lần, có {_eggs} trứng.");
         Assert.Superset(new HashSet<Result> { Result.NGOAI_BAN_DO, Result.O_KHONG_XAY_DUOC, Result.VUONG, Result.THIEU_VAT_LIEU }, _results);
         if (capacity < 100) Assert.Contains(Result.KHO_DAY, _results);
-        else Assert.True(state.CongTrinh.Count > 4 && _moves > 3, $"Có {state.CongTrinh.Count} công trình, dời {_moves} lần.");
+        else Assert.True(state.CongTrinh.Count > 4 && _moves > 3 && state.DanLang.Count == 1, $"Có {state.CongTrinh.Count} công trình, dời {_moves} lần.");
     }
 
     private void HoldRandomKeys()
