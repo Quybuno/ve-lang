@@ -10,7 +10,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`. Cập 
 | T3. Đồng hồ và ngủ | Xong 26/12/2026 | `TimeSystem`, `Execute`, `Check`, `PeekInteract`, `DrainEvents`; HUD giờ, ngày, viền ô phím E, câu hỏi trước khi ngủ; đã chạy game thật trên Windows và bấm phím thử (`TimeTests`) |
 | T4. Hàng và kho | Xong 26/12/2026 | `ActionSystem` cho phím E, `StorageSystem` cho mọi chỗ cộng trừ hàng, `GameStateJson`; đống hàng, cột hàng trên nền kho, bảng kho, hàng trên tay; kiểm thử kho, bấm bừa 20 ngày, lưu rồi nạp (`StorageTests`, `RandomPlayTests`, `SaveTests`); đã chạy game thật trên Windows, cả bấm chuột vào nút Ngủ và nút Thôi |
 | T5. Ngô và gà | Xong 26/12/2026 | `FieldSystem`, `AnimalSystem`; ô ruộng ướt, cây lớn dần, gà đói đứng chờ trước chuồng, giữ E để làm tiếp (`FarmTests`); đã chạy game thật trên Windows |
-| T6. Dựng và dời nhà | Chưa làm | |
+| T6. Dựng và dời nhà | Xong 26/12/2026 | `BuildingSystem`, `Paths`; màn dựng nhà có bóng, nhãn, thanh công trình, vòng tầm kho, dời nhà bằng chuột hoặc phím (`BuildingTests`); đã chạy game thật trên Windows |
 | T7. Dân làng về | Chưa làm | |
 | T8. Chở hàng | Chưa làm | |
 | T9. Lưu và nạp | Chưa làm | |
@@ -30,13 +30,13 @@ dotnet test tests/VeLang.Tests
 
 ## Làm tiếp từ đâu
 
-- T0 tới T4 đã vào `main` bằng PR, T5 đã gộp vào `dev`. Việc kế tiếp: T6, tách nhánh mới từ `dev`.
+- T0 tới T4 đã vào `main` bằng PR, T5 và T6 đã gộp vào `dev`. Việc kế tiếp: T7, tách nhánh mới từ `dev`.
 - Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
 - Định hướng rút từ Stardew Valley đã được duyệt ngày 26/12/2026 và ghi vào `GDD.md`. Cùng ngày, Mốc 1 đổi bốn số: kho 200 lên 500, mỗi bụi cỏ tranh 5 rơm còn 2, ngô cho thêm 2 rơm, ngô chín sau 2 đêm thay vì 4.
 - Đã chạy game trên Linux (T2) và Windows 11 (T3, T4). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.
-- `ISimulation` còn thiếu `Missing` và `Snapshot`; lệnh, mã kết quả, sự kiện ở mục 2.4 của kế hoạch thêm dần theo đầu việc, `GameState` cũng vậy.
+- `ISimulation` còn thiếu `Snapshot`; lệnh, mã kết quả, sự kiện ở mục 2.4 của kế hoạch thêm dần theo đầu việc, `GameState` cũng vậy.
 - Thêm việc cho phím E: một dòng trong `ActionsAt` và một nhánh trong `Finish` của `ActionSystem`. Hàng sinh ra, chuyển chỗ hay tiêu thụ đều phải qua `StorageSystem`. Mỗi đầu việc thêm hàng mới thì khai vào `Expect` của `RandomPlayTests`.
-- T6: công trình đang dựng chưa được làm kho, chuồng hay chỗ ngủ, mà hiện giờ mã chưa xét điều này. Kho mới dựng phải có `Ton` khác null.
+- Công trình đang dựng chưa làm kho, chuồng hay chỗ ngủ được: hỏi `CongTrinh.IsFinished`, hoặc tìm qua `VillageMap.BuildingAtDoor`.
 - T8: khi người chơi cất hàng phải chừa chỗ cho hàng dân làng đang chở về.
 - T9: `GameStateJson` đã đổi trạng thái sang JSON và ngược lại. Còn thiếu ghi ra tệp, nâng phiên bản, `Snapshot`, và kiểm bản lưu có khớp dữ liệu game không.
 - Ba MCP đã cài: PixelLab, SpriteAI để vẽ, Godot để dựng cảnh và chạy game. Hai MCP vẽ để dành cho Mốc 2, vì Mốc 1 chỉ dùng ô màu.
