@@ -27,7 +27,7 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 | Cây gỗ, cỏ tranh mọc lại | Sau 4 ngày | Đủ gỗ cho bốn công trình trong hai tuần |
 | Đất sét có lại | Sáng sau ngày mưa | Theo GDD mục 8 |
 | Mưa | Viết sẵn theo ngày trong JSON: ngày 2, 6, 9, 12 | Không dùng số ngẫu nhiên trong lõi; ngày mưa khỏi tưới nên có giờ làm việc khác |
-| Số nền, số lớp | Ba nền, mỗi nền ba lớp và một món đồ cũ | Mỗi nền xong trong một tới hai ngày |
+| Số nền, số lớp | Ba nền, mỗi nền ba lớp và một món đồ cũ. Mỗi nền một ngày chỉ dọn xong được một lớp (`"qua_dem": true`) | Dọn hết một nền chỉ tốn khoảng 20 giây, không giữ lại thì ngày đầu đã lộ hết đồ cũ, sáng mai không còn gì để chờ. Không muốn thì đổi thành `false`, không sửa mã |
 | Nền dọn xong dùng làm gì | Thành bãi cỏ, dựng nhà mới lên được | Nhà mới mọc trên nền cũ |
 | Việc của Chú Kha | Sáng dựng nhà, chiều gánh hàng. Có chú thì công trình bớt một đêm, ít nhất một đêm | GDD giao chú việc dựng nhà; Anh Đoàn tới cấp 2 mới về |
 | Tiền | `xu`, bắt đầu với 0 | |
@@ -81,14 +81,13 @@ Hộ đầu tiên về ở ngày 4, nên dù người chơi thức hết ba ngà
 
 **Phơi.** Lúa tươi đổ lên `san_phoi`, qua một ngày nắng thì thành thóc. Mưa thì chưa khô, không hỏng. Kho không nhận lúa tươi.
 
-**Nền nhà hoang.** Đứng cạnh nền, giữ E. Làm dở thì mai làm tiếp.
+**Nền nhà hoang.** Đứng cạnh nền, giữ E. Dọn tới đâu lớp dưới lộ ra tới đó. Làm dở lớp nào thì mai làm tiếp lớp đó; xong một lớp thì lớp dưới phải để qua đêm. Hàng rơi dưới chân người dọn. Nền chưa dọn xong thì chặn đường và không dựng nhà lên được; dọn xong là bãi cỏ.
 
 | Lớp | Số nhát | Ra |
 |---|---|---|
-| Cỏ dại | 4 | 8 rơm |
-| Đá vụn | 6 | 20 đá |
-| Gạch vỡ | 4 | 10 đá |
-| Đồ cũ | 1 | viên gạch hoa, cái chum hoặc nồi đồng |
+| Cỏ dại | 6 | 8 rơm |
+| Đá vụn | 10 | 20 đá |
+| Gạch vỡ | 8 | 10 đá, và món đồ cũ: viên gạch hoa, cái chum hoặc nồi đồng |
 
 Mang đồ cũ cho bà Tơ thì nghe một chuyện. Ba nền cho 90 đá, đủ một cái giếng và còn dư.
 
@@ -141,7 +140,7 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
   - Xong khi: bảo toàn hàng tính cả túi; đầy túi thì đồ nằm lại trên đất.
 - [x] **M2-T3. Trời, đất, cây.** Mưa, mọc lại, đất sét, ruộng nước, ba loại cây, hai bản đồ mới.
   - Xong khi: ngày mưa khỏi tưới; lúa chỉ gieo được ở ruộng nước; cây gỗ mọc lại không đè lên công trình hay người.
-- [ ] **M2-T4. Nền nhà hoang.**
+- [x] **M2-T4. Nền nhà hoang.**
   - Xong khi: dọn dở, ngủ, mai làm tiếp đúng chỗ; dọn xong dựng nhà lên được.
 - [ ] **M2-T5. Thuyền buôn.**
   - Xong khi: mua bán không tạo ra hay làm mất hàng và xu; ngày thuyền không ghé thì bến trống.
