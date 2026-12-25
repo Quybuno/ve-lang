@@ -28,9 +28,10 @@ internal static class TestPlay
         return action;
     }
 
-    /// <summary>Tổng một món trên đất, trên tay và trong mọi kho.</summary>
+    /// <summary>Tổng một món trên đất, trên tay, trên vai và trong mọi kho.</summary>
     public static int Total(this GameState state, string item) =>
         state.Dong.Where(d => d.Mon == item).Sum(d => d.So)
         + (state.NguoiChoi.Tay is { } hand && hand.Mon == item ? hand.So : 0)
+        + state.DanLang.Sum(v => v.Viec is { TrangThai: TrangThaiViec.DangGanh } job && job.Mon == item ? job.So : 0)
         + state.CongTrinh.Sum(c => c.Ton?.GetValueOrDefault(item) ?? 0);
 }

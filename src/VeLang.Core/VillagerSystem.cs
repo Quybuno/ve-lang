@@ -2,9 +2,9 @@ using VeLang.Data;
 
 namespace VeLang.Core;
 
-/// <summary>Dân làng: hộ mới dọn về, đi theo lịch từng ô một, theo mục 3 của MILESTONE_1_PLAN.md.</summary>
+/// <summary>Dân làng: hộ mới dọn về, đi từng ô một theo lịch và theo việc đang chở, theo mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class VillagerSystem(
-    GameData data, GameState state, VillageMap map, TimeSystem time, StorageSystem storage, List<IGameEvent> events)
+    GameData data, GameState state, VillageMap map, TimeSystem time, StorageSystem storage, HaulSystem hauls, List<IGameEvent> events)
 {
     public void Step()
     {
@@ -20,7 +20,18 @@ internal sealed class VillagerSystem(
     }
 
     /// <summary>Đang ở trong nhà: tới giờ <c>o_nha</c> và đã về tới cửa nhà mình.</summary>
-    public bool IsHome(TrangThaiDanLang v) => !v.MoiVe && v.BuocDi == 0 && Doing(v) == RuleIds.ONha && v.O == HomeDoor(v);
+    public bool IsHome(TrangThaiDanLang v) =>
+        !v.MoiVe && v.Viec == null && v.BuocDi == 0 && Doing(v) == RuleIds.ONha && v.O == HomeDoor(v);
+
+    /// <summary>Hết ngày: hàng còn trên vai vào kho, việc chưa lấy hàng thì bỏ.</summary>
+    public void Night()
+    {
+        foreach (TrangThaiDanLang v in state.DanLangList)
+        {
+            if (v.Viec is { TrangThai: TrangThaiViec.DangGanh }) storage.Unload(v);
+            v.Viec = null;
+        }
+    }
 
     /// <summary>Sáng ra mọi người ở cửa nhà mình, rồi mỗi nhà đã xong mà chưa có chủ đón một hộ, đứng ở lối vào làng.</summary>
     public void Morning()
@@ -40,7 +51,7 @@ internal sealed class VillagerSystem(
                 .Where(d => d.VeKhi.CongTrinh == house.Loai && !state.DanLangList.Exists(v => v.Loai == d.Id))
                 .MinBy(d => d.Id, StringComparer.Ordinal);
             if (newcomer == null) continue;
-            state.DanLangList.Add(new TrangThaiDanLang(newcomer.Id, house.Id, entrance, entrance, buocDi: 0, moiVe: true));
+            state.DanLangList.Add(new TrangThaiDanLang(newcomer.Id, house.Id, entrance, entrance, buocDi: 0, moiVe: true, viec: null));
             events.Add(new VillagerArrived(newcomer.Id, house.Id));
         }
     }
@@ -48,15 +59,32 @@ internal sealed class VillagerSystem(
     /// <summary>Đứng ngay ở tâm một ô, không đi đâu.</summary>
     public static void PutAt(TrangThaiDanLang v, Tile t) => (v.O, v.OToi, v.BuocDi) = (t, t, 0);
 
-    /// <summary>Đứng đúng tâm một ô: chọn ô kế tiếp. Không lưu đường đi, nên nhà dời giữa chừng thì tự đi đường khác.</summary>
+    /// <summary>
+    /// Đứng đúng tâm một ô: lấy hoặc cất hàng nếu tới nơi, tìm việc nếu rảnh, rồi chọn ô kế tiếp.
+    /// Không lưu đường đi, nên nhà dời giữa chừng thì tự đi đường khác.
+    /// </summary>
     private void Decide(TrangThaiDanLang v)
     {
         if (v.MoiVe && v.O == HomeDoor(v)) v.MoiVe = false;
-        v.OToi = NextTile(v.O, Goal(v));
+        bool working = !v.MoiVe && Doing(v) == RuleIds.LamViec;
+
+        if (v.Viec is { TrangThai: TrangThaiViec.DiLay } && !working) v.Viec = null;
+        if (hauls.Goal(v) == v.O)
+        {
+            if (v.Viec!.TrangThai == TrangThaiViec.DiLay) storage.Load(v);
+            else storage.Unload(v);
+        }
+        if (working && v.Viec == null && state.BuocTrongNgay % data.CanBang.DanLang.BuocTimViec == 0) hauls.Find(v);
+
+        Tile goal = Goal(v);
+        v.OToi = NextTile(v.O, goal);
+        // Lối tới đống hàng vừa bị nhà chắn mất thì bỏ, để không đứng chờ mãi.
+        if (v.OToi == v.O && goal != v.O && v.Viec is { TrangThai: TrangThaiViec.DiLay }) v.Viec = null;
     }
 
     private Tile Goal(TrangThaiDanLang v) =>
-        v.MoiVe ? HomeDoor(v)
+        hauls.Goal(v) is { } job ? job
+        : v.MoiVe ? HomeDoor(v)
         : Doing(v) switch
         {
             RuleIds.LamViec => storage.FirstDoor() ?? v.O, // rảnh thì đứng chờ việc ở cửa kho

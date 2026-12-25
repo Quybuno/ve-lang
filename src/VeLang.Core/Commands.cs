@@ -47,3 +47,9 @@ public sealed record BuildingChanged(int BuildingId, string Stage) : IGameEvent;
 
 /// <summary>Một hộ vừa dọn về, đang đứng ở lối vào làng.</summary>
 public sealed record VillagerArrived(string VillagerId, int HouseId) : IGameEvent;
+
+/// <summary>Dân làng vừa lấy hàng từ một đống lên vai.</summary>
+public sealed record HaulPicked(string VillagerId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Dân làng vừa cất hàng trên vai vào kho.</summary>
+public sealed record HaulDelivered(string VillagerId, string ItemId, int Amount) : IGameEvent;

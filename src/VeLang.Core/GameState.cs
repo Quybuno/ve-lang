@@ -129,7 +129,8 @@ public sealed class TrangThaiVatNuoi(int id, string loai, int chuong, bool daAn)
 /// <param name="nha">Id của căn nhà người này ở.</param>
 /// <param name="buocDi">Số bước đã đi từ <c>O</c> sang <c>OToi</c>.</param>
 /// <param name="moiVe">Vừa dọn về, chưa về tới nhà.</param>
-public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, int buocDi, bool moiVe)
+/// <param name="viec">Việc chở hàng đang làm, null khi không có.</param>
+public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, int buocDi, bool moiVe, ViecCho? viec)
 {
     public string Loai { get; } = loai;
     public int Nha { get; } = nha;
@@ -137,4 +138,13 @@ public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, in
     public Tile OToi { get; internal set; } = oToi;
     public int BuocDi { get; internal set; } = buocDi;
     public bool MoiVe { get; internal set; } = moiVe;
+    public ViecCho? Viec { get; internal set; } = viec;
 }
+
+/// <summary>Một chuyến chở hàng về kho.</summary>
+/// <param name="Dong">Id của đống hàng, chỉ có nghĩa khi đang đi lấy.</param>
+/// <param name="So">Lượng đang giữ chỗ khi đi lấy, hoặc đang ở trên vai khi gánh về.</param>
+/// <param name="Kho">Id của kho nhận hàng.</param>
+public sealed record ViecCho(int Dong, string Mon, int So, int Kho, TrangThaiViec TrangThai);
+
+public enum TrangThaiViec { DiLay, DangGanh }

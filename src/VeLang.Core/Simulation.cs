@@ -56,8 +56,9 @@ public sealed class Simulation : ISimulation
         StorageSystem storage = new(data, state, Map, _events);
         _fields = new FieldSystem(data, state, Map, storage);
         _animals = new AnimalSystem(data, state, Map, storage);
-        _actions = new ActionSystem(data, state, Map, _movement, storage, _fields, _animals, _events);
-        _villagers = new VillagerSystem(data, state, Map, _time, storage, _events);
+        HaulSystem hauls = new(data, state, Map, storage);
+        _actions = new ActionSystem(data, state, Map, _movement, storage, _fields, _animals, hauls, _events);
+        _villagers = new VillagerSystem(data, state, Map, _time, storage, hauls, _events);
         _buildings = new BuildingSystem(data, state, Map, _movement, storage, _villagers, _events);
     }
 
@@ -140,6 +141,7 @@ public sealed class Simulation : ISimulation
     {
         // Chạy nốt ngày, người chơi đứng yên, để ngủ sớm không mất việc của dân làng.
         while (!_time.DayIsOver) Step(default);
+        _villagers.Night();
         _buildings.Night();
         _fields.Night();
         _animals.Night();
