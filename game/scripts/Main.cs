@@ -65,7 +65,7 @@ public partial class Main : Node2D
         _hud.Setup(data, _display, _sim, _player);
         _build = GetNode<BuildView>("Build");
         _build.Setup(data, _display, _sim, _world, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
-        _talk = new TalkMenu(_display, _sim, _choice, Execute);
+        _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         if (news != null) _hud.ShowNews(_display.Chu[news]);
         if (_sim.State is { Ngay: 1, BuocTrongNgay: 0 }) _hud.ShowNews(_display.Chu["tin.mo_dau"]);
     }
@@ -110,6 +110,7 @@ public partial class Main : Node2D
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.MuaBan: Trade(); break;
             case Key.E when _sim.TalkHere() is { } talk: _talk.Open(talk); break;
             case Key.E: Work(); break;
+            case Key.Q when !_build.Active: Execute(new PutDown()); break;
             case >= Key.Key1 and <= Key.Key9 when !_build.Active: _bag.PickSlot((int)(key.PhysicalKeycode - Key.Key1)); break;
             case Key.F10 when !_build.Active: _hud.Ask("hoi.choi_lai", "nut.choi_lai", StartOver, careful: true); break;
         }
