@@ -6,33 +6,44 @@ namespace VeLang.Core;
 /// Trạng thái của một làng, cùng cấu trúc với bản lưu ở mục 7 của MILESTONE_1_PLAN.md.
 /// Bên ngoài lõi chỉ đọc được; các phần khác của bản lưu thêm dần theo đầu việc.
 /// </summary>
-public sealed class GameState
+/// <remarks>
+/// Lớp persistence dựng lại trạng thái qua hàm dựng của từng lớp trong tệp này: mỗi tham số là một khóa của bản lưu
+/// và trùng tên với một thuộc tính. Thêm trạng thái mới thì phải thêm cả hai.
+/// </remarks>
+public sealed class GameState(
+    string langId,
+    string vungId,
+    string banDo,
+    int ngay,
+    int buocTrongNgay,
+    int idKe,
+    TrangThaiNguoiChoi nguoiChoi,
+    IReadOnlyList<TrangThaiCongTrinh> congTrinh,
+    IReadOnlyList<TrangThaiDong> dong,
+    IReadOnlyList<Tile> daLay)
 {
-    internal readonly List<TrangThaiCongTrinh> CongTrinhList = [];
-    internal readonly List<Tile> DaLayList = [];
+    internal readonly List<TrangThaiCongTrinh> CongTrinhList = [.. congTrinh];
+    internal readonly List<TrangThaiDong> DongList = [.. dong];
+    internal readonly List<Tile> DaLayList = [.. daLay];
 
-    internal GameState(string langId, string vungId, string banDo)
-    {
-        LangId = langId;
-        VungId = vungId;
-        BanDo = banDo;
-    }
-
-    public string LangId { get; }
-    public string VungId { get; }
-    public string BanDo { get; }
+    public string LangId { get; } = langId;
+    public string VungId { get; } = vungId;
+    public string BanDo { get; } = banDo;
 
     /// <summary>Đếm từ 1.</summary>
-    public int Ngay { get; internal set; } = 1;
+    public int Ngay { get; internal set; } = ngay;
 
     /// <summary>Số bước đã qua kể từ <c>gio_day</c>.</summary>
-    public int BuocTrongNgay { get; internal set; }
+    public int BuocTrongNgay { get; internal set; } = buocTrongNgay;
 
     /// <summary>Số id sẽ cấp tiếp theo cho công trình, đống hàng, vật nuôi.</summary>
-    public int IdKe { get; internal set; } = 1;
+    public int IdKe { get; internal set; } = idKe;
 
-    public TrangThaiNguoiChoi NguoiChoi { get; } = new();
+    public TrangThaiNguoiChoi NguoiChoi { get; } = nguoiChoi;
     public IReadOnlyList<TrangThaiCongTrinh> CongTrinh => CongTrinhList;
+
+    /// <summary>Các đống hàng trên đất, <c>Id</c> tăng dần.</summary>
+    public IReadOnlyList<TrangThaiDong> Dong => DongList;
 
     /// <summary>Các ô tài nguyên đã chặt, cắt.</summary>
     public IReadOnlyList<Tile> DaLay => DaLayList;
@@ -41,27 +52,42 @@ public sealed class GameState
 public enum Huong { Len, Phai, Xuong, Trai }
 
 /// <summary><c>X</c>, <c>Y</c> là tâm hộp va chạm ở chân, tính bằng ô.</summary>
-public sealed class TrangThaiNguoiChoi
+public sealed class TrangThaiNguoiChoi(double x, double y, Huong huong, SoHang? tay, ViecDangLam? dangLam)
 {
-    internal TrangThaiNguoiChoi() { }
+    public double X { get; internal set; } = x;
+    public double Y { get; internal set; } = y;
+    public Huong Huong { get; internal set; } = huong;
 
-    public double X { get; internal set; }
-    public double Y { get; internal set; }
-    public Huong Huong { get; internal set; } = Huong.Xuong;
+    /// <summary>Hàng đang cầm, null khi tay trống.</summary>
+    public SoHang? Tay { get; internal set; } = tay;
+
+    /// <summary>Việc đang làm dở, null khi rảnh. Đang làm thì không đi được.</summary>
+    public ViecDangLam? DangLam { get; internal set; } = dangLam;
 }
 
-public sealed class TrangThaiCongTrinh
-{
-    internal TrangThaiCongTrinh(int id, string loai, Tile o, int demDaQua)
-    {
-        Id = id;
-        Loai = loai;
-        O = o;
-        DemDaQua = demDaQua;
-    }
+public sealed record SoHang(string Mon, int So);
 
-    public int Id { get; }
-    public string Loai { get; }
-    public Tile O { get; internal set; }
-    public int DemDaQua { get; internal set; }
+/// <param name="BuocLam">Số bước đã làm.</param>
+public sealed record ViecDangLam(string Viec, Tile O, int BuocLam);
+
+public sealed class TrangThaiCongTrinh(int id, string loai, Tile o, int demDaQua, IReadOnlyDictionary<string, int>? ton = null)
+{
+    internal readonly OrderedDictionary<string, int>? TonKho = ton == null ? null : new(ton);
+
+    public int Id { get; } = id;
+    public string Loai { get; } = loai;
+    public Tile O { get; internal set; } = o;
+    public int DemDaQua { get; internal set; } = demDaQua;
+
+    /// <summary>Tồn kho theo món; món chưa cất lần nào thì không có khóa. Null nếu không phải kho.</summary>
+    public IReadOnlyDictionary<string, int>? Ton => TonKho;
+}
+
+/// <summary>Đống hàng trên đất, mỗi đống một món.</summary>
+public sealed class TrangThaiDong(int id, Tile o, string mon, int so)
+{
+    public int Id { get; } = id;
+    public Tile O { get; } = o;
+    public string Mon { get; } = mon;
+    public int So { get; internal set; } = so;
 }

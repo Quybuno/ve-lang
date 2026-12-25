@@ -45,6 +45,10 @@ public sealed class VillageMap
     /// <summary>Ngoài bản đồ thì không đi được.</summary>
     public bool IsWalkable(Tile t) => Contains(t) && _walkable[t.X, t.Y];
 
+    /// <summary>Công trình có ô cửa ở đây. Không bao giờ có hai, vì ô ngay trên cửa thuộc nền của chính công trình đó.</summary>
+    internal TrangThaiCongTrinh? BuildingAtDoor(Tile t) =>
+        _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai].DoorAt(c.O) == t);
+
     /// <summary>Gọi sau khi công trình hoặc <c>da_lay</c> thay đổi.</summary>
     internal void Refresh()
     {

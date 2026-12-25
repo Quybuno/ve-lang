@@ -26,6 +26,13 @@ public sealed record CanBang(
 
     /// <summary>Giờ trong game khi đã qua chừng đó bước kể từ <c>gio_day</c>.</summary>
     public ClockTime TimeAt(int step) => new(GioDay.Minutes + step / BuocMoiPhutGame);
+
+    /// <summary>Số bước để làm xong một việc có trong <c>giay_lam</c>.</summary>
+    public int StepsFor(string action) =>
+        Math.Max(1, (int)Math.Round(GiayLam[action] * BuocMoiGiay, MidpointRounding.AwayFromZero));
+
+    /// <summary>Đống hàng cao mấy bậc: số ngưỡng trong <c>bac_dong</c> mà lượng hàng đã đạt.</summary>
+    public int StackHeight(int amount) => BacDong.Count(threshold => amount >= threshold);
 }
 
 public sealed record ChiSoNguoiChoi(double TocDo, int SucGanh, Box HopChan);

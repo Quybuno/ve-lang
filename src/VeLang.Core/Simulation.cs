@@ -20,7 +20,7 @@ public interface ISimulation
     /// <summary>Kết quả mà <see cref="Execute"/> sẽ trả về, không đổi gì.</summary>
     Result Check(ICommand command);
 
-    /// <summary>Phím E sẽ làm gì, ở ô nào; null nếu không có gì.</summary>
+    /// <summary>Phím E sẽ làm gì, ở ô nào; null nếu không có gì hoặc người chơi đang làm dở việc khác.</summary>
     Hint? PeekInteract();
 
     /// <summary>Lấy các sự kiện phát ra từ lần gọi trước.</summary>
@@ -32,15 +32,18 @@ public sealed class Simulation : ISimulation
     private readonly GameData _data;
     private readonly TimeSystem _time;
     private readonly MovementSystem _movement;
+    private readonly ActionSystem _actions;
     private readonly List<IGameEvent> _events = [];
 
-    internal Simulation(GameData data, GameState state)
+    /// <summary>Chơi tiếp từ một trạng thái, ví dụ vừa đọc từ bản lưu.</summary>
+    public Simulation(GameData data, GameState state)
     {
         _data = data;
         State = state;
         Map = new VillageMap(data, state);
         _time = new TimeSystem(data, state);
         _movement = new MovementSystem(data, state, Map);
+        _actions = new ActionSystem(data, state, Map, _movement, new StorageSystem(data, state, Map, _events), _events);
     }
 
     public GameState State { get; }
@@ -50,9 +53,14 @@ public sealed class Simulation : ISimulation
     public static Simulation NewGame(GameData data)
     {
         BanDo map = data.BanDo.Values.First(data.HasBed);
-        GameState state = new(map.LangId, map.VungId, map.Id);
+        TrangThaiNguoiChoi player = new(x: 0, y: 0, Huong.Xuong, tay: null, dangLam: null);
+        GameState state = new(map.LangId, map.VungId, map.Id, ngay: 1, buocTrongNgay: 0, idKe: 1, player, congTrinh: [], dong: [], daLay: []);
         foreach (CongTrinhCoSan c in map.CongTrinh)
-            state.CongTrinhList.Add(new TrangThaiCongTrinh(state.IdKe++, c.Loai, c.O, data.CongTrinh[c.Loai].SoDem));
+        {
+            CongTrinh def = data.CongTrinh[c.Loai];
+            IReadOnlyDictionary<string, int>? stock = def.Kho == null ? null : c.Ton ?? new Dictionary<string, int>();
+            state.CongTrinhList.Add(new TrangThaiCongTrinh(state.IdKe++, c.Loai, c.O, def.SoDem, stock));
+        }
 
         Simulation sim = new(data, state);
         sim.PutPlayerAtHome();
@@ -62,31 +70,30 @@ public sealed class Simulation : ISimulation
     public void Step(MoveInput move)
     {
         _time.Step();
-        _movement.Step(move);
+        if (_actions.IsBusy) _actions.Step();
+        else _movement.Step(move);
     }
 
     public Result Check(ICommand command) => command switch
     {
-        Interact => PeekInteract() == null ? Result.KHONG_CO_GI : Result.OK,
-        Sleep => Result.OK,
+        Interact => _actions.Check(),
+        Sleep => _actions.IsBusy ? Result.DANG_BAN : Result.OK,
         _ => throw new ArgumentException($"Lệnh lạ: {command}.", nameof(command)),
     };
 
     public Result Execute(ICommand command)
     {
         Result result = Check(command);
-        // Tới T3, ngủ là việc duy nhất của phím E.
-        if (result == Result.OK) SleepUntilMorning();
+        if (result != Result.OK) return result;
+
+        // Ngủ bằng lệnh Sleep hoặc bằng phím E ở cửa nhà mình đều như nhau.
+        Hint? hint = command is Interact ? PeekInteract() : null;
+        if (hint is { ActionId: not RuleIds.Ngu } work) _actions.Start(work);
+        else SleepUntilMorning();
         return result;
     }
 
-    public Hint? PeekInteract()
-    {
-        // Ô trước mặt trước, không có gì để làm mới tới ô đang đứng.
-        foreach (Tile t in (Tile[])[_movement.FacedTile(), _movement.StandingTile()])
-            if (ActionAt(t) is { } action) return new Hint(action, t);
-        return null;
-    }
+    public Hint? PeekInteract() => _actions.Peek();
 
     public IReadOnlyList<IGameEvent> DrainEvents()
     {
@@ -96,9 +103,6 @@ public sealed class Simulation : ISimulation
     }
 
     internal IEnumerable<Tile> PlayerTiles() => _movement.TouchedTiles();
-
-    /// <summary>Việc đầu tiên hợp lệ trên một ô, theo thứ tự của bảng phím E ở mục 3.</summary>
-    private string? ActionAt(Tile t) => BedDoors().Contains(t) ? RuleIds.Ngu : null;
 
     /// <summary>Một đêm, mục 2.5 của MILESTONE_1_PLAN.md.</summary>
     private void SleepUntilMorning()
@@ -110,16 +114,11 @@ public sealed class Simulation : ISimulation
         _events.Add(new DayStarted(State.Ngay));
     }
 
+    /// <summary>Đặt người chơi ở ô cửa của công trình đầu tiên có <c>cho_ngu</c>.</summary>
     private void PutPlayerAtHome()
     {
-        Tile door = BedDoors().First();
+        TrangThaiCongTrinh home = State.CongTrinh.First(c => _data.CongTrinh[c.Loai].ChoNgu);
+        Tile door = _data.CongTrinh[home.Loai].DoorAt(home.O);
         (State.NguoiChoi.X, State.NguoiChoi.Y) = (door.X + 0.5, door.Y + 0.5);
     }
-
-    /// <summary>Ô cửa của mọi công trình có <c>cho_ngu</c>.</summary>
-    private IEnumerable<Tile> BedDoors() =>
-        from c in State.CongTrinh
-        let def = _data.CongTrinh[c.Loai]
-        where def.ChoNgu
-        select def.DoorAt(c.O);
 }
