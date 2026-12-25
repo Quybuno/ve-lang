@@ -38,6 +38,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Amounts(s.Def.An, s.File, "an");
             Amounts(s.Def.Ra, s.File, "ra");
         }
+        foreach (Source<NenHoang> s in sources.NenHoang) CheckNenHoang(s);
         foreach (Source<DanLang> s in sources.DanLang) CheckDanLang(s);
         Check(sources.BanDo.Count > 0, GameData.BanDoFolder, "", "Phải có ít nhất một bản đồ.");
         Check(data.BanDo.Values.Any(data.HasBed), GameData.BanDoFolder, "",
@@ -143,6 +144,17 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
     }
 
+    private void CheckNenHoang(Source<NenHoang> s)
+    {
+        Check(s.Def.KichThuoc is { Cols: > 0, Rows: > 0 }, s.File, "kich_thuoc", "Mỗi cạnh phải lớn hơn 0.");
+        Check(s.Def.Lop.Count > 0, s.File, "lop", "Phải có ít nhất một lớp.");
+        for (int i = 0; i < s.Def.Lop.Count; i++)
+        {
+            Positive(s.Def.Lop[i].Nhat, s.File, $"lop[{i}].nhat");
+            Amounts(s.Def.Lop[i].Ra, s.File, $"lop[{i}].ra");
+        }
+    }
+
     private void CheckDanLang(Source<DanLang> s)
     {
         string house = s.Def.VeKhi.CongTrinh;
@@ -215,6 +227,23 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             CheckContents(s.File, key, placed, def);
         }
 
+        List<(Tile[] Around, string Key)> ruins = [];
+        for (int i = 0; i < map.NenHoang.Count; i++)
+        {
+            NenCoSan placed = map.NenHoang[i];
+            string key = $"nen_hoang[{i}]";
+            if (Exists(data.Mon, placed.DoCu, s.File, $"{key}.do_cu", "món")) Check(IsLight(placed.DoCu), s.File, $"{key}.do_cu", $"Đồ cũ phải là món \"{RuleIds.DoNhe}\".");
+            if (!Exists(data.NenHoang, placed.Loai, s.File, $"{key}.loai", "nền hoang")) continue;
+            Tile[] ground = [.. data.NenHoang[placed.Loai].FootprintAt(placed.O)];
+            foreach (Tile t in ground)
+            {
+                Check(InMap(t) && grounds.TryGetValue(map.Nen[t.Y][t.X], out ODat? g) && g.Xay, s.File, $"{key}.o",
+                    $"Ô [{t.X}, {t.Y}] phải là đất trống dựng được nhà.");
+                Check(occupied.Add(t), s.File, $"{key}.o", $"Ô [{t.X}, {t.Y}] đã có thứ khác.");
+            }
+            ruins.Add(([.. ground.SelectMany(Paths.Neighbors)], $"{key}.o"));
+        }
+
         for (int i = 0; i < map.LoiDi.Count; i++) places.Add((map.LoiDi[i].O, $"loi_di[{i}].o"));
 
         // Mọi nơi phải đi tới được từ lối vào.
@@ -222,6 +251,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Paths.DistancesFrom(map.LoiVao, t => InMap(t) && !occupied.Contains(t) && Walkable(map.Nen[t.Y][t.X]));
         foreach ((Tile t, string key) in places)
             Check(reached.ContainsKey(t), s.File, key, $"Ô [{t.X}, {t.Y}] không đi tới được từ loi_vao.");
+        foreach ((Tile[] around, string key) in ruins)
+            Check(around.Any(reached.ContainsKey), s.File, key, "Không có chỗ nào đứng cạnh nền này mà đi tới được từ loi_vao.");
         _reached[map] = reached;
 
         bool Walkable(char symbol) => grounds.TryGetValue(symbol, out ODat? g) ? g.Di : resources[symbol].Di;

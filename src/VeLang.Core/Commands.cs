@@ -35,7 +35,11 @@ public enum Result
 
     /// <summary>Phải hỏi người chơi chọn món trước, rồi gửi lệnh riêng của việc đó.</summary>
     CHON_MON,
-    HET_HAT, TUI_DAY, VUNG_KHONG_DUNG_NHA,
+    HET_HAT, TUI_DAY,
+
+    /// <summary>Lớp dưới của nền hoang phải chờ tới mai.</summary>
+    DE_QUA_DEM,
+    VUNG_KHONG_DUNG_NHA,
     NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU,
 }
 
@@ -48,6 +52,12 @@ public sealed record RegionEntered(string VillageId, string RegionId) : IGameEve
 
 /// <summary>Một việc của phím E vừa làm xong và có kết quả.</summary>
 public sealed record ActionDone(string ActionId, Tile Tile) : IGameEvent;
+
+/// <summary>Vừa dọn xong một lớp của nền nhà hoang.</summary>
+/// <param name="Origin">Ô trên trái của nền.</param>
+/// <param name="Layer">Chỉ số của lớp vừa dọn.</param>
+/// <param name="Relic">Món đồ cũ vừa lộ ra, null nếu chưa tới lớp cuối.</param>
+public sealed record RuinLayerCleared(Tile Origin, int Layer, string? Relic) : IGameEvent;
 
 /// <summary>Đống hàng mới có, thay đổi số lượng, hoặc vừa hết và không còn trong trạng thái.</summary>
 public sealed record PileChanged(int PileId) : IGameEvent;

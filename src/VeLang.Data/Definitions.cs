@@ -89,12 +89,7 @@ public sealed record CongTrinh(
     public bool IsFinished(int nights) => nights >= SoDem;
 
     /// <summary>Mọi ô nền, khi ô trên trái là <paramref name="origin"/>.</summary>
-    public IEnumerable<Tile> FootprintAt(Tile origin)
-    {
-        for (int y = 0; y < KichThuoc.Rows; y++)
-            for (int x = 0; x < KichThuoc.Cols; x++)
-                yield return new Tile(origin.X + x, origin.Y + y);
-    }
+    public IEnumerable<Tile> FootprintAt(Tile origin) => KichThuoc.TilesFrom(origin);
 }
 
 public sealed record Kho(IReadOnlyList<string> Loai, int SucChua, double Tam);
@@ -103,6 +98,16 @@ public sealed record Kho(IReadOnlyList<string> Loai, int SucChua, double Tam);
 /// <param name="Ngap">Chỉ gieo được ở ruộng nước.</param>
 public sealed record Cay(
     string Id, string Hat, IReadOnlyList<string> Mua, int SoDemChin, IReadOnlyDictionary<string, int> Ra, bool Ngap = false) : IDefinition;
+
+/// <summary>Nền nhà hoang, dọn từng lớp từ trên xuống.</summary>
+/// <param name="QuaDem">Mỗi ngày chỉ dọn xong được một lớp, để sáng nào cũng có thứ đáng xem.</param>
+public sealed record NenHoang(string Id, TileSize KichThuoc, IReadOnlyList<LopNen> Lop, bool QuaDem = false) : IDefinition
+{
+    public IEnumerable<Tile> FootprintAt(Tile origin) => KichThuoc.TilesFrom(origin);
+}
+
+/// <param name="Nhat">Số nhát để dọn xong lớp này.</param>
+public sealed record LopNen(string Id, int Nhat, IReadOnlyDictionary<string, int> Ra);
 
 public sealed record VatNuoi(
     string Id, string Chuong, IReadOnlyDictionary<string, int> An, IReadOnlyDictionary<string, int> Ra) : IDefinition;
@@ -130,9 +135,15 @@ public sealed record BanDo(
     /// <summary>Các ô dẫn sang vùng khác của cùng một làng.</summary>
     public IReadOnlyList<LoiDi> LoiDi { get; init; } = [];
 
+    /// <summary>Các nền nhà hoang có từ đầu. Chưa dọn xong thì chặn đường và không dựng nhà lên được.</summary>
+    public IReadOnlyList<NenCoSan> NenHoang { get; init; } = [];
+
     /// <summary>Vùng này có cho đặt công trình mới hay không.</summary>
     public bool DungNha { get; init; } = true;
 }
+
+/// <param name="DoCu">Món đồ cũ lộ ra khi dọn xong lớp cuối.</param>
+public sealed record NenCoSan(string Loai, Tile O, string DoCu);
 
 /// <summary>Bước vào ô <c>O</c> thì sang vùng <c>Vung</c>, đứng ở ô <c>Toi</c> của vùng đó.</summary>
 public sealed record LoiDi(Tile O, string Vung, Tile Toi);
@@ -145,7 +156,7 @@ public static class RuleIds
 {
     /// <summary>Việc phím E có sẵn. Việc trên tài nguyên lấy thêm từ <see cref="TaiNguyen.Viec"/>.</summary>
     public const string Nhat = "nhat", CatKho = "cat_kho", ChoAn = "cho_an", Ngu = "ngu", Gieo = "gieo", Gat = "gat", Tuoi = "tuoi",
-        LayHang = "lay_hang";
+        LayHang = "lay_hang", DonNen = "don_nen";
 
     /// <summary>Loại món bỏ túi, không ôm trên tay và không vào kho.</summary>
     public const string DoNhe = "do_nhe";
@@ -157,7 +168,7 @@ public static class RuleIds
     public const string LamViec = "lam_viec", Nghi = "nghi", ONha = "o_nha";
 
     /// <summary>Những việc mất thời gian, phải có trong <c>giay_lam</c>.</summary>
-    public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi];
+    public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi, DonNen];
 
     /// <summary>Những việc phải hỏi người chơi trước khi làm, nên giữ phím E không làm tới.</summary>
     public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang];

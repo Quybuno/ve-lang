@@ -9,10 +9,10 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
 
     // Mã lỗi có chữ. KHONG_CO_GI và DANG_BAN không hiện chữ nên không có ở đây.
     private static readonly string[] ErrorCodes =
-        ["KHO_DAY", "THIEU_THUC_AN", "HET_HAT", "TUI_DAY", "VUNG_KHONG_DUNG_NHA", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
+        ["KHO_DAY", "THIEU_THUC_AN", "HET_HAT", "TUI_DAY", "DE_QUA_DEM", "VUNG_KHONG_DUNG_NHA", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
     private static readonly string[] OtherTexts =
     [
-        "tin.dan_ve", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "hud.ngay", "hud.ngay_mua", "hud.phim", "hud.phim_dung",
+        "tin.dan_ve", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "hud.ngay", "hud.ngay_mua", "hud.phim", "hud.phim_dung",
         "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi",
         "dung.kich_thuoc", "dung.so_dem", "dung.doi",
         "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha",
@@ -40,6 +40,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
             .. data.DanLang.Keys.Select(id => $"dan_lang.{id}"),
             .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Select(id => $"viec.{id}"),
+            .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
             .. ErrorCodes.Select(code => $"loi.{code}"),
             .. OtherTexts,
         ];
@@ -50,6 +51,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         [
             .. data.ODat.Keys, .. data.TaiNguyen.Keys, .. data.VatNuoi.Keys, .. data.DanLang.Keys,
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
+            .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
             .. OtherColors,
         ];
         foreach (string key in colorKeys)

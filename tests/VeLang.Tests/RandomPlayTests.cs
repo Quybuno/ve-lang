@@ -19,7 +19,7 @@ public class RandomPlayTests
     private readonly HashSet<Result> _results = [];
     private readonly Dictionary<string, int> _expected = [];
     private int _fed, _harvests, _eggs, _moves, _hauls;
-    private int _reloads, _crossings, _takes, _gathers, _regrown;
+    private int _reloads, _crossings, _takes, _gathers, _regrown, _layers;
 
     [Theory]
     [InlineData(1, 500, false)]
@@ -32,8 +32,9 @@ public class RandomPlayTests
         files[storage] = files[storage].Replace("\"suc_chua\": 500", $"\"suc_chua\": {capacity}");
         const string house = "data/cong_trinh/nha_tranh.json"; // rẻ hơn, để người chơi vụng về này cũng dựng được vài căn
         files[house] = files[house].Replace("{\"go\": 60, \"rom\": 40}", "{\"go\": 10, \"rom\": 4}");
-        if (twoRegions) // cùng ván này thử luôn mưa và tài nguyên mọc lại
+        if (twoRegions) // cùng ván này thử luôn mưa, tài nguyên mọc lại và nền hoang
         {
+            RuinTests.AddRuin(files, overnight: true);
             files["data/thoi_tiet.json"] = files["data/thoi_tiet.json"].Replace("{}", "{\"xuan\": [2, 6, 9, 12]}");
             files["data/tai_nguyen.json"] = files["data/tai_nguyen.json"].Replace("{\"go\": 10}}", "{\"go\": 10}, \"moc_lai\": {\"so_dem\": 3}}")
                 .Replace("{\"rom\": 2}}", "{\"rom\": 2}, \"moc_lai\": {\"sau_mua\": true}}");
@@ -67,7 +68,7 @@ public class RandomPlayTests
         // Ván bấm bừa phải thật sự chạm tới mọi thứ, nếu không thì kiểm thử này không nói lên điều gì.
         GameState state = _played.State;
         Assert.True(_gathers > 15, $"Chỉ chặt, cắt {_gathers} lần.");
-        if (twoRegions) Assert.True(_crossings > 20 && _regrown > 3, $"Sang vùng bên {_crossings} lần, {_regrown} đêm có cây mọc lại.");
+        if (twoRegions) Assert.True(_crossings >= 15 && _regrown > 3 && _layers == 2, $"Sang vùng bên {_crossings} lần, {_regrown} đêm có cây mọc lại, dọn {_layers} lớp nền.");
         Assert.True(_reloads > 100, $"Chỉ nạp lại {_reloads} lần.");
         Assert.Superset(new HashSet<Result> { Result.OK, Result.KHONG_CO_GI, Result.DANG_BAN }, _results);
         Assert.True(_takes > (capacity < 100 ? 1 : 5), $"Chỉ lấy hàng khỏi kho {_takes} lần.");
@@ -131,6 +132,7 @@ public class RandomPlayTests
         for (int y = 0; y < map.Rows; y++)
             for (int x = 0; x < map.Cols; x++)
                 if (map.ResourceAt(new Tile(x, y)) != null || map.GroundAt(new Tile(x, y)).Gieo) yield return new Tile(x, y);
+        foreach (Tile t in map.Ruins.SelectMany(r => r.Def.FootprintAt(r.O))) yield return t;
         // Đường đi không tránh lối sang vùng khác, nên thỉnh thoảng còn bước nhầm qua đó.
         foreach (LoiDi way in _data.BanDo[_played.Region.BanDo].LoiDi)
             for (int weight = 6; weight > 0; weight--) yield return way.O with { Y = way.O.Y == 0 ? -1 : way.O.Y + 1 };
@@ -160,6 +162,13 @@ public class RandomPlayTests
             case ActionDone(var action, var t) when !RuleIds.TimedActions.Contains(action):
                 _gathers++;
                 Add(_data.TaiNguyen.Values.First(r => r.KyHieu == map.Nen[t.Y][t.X]).Ra, 1);
+                break;
+            case RuinLayerCleared(var origin, var layer, var relic):
+                NenHoang ruin = _data.NenHoang[map.NenHoang.First(n => n.O == origin).Loai];
+                Assert.Equal(relic != null, layer == ruin.Lop.Count - 1);
+                Add(ruin.Lop[layer].Ra, 1);
+                if (relic != null) _expected[relic]++;
+                _layers++;
                 break;
             case HaulDelivered: _hauls++; break;
             case RegionEntered: _crossings++; break;

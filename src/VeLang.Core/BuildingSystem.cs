@@ -76,7 +76,7 @@ internal sealed class BuildingSystem(
         IEnumerable<Tile> blocked = state.CongTrinh.Where(c => c != moving).SelectMany(c => data.CongTrinh[c.Loai].FootprintAt(c.O));
         Tile[] people = [.. state.DanLang.Where(v => !IsInside(v, moving)).SelectMany(v => (Tile[])[v.O, v.OToi])];
         HashSet<Tile> inTheWay = [.. blocked, .. state.Dong.Select(d => d.O), .. movement.TouchedTiles(), .. people];
-        if (ground.Any(t => inTheWay.Contains(t) || map.ResourceAt(t) != null)) return Result.VUONG;
+        if (ground.Any(t => inTheWay.Contains(t) || map.ResourceAt(t) != null || map.RuinOn(t) != null)) return Result.VUONG;
 
         return access.StaysOpen(ground, [def.DoorAt(origin), movement.StandingTile(), .. people], moving) ? Result.OK : Result.CHAN_DUONG;
     }

@@ -12,18 +12,19 @@ public sealed record GameData(
     IReadOnlyDictionary<string, TaiNguyen> TaiNguyen,
     IReadOnlyDictionary<string, CongTrinh> CongTrinh,
     IReadOnlyDictionary<string, Cay> Cay,
+    IReadOnlyDictionary<string, NenHoang> NenHoang,
     IReadOnlyDictionary<string, VatNuoi> VatNuoi,
     IReadOnlyDictionary<string, DanLang> DanLang,
     IReadOnlyDictionary<string, BanDo> BanDo)
 {
     internal const string CanBangFile = "data/can_bang.json", MonFile = "data/mon.json",
         ODatFile = "data/o_dat.json", TaiNguyenFile = "data/tai_nguyen.json", ThoiTietFile = "data/thoi_tiet.json";
-    internal const string CongTrinhFolder = "data/cong_trinh/", CayFolder = "data/cay/", VatNuoiFolder = "data/vat_nuoi/",
+    internal const string CongTrinhFolder = "data/cong_trinh/", CayFolder = "data/cay/", NenHoangFolder = "data/nen_hoang/", VatNuoiFolder = "data/vat_nuoi/",
         DanLangFolder = "data/dan_lang/", BanDoFolder = "data/ban_do/";
 
     private static readonly string[] KnownFiles =
         [CanBangFile, ThoiTietFile, MonFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile];
-    private static readonly string[] KnownFolders = [CongTrinhFolder, CayFolder, VatNuoiFolder, DanLangFolder, BanDoFolder];
+    private static readonly string[] KnownFolders = [CongTrinhFolder, CayFolder, NenHoangFolder, VatNuoiFolder, DanLangFolder, BanDoFolder];
 
     /// <summary>Bản đồ có sẵn chỗ ngủ cho người chơi hay không.</summary>
     public bool HasBed(BanDo map) => map.CongTrinh.Any(c => CongTrinh.TryGetValue(c.Loai, out CongTrinh? def) && def.ChoNgu);
@@ -56,6 +57,7 @@ public sealed record GameData(
             json.ReadList<TaiNguyen>(TaiNguyenFile),
             json.ReadFolder<CongTrinh>(CongTrinhFolder),
             json.ReadFolder<Cay>(CayFolder),
+            json.ReadFolder<NenHoang>(NenHoangFolder),
             json.ReadFolder<VatNuoi>(VatNuoiFolder),
             json.ReadFolder<DanLang>(DanLangFolder),
             json.ReadFolder<BanDo>(BanDoFolder));
@@ -64,7 +66,7 @@ public sealed record GameData(
 
         GameData data = new(
             sources.CanBang, sources.ThoiTiet, Index(sources.Mon, errors), Index(sources.ODat, errors), Index(sources.TaiNguyen, errors),
-            Index(sources.CongTrinh, errors), Index(sources.Cay, errors), Index(sources.VatNuoi, errors),
+            Index(sources.CongTrinh, errors), Index(sources.Cay, errors), Index(sources.NenHoang, errors), Index(sources.VatNuoi, errors),
             Index(sources.DanLang, errors), Index(sources.BanDo, errors));
         new GameDataValidator(data, sources, errors).Run();
         if (errors.Count > 0) throw new DataException(errors);
@@ -94,6 +96,7 @@ internal sealed record DataSources(
     List<Source<TaiNguyen>> TaiNguyen,
     List<Source<CongTrinh>> CongTrinh,
     List<Source<Cay>> Cay,
+    List<Source<NenHoang>> NenHoang,
     List<Source<VatNuoi>> VatNuoi,
     List<Source<DanLang>> DanLang,
     List<Source<BanDo>> BanDo);
