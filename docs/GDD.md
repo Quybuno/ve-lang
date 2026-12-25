@@ -1,0 +1,275 @@
+# Về Làng: GDD
+
+Bản 25/12/2026. Luật chơi và nội dung. Hình, màu, màn hình: xem `ART_UI_SPEC.md`. Việc làm ngay: xem `MILESTONE_1_PLAN.md`; trong Mốc 1, số của file đó được ưu tiên.
+
+Nhãn dùng chung cho cả ba file:
+
+| Nhãn | Nghĩa | Người viết mã |
+|---|---|---|
+| không có nhãn | Đã chốt | Làm đúng, không tự đổi |
+| `[tạm]` | Số khởi điểm, chưa cân bằng | Dùng luôn, để trong JSON |
+| `[đề xuất]` | Chủ dự án chưa duyệt | Dùng được, để ở một chỗ dễ đổi |
+| `[mở]` | Chưa quyết | Không tự làm, hỏi lại |
+
+## 1. Ý tưởng cốt lõi
+
+- Game nông trại và dựng làng, 2D pixel, chơi đơn, nhịp chậm, bối cảnh làng quê đồng bằng Bắc Bộ. "Về Làng" là tên tạm.
+- Người chơi về một ngôi làng gần như bỏ hoang, trồng trọt, chăn nuôi và tự dựng lại nhà cửa, kho bãi để dân quay về.
+- Ngôi làng là thứ người chơi chăm, nông trại là nguồn nuôi nó. Mỗi căn nhà dựng xong có một hộ dọn về, mang theo nghề mới, món hàng mới, chuyện mới.
+
+## 2. Bốn trụ cột
+
+Tính năng nào trái một trong bốn điều này thì không làm.
+
+| # | Trụ cột | Luật bắt buộc |
+|---|---|---|
+| 1 | Xây là để có người dùng | Công trình phải làm cuộc sống trong làng thay đổi thấy được |
+| 2 | Chill thật sự | Không thua, không mất đồ, không đếm ngược. Làm chậm chỉ khiến làng lớn chậm |
+| 3 | Nhỏ mà sống | Ít vùng, ít dân, nhưng ai cũng có nhà, có việc, có lịch riêng |
+| 4 | Kho bãi tạo nhịp, không tạo việc sổ sách | Nhìn sân kho là biết thiếu gì, không cần mở bảng số |
+
+**Cấm:**
+
+- Chiến đấu, hầm mỏ, quái vật.
+- Ngất hoặc mất đồ khi mệt, khi thức khuya. Mệt chỉ làm việc chậm lại.
+- Giết mổ vật nuôi. Quên cho ăn thì con vật chỉ ngừng cho sản phẩm.
+- Hàng hỏng mất. Đồ tươi để lâu chỉ giảm về hạng thường.
+- Băng chuyền, bộ lọc nhiều lớp, bảng thống kê bắt buộc phải xem.
+- Hạn chót cho lời nhờ của dân làng.
+- Dùng lại hình, nhạc, lời thoại, tên gọi của Stardew Valley hay game khác.
+
+**Giữ như Stardew Valley:** trồng theo mùa và tưới mỗi ngày, câu cá (trò nhỏ, đơn giản hơn), tặng quà để thân thiết.
+
+**Để sau bản đầu:** kết hôn, sinh con, chơi nhiều người, bản điện thoại.
+
+## 3. Vòng lặp chơi
+
+1. Làm đồng, chăm vật nuôi, nhặt gỗ và đá.
+2. Đưa hàng về kho. Phần dư đem bán.
+3. Dựng công trình bằng vật liệu trong kho. Nhà cao dần qua từng đêm.
+4. Dân mới dọn về, mỗi căn nhà đón một hộ.
+5. Làng có nghề mới, mở bản vẽ và món hàng mới.
+6. Việc tay chân nhẹ đi vì dân làng lo chở hàng, trông gà. Quay lại bước 1.
+
+- Ngày mẫu: sáng xem nhà đêm qua dựng tới đâu, tưới vườn, nhặt trứng; trưa chặt tre hoặc đào đất sét; chiều cất kho, đặt móng nhà mới; tối ghé quán nước rồi ngủ.
+- Mục tiêu đo được: hộ đầu tiên dọn về trong một giờ chơi đầu.
+- Việc chỉ để thư giãn, không cho thưởng: nằm võng, uống nước chè, thả diều, ngồi câu, chụp ảnh làng.
+
+## 4. Thế giới
+
+### 4.1 Nhiều làng
+
+- Thế giới mở gồm nhiều làng.
+- Cấu trúc: làng (`lang_id`) → vùng (`vung_id`) → bản đồ ô lưới. Mỗi vùng là một bản đồ riêng nối với vùng bên cạnh, không làm một bản đồ liền mạch.
+- Mọi trạng thái lưu có `lang_id` và `vung_id` ngay từ Mốc 1. Cấm viết mã theo kiểu chỉ có một làng.
+- Tới hết Mốc 4 chỉ làm nội dung cho một làng, `lang_chinh`, để không trái trụ cột 3 `[đề xuất]`. Lối sang làng khác là bến đò ở Bãi sông `[đề xuất]`.
+- `[mở]` Số làng, tên và nghề riêng từng làng, cách đi và thời gian đi, có được dựng nhà ở làng khác không, kho các làng có nối nhau không.
+
+### 4.2 Bốn vùng của `lang_chinh`
+
+| `vung_id` | Vùng | Có gì | Mở khi |
+|---|---|---|---|
+| `lang_cu` | Làng cũ | Đất dựng nhà, nông trại, nền nhà hoang; cây dại, đá vụn, cỏ tranh đủ cho cấp 1 | Từ đầu |
+| `bai_song` | Bãi sông | Đất sét, chỗ câu cá, bến đò | Từ đầu |
+| `doi_tre` | Đồi tre | Nhiều gỗ, tre, mỏ đá, rau rừng | Làng cấp 2 |
+| `dong_ben_song` | Đồng bên kia sông | Ruộng lớn, đất dựng xóm thứ hai | Có cầu gỗ |
+
+- Người chơi đi bộ qua lại tự do giữa các vùng đã mở.
+- Dân ở vùng khác chỉ tính theo lịch. Chỉ người trong vùng đang hiện trên màn hình mới tìm đường từng ô.
+
+### 4.3 Thời gian `[tạm]`
+
+| Đơn vị | Giá trị |
+|---|---|
+| 1 ngày | 15 phút thật |
+| 1 mùa | 14 ngày |
+| 1 năm | 4 mùa, 56 ngày, 14 giờ chơi |
+
+Người chơi chỉnh được tốc độ thời gian. Giờ dừng khi đang đặt nhà.
+
+### 4.4 Cấp làng
+
+| Cấp | Tên | Điều kiện | Mở công trình |
+|---|---|---|---|
+| 1 | Xóm hoang | Bắt đầu game | `nha_tranh`, `san_phoi`, `kho_thoc`, `chuong_ga`, `gieng` |
+| 2 | Xóm có khói bếp | 2 hộ mới, kho thóc | `kho_chung`, `ao_ca`, `chuong_heo`, `xuong_moc`, `quan_nuoc` |
+| 3 | Làng nhỏ | 4 hộ mới, kho chung, quán nước | `chuong_trau`, `lo_gach`, `coi_xay`, `muong_nuoc`, `cau_go`, `duong_gach` |
+| 4 | Làng nghề | 6 hộ mới, đủ xưởng mộc, lò gạch, cối xay | `nha_ngoi_ba_gian`, `bep_lang`, `cho_lang` |
+| 5 | Làng có hội | 8 hộ mới, chợ, hai nhà ngói | `dinh_lang` |
+
+- "Hộ mới" không tính bà Tơ. Cấp tính theo hộ và công trình, không theo tiền.
+- Tiền dùng cho hạt giống, con giống, hàng ở chợ.
+- Dựng xong đình làng là hết cốt truyện chính, sau đó chơi tiếp tự do.
+
+### 4.5 Âm thanh
+
+- Tiếng nền theo giờ và thời tiết: gà gáy, ve, ếch sau mưa, gió qua tre.
+- Nhạc thưa, có khoảng lặng, điểm sáo và đàn tranh.
+- Tiếng của làng (cưa, cối xay, trẻ con) dày lên theo số dân.
+
+## 5. Công trình
+
+### 5.1 Hai mươi công trình của bản đầu
+
+Chi phí và số đêm là `[tạm]`. Kích thước ô: `ART_UI_SPEC.md` mục 5.
+
+| `id` | Tên | `nhom` | Cấp làng | Chi phí | Đêm | Tác dụng |
+|---|---|---|---|---|---|---|
+| `nha_tranh` | Nhà tranh | `nha_o` | 1 | 60 gỗ, 40 rơm | 2 | Đón một hộ, tối đa 2 người |
+| `nha_ngoi_ba_gian` | Nhà ngói ba gian | `nha_o` | 4 | 120 gỗ, 80 gạch, 60 ngói | 4 | Đón một hộ, tối đa 4 người, có sân riêng |
+| `san_phoi` | Sân phơi | `kho_bai` | 1 | 30 đất sét | 1 | Phơi thóc và rơm trước khi nhập kho |
+| `kho_thoc` | Kho thóc | `kho_bai` | 1 | 80 gỗ, 30 rơm | 2 | Chứa nông sản khô |
+| `kho_chung` | Kho chung | `kho_bai` | 2 | 120 gỗ, 40 đá | 3 | Chứa vật liệu, đồ tươi, hàng làm ra |
+| `chuong_ga` | Chuồng gà | `chan_nuoi` | 1 | 50 gỗ, 20 rơm | 1 | Nuôi tối đa 6 gà |
+| `ao_ca` | Ao cá | `chan_nuoi` | 2 | 40 đá | 2 | Nuôi cá, thả vịt, trồng sen |
+| `chuong_heo` | Chuồng heo | `chan_nuoi` | 2 | 70 gỗ, 30 đá | 2 | Nuôi tối đa 4 heo, cho phân bón |
+| `chuong_trau` | Chuồng trâu | `chan_nuoi` | 3 | 90 gỗ, 40 đá | 2 | Nuôi tối đa 2 trâu để cày ruộng, kéo xe |
+| `xuong_moc` | Xưởng mộc | `san_xuat` | 2 | 80 gỗ, 20 đá | 2 | Làm đồ nội thất, hàng rào, xe đẩy |
+| `lo_gach` | Lò gạch | `san_xuat` | 3 | 80 đá, 40 đất sét | 2 | Nung đất sét thành gạch, ngói |
+| `coi_xay` | Cối xay | `san_xuat` | 3 | 60 gỗ, 60 đá | 2 | Xay thóc thành gạo, và cám cho heo, gà |
+| `bep_lang` | Bếp làng | `san_xuat` | 4 | 40 gỗ, 60 gạch | 2 | Nấu món ăn, làm bánh, ủ tương |
+| `gieng` | Giếng | `ha_tang` | 1 | 50 đá | 1 | Cấp nước cho nhà và vườn xung quanh |
+| `muong_nuoc` | Mương nước | `ha_tang` | 3 | 2 đá mỗi ô | 1 | Dẫn nước ra ruộng lúa, khỏi tưới tay |
+| `cau_go` | Cầu gỗ | `ha_tang` | 3 | 60 gỗ | 2 | Mở vùng Đồng bên kia sông |
+| `duong_gach` | Đường gạch | `ha_tang` | 3 | 2 gạch mỗi ô | 0 | Người và xe đi nhanh hơn |
+| `quan_nuoc` | Quán nước | `doi_song` | 2 | 40 gỗ, 20 rơm | 1 | Chỗ dân làng tụ tập, nơi nhận chuyện mới |
+| `cho_lang` | Chợ | `doi_song` | 4 | 80 gỗ, 60 gạch | 3 | Họp chợ phiên, bán giá tốt hơn |
+| `dinh_lang` | Đình làng | `doi_song` | 5 | 200 gỗ, 150 gạch, 120 ngói | 6 | Mở hội làng, mốc kết của bản đầu |
+
+### 5.2 Món thêm từ màn Dựng nhà `[đề xuất]`
+
+| `id` | Tên | Chi phí | Đêm |
+|---|---|---|---|
+| `hang_rao_tre` | Hàng rào tre | 10 tre | 0 |
+| `cay_buoi` | Cây bưởi | 1 cây giống | 0 |
+| `cong_lang` | Cổng làng | 60 gạch, 20 ngói | 3 |
+
+### 5.3 Luật dựng
+
+- Đặt theo ô lưới từ bản vẽ có sẵn. Người chơi chọn mái, tường, sân, cổng, hàng rào; không đặt từng viên gạch.
+- Vật liệu trừ thẳng từ kho gần nhất, người chơi không phải ôm tới nơi.
+- Bốn hình: `nen`, `khung`, `mai`, `xong`. Trong JSON, `hinh` ghi hình hiện sau từng đêm, gồm `so_dem` + 1 phần tử; công trình dựng nhanh thì bỏ bớt hình giữa.
+- Dời công trình miễn phí, không giới hạn số lần, giữ nguyên tiến độ.
+- Thu hồi thì hoàn đủ vật liệu `[đề xuất]`.
+- Mỗi công trình có một hướng nhìn, mặt tiền quay về phía người chơi. Nút Xoay chỉ lật trái phải.
+- Khi đặt, lưới hiện đường đi, nguồn nước, tầm kho.
+- Nhà ở cần nước, đường đi, chỗ tụ họp gần đó. Thiếu thì vẫn đặt được và dân vẫn ở, chỉ ít ra ngoài hơn.
+- Hộ mới đến bằng xe trâu hoặc đò, có một cảnh ngắn, rồi bắt đầu làm việc.
+- `[mở]` Tầm cấp nước của giếng.
+
+### 5.4 Kho và vận chuyển
+
+| `loai` | Món | Kho nhận |
+|---|---|---|
+| `do_kho` | thóc, ngô, rơm | `kho_thoc` |
+| `do_tuoi` | rau, trứng, cá | `kho_chung` |
+| `vat_lieu` | gỗ, đá, gạch, ngói | `kho_chung` |
+
+Hàng làm ra (đồ mộc, bánh, tương) vào `kho_chung`. Loại của từng món ghi trong `mon.json` `[đề xuất]`.
+
+| Cấp kho | Sức chứa (đơn vị) | Tầm (ô) | Cách chở | Điều kiện |
+|---|---|---|---|---|
+| 1 | 200 | 12 | Gánh tay | Có sẵn khi dựng kho |
+| 2 | 500 | 18 | Xe đẩy | Có xưởng mộc |
+| 3 | 1200 | 26 | Xe trâu | Có chuồng trâu và đường gạch |
+
+- Công trình trong tầm kho tự lấy nguyên liệu và tự trả hàng về kho.
+- Mỗi lần chở là một việc có nơi lấy, nơi trả, người nhận. Giữ chỗ hàng trước khi đi để hai người không lấy trùng.
+- Phải thấy hàng đi trên đường: gánh, xe đẩy, xe trâu. Đường tốt thì đi nhanh hơn.
+- Đống hàng cao thấp theo lượng tồn. Biển gỗ trước kho treo hình ba món đang thiếu.
+- Mức giữ lại: người chơi đặt số tối thiểu cho từng món để dân làng không dùng mất.
+- Kho đầy thì xưởng tạm nghỉ, không phạt.
+- Chuỗi mẫu: ruộng lúa → `san_phoi` → `kho_thoc` → `coi_xay` → `bep_lang` → `cho_lang`. Đầu game người chơi tự làm cả chuỗi, sau đó giao dần từng khâu cho dân.
+
+## 6. Cây trồng
+
+| Mùa | Cây | Luật riêng |
+|---|---|---|
+| `xuan` | `lua` lúa, `ngo` ngô, `dau_nanh` đậu nành | Lúa cần ruộng ngập nước, cho cả thóc và rơm |
+| `ha` | `rau_muong` rau muống, `dua_hau` dưa hấu, `sen` sen | Rau muống cắt xong mọc lại. Sen trồng trong `ao_ca` |
+| `thu` | `khoai_lang` khoai lang, `bi_do` bí đỏ, `lac` lạc | Dây khoai và bí làm thức ăn cho heo |
+| `dong` | `su_hao` su hào, `bap_cai` bắp cải, `ca_chua` cà chua | Mùa đông vẫn trồng được |
+| Lâu năm | `chuoi` chuối, `buoi` bưởi, `tre` tre | |
+
+- Việc nhẹ dần: tưới tay → mương nước → trâu cày cả luống.
+- Mỗi món phải có chỗ dùng trong làng, không chỉ để bán.
+- `[mở]` Số ngày chín, sản lượng, giá bán. Riêng ngô có số `[tạm]` trong Mốc 1.
+
+## 7. Vật nuôi
+
+| `id` | Con | Nuôi ở | Cho | Vai trò |
+|---|---|---|---|---|
+| `ga` | Gà | `chuong_ga`, tối đa 6 | Trứng mỗi ngày | Nguồn thu đầu game |
+| `vit` | Vịt | `ao_ca` | Trứng | Thả ruộng bắt sâu, lúa tốt hơn |
+| `heo` | Heo | `chuong_heo`, tối đa 4 | Phân bón, heo giống | Ăn cám và rau thừa |
+| `trau` | Trâu | `chuong_trau`, tối đa 2 | Sức kéo | Cày ruộng, kéo xe hàng |
+| `ca` | Cá | `ao_ca` | Cá tươi | Nguyên liệu cho bếp làng |
+
+- Con vật vẽ trên hình chỉ gồm trâu đen, gà, vịt, heo. Cấm bò sữa, cừu và mọi loài khác. Cá không vẽ thành con riêng, chỉ có gợn nước trong ao `[đề xuất]`.
+- Vuốt ve, đặt tên, thả rông trong sân phải có ngay từ bản đầu.
+- Chuồng ở gần kho thì có người mang thức ăn tới.
+
+## 8. Tài nguyên
+
+| `id` | Lấy ở đâu | Có lại khi |
+|---|---|---|
+| `go`, `tre` | Chặt cây, để lại gốc | Vài ngày sau; số ngày `[mở]` |
+| `da` | Nền nhà cũ lúc đầu, sau đó mỏ lộ thiên trên đồi | `[mở]` |
+| `dat_set` | Đào ở bãi sông | Sau mỗi trận mưa |
+| `rom` | Cắt cỏ dại, cỏ tranh lúc đầu, sau đó từ vụ lúa | Theo vụ |
+
+## 9. Dân làng
+
+Bản đầu có 12 nhân vật: bà Tơ ở sẵn, 11 người về cùng 8 hộ. Mỗi hộ cần một căn nhà trống. Sáu người dưới đây đã có hồ sơ, sáu người còn lại `[mở]`.
+
+| `id` | Tên | Nghề | Về khi có | Mang lại | Thích |
+|---|---|---|---|---|---|
+| `ba_to` | Bà Tơ | Bán nước chè | Ở sẵn từ đầu | Dạy cách chơi, kể chuyện làng | hoa sen, nước chè, bánh chưng |
+| `chu_kha` | Chú Kha | Thợ mộc | Nhà tranh đầu tiên | Sửa nhà, mở bản vẽ mới | gỗ, tre, cơm trắng |
+| `co_may` | Cô Mây | Nuôi gia cầm | Chuồng gà | Trông gà vịt khi người chơi đi xa | thóc, rau muống, trứng |
+| `anh_doan` | Anh Đoàn | Khuân vác | Kho chung | Hàng tự về kho, sau này đánh xe trâu | cơm trắng, cá, bánh chưng |
+| `ong_gom` | Ông Gốm | Thợ gốm | Lò gạch | Gạch, ngói, hoa văn trang trí | đất sét, nước chè, gỗ |
+| `chi_sen` | Chị Sen | Buôn chuyến | Chợ | Hạt giống lạ, tin tức từ làng khác | hoa sen, xu, cá |
+
+Lịch ngày thường:
+
+| `id` | Sáng | Trưa | Chiều | Tối |
+|---|---|---|---|---|
+| `ba_to` | Mở quán dưới gốc đa | Nghỉ trưa trên võng | Kể chuyện làng ngày trước | Đóng quán, về nhà |
+| `chu_kha` | Dựng nhà cùng người chơi | Ăn cơm ở quán nước | Đóng bàn ghế ở xưởng | Về nhà tranh |
+| `co_may` | Cho gà ăn | Nhặt trứng | Lùa vịt ra ruộng | Ghé quán nước |
+| `anh_doan` | Gánh thóc về kho | Ngủ trưa ở sân kho | Chở gạch ra công trình | Ngồi quán nước |
+| `ong_gom` | Đào đất ở bãi sông | Nhào đất | Canh lửa lò gạch | Uống chè một mình |
+| `chi_sen` | Sang làng bên lấy hàng | Qua đò về làng | Bày hàng ở chợ | Tính sổ ở nhà |
+
+- Mỗi người có ba lịch: ngày thường, ngày mưa, ngày hội. Lịch ngày mưa và ngày hội `[mở]`.
+- Thân thiết 5 mức. Mỗi mức mở một chuyện riêng và một thay đổi thấy được.
+- Lời nhờ dán ở quán nước, không hạn chót, bỏ qua không bị giận.
+- Nhà gần nhau thì hay sang chơi.
+
+| Mùa | Ngày hội | Cần có |
+|---|---|---|
+| `xuan` | Hội làng | `dinh_lang` |
+| `ha` | Đêm hoa sen | `ao_ca` có sen |
+| `thu` | Rước đèn Trung thu | `quan_nuoc` |
+| `dong` | Chợ Tết, gói bánh chưng | `cho_lang` và `bep_lang` |
+
+## 10. Lộ trình
+
+Chưa qua cổng thì không thêm nội dung. Muốn thêm một tính năng thì bỏ một tính năng.
+
+| Mốc | Nội dung | Qua cổng khi |
+|---|---|---|
+| 1 | Ô vuông màu: một loại cây, một con gà, một kho, một nhà, một dân làng | Người chơi thử muốn chơi tiếp sau 20 phút mà không cần nhắc |
+| 2 | Một mùa, làng cấp 1, hình và âm thanh đúng chất lượng phát hành | Người lạ đón được hộ đầu tiên trong một giờ, không cần hướng dẫn |
+| 3 | Demo công khai: làng cấp 1 và 2, hai mùa, trang Steam | Phần lớn người chơi demo đi hết nội dung và hỏi khi nào có bản đầy đủ |
+| 4 | Bản đầu: 20 công trình, 12 nhân vật, bốn mùa, năm cấp làng | Chơi trọn một năm trong game mà không lỗi chặn, không kẹt vật liệu |
+| 5 | Phát hành, sửa theo phản hồi, sau đó mới tính phần mở rộng | - |
+
+## 11. Câu hỏi mở
+
+1. Nhiều làng: mọi điểm `[mở]` ở mục 4.1.
+2. Có cần bản demo chạy trên trình duyệt không? Câu này quyết định C# hay GDScript, phải trả lời trước Mốc 1.
+3. Mục tiêu dự án: học, hồ sơ năng lực, hay bán trên Steam.
+4. Làm một mình hay có nhóm; ai vẽ, ai làm âm thanh.
+5. Tên chính thức. "Về Làng" chưa được kiểm tra trùng tên.
