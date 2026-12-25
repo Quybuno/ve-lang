@@ -12,6 +12,7 @@ public partial class Main : Node2D
     private Simulation? _sim;
     private WorldView _world = null!;
     private PlayerView _player = null!;
+    private VillagerView _villagers = null!;
     private Hud _hud = null!;
     private BuildView _build = null!;
 
@@ -40,15 +41,28 @@ public partial class Main : Node2D
         _world.Setup(data, display, _sim);
         GetNode<TargetView>("Target").Setup(data, _sim);
         _player.Setup(data, display, _sim);
+        _villagers = GetNode<VillagerView>("Villagers");
+        _villagers.Setup(data, display, _sim);
         _hud.Setup(data, display, _sim, _player);
         _hud.SleepConfirmed += () => Work();
         _build = GetNode<BuildView>("Build");
         _build.Setup(data, display, _sim, _world, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
     }
 
+    /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
+    private bool Paused => _hud.Asking || _build.Active;
+
+    public override void _Process(double delta)
+    {
+        if (_sim == null) return;
+        float part = Paused ? 1 : (float)Engine.GetPhysicsInterpolationFraction();
+        _player.ShowAt(part);
+        _villagers.ShowAt(part);
+    }
+
     public override void _PhysicsProcess(double delta)
     {
-        if (_sim == null || _hud.Asking || _build.Active) return;
+        if (_sim == null || Paused) return;
         // Giữ E thì làm tiếp việc kế, trừ ngủ. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
         if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { ActionId: not RuleIds.Ngu }) Work();
         _sim.Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
