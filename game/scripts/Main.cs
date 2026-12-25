@@ -13,6 +13,7 @@ namespace VeLang.Game;
 public partial class Main : Node2D
 {
     private Simulation? _sim;
+    private DisplayData _display = null!;
     private SaveSlot _save = null!;
     private WorldView _world = null!;
     private PlayerView _player = null!;
@@ -24,11 +25,10 @@ public partial class Main : Node2D
     {
         Dictionary<string, string> files = DataFiles.ReadAll();
         GameData data;
-        DisplayData display;
         try
         {
             data = GameData.Load(files);
-            display = DisplayData.Load(files, data);
+            _display = DisplayData.Load(files, data);
         }
         catch (DataException e)
         {
@@ -43,20 +43,20 @@ public partial class Main : Node2D
         (_sim, string? news) = _save.Open();
         if (_sim == null)
         {
-            _hud.Block(display.Chu[news!]);
+            _hud.Block(_display.Chu[news!]);
             return;
         }
         _world = GetNode<WorldView>("World");
         _player = GetNode<PlayerView>("Player");
-        _world.Setup(data, display, _sim);
+        _world.Setup(data, _display, _sim);
         GetNode<TargetView>("Target").Setup(data, _sim);
-        _player.Setup(data, display, _sim);
+        _player.Setup(data, _display, _sim);
         _villagers = GetNode<VillagerView>("Villagers");
-        _villagers.Setup(data, display, _sim);
-        _hud.Setup(data, display, _sim, _player);
+        _villagers.Setup(data, _display, _sim);
+        _hud.Setup(data, _display, _sim, _player);
         _build = GetNode<BuildView>("Build");
-        _build.Setup(data, display, _sim, _world, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
-        if (news != null) _hud.ShowNews(display.Chu[news]);
+        _build.Setup(data, _display, _sim, _world, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
+        if (news != null) _hud.ShowNews(_display.Chu[news]);
     }
 
     public override void _Notification(int what)
@@ -125,7 +125,7 @@ public partial class Main : Node2D
         if (events.Any(e => e is DayStarted))
         {
             _player.OnMovedAway();
-            if (_save.Write(_sim) is { } problem) _hud.ShowNews(problem);
+            if (_save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
         }
         _world.QueueRedraw();
         _player.QueueRedraw();
