@@ -163,7 +163,7 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
   - Xong khi: hàng khô tự tìm kho thóc; đủ điều kiện thì sáng hôm sau làng lên cấp.
 - [x] **M2-T7. Người làng.** Bà Tơ, Cô Mây, Chú Kha dựng nhà buổi sáng, khung trò chuyện.
   - Xong khi: Cô Mây về rồi thì cả ngày không cần tới chuồng mà gà vẫn được ăn, trứng vẫn về kho.
-- [ ] **M2-T8. Hình thật.** Theo mục 7.
+- [ ] **M2-T8. Hình thật.** Theo mục 7. Chỗ cắm hình xong 26/12/2026; phần vẽ chờ duyệt lượt vẽ.
 - [ ] **M2-T9. Tiếng.** Theo mục 7.
 - [ ] **M2-T10. Cân số và bản chơi thử.** Máy chơi thử trọn 14 ngày để so với mục 3, rồi người thật chơi. Phần máy xong 26/12/2026; còn chờ người thật, và làm lại một lượt sau khi có hình và tiếng.
 
@@ -181,7 +181,19 @@ Theo `ART_UI_SPEC.md`. Giá tra ngày 26/12/2026, tính bằng lượt vẽ củ
 | Vẽ lại hình chưa đạt | - | khoảng 30 |
 | **Cộng** | | **khoảng 100 tới 130** |
 
-- Lô thử nét đi trước, tối đa 10 lượt: một nhà tranh, một cây, một bộ nền cỏ và đường, một người chơi đứng yên. Ghép thử vào game, chủ dự án duyệt nét rồi mới vẽ tiếp.
+- Lô thử nét đi trước, tối đa 10 lượt: một nhà tranh, một cây, một bộ nền cỏ và đường, một người chơi đứng yên. Vẽ một lượt hết 5, còn 5 để vẽ lại hình chưa đạt. Ghép thử vào game, chủ dự án duyệt nét rồi mới vẽ tiếp.
 - Đổi màu về đúng bảng màu mục 4 của `ART_UI_SPEC.md` bằng mã của mình, không tốn lượt.
 - Dáng đi có thể tự chỉnh từng khung bằng công cụ sửa điểm ảnh miễn phí của PixelLab, để khỏi tốn 32 tới 64 lượt.
+- Chỗ cắm hình: thả tệp PNG vào `game/art/`, đúng tên là game dùng ngay, thiếu tệp nào thì chỗ đó vẫn là ô màu. `ArtTests` soát tên và kích thước.
+
+| Hình | Tên tệp | Cách xếp |
+|---|---|---|
+| Nền lặp lại, cỏ tranh | `co.png` | Một ô 16 × 16 |
+| Nền ghép mép với cỏ | `duong_dat.png` | 64 × 64, 16 ô hình. Số thứ tự là tổng của 8 (trên trái), 4 (trên phải), 2 (dưới trái), 1 (dưới phải) cho những góc là đường |
+| Cây chặn đường | `cay_go.png` | Tối đa 48 × 64, gốc ở giữa cạnh dưới |
+| Công trình | `nha_tranh.khung.png` | Mỗi hình một tệp; bằng nền, cộng tối đa 8 px mỗi bên và 16 px phía trên |
+| Người | `nguoi_choi.png` | Khung 24 × 32; 4 hàng là xuống, lên, trái, phải; 4 cột là dáng đi. Chỉ có 1 hàng hoặc 1 cột cũng dùng được |
+| Vật nuôi, xe trâu | `ga.png` | Tối đa 32 × 24 |
+
+- Chưa có chỗ cắm: đống hàng, cây trồng, nền hoang, cây đa, thuyền, đồ cũ. Làm khi vẽ tới.
 - `[mở]` Tiếng và nhạc: gói hiện tại của PixelLab không cho làm. Chọn giữa kho tiếng miễn phí có giấy phép rõ ràng, và nâng gói.
