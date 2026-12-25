@@ -44,6 +44,9 @@ public interface ISimulation
     /// <summary>Hàng trong kho mà phím E đang mở để lấy; null nếu không đứng ở cửa kho hoặc tay đang bận.</summary>
     IReadOnlyDictionary<string, int>? StockHere();
 
+    /// <summary>Người mà phím E đang mở lời bắt chuyện, và những điều người đó muốn nói; null nếu trước mặt không có ai.</summary>
+    Conversation? TalkHere();
+
     /// <summary>Người này đang ở trong nhà mình, nên không thấy trên đường.</summary>
     bool IsHome(TrangThaiDanLang villager);
 
@@ -52,6 +55,12 @@ public interface ISimulation
 
     /// <summary>Vật liệu mà cả làng còn thiếu để dựng, rỗng nếu đủ.</summary>
     IReadOnlyDictionary<string, int> Missing(string defId);
+
+    /// <summary>Người chơi mang được tối đa chừng này mỗi chuyến.</summary>
+    int CarryLimit { get; }
+
+    /// <summary>Số đêm để dựng xong công trình này, đã tính cả người giúp.</summary>
+    int NightsToBuild(string defId);
 
     /// <summary>Lấy các sự kiện phát ra từ lần gọi trước.</summary>
     IReadOnlyList<IGameEvent> DrainEvents();
@@ -67,6 +76,7 @@ public sealed class Simulation : ISimulation
     private readonly BagSystem _bag;
     private readonly CalendarSystem _calendar;
     private readonly LevelSystem _levels;
+    private readonly HelpSystem _help;
     private readonly List<Region> _regions = [];
     private readonly List<IGameEvent> _events = [];
     private Region _here;
@@ -82,8 +92,9 @@ public sealed class Simulation : ISimulation
         _bag = new BagSystem(data, state.NguoiChoi, _events);
         _calendar = new CalendarSystem(data, state);
         _levels = new LevelSystem(data, state);
+        _help = new HelpSystem(data, state);
         AddNewRegions();
-        foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _calendar, _levels, _bag, _regions, _events));
+        foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _calendar, _levels, _help, _bag, _regions, _events));
         _here = PlayerRegion();
     }
 
@@ -95,13 +106,14 @@ public sealed class Simulation : ISimulation
     public int? NextBoatDay => _calendar.NextBoatDay;
     public int Level => _levels.LevelOf(Region.LangId);
     public LevelGap? NextLevel => _levels.Next(Region.LangId);
+    public int CarryLimit => _help.CarryLimit;
 
     /// <summary>Ván mới trên bản đồ đầu tiên có chỗ ngủ, người chơi đứng ở ô cửa nhà mình.</summary>
     public static Simulation NewGame(GameData data)
     {
         BanDo map = data.BanDo.Values.First(data.HasBed);
         TrangThaiNguoiChoi player = new(map.LangId, map.VungId, x: 0, y: 0, Huong.Xuong, tay: null, dangLam: null, tui: [.. data.CanBang.BanDau.Select(g => new SoHang(g.Key, g.Value))], dangChon: null);
-        Simulation sim = new(data, new GameState(ngay: 1, buocTrongNgay: 0, idKe: 1, xu: 0, player, vung: []));
+        Simulation sim = new(data, new GameState(ngay: 1, buocTrongNgay: 0, idKe: 1, xu: 0, doCuDaTrao: [], player, vung: []));
         sim.PutPlayerAtHome();
         return sim;
     }
@@ -120,7 +132,8 @@ public sealed class Simulation : ISimulation
         Sleep => _here.Actions.IsBusy ? Result.DANG_BAN : Result.OK,
         TakeGoods c => _here.Actions.CheckTake(c.ItemId),
         SellGoods or BuyItem or BuyAnimal => _here.Actions.CheckTrade(command),
-        SelectItem c => _bag.CanSelect(c.ItemId) ? Result.OK : Result.KHONG_CO_GI,
+        GiveRelic c => _here.Actions.CheckGive(c.ItemId),
+        SelectItem c => _bag.Has(c.ItemId) ? Result.OK : Result.KHONG_CO_GI,
         PlaceBuilding c => _here.Buildings.CheckPlace(c.DefId, c.Origin),
         MoveBuilding c => _here.Buildings.CheckMove(c.BuildingId, c.Origin),
         _ => throw new ArgumentException($"Lệnh lạ: {command}.", nameof(command)),
@@ -137,6 +150,7 @@ public sealed class Simulation : ISimulation
             case MoveBuilding c: _here.Buildings.Move(c.BuildingId, c.Origin); break;
             case TakeGoods c: _here.Actions.Take(c.ItemId); break;
             case SellGoods or BuyItem or BuyAnimal: _here.Actions.Trade(command); break;
+            case GiveRelic c: _here.Actions.Give(c.ItemId); break;
             case SelectItem c: _bag.Select(c.ItemId); break;
             // Ngủ bằng lệnh Sleep hoặc bằng phím E ở cửa nhà mình đều như nhau.
             case Interact when PeekInteract() is { ActionId: not RuleIds.Ngu } work: _here.Actions.Start(work); break;
@@ -150,12 +164,16 @@ public sealed class Simulation : ISimulation
     public IReadOnlyDictionary<string, int>? StockHere() =>
         PeekInteract() is { ActionId: RuleIds.LayHang, Tile: var door } ? Map.BuildingAtDoor(door)!.Ton : null;
 
+    public Conversation? TalkHere() => _here.Actions.Talk();
+
     public bool IsHome(TrangThaiDanLang villager) =>
         _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.IsHome(villager);
 
     public int InStock(string item) => _here.Stock.InStock(item);
 
     public IReadOnlyDictionary<string, int> Missing(string defId) => _here.Buildings.Missing(defId);
+
+    public int NightsToBuild(string defId) => _help.NightsToBuild(_data.CongTrinh[defId], Region.LangId);
 
     public IReadOnlyList<IGameEvent> DrainEvents()
     {
@@ -184,17 +202,20 @@ public sealed class Simulation : ISimulation
     {
         List<TrangThaiCongTrinh> buildings = [];
         List<TrangThaiVatNuoi> animals = [];
+        List<TrangThaiDanLang> people = [];
         foreach (CongTrinhCoSan c in map.CongTrinh)
         {
             CongTrinh def = _data.CongTrinh[c.Loai];
             IReadOnlyDictionary<string, int>? stock = def.Kho == null ? null : c.Ton ?? new Dictionary<string, int>();
             buildings.Add(new TrangThaiCongTrinh(State.IdKe++, c.Loai, c.O, def.SoDem, stock));
+            foreach (string person in c.DanLang ?? [])
+                people.Add(new TrangThaiDanLang(person, buildings[^1].Id, def.DoorAt(c.O), def.DoorAt(c.O), buocDi: 0, moiVe: false, viec: null));
         }
         // Công trình lấy id trước, vật nuôi sau, theo thứ tự trong bản đồ.
         foreach ((CongTrinhCoSan c, TrangThaiCongTrinh coop) in map.CongTrinh.Zip(buildings))
             foreach (string animal in c.VatNuoi ?? [])
                 animals.Add(new TrangThaiVatNuoi(State.IdKe++, animal, coop.Id, daAn: false));
-        return new TrangThaiVung(map.LangId, map.VungId, map.Id, buildings, dong: [], ruong: [], daLay: [], nenHoang: [], animals, danLang: []);
+        return new TrangThaiVung(map.LangId, map.VungId, map.Id, buildings, dong: [], ruong: [], daLay: [], nenHoang: [], animals, people);
     }
 
     private Region PlayerRegion() =>

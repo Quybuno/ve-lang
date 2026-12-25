@@ -1,0 +1,26 @@
+{
+  "id": "ba_to",
+  "nhan_do_cu": ["gach_hoa", "chum_sanh", "noi_dong"],
+  "lich": [
+    {"tu": "06:00", "lam": "nghi"},
+    {"tu": "20:00", "lam": "o_nha"}
+  ],
+  "loi": [
+    {"id": "moi_ve", "khi": {"den_ngay": 2, "chua_co_cong_trinh": "nha_tranh"}},
+    {"id": "gieo_ngo", "khi": {"den_ngay": 2}},
+    {"id": "thuyen", "khi": {"thuyen": true}},
+    {"id": "cay_lua", "khi": {"thuyen": true, "chua_co_cong_trinh": "san_phoi"}},
+    {"id": "mua", "khi": {"mua": true}},
+    {"id": "cho_nha_xong", "khi": {"dang_dung": true, "chua_co_nguoi": "chu_kha"}},
+    {"id": "co_may", "khi": {"co_nguoi": "chu_kha", "chua_co_nguoi": "co_may"}},
+    {"id": "gieng", "khi": {"co_nguoi": "chu_kha", "chua_co_cong_trinh": "gieng"}},
+    {"id": "kho_thoc", "khi": {"co_nguoi": "co_may", "chua_co_cong_trinh": "kho_thoc"}},
+    {"id": "khoi_bep", "khi": {"co_nguoi": "co_may", "co_cong_trinh": "kho_thoc"}},
+    {"id": "nen_hoang", "khi": {"den_ngay": 9}},
+    {"id": "gach_hoa", "khi": {"da_trao": "gach_hoa"}},
+    {"id": "chum_sanh", "khi": {"da_trao": "chum_sanh"}},
+    {"id": "noi_dong", "khi": {"da_trao": "noi_dong"}},
+    {"id": "nuoc_che"},
+    {"id": "cay_da"}
+  ]
+}

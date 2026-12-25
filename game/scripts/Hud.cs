@@ -171,9 +171,13 @@ public partial class Hud : CanvasLayer
         _newsLeft = 0;
     }
 
-    /// <summary>Báo có hộ vừa dọn về.</summary>
-    public void ShowArrival(string villagerId) =>
-        ShowNews(_display.Text("tin.dan_ve", ("ten", _display.Chu[$"dan_lang.{villagerId}"])));
+    /// <summary>Báo có hộ vừa dọn về, và món quà họ mang theo nếu có.</summary>
+    public void ShowArrival(string villagerId)
+    {
+        (string, object) name = ("ten", _display.Chu[$"dan_lang.{villagerId}"]);
+        ShowNews(_display.Text("tin.dan_ve", name));
+        if (_data.DanLang[villagerId].ThemSucGanh > 0) ShowNews(_display.Text("tin.quang_ganh", name, ("so", _sim!.CarryLimit)));
+    }
 
     /// <param name="level">Cấp mới, đếm từ 1.</param>
     public void ShowLevelUp(int level) => ShowNews(_display.Text("tin.len_cap", ("ten", LevelName(_data.CapLang[level - 1].Id))));

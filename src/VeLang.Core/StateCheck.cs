@@ -19,6 +19,7 @@ public static class StateCheck
         int[] ids = [.. state.Vung.SelectMany(v => (int[])[.. v.CongTrinh.Select(c => c.Id), .. v.Dong.Select(d => d.Id), .. v.VatNuoi.Select(a => a.Id)])];
         Require(ids.Distinct().Count() == ids.Length && ids.All(id => id > 0 && id < state.IdKe), "id, id_ke");
         Require(state.Vung.SelectMany(v => v.DanLang).CountBy(v => v.Loai).All(n => n.Value == 1), "dan_lang: một người hai lần");
+        Require(state.DoCuDaTrao.All(data.Mon.ContainsKey) && state.DoCuDaTrao.Distinct().Count() == state.DoCuDaTrao.Count, "do_cu_da_trao");
         foreach (TrangThaiVung region in state.Vung) CheckRegion(data, region);
         Require(state.Vung.Any(v => v.CongTrinh.Any(c => data.CongTrinh[c.Loai].ChoNgu)), "cong_trinh: không có chỗ ngủ");
         CheckPlayer(data, state);

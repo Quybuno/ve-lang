@@ -223,9 +223,23 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
 
     private void CheckDanLang(Source<DanLang> s)
     {
-        string house = s.Def.VeKhi.CongTrinh;
-        if (Exists(data.CongTrinh, house, s.File, "ve_khi.cong_trinh", "công trình"))
-            Check(data.CongTrinh[house].Nguoi != null, s.File, "ve_khi.cong_trinh", $"\"{house}\" không có khóa nguoi nên không đón được ai.");
+        CongTrinhCoSan[] homes = [.. data.BanDo.Values.SelectMany(m => m.CongTrinh).Where(c => c.DanLang?.Contains(s.Def.Id) == true)];
+        if (s.Def.VeKhi is { CongTrinh: var building })
+        {
+            if (Exists(data.CongTrinh, building, s.File, "ve_khi.cong_trinh", "công trình"))
+                Check(data.CanBang.DungDuoc.Contains(building), s.File, "ve_khi.cong_trinh", $"\"{building}\" không có trong dung_duoc nên người này không bao giờ về được.");
+            Check(homes.Length == 0, s.File, "ve_khi", "Người đã có nhà sẵn trên bản đồ thì không dọn về nữa.");
+        }
+        else Check(homes.Length == 1, s.File, "ve_khi", $"Không có ve_khi thì phải ở sẵn trong đúng một căn nhà trên bản đồ, đang có {homes.Length}.");
+
+        Check(s.Def.BotDem >= 0, s.File, "bot_dem", "Không được âm.");
+        Check(s.Def.BotDem == 0 || s.Def.Lich.Any(l => l.Lam == RuleIds.DungNha), s.File, "bot_dem", $"Người giúp dựng nhà phải có buổi {RuleIds.DungNha} trong lịch, để người chơi thấy được.");
+        Check(s.Def.ThemSucGanh >= 0, s.File, "them_suc_ganh", "Không được âm.");
+        IReadOnlyList<string> relics = s.Def.NhanDoCu ?? [];
+        for (int i = 0; i < relics.Count; i++)
+            if (Exists(data.Mon, relics[i], s.File, $"nhan_do_cu[{i}]", "món"))
+                Check(IsLight(relics[i]) && data.DanLang.Values.Sum(d => d.NhanDoCu?.Count(r => r == relics[i]) ?? 0) == 1, s.File, $"nhan_do_cu[{i}]", $"Phải là món \"{RuleIds.DoNhe}\" và chỉ một người nhận.");
+        CheckLoi(s, relics);
 
         IReadOnlyList<MucLich> schedule = s.Def.Lich;
         Check(schedule.Count > 0 && schedule[0].Tu == data.CanBang.GioDay, s.File, schedule.Count > 0 ? "lich[0].tu" : "lich",
@@ -234,6 +248,27 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         {
             OneOf(RuleIds.ScheduleActions, schedule[i].Lam, s.File, $"lich[{i}].lam", "việc trong lịch");
             if (i > 0) Check(schedule[i - 1].Tu < schedule[i].Tu, s.File, $"lich[{i}].tu", "Lịch phải xếp theo giờ tăng dần.");
+        }
+    }
+
+    private void CheckLoi(Source<DanLang> s, IReadOnlyList<string> relics)
+    {
+        Check(relics.Count == 0 || s.Def.Loi != null, s.File, "loi", "Người nhận đồ cũ thì phải bắt chuyện được.");
+        if (s.Def.Loi is not { } lines) return;
+        Check(lines.Any(l => l.Khi == null), s.File, "loi", "Phải có ít nhất một câu lúc nào nói cũng hợp.");
+        Check(lines.DistinctBy(l => l.Id).Count() == lines.Count, s.File, "loi", "Hai câu trùng id.");
+        for (int i = 0; i < lines.Count; i++)
+        {
+            if (lines[i].Khi is not { } when) continue;
+            string key = $"loi[{i}].khi";
+            Check(when != new KhiNao(), s.File, key, "Không có điều kiện nào thì bỏ hẳn khóa khi.");
+            Check(when.TuNgay is null or > 0 && when.DenNgay is null or > 0 && !(when.TuNgay > when.DenNgay), s.File, key, "Ngày phải từ 1, và tu_ngay không sau den_ngay.");
+            if (when.CoCongTrinh is { } has) Exists(data.CongTrinh, has, s.File, $"{key}.co_cong_trinh", "công trình");
+            if (when.ChuaCoCongTrinh is { } lacks) Exists(data.CongTrinh, lacks, s.File, $"{key}.chua_co_cong_trinh", "công trình");
+            if (when.CoNguoi is { } here) Exists(data.DanLang, here, s.File, $"{key}.co_nguoi", "dân làng");
+            if (when.ChuaCoNguoi is { } absent) Exists(data.DanLang, absent, s.File, $"{key}.chua_co_nguoi", "dân làng");
+            if (when.DaTrao is { } given)
+                Check(data.DanLang.Values.Any(d => d.NhanDoCu?.Contains(given) == true), s.File, $"{key}.da_trao", $"Không ai nhận \"{given}\".");
         }
     }
 
@@ -314,6 +349,11 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         for (int i = 0; i < map.LoiDi.Count; i++) places.Add((map.LoiDi[i].O, $"loi_di[{i}].o"));
 
         if (map.BenDo is { } pier) places.Add((pier, "ben_do"));
+        foreach ((string person, Tile seat) in map.ChoNghi)
+        {
+            Exists(data.DanLang, person, s.File, $"cho_nghi.{person}", "dân làng");
+            places.Add((seat, $"cho_nghi.{person}"));
+        }
 
         // Mọi nơi phải đi tới được từ lối vào.
         IReadOnlyDictionary<Tile, int> reached =
@@ -341,6 +381,9 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 Check(stock.Values.Sum(n => (long)n) <= storage.SucChua, file, $"{key}.ton", $"Quá sức chứa {storage.SucChua}.");
             }
         }
+        IReadOnlyList<string> people = placed.DanLang ?? [];
+        Check(people.Count <= (def.Nguoi ?? 0), file, $"{key}.dan_lang", $"\"{def.Id}\" chỉ ở được {def.Nguoi ?? 0} người.");
+        for (int i = 0; i < people.Count; i++) Exists(data.DanLang, people[i], file, $"{key}.dan_lang[{i}]", "dân làng");
         IReadOnlyList<string> animals = placed.VatNuoi ?? [];
         for (int i = 0; i < animals.Count; i++)
             if (Exists(data.VatNuoi, animals[i], file, $"{key}.vat_nuoi[{i}]", "vật nuôi"))

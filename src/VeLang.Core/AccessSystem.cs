@@ -25,7 +25,7 @@ internal sealed class AccessSystem(GameData data, TrangThaiVung state, VillageMa
         return
         [
             .. buildings.Select(c => data.CongTrinh[c.Loai].AccessAt(c.O)),
-            def.LoiVao, def.DiemNghi, .. def.LoiDi.Select(way => way.O), .. data.ArrivalTiles(def),
+            def.LoiVao, def.DiemNghi, .. def.ChoNghi.Values, .. def.LoiDi.Select(way => way.O), .. data.ArrivalTiles(def),
         ];
     }
 }

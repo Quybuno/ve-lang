@@ -257,8 +257,10 @@ theme_override_font_sizes/font_size = 38
 horizontal_alignment = 1
 
 [node name="Note" type="Label" parent="Hud/Choice/Panel/Rows"]
+custom_minimum_size = Vector2(700, 0)
 layout_mode = 2
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Items" type="VBoxContainer" parent="Hud/Choice/Panel/Rows"]
 layout_mode = 2

@@ -188,7 +188,8 @@ public partial class BuildView : Node2D
             _good = result == Result.OK;
             _status = result != Result.OK ? _display.Text($"loi.{result}", ("mon", _display.Goods(_sim.Missing(_shown.Id))), ("ten", _display.Chu[$"cap_lang.{_data.CapLang[_shown.CapLang - 1].Id}"]))
                 : _moving != null ? _display.Text("dung.doi")
-                : _display.Text("dung.so_dem", ("dem", _shown.SoDem));
+                : _sim.NightsToBuild(_shown.Id) is var nights && nights < _shown.SoDem ? _display.Text("dung.so_dem_giup", ("dem", nights))
+                : _display.Text("dung.so_dem", ("dem", nights));
         }
         PlaceInfo();
     }

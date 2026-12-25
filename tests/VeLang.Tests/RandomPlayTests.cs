@@ -19,6 +19,7 @@ public class RandomPlayTests
     private readonly HashSet<Result> _results = [];
     private readonly Dictionary<string, int> _expected = [];
     private int _fed, _harvests, _eggs, _moves, _hauls;
+    private int _fedByPeople, _talks, _relics;
     private int _reloads, _crossings, _takes, _gathers, _regrown, _layers, _money, _trades, _drying, _dried;
 
     [Theory]
@@ -38,6 +39,8 @@ public class RandomPlayTests
             RuinTests.AddRuin(files, overnight: true);
             DryingTests.AddYard(files);
             WellTests.AddWell(files);
+            PeopleTests.AddPeople(files);
+            files[TwoRegions.Village] = files[TwoRegions.Village].Replace("\"cong_trinh\": [", "\"cong_trinh\": [{\"loai\": \"nha_tranh\", \"o\": [1, 3]}, {\"loai\": \"nha_tranh\", \"o\": [6, 3]}, {\"loai\": \"san_phoi\", \"o\": [20, 18]},");   // có sẵn hai nhà trống và sân phơi, để dân về sớm và lúa có chỗ phơi
             files["data/cay/ngo.json"] = files["data/cay/ngo.json"].Replace("\"ngo\": 3", "\"ngo\": 3, \"lua_tuoi\": 4");   // để có thứ mà phơi
             files["data/thoi_tiet.json"] = files["data/thoi_tiet.json"].Replace("{}", "{\"xuan\": [2, 6, 9, 12]}");
             files["data/tai_nguyen.json"] = files["data/tai_nguyen.json"].Replace("{\"go\": 10}}", "{\"go\": 10}, \"moc_lai\": {\"so_dem\": 3}}")
@@ -73,6 +76,7 @@ public class RandomPlayTests
         GameState state = _played.State;
         Assert.True(_gathers > 15, $"Chỉ chặt, cắt {_gathers} lần.");
         if (twoRegions) Assert.True(_crossings >= 15 && _regrown > 3 && _layers == 2 && _trades > 5 && _dried > 10, $"Sang vùng bên {_crossings} lần, {_regrown} đêm có cây mọc lại, dọn {_layers} lớp nền, mua bán {_trades} lần, phơi {_dried} thóc.");
+        if (twoRegions) Assert.True(_talks > 3 && _relics == 1 && _fedByPeople > 5 && _played.CarryLimit == 20, $"Trò chuyện {_talks} lần, đưa {_relics} món đồ cũ, dân cho ăn {_fedByPeople} lần, sức gánh {_played.CarryLimit}.");
         Assert.True(_reloads > 100, $"Chỉ nạp lại {_reloads} lần.");
         Assert.Superset(new HashSet<Result> { Result.OK, Result.KHONG_CO_GI, Result.DANG_BAN }, _results);
         Assert.True(_takes > (capacity < 100 ? 1 : 5), $"Chỉ lấy hàng khỏi kho {_takes} lần.");
@@ -110,6 +114,11 @@ public class RandomPlayTests
         {
             if (_played.PeekInteract()?.ActionId == RuleIds.LayHang) Execute(new TakeGoods(_data.Mon.Keys.ElementAt(_random.Next(_data.Mon.Count))));
             else if (_played.PeekInteract()?.ActionId == RuleIds.MuaBan) Trade();
+            else if (_played.TalkHere() is { } talk)
+            {
+                _talks++;
+                Execute(new GiveRelic(talk.Relic ?? "hat_ngo"));
+            }
             else if (_played.PeekInteract()?.ActionId != RuleIds.Ngu || _random.Next(10) == 0) Execute(new Interact());
             for (int wait = _random.Next(100); wait > 0; wait--) Step(default);
         }
@@ -118,7 +127,7 @@ public class RandomPlayTests
     /// <summary>Mua bán bừa vài lần, kể cả món thuyền không mua và số lượng vô lý.</summary>
     private void Trade()
     {
-        for (int i = _random.Next(6); i > 0; i--)
+        for (int i = _random.Next(4, 12); i > 0; i--)
         {
             string item = _data.Mon.Keys.ElementAt(_random.Next(_data.Mon.Count));
             Execute(_random.Next(4) switch { 0 => new BuyAnimal("ga"), 1 => new BuyItem(item, _random.Next(-2, 8)), _ => new SellGoods(item, _random.Next(-2, 8)) });
@@ -155,10 +164,12 @@ public class RandomPlayTests
         foreach (LoiDi way in _data.BanDo[_played.Region.BanDo].LoiDi)
             for (int weight = 6; weight > 0; weight--) yield return way.O with { Y = way.O.Y == 0 ? -1 : way.O.Y + 1 };
         foreach (TrangThaiDong pile in _played.Region.Dong) yield return pile.O;
+        foreach (TrangThaiDanLang v in _played.Region.DanLang)
+            for (int weight = _data.DanLang[v.Loai].NhanDoCu?.Any(r => _played.State.NguoiChoi.Tui.Any(s => s.Mon == r)) == true ? 20 : 3; weight > 0; weight--) yield return v.O;
         foreach (Tile t in Yards(_played.Region).SelectMany(c => _data.CongTrinh[c.Loai].FootprintAt(c.O)))
             for (int weight = _played.State.NguoiChoi.Tay?.Mon == "lua_tuoi" ? 5 : 0; weight > 0; weight--) yield return t;
         foreach (TrangThaiCongTrinh c in _played.Region.CongTrinh)
-            for (int weight = c.Ton != null && _played.State.NguoiChoi.Tay != null ? 15 : _data.CongTrinh[c.Loai].Nuoi != null ? 8 : 2; weight > 0; weight--)
+            for (int weight = c.Ton != null && _played.State.NguoiChoi.Tay != null ? 15 : _data.CongTrinh[c.Loai].Nuoi != null ? 8 : c.Ton != null ? 5 : 2; weight > 0; weight--)
                 yield return _data.CongTrinh[c.Loai].AccessAt(c.O);
     }
 
@@ -178,10 +189,9 @@ public class RandomPlayTests
             case ActionDone(RuleIds.Gieo, _):
                 _expected[_data.Cay["ngo"].Hat]--;
                 break;
-            case ActionDone(RuleIds.ChoAn, _):
-                int full = _played.State.VatNuoi.Count(a => a.DaAn);   // có thể đã cho ăn một lượt, rồi mua thêm gà
-                Add(_data.VatNuoi["ga"].An, _fed - full);
-                _fed = full;
+            case AnimalFed:
+                Add(_data.VatNuoi["ga"].An, -1);
+                _fed++;
                 break;
             case ActionDone(var action, var t) when !RuleIds.TimedActions.Contains(action):
                 _gathers++;
@@ -218,11 +228,12 @@ public class RandomPlayTests
         IReadOnlyList<IGameEvent> events = _played.DrainEvents(), same = _reloaded.DrainEvents();
         if (events.Count + same.Count > 0) Assert.Equal(events, same);
         foreach (IGameEvent e in events) Expect(e);
+        if (!events.Any(e => e is ActionDone(RuleIds.ChoAn, _))) _fedByPeople += events.Count(e => e is AnimalFed);
         foreach (string item in _data.Mon.Keys)
             if (state.Total(item) is var total && total != _expected[item])
                 Assert.Fail($"{item}: phải có {_expected[item]}, đang có {total}; ngày {state.Ngay}, bước {state.BuocTrongNgay}.");
         if (state.Xu != _money || _money < 0) Assert.Fail($"Phải có {_money} xu, đang có {state.Xu}.");
-        if (state.NguoiChoi.Tay is { So: < 1 or > 10 }) Assert.Fail($"Tay cầm {state.NguoiChoi.Tay}.");
+        if (state.NguoiChoi.Tay is { } hand && (hand.So < 1 || hand.So > _played.CarryLimit)) Assert.Fail($"Tay cầm {state.NguoiChoi.Tay}.");
         foreach (TrangThaiVung region in state.Vung) CheckGoods(region);
     }
 
@@ -255,6 +266,11 @@ public class RandomPlayTests
         _results.Add(result);
         if (result == Result.OK && command is MoveBuilding) _moves++;
         if (result == Result.OK && command is TakeGoods) _takes++;
+        if (result == Result.OK && command is GiveRelic relic)
+        {
+            _relics++;
+            _expected[relic.ItemId]--;
+        }
         if (result == Result.OK && command is SellGoods or BuyItem or BuyAnimal)
         {
             _trades++;

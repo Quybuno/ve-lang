@@ -88,7 +88,7 @@ public class DataTests
     [InlineData(Ga, "\"chuong_ga\"", "\"nha_tranh\"", "chuong")]
     [InlineData(Ga, "\"trung\"", "\"x\"", "ra.x")]
     [InlineData(ChuKha, "\"nha_tranh\"", "\"x\"", "ve_khi.cong_trinh")]
-    [InlineData(ChuKha, "\"nha_tranh\"", "\"chuong_ga\"", "ve_khi.cong_trinh")]
+    [InlineData(ChuKha, "\"nha_tranh\"", "\"chuong_ga\"", "ve_khi.cong_trinh")]      // không dựng được nên không bao giờ có
     [InlineData(ChuKha, "\"o_nha\"", "\"x\"", "lich[4].lam")]
     [InlineData(LangCu, "\"chuong_ga\"", "\"x\"", "cong_trinh[2].loai")]
     [InlineData(LangCu, "{\"ngo\": 5}", "{\"x\": 5}", "cong_trinh[1].ton.x")]

@@ -4,7 +4,7 @@ namespace VeLang.Core;
 
 /// <summary>Đặt, dời và dựng qua đêm, theo phần Đặt nhà và Dời nhà ở mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class BuildingSystem(
-    GameData data, GameState game, TrangThaiVung state, VillageMap map, AccessSystem access, MovementSystem movement, VillageStock stock, LevelSystem levels, VillagerSystem villagers, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung state, VillageMap map, AccessSystem access, MovementSystem movement, VillageStock stock, LevelSystem levels, HelpSystem help, VillagerSystem villagers, List<IGameEvent> events)
 {
     public Result CheckPlace(string defId, Tile origin)
     {
@@ -49,13 +49,14 @@ internal sealed class BuildingSystem(
             .Where(m => m.Value > 0));
     }
 
-    /// <summary>Công trình đang dựng cao thêm một đêm.</summary>
+    /// <summary>Công trình đang dựng cao thêm một đêm. Có người giúp thì bỏ qua những đêm cuối, nên vẫn thấy nhà cao dần.</summary>
     public void Night()
     {
         foreach (TrangThaiCongTrinh c in state.CongTrinhList)
         {
-            if (data.CongTrinh[c.Loai].IsFinished(c.DemDaQua)) continue;
-            c.DemDaQua++;
+            CongTrinh def = data.CongTrinh[c.Loai];
+            if (def.IsFinished(c.DemDaQua)) continue;
+            c.DemDaQua = c.DemDaQua + 1 >= help.NightsToBuild(def, state.LangId) ? def.SoDem : c.DemDaQua + 1;
             OnChanged(c);
         }
     }

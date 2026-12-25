@@ -8,6 +8,7 @@
     {"o": [31, 23], "vung": "bai_song", "toi": [20, 1]}
   ],
   "diem_nghi": [31, 9],
+  "cho_nghi": {"ba_to": [29, 8], "co_may": [32, 9]},
   "nen_hoang": [
     {"loai": "nen_nha_cu", "o": [2, 4], "do_cu": "gach_hoa"},
     {"loai": "nen_nha_cu", "o": [2, 9], "do_cu": "chum_sanh"},
@@ -15,7 +16,8 @@
   ],
   "cong_trinh": [
     {"loai": "nha_nguoi_choi", "o": [8, 8]},
-    {"loai": "kho_nho", "o": [15, 9], "ton": {}}
+    {"loai": "kho_nho", "o": [15, 9], "ton": {}},
+    {"loai": "nha_ba_to", "o": [24, 7], "dan_lang": ["ba_to"]}
   ],
   "nen": [
     "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB~~~~",
