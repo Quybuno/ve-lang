@@ -61,9 +61,11 @@ Hộ đầu tiên về ở ngày 4, nên dù người chơi thức hết ba ngà
 
 **Vùng.** Mỗi vùng là một bản đồ, có đồng hồ chung. Bản đồ ghi `"loi_di": [{"o": [20, 23], "vung": "bai_song", "toi": [9, 4]}]`: chân bước vào ô `o` thì sang ngay vùng `vung`, đứng ở ô `toi` của vùng đó. Hai vùng phải có lối qua lại nhau. Không dựng được thứ gì chặn mất ô `o` và ô `toi`. Ngủ ở đâu thì sáng ra cũng đứng trước nhà mình. Vùng không có người chơi vẫn chạy đủ mọi bước, để kết quả không phụ thuộc người chơi đứng ở đâu.
 
-**Kho và tay.** Cửa kho, tay trống, bấm E: chọn món, lấy cho đầy tay. Quang gánh nâng sức mang từ 10 lên 20.
+**Kho và tay.** Cửa kho, tay trống, bấm E: chọn món trong bảng, lấy cho đầy tay; giờ dừng khi bảng mở. Quang gánh nâng sức mang từ 10 lên 20.
 
-**Cây.** Gieo hạt đang chọn trong túi. Trời mưa thì mọi ô coi như đã tưới. Ruộng nước lúc nào cũng ngập nên lúa không cần tưới.
+**Túi.** Món có `"loai": "do_nhe"` tự vào túi khi nhặt, không ôm trên tay, không vào kho. Phím 1 tới 9 chọn món dùng trước. Túi đầy thì đồ nằm lại trên đất.
+
+**Cây.** Gieo một ô tốn một hạt: hạt đang chọn trong túi, hạt đó không hợp ô ruộng thì lấy hạt hợp đầu tiên. Tên việc gieo ghi luôn mấy đêm chín và được gì. Trời mưa thì mọi ô coi như đã tưới. Ruộng nước lúc nào cũng ngập nên lúa không cần tưới.
 
 | `id` | Đêm | Ruộng | Ra | Hạt |
 |---|---|---|---|---|
@@ -129,7 +131,7 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
 
 - [x] **M2-T1. Nhiều vùng.** Trạng thái theo vùng, lối đi giữa hai vùng, bản lưu phiên bản 2.
   - Xong khi: mọi kiểm thử Mốc 1 vẫn qua; bản lưu mẫu của Mốc 1 nâng lên rồi chơi tiếp giống hệt; sang vùng bên rồi quay lại thì không mất gì; việc ở vùng vắng người chơi vẫn chạy như khi có mặt.
-- [ ] **M2-T2. Tay, túi, kho.** Lấy hàng khỏi kho, túi đồ nhẹ, chọn hạt để gieo.
+- [x] **M2-T2. Tay, túi, kho.** Lấy hàng khỏi kho, túi đồ nhẹ, chọn hạt để gieo.
   - Xong khi: bảo toàn hàng tính cả túi; đầy túi thì đồ nằm lại trên đất.
 - [ ] **M2-T3. Trời, đất, cây.** Mưa, mọc lại, đất sét, ruộng nước, ba loại cây, hai bản đồ mới.
   - Xong khi: ngày mưa khỏi tưới; lúa chỉ gieo được ở ruộng nước; cây gỗ mọc lại không đè lên công trình hay người.

@@ -16,6 +16,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và m�
 | T9. Lưu và nạp | Xong 26/12/2026 | `SaveFile` ghi an toàn và giữ bản trước đó, `StateCheck` kiểm bản lưu khớp dữ liệu game, `SaveSlot` lưu mỗi sáng và khi đóng cửa sổ, F10 chơi lại từ đầu (`SaveFileTests`); đã chạy game thật trên Windows, cả tệp hỏng và bản lưu mới hơn |
 | T10. Bản chơi thử | Máy đã xong 26/12/2026, chờ người chơi thử | Tin dân về, cửa sổ sáng từ `gio_len_den`, dòng việc trước mắt, bản Windows không cần cài .NET. Kịch bản bấm phím đi trọn từ ván mới tới lúc Chú Kha về ở sáng ngày 5; đã chạy chính tệp `VeLang.exe`. Còn thiếu ý "người chưa biết game tự chơi được" |
 | M2-T1. Nhiều vùng | Xong 26/12/2026 | `Region` giữ các hệ thống của một vùng, `TrangThaiVung` giữ trạng thái, `VillageStock` gộp kho cả làng; lối đi `loi_di`, bản lưu phiên bản 2 (`RegionTests`). Chạy cùng chuỗi lệnh thì trùng từng số với mã Mốc 1. Dữ liệu game chưa đổi: bản đồ bãi sông thật là việc của M2-T3; đã chạy game thật trên Windows với một vùng thử |
+| M2-T2. Tay, túi, kho | Xong 26/12/2026 | `BagSystem`, lệnh `TakeGoods`, `SelectItem`; gieo tốn hạt; `ChoicePanel` là bảng chọn dùng chung, `BagBar` là thanh túi (`BagTests`). Kiểm thử luật giờ chạy trên bộ dữ liệu riêng `tests/VeLang.Tests/TestWorld`, để cân số trong `game/data` không làm sai kiểm thử; đã chạy game thật trên Windows |
 
 ## Lệnh
 
@@ -44,6 +45,9 @@ godot --headless --path game --export-release Windows
 - Đã chạy game trên Linux (T2) và Windows 11 (T3, T4). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.
 - Đổi cấu trúc bản lưu thì tăng `phien_ban` và thêm một bậc nâng vào `Upgrades` của `GameStateJson`. Thêm trạng thái mới thì thêm phần kiểm vào `StateCheck`.
 - Trạng thái của một vùng nằm ở `TrangThaiVung`, của cả ván nằm ở `GameState`. Hệ thống nào chỉ lo một vùng thì tạo trong `Region`.
+- Thêm khóa mới vào JSON thì sửa cả `game/data` lẫn `TestWorld/data`. Khối JSON trong `MILESTONE_1_PLAN.md` là dữ liệu lúc xong Mốc 1, không sửa theo nữa.
+- Bản lưu phiên bản 2 còn thêm khóa cho tới khi Mốc 2 phát hành; mỗi khóa mới phải có giá trị mặc định trong bậc nâng `MoveIntoRegions`.
+- Việc phải hỏi người chơi trước (ngủ, lấy hàng) khai trong `RuleIds.AskingActions`: phần hình mở bảng, rồi gửi lệnh riêng.
 - Thêm việc cho phím E: một dòng trong `ActionsAt` và một nhánh trong `Finish` của `ActionSystem`. Hàng sinh ra, chuyển chỗ hay tiêu thụ đều phải qua `StorageSystem`. Mỗi đầu việc thêm hàng mới thì khai vào `Expect` của `RandomPlayTests`.
 - Công trình đang dựng chưa làm kho, chuồng hay chỗ ngủ được: hỏi `CongTrinh.IsFinished`, hoặc tìm qua `VillageMap.BuildingAtDoor`.
 - Khi người chơi cất hàng, kho chừa chỗ cho hàng đang trên vai dân làng, không chừa cho chuyến mới đang đi lấy.
