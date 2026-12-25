@@ -4,8 +4,8 @@ namespace VeLang.Core;
 
 /// <summary>Phím E, mục 3 của MILESTONE_1_PLAN.md: chọn việc, đếm thời gian, làm xong mới tính kết quả.</summary>
 internal sealed class ActionSystem(
-    GameData data, TrangThaiNguoiChoi player, TrangThaiVung state, VillageMap map, MovementSystem movement,
-    StorageSystem storage, FieldSystem fields, AnimalSystem animals, HaulSystem hauls, List<IGameEvent> events)
+    GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
+    StorageSystem storage, ResourceSystem resources, FieldSystem fields, AnimalSystem animals, HaulSystem hauls, List<IGameEvent> events)
 {
     public bool IsBusy => player.DangLam != null;
 
@@ -76,18 +76,9 @@ internal sealed class ActionSystem(
             case RuleIds.Gieo: fields.Sow(t); break;
             case RuleIds.Gat: fields.Harvest(t); break;
             case RuleIds.Tuoi: fields.Water(t); break;
-            default: Gather(t); break; // Việc trên tài nguyên lấy tên từ JSON.
+            default: resources.Gather(t); break; // Việc trên tài nguyên lấy tên từ JSON.
         }
         hauls.FitToWhatIsLeft();
         events.Add(new ActionDone(action, t));
-    }
-
-    /// <summary>Chặt cây, cắt cỏ: ô chỉ còn nền, hàng rơi tại chỗ.</summary>
-    private void Gather(Tile t)
-    {
-        IReadOnlyDictionary<string, int> goods = map.ResourceAt(t)!.Ra;
-        state.DaLayList.Add(t);
-        map.Refresh();
-        storage.Drop(goods, t);
     }
 }

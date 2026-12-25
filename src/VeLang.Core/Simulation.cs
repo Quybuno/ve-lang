@@ -14,6 +14,9 @@ public interface ISimulation
     /// <summary>Nền, tài nguyên và chỗ đi được của vùng người chơi đang đứng.</summary>
     VillageMap Map { get; }
 
+    /// <summary>Hôm nay trời mưa.</summary>
+    bool IsRaining { get; }
+
     /// <summary>Gọi đúng <c>buoc_moi_giay</c> lần mỗi giây thật.</summary>
     void Step(MoveInput move);
 
@@ -47,6 +50,7 @@ public sealed class Simulation : ISimulation
     private readonly GameData _data;
     private readonly TimeSystem _time;
     private readonly BagSystem _bag;
+    private readonly WeatherSystem _weather;
     private readonly List<Region> _regions = [];
     private readonly List<IGameEvent> _events = [];
     private Region _here;
@@ -60,14 +64,16 @@ public sealed class Simulation : ISimulation
         State = state;
         _time = new TimeSystem(data, state);
         _bag = new BagSystem(data, state.NguoiChoi, _events);
+        _weather = new WeatherSystem(data, state);
         AddNewRegions();
-        foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _bag, _regions, _events));
+        foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _weather, _bag, _regions, _events));
         _here = PlayerRegion();
     }
 
     public GameState State { get; }
     public TrangThaiVung Region => _here.State;
     public VillageMap Map => _here.Map;
+    public bool IsRaining => _weather.IsRaining;
 
     /// <summary>Ván mới trên bản đồ đầu tiên có chỗ ngủ, người chơi đứng ở ô cửa nhà mình.</summary>
     public static Simulation NewGame(GameData data)

@@ -107,8 +107,9 @@ public sealed class SaveFileTests : IDisposable
         StateCheck.Run(Data, state);
         JsonNode old = JsonNode.Parse(Sample)!, now = JsonNode.Parse(GameStateJson.ToJson(state))!;
         foreach (string key in (string[])["ngay", "buoc_trong_ngay", "id_ke"]) Assert.Equal(old[key]!.ToJsonString(), now[key]!.ToJsonString());
-        foreach (string key in (string[])["lang_id", "vung_id", "ban_do", "cong_trinh", "dong", "ruong", "da_lay", "vat_nuoi", "dan_lang"])
+        foreach (string key in (string[])["lang_id", "vung_id", "ban_do", "cong_trinh", "dong", "ruong", "vat_nuoi", "dan_lang"])
             Assert.Equal(old[key]!.ToJsonString(), now["vung"]![0]![key]!.ToJsonString());
+        Assert.Equal(old["da_lay"]!.AsArray().Select(t => $"{{\"o\":{t!.ToJsonString()},\"ngay\":5}}"), now["vung"]![0]!["da_lay"]!.AsArray().Select(t => t!.ToJsonString()));
         // Số hàng khớp luật bảo toàn như phần giải thích ở mục 7.
         Assert.Equal((20, 32, 76, 1), (state.Total("go"), state.Total("rom"), state.Total("ngo"), state.Total("trung")));
 

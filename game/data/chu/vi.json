@@ -1,12 +1,13 @@
 {
-  "cong_trinh.nha_tranh": "Nhà tranh", "cong_trinh.kho_moc1": "Kho", "cong_trinh.chuong_ga": "Chuồng gà",
-  "cong_trinh.nha_nguoi_choi": "Nhà mình", "mon.go": "Gỗ", "mon.rom": "Rơm", "mon.ngo": "Ngô", "mon.trung": "Trứng", "mon.hat_ngo": "Hạt ngô",
+  "cong_trinh.nha_tranh": "Nhà tranh", "cong_trinh.kho_nho": "Kho nhỏ", "cong_trinh.chuong_ga": "Chuồng gà",
+  "cong_trinh.nha_nguoi_choi": "Nhà mình", "mon.go": "Gỗ", "mon.rom": "Rơm", "mon.dat_set": "Đất sét", "mon.ngo": "Ngô", "mon.trung": "Trứng", "mon.hat_ngo": "Hạt ngô",
+  "mon.dau_nanh": "Đậu nành", "mon.lua_tuoi": "Lúa tươi", "mon.hat_dau_nanh": "Hạt đậu nành", "mon.ma_lua": "Mạ lúa",
   "dan_lang.chu_kha": "Chú Kha", "viec.nhat": "Nhặt", "viec.cat_kho": "Cất vào kho", "viec.cho_an": "Cho gà ăn",
-  "viec.ngu": "Đi ngủ", "viec.lay_hang": "Lấy hàng", "viec.chat_cay": "Chặt cây", "viec.cat_co": "Cắt cỏ", "viec.gieo": "Gieo {mon}: {dem} đêm, được {ra}", "viec.tuoi": "Tưới",
+  "viec.ngu": "Đi ngủ", "viec.lay_hang": "Lấy hàng", "viec.chat_cay": "Chặt cây", "viec.cat_co": "Cắt cỏ", "viec.dao_dat": "Đào đất sét", "viec.gieo": "Gieo {mon}: {dem} đêm, được {ra}", "viec.tuoi": "Tưới",
   "viec.gat": "Gặt", "loi.NGOAI_BAN_DO": "Ra ngoài bản đồ", "loi.O_KHONG_XAY_DUOC": "Không dựng được trên ô này",
   "loi.VUONG": "Vướng thứ khác", "loi.CHAN_DUONG": "Chặn mất lối đi", "loi.THIEU_VAT_LIEU": "Kho thiếu {mon}",
-  "loi.KHO_DAY": "Kho đầy", "loi.THIEU_THUC_AN": "Kho hết ngô", "loi.HET_HAT": "Hết hạt giống", "loi.TUI_DAY": "Túi đầy", "tin.dan_ve": "{ten} đã dọn về làng",
-  "hud.ngay": "Xuân, ngày {ngay}", "hoi.lay_hang": "Lấy món nào?", "hoi.ngu": "Đi ngủ tới sáng mai?", "nut.ngu": "Ngủ", "nut.thoi": "Thôi",
+  "loi.KHO_DAY": "Kho đầy", "loi.THIEU_THUC_AN": "Kho hết ngô", "loi.HET_HAT": "Không có hạt nào hợp ruộng này", "loi.VUNG_KHONG_DUNG_NHA": "Bãi sông không dựng nhà được", "loi.TUI_DAY": "Túi đầy", "tin.dan_ve": "{ten} đã dọn về làng",
+  "hud.ngay": "Xuân, ngày {ngay}", "hud.ngay_mua": "Xuân, ngày {ngay}, mưa", "hoi.lay_hang": "Lấy món nào?", "hoi.ngu": "Đi ngủ tới sáng mai?", "nut.ngu": "Ngủ", "nut.thoi": "Thôi",
   "hud.phim": "WASD: Đi    E: Làm, giữ để làm tiếp    1–9: Chọn hạt    B: Dựng nhà",
   "hud.phim_dung": "Chuột hoặc mũi tên: Dời    Bấm chuột hoặc Enter: Đặt    Esc: Thôi",
   "dung.kich_thuoc": "Kích thước: {cot} × {hang} ô", "dung.so_dem": "Dựng trong {dem} đêm",
@@ -14,7 +15,8 @@
   "muc_tieu.gom_hang": "Gom hàng về kho để dựng {ten}, còn thiếu {mon}", "muc_tieu.dat_nha": "Đủ hàng rồi, bấm B để đặt {ten}",
   "muc_tieu.cho_nha": "{ten} đang dựng, ngủ qua đêm để nhà cao thêm",
   "hoi.choi_lai": "Xóa bản lưu, chơi lại từ đầu?", "nut.choi_lai": "Chơi lại",
-  "tin.luu_hong": "Bản lưu bị hỏng, đã cất riêng và mở ván mới",
+  "tin.mua": "Hôm nay mưa, khỏi tưới ruộng",
+  "tin.luu_hong": "Bản lưu không dùng được với bản game này, đã cất riêng và mở ván mới",
   "tin.luu_moi_hon": "Bản lưu thuộc bản game mới hơn, hãy cập nhật game",
   "tin.luu_loi": "Không đọc hoặc ghi được bản lưu, hãy xem lại ổ đĩa"
 }

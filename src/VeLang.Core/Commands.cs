@@ -35,7 +35,7 @@ public enum Result
 
     /// <summary>Phải hỏi người chơi chọn món trước, rồi gửi lệnh riêng của việc đó.</summary>
     CHON_MON,
-    HET_HAT, TUI_DAY,
+    HET_HAT, TUI_DAY, VUNG_KHONG_DUNG_NHA,
     NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU,
 }
 

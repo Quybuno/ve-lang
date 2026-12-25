@@ -73,6 +73,26 @@ public class BuildingTests
     }
 
     [Fact]
+    public void House_on_the_resting_place_is_refused()
+    {
+        Dictionary<string, string> files = TestWorld.Files();
+        const string map = "data/ban_do/lang_cu_m1.json";
+        files[map] = files[map].Replace("\"diem_nghi\": [30, 9]", "\"diem_nghi\": [5, 15]");
+        Simulation sim = WithMaterials(60, 40, GameData.Load(files));
+        Assert.Equal(Result.CHAN_DUONG, sim.Check(new PlaceBuilding(House, new Tile(3, 14))));
+        Assert.Equal(Result.OK, sim.Check(new PlaceBuilding(House, new Tile(6, 14))));
+    }
+
+    [Fact]
+    public void Region_closed_to_building_refuses_every_house()
+    {
+        Dictionary<string, string> files = TestWorld.Files();
+        const string map = "data/ban_do/lang_cu_m1.json";
+        files[map] = files[map].Replace("\"diem_nghi\"", "\"dung_nha\": false,\n  \"diem_nghi\"");
+        Assert.Equal(Result.VUNG_KHONG_DUNG_NHA, WithMaterials(60, 40, GameData.Load(files)).Check(new PlaceBuilding(House, new Tile(3, 6))));
+    }
+
+    [Fact]
     public void House_that_closes_the_last_way_is_refused()
     {
         // Một hàng tre chắn ngang bản đồ ở hàng 10, chỉ chừa một cửa rộng bốn ô ở cột 6 tới 9, vừa bằng căn nhà.

@@ -1,0 +1,7 @@
+{
+  "id": "dau_nanh",
+  "hat": "hat_dau_nanh",
+  "mua": ["xuan"],
+  "so_dem_chin": 5,
+  "ra": {"dau_nanh": 4}
+}

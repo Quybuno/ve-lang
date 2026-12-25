@@ -60,6 +60,7 @@ public partial class Main : Node2D
         _bag = GetNode<BagBar>("Hud/Bag");
         _bag.Setup(_display);
         _bag.Picked += item => Execute(new SelectItem(item));
+        GetNode<WeatherView>("Sky/Weather").Setup(_sim);
         _hud.Setup(data, _display, _sim, _player);
         _build = GetNode<BuildView>("Build");
         _build.Setup(data, _display, _sim, _world, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
@@ -98,6 +99,7 @@ public partial class Main : Node2D
         switch (key.PhysicalKeycode)
         {
             case Key.B when _build.Active: _build.Close(); break;
+            case Key.B when !_data.BanDo[_sim.Region.BanDo].DungNha: _hud.ShowResult(Result.VUNG_KHONG_DUNG_NHA); break;
             case Key.B: _build.Open(); break;
             case Key.E when _build.Active: break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.Ngu: _hud.Ask("hoi.ngu", "nut.ngu", Work); break;
@@ -141,6 +143,7 @@ public partial class Main : Node2D
     {
         IReadOnlyList<IGameEvent> events = _sim!.DrainEvents();
         if (events.Count == 0) return;
+        if (events.Any(e => e is DayStarted) && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
         foreach (VillagerArrived arrived in events.OfType<VillagerArrived>()) _hud.ShowArrival(arrived.VillagerId);
         if (events.Any(e => e is DayStarted or RegionEntered)) _player.OnMovedAway();
         if (events.Any(e => e is DayStarted) && _save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);

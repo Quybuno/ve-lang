@@ -19,7 +19,7 @@ public class RandomPlayTests
     private readonly HashSet<Result> _results = [];
     private readonly Dictionary<string, int> _expected = [];
     private int _fed, _harvests, _eggs, _moves, _hauls;
-    private int _reloads, _crossings, _takes;
+    private int _reloads, _crossings, _takes, _gathers, _regrown;
 
     [Theory]
     [InlineData(1, 500, false)]
@@ -32,7 +32,14 @@ public class RandomPlayTests
         files[storage] = files[storage].Replace("\"suc_chua\": 500", $"\"suc_chua\": {capacity}");
         const string house = "data/cong_trinh/nha_tranh.json"; // rẻ hơn, để người chơi vụng về này cũng dựng được vài căn
         files[house] = files[house].Replace("{\"go\": 60, \"rom\": 40}", "{\"go\": 10, \"rom\": 4}");
+        if (twoRegions) // cùng ván này thử luôn mưa và tài nguyên mọc lại
+        {
+            files["data/thoi_tiet.json"] = files["data/thoi_tiet.json"].Replace("{}", "{\"xuan\": [2, 6, 9, 12]}");
+            files["data/tai_nguyen.json"] = files["data/tai_nguyen.json"].Replace("{\"go\": 10}}", "{\"go\": 10}, \"moc_lai\": {\"so_dem\": 3}}")
+                .Replace("{\"rom\": 2}}", "{\"rom\": 2}, \"moc_lai\": {\"sau_mua\": true}}");
+        }
         _data = GameData.Load(files);
+        if (twoRegions) Assert.True(_data.TaiNguyen.Values.All(t => t.MocLai != null) && _data.ThoiTiet.NgayMua.Count == 1);
         Assert.Equal(capacity, _data.CongTrinh["kho_moc1"].Kho!.SucChua);
         _random = new Random(seed);
         (_played, _reloaded) = (Simulation.NewGame(_data), Simulation.NewGame(_data));
@@ -50,14 +57,17 @@ public class RandomPlayTests
                 }
                 SaveAndReload();
             }
+            int before = Gathered();
             Execute(new Sleep());
+            if (Gathered() < before) _regrown++;
+            CheckNothingIsBuried();
         }
         SaveAndReload();
 
         // Ván bấm bừa phải thật sự chạm tới mọi thứ, nếu không thì kiểm thử này không nói lên điều gì.
         GameState state = _played.State;
-        Assert.True(state.DaLay.Count > 15, $"Chỉ chặt, cắt {state.DaLay.Count} ô.");
-        if (twoRegions) Assert.True(_crossings > 20 && state.Vung[1].DaLay.Count > 3, $"Sang vùng bên {_crossings} lần, làm {state.Vung[1].DaLay.Count} việc ở đó.");
+        Assert.True(_gathers > 15, $"Chỉ chặt, cắt {_gathers} lần.");
+        if (twoRegions) Assert.True(_crossings > 20 && _regrown > 3, $"Sang vùng bên {_crossings} lần, {_regrown} đêm có cây mọc lại.");
         Assert.True(_reloads > 100, $"Chỉ nạp lại {_reloads} lần.");
         Assert.Superset(new HashSet<Result> { Result.OK, Result.KHONG_CO_GI, Result.DANG_BAN }, _results);
         Assert.True(_takes > (capacity < 100 ? 1 : 5), $"Chỉ lấy hàng khỏi kho {_takes} lần.");
@@ -148,6 +158,7 @@ public class RandomPlayTests
                 Add(_data.VatNuoi["ga"].An, -_fed);
                 break;
             case ActionDone(var action, var t) when !RuleIds.TimedActions.Contains(action):
+                _gathers++;
                 Add(_data.TaiNguyen.Values.First(r => r.KyHieu == map.Nen[t.Y][t.X]).Ra, 1);
                 break;
             case HaulDelivered: _hauls++; break;
@@ -208,6 +219,20 @@ public class RandomPlayTests
         if (result == Result.OK && command is PlaceBuilding place)
             foreach ((string item, int amount) in _data.CongTrinh[place.DefId].ChiPhi) _expected[item] -= amount;
         CheckGoods();
+    }
+
+    private int Gathered() => _played.State.Vung.Sum(v => v.DaLay.Count);
+
+    /// <summary>Cây mọc lại không đè lên nhà, hàng, người; mọi cửa nhà và lối đi vẫn đứng vào được.</summary>
+    private void CheckNothingIsBuried()
+    {
+        StateCheck.Run(_data, _played.State);
+        foreach (TrangThaiVung region in _played.State.Vung)
+        {
+            VillageMap map = new(_data, region);
+            Assert.All(region.CongTrinh.SelectMany(c => _data.CongTrinh[c.Loai].FootprintAt(c.O)).Concat(region.Dong.Select(d => d.O)), t => Assert.Null(map.ResourceAt(t)));
+            Assert.All(region.CongTrinh.Select(c => _data.CongTrinh[c.Loai].DoorAt(c.O)).Concat(region.DanLang.Select(v => v.O)), t => Assert.True(map.IsWalkable(t)));
+        }
     }
 
     private void SaveAndReload()

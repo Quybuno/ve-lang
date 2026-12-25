@@ -46,13 +46,13 @@ internal static class TestPlay
         public IReadOnlyList<TrangThaiCongTrinh> CongTrinh => state.First.CongTrinh;
         public IReadOnlyList<TrangThaiDong> Dong => state.First.Dong;
         public IReadOnlyList<TrangThaiRuong> Ruong => state.First.Ruong;
-        public IReadOnlyList<Tile> DaLay => state.First.DaLay;
+        public IReadOnlyList<Tile> DaLay => [.. state.First.DaLay.Select(t => t.O)];
         public IReadOnlyList<TrangThaiVatNuoi> VatNuoi => state.First.VatNuoi;
         public IReadOnlyList<TrangThaiDanLang> DanLang => state.First.DanLang;
         public List<TrangThaiCongTrinh> CongTrinhList => state.First.CongTrinhList;
         public List<TrangThaiDong> DongList => state.First.DongList;
         public List<TrangThaiRuong> RuongList => state.First.RuongList;
-        public List<Tile> DaLayList => state.First.DaLayList;
+        public List<TaiNguyenDaLay> DaLayList => state.First.DaLayList;
         public List<TrangThaiVatNuoi> VatNuoiList => state.First.VatNuoiList;
         public List<TrangThaiDanLang> DanLangList => state.First.DanLangList;
     }

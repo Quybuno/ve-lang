@@ -64,6 +64,9 @@ public static class GameStateJson
         }
         if (save["nguoi_choi"] is not JsonObject player) throw new JsonException("Bản lưu thiếu nguoi_choi.");
         foreach (string key in (string[])["lang_id", "vung_id"]) player[key] = region[key]?.DeepClone();
+        // Bản cũ không ghi ngày chặt, nên coi như vừa chặt hôm nay.
+        if (region["da_lay"] is not JsonArray taken || save["ngay"] is not JsonNode day) throw new JsonException("Bản lưu thiếu da_lay hoặc ngay.");
+        region["da_lay"] = new JsonArray([.. taken.Select(t => new JsonObject { ["o"] = t?.DeepClone(), ["ngay"] = day.DeepClone() })]);
         player["tui"] = new JsonArray();
         player["dang_chon"] = null;
         save["vung"] = new JsonArray(region);

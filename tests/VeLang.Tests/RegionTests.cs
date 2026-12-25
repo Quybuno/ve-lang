@@ -45,7 +45,7 @@ public class RegionTests
         CrossTo(sim, VillageArrival, new MoveInput(0, 1));
         sim.PutPlayer(2, 7, Huong.Len);
         Assert.Equal("chat_cay", sim.PressE());
-        Assert.Equal([new Tile(2, 6)], sim.State.Vung[1].DaLay);
+        Assert.Equal([new TaiNguyenDaLay(new Tile(2, 6), 1)], sim.State.Vung[1].DaLay);
         Assert.Equal(("go", 10), (sim.State.Vung[1].Dong[0].Mon, sim.State.Vung[1].Dong[0].So));
         Assert.Empty(sim.State.Vung[0].DaLay);
 
