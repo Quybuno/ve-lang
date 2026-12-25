@@ -5,7 +5,7 @@ namespace VeLang.Core;
 /// <summary>Phím E, mục 3 của MILESTONE_1_PLAN.md: chọn việc, đếm thời gian, làm xong mới tính kết quả.</summary>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
-    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, AnimalSystem animals, HaulSystem hauls, TradeSystem trade, List<IGameEvent> events)
+    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, HaulSystem hauls, TradeSystem trade, List<IGameEvent> events)
 {
     public bool IsBusy => player.DangLam != null;
 
@@ -23,6 +23,7 @@ internal sealed class ActionSystem(
         : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan } ? Result.CHON_MON
         : Peek() != null ? Result.OK
         : TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
+        : TilesInReach().Any(storage.Refuses) ? Result.KHO_KHONG_NHAN
         : TilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
         : TilesInReach().Any(storage.BagIsFull) ? Result.TUI_DAY
         : TilesInReach().Any(ruins.IsResting) ? Result.DE_QUA_DEM
@@ -66,6 +67,7 @@ internal sealed class ActionSystem(
     /// <summary>Mọi việc hợp lệ trên một ô, theo thứ tự của bảng phím E; việc đầu tiên là việc được chọn.</summary>
     private IEnumerable<string> ActionsAt(Tile t)
     {
+        if (drying.CanSpread(t)) yield return RuleIds.Phoi;
         if (storage.CanPickUp(t)) yield return RuleIds.Nhat;
         if (storage.CanStore(t)) yield return RuleIds.CatKho;
         if (storage.CanTakeOut(t)) yield return RuleIds.LayHang;
@@ -83,6 +85,7 @@ internal sealed class ActionSystem(
     {
         switch (action)
         {
+            case RuleIds.Phoi: storage.PutDown(t); break;
             case RuleIds.Nhat: storage.PickUp(t); break;
             case RuleIds.CatKho: storage.Store(t); break;
             case RuleIds.ChoAn: animals.Feed(t); break;

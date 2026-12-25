@@ -4,11 +4,12 @@ namespace VeLang.Core;
 
 /// <summary>Đặt, dời và dựng qua đêm, theo phần Đặt nhà và Dời nhà ở mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class BuildingSystem(
-    GameData data, GameState game, TrangThaiVung state, VillageMap map, AccessSystem access, MovementSystem movement, VillageStock stock, VillagerSystem villagers, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung state, VillageMap map, AccessSystem access, MovementSystem movement, VillageStock stock, LevelSystem levels, VillagerSystem villagers, List<IGameEvent> events)
 {
     public Result CheckPlace(string defId, Tile origin)
     {
         CongTrinh def = Buildable(defId);
+        if (def.CapLang > levels.LevelOf(state.LangId)) return Result.CHUA_DU_CAP;
         Result result = CheckGround(def, origin, moving: null);
         return result == Result.OK && !stock.Has(def.ChiPhi) ? Result.THIEU_VAT_LIEU : result;
     }
@@ -78,7 +79,7 @@ internal sealed class BuildingSystem(
         HashSet<Tile> inTheWay = [.. blocked, .. state.Dong.Select(d => d.O), .. movement.TouchedTiles(), .. people];
         if (ground.Any(t => inTheWay.Contains(t) || map.ResourceAt(t) != null || map.RuinOn(t) != null)) return Result.VUONG;
 
-        return access.StaysOpen(ground, [def.DoorAt(origin), movement.StandingTile(), .. people], moving) ? Result.OK : Result.CHAN_DUONG;
+        return access.StaysOpen(def.DiQua ? [] : ground, [def.AccessAt(origin), movement.StandingTile(), .. people], moving) ? Result.OK : Result.CHAN_DUONG;
     }
 
     private bool IsInside(TrangThaiDanLang v, TrangThaiCongTrinh? house) => v.Nha == house?.Id && villagers.IsHome(v);

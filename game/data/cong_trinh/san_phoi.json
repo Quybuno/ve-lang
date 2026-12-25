@@ -1,0 +1,11 @@
+{
+  "id": "san_phoi",
+  "nhom": "kho_bai",
+  "kich_thuoc": [4, 3],
+  "di_qua": true,
+  "chi_phi": {"dat_set": 30},
+  "so_dem": 1,
+  "cap_lang": 1,
+  "phoi": {"lua_tuoi": "thoc"},
+  "hinh": ["nen", "xong"]
+}

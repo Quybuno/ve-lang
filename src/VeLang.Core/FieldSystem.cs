@@ -3,7 +3,7 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Ruộng: gieo, tưới, gặt và lớn qua đêm.</summary>
-internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage, BagSystem bag, CalendarSystem calendar)
+internal sealed class FieldSystem(GameData data, TrangThaiNguoiChoi player, TrangThaiVung state, VillageMap map, StorageSystem storage, BagSystem bag, CalendarSystem calendar)
 {
     public bool CanSow(Tile t) => IsFree(t) && SeedFor(t) != null;
 
@@ -30,7 +30,15 @@ internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap
 
     public bool CanWater(Tile t) => CropAt(t) is { DaTuoi: false } crop && !IsRipe(crop) && !IsWetAnyway(t);
 
-    public void Water(Tile t) => CropAt(t)!.DaTuoi = true;
+    /// <summary>Gần giếng thì các ô bên cạnh cũng ướt theo, trải ngang trước mặt người tưới.</summary>
+    public void Water(Tile t)
+    {
+        CropAt(t)!.DaTuoi = true;
+        (int dx, int dy) = player.Huong is Huong.Len or Huong.Xuong ? (1, 0) : (0, 1);
+        for (int i = ExtraTilesAt(t); i > 0; i--)
+            foreach (Tile side in (Tile[])[new(t.X - i * dx, t.Y - i * dy), new(t.X + i * dx, t.Y + i * dy)])
+                if (CanWater(side)) CropAt(side)!.DaTuoi = true;
+    }
 
     /// <summary>Cây đủ nước lớn thêm một đêm. Cây thiếu nước đứng yên, không chết. Gọi trước khi sang ngày.</summary>
     public void Night()
@@ -50,6 +58,11 @@ internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap
 
     /// <summary>Hôm nay mưa, hoặc ruộng ngập sẵn: khỏi tưới.</summary>
     private bool IsWetAnyway(Tile t) => calendar.IsRaining || map.GroundAt(t).Ngap;
+
+    /// <summary>Tưới ô này thì mỗi bên được thêm mấy ô, nhờ giếng rộng nước nhất có ô này trong tầm.</summary>
+    private int ExtraTilesAt(Tile t) => state.CongTrinhList
+        .Where(c => data.CongTrinh[c.Loai] is { Nuoc: { } water } def && def.IsFinished(c.DemDaQua) && def.Reaches(c.O, t, water.Tam))
+        .Select(c => data.CongTrinh[c.Loai].Nuoc!.ThemO).DefaultIfEmpty(0).Max();
 
     private TrangThaiRuong? CropAt(Tile t) => state.RuongList.Find(c => c.O == t);
 

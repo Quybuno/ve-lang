@@ -12,6 +12,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckThoiTiet();
         CheckThuyen();
         CheckMon();
+        CheckCapLang();
         CheckSymbols();
         foreach (Source<TaiNguyen> s in sources.TaiNguyen)
         {
@@ -135,7 +136,27 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 $"Loại \"{s.Def.Loai}\" phải có kho nhận; riêng {RuleIds.DoNhe} và {RuleIds.DoUot} thì không kho nào được nhận.");
     }
 
+    /// <summary>Cấp sau phải lên được bằng những thứ dựng được từ cấp trước, nếu không thì làng kẹt lại mãi.</summary>
+    private void CheckCapLang()
+    {
+        Check(data.CapLang.Count > 0, GameData.CapLangFile, "", "Phải có ít nhất một cấp.");
+        for (int i = 0; i < sources.CapLang.Count; i++)
+        {
+            Source<CapLang> s = sources.CapLang[i];
+            Check(s.Def.HoMoi >= 0, s.File, s.Key("ho_moi"), "Không được âm.");
+            Check(i > 0 || s.Def is { HoMoi: 0, CongTrinh.Count: 0 }, s.File, s.Key("ho_moi"), "Cấp đầu tiên không được có điều kiện.");
+            foreach ((string id, int amount) in s.Def.CongTrinh)
+            {
+                Positive(amount, s.File, s.Key($"cong_trinh.{id}"));
+                if (Exists(data.CongTrinh, id, s.File, s.Key($"cong_trinh.{id}"), "công trình"))
+                    Check(data.CongTrinh[id].CapLang <= i && data.CanBang.DungDuoc.Contains(id), s.File, s.Key($"cong_trinh.{id}"), "Phải dựng được từ cấp trước.");
+            }
+        }
+    }
+
     private bool IsLight(string item) => data.Mon.GetValueOrDefault(item)?.Loai == RuleIds.DoNhe;
+
+    private bool IsWet(string item) => data.Mon.GetValueOrDefault(item)?.Loai == RuleIds.DoUot;
 
     private void CheckSymbols()
     {
@@ -151,10 +172,12 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
     {
         CongTrinh c = s.Def;
         Check(c.KichThuoc is { Cols: > 0, Rows: > 0 }, s.File, "kich_thuoc", "Mỗi cạnh phải lớn hơn 0.");
-        Check(c.Cua >= 0 && c.Cua < c.KichThuoc.Cols, s.File, "cua", $"Phải từ 0 tới nhỏ hơn số cột ({c.KichThuoc.Cols}).");
+        Check(c.Cua is not { } door || door >= 0 && door < c.KichThuoc.Cols, s.File, "cua", $"Phải từ 0 tới nhỏ hơn số cột ({c.KichThuoc.Cols}).");
+        Check(c.Cua != null || c is { DiQua: true, Nguoi: null, ChoNgu: false, Nuoi: null, Kho: null }, s.File, "cua", "Chỉ công trình đi qua được, không phải nhà, kho hay chuồng, mới không cần cửa.");
+        Check(!c.DiQua || c is { ChoNgu: false, Nguoi: null, Nuoi: null, Kho: null }, s.File, "di_qua", "Nhà, kho và chuồng thì không đi qua được.");
         Check(c.SoDem >= 0, s.File, "so_dem", "Không được âm.");
         Check(c.Hinh.Count == c.SoDem + 1, s.File, "hinh", $"Phải có đúng so_dem + 1 = {c.SoDem + 1} phần tử, đang có {c.Hinh.Count}.");
-        Positive(c.CapLang, s.File, "cap_lang");
+        Check(c.CapLang >= 1 && c.CapLang <= data.CapLang.Count, s.File, "cap_lang", $"Phải từ 1 tới {data.CapLang.Count}, là số cấp trong cap_lang.json.");
         Amounts(c.ChiPhi, s.File, "chi_phi");
         if (c.Nguoi is { } people) Positive(people, s.File, "nguoi");
         foreach ((string animal, int capacity) in c.Nuoi ?? new Dictionary<string, int>())
@@ -170,6 +193,20 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                     $"Không món nào thuộc loại \"{storage.Loai[i]}\".");
             Positive(storage.SucChua, s.File, "kho.suc_chua");
             Positive(storage.Tam, s.File, "kho.tam");
+        }
+        if (c.Phoi is { } drying)
+        {
+            Check(c.DiQua, s.File, "phoi", "Sân phơi phải có di_qua, để người bước lên trải hàng được.");
+            foreach ((string wet, string dry) in drying)
+            {
+                if (Exists(data.Mon, wet, s.File, $"phoi.{wet}", "món")) Check(IsWet(wet), s.File, $"phoi.{wet}", $"Chỉ phơi món \"{RuleIds.DoUot}\".");
+                if (Exists(data.Mon, dry, s.File, $"phoi.{wet}", "món")) Check(!IsWet(dry) && !IsLight(dry), s.File, $"phoi.{wet}", $"\"{dry}\" phải là món kho nhận được.");
+            }
+        }
+        if (c.Nuoc is { } water)
+        {
+            Positive(water.Tam, s.File, "nuoc.tam");
+            Positive(water.ThemO, s.File, "nuoc.them_o");
         }
     }
 
@@ -238,7 +275,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
         if (errors.Count > errorsBefore) return;
 
-        HashSet<Tile> occupied = [];
+        HashSet<Tile> occupied = [], walkable = [];
         List<(Tile Tile, string Key)> places = [(map.LoiVao, "loi_vao"), (map.DiemNghi, "diem_nghi")];
         for (int i = 0; i < map.CongTrinh.Count; i++)
         {
@@ -248,11 +285,12 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             CongTrinh def = data.CongTrinh[placed.Loai];
             foreach (Tile t in def.FootprintAt(placed.O))
             {
+                if (def.DiQua) walkable.Add(t);
                 Check(InMap(t) && grounds.TryGetValue(map.Nen[t.Y][t.X], out ODat? g) && g.Xay, s.File, $"{key}.o",
                     $"Ô [{t.X}, {t.Y}] không dựng được.");
                 Check(occupied.Add(t), s.File, $"{key}.o", $"Ô [{t.X}, {t.Y}] đã có công trình khác.");
             }
-            places.Add((def.DoorAt(placed.O), $"{key}.o"));
+            places.Add((def.AccessAt(placed.O), $"{key}.o"));
             CheckContents(s.File, key, placed, def);
         }
 
@@ -279,7 +317,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
 
         // Mọi nơi phải đi tới được từ lối vào.
         IReadOnlyDictionary<Tile, int> reached =
-            Paths.DistancesFrom(map.LoiVao, t => InMap(t) && !occupied.Contains(t) && Walkable(map.Nen[t.Y][t.X]));
+            Paths.DistancesFrom(map.LoiVao, t => InMap(t) && (!occupied.Contains(t) || walkable.Contains(t)) && Walkable(map.Nen[t.Y][t.X]));
         foreach ((Tile t, string key) in places)
             Check(reached.ContainsKey(t), s.File, key, $"Ô [{t.X}, {t.Y}] không đi tới được từ loi_vao.");
         foreach ((Tile[] around, string key) in ruins)

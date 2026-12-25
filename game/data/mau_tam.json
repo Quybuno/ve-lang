@@ -1,11 +1,13 @@
 {
   "co": "#9CBC50", "duong_dat": "#EDBB7E", "ruong": "#CC8B50", "ruong_uot": "#8A5836", "ruong_nuoc": "#8DB8A0", "bai_cat": "#F8D7A4", "bo_dat_set": "#B0733F", "luy_tre": "#2B5E28",
   "song": "#4C8BB0", "cay_da": "#1C331C", "cay_go": "#3F6B28", "co_tranh": "#77782E", "nha_nguoi_choi": "#A7472B",
-  "kho_nho": "#5D3922", "chuong_ga": "#BC955E", "nha_tranh.nen": "#AFABAC", "nha_tranh.khung": "#885733",
+  "kho_nho": "#5D3922", "san_phoi.nen": "#A5553A", "san_phoi.xong": "#DE9A72", "gieng.nen": "#AFABAC", "gieng.xong": "#326B92",
+  "kho_thoc.nen": "#AFABAC", "kho_thoc.khung": "#885733", "kho_thoc.xong": "#B47F33", "kho_chung.nen": "#AFABAC", "kho_chung.khung": "#885733", "kho_chung.mai": "#CF9756", "kho_chung.xong": "#875B26",
+  "chuong_ga": "#BC955E", "nha_tranh.nen": "#AFABAC", "nha_tranh.khung": "#885733",
   "nha_tranh.xong": "#D7A346", "cua": "#2A1A12", "cua_so_sang": "#FFDC82", "nguoi_choi": "#2D4480", "chu_kha": "#7A2A4A",
   "thuyen": "#835330", "xe_trau": "#46424A", "ga": "#C24B28", "cay_non": "#74B43A", "mon.go": "#AB733F",
   "mon.rom": "#FBE49C", "mon.ngo": "#F5C645", "mon.trung": "#FFFBEA", "mon.hat_ngo": "#BC8428",
-  "mon.da": "#8D8990", "mon.dat_set": "#7E3B2A", "mon.dau_nanh": "#96C480", "mon.lua_tuoi": "#D8F07E", "mon.hat_dau_nanh": "#3D7050", "mon.ma_lua": "#35692A",
+  "mon.da": "#8D8990", "mon.dat_set": "#7E3B2A", "mon.dau_nanh": "#96C480", "mon.lua_tuoi": "#D8F07E", "mon.thoc": "#DDAA38", "mon.hat_dau_nanh": "#3D7050", "mon.ma_lua": "#35692A",
   "mon.gach_hoa": "#C47450", "mon.chum_sanh": "#673E26", "mon.noi_dong": "#EFC768", "lop.co_dai": "#5F7350", "lop.da_vun": "#AFABAC", "lop.gach_vo": "#A5553A",
   "bong_duoc": "#5FD98A", "bong_hong": "#E2452E",
   "tam_kho": "#FFDF66"

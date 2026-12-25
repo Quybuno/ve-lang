@@ -19,7 +19,7 @@ public class RandomPlayTests
     private readonly HashSet<Result> _results = [];
     private readonly Dictionary<string, int> _expected = [];
     private int _fed, _harvests, _eggs, _moves, _hauls;
-    private int _reloads, _crossings, _takes, _gathers, _regrown, _layers, _money, _trades;
+    private int _reloads, _crossings, _takes, _gathers, _regrown, _layers, _money, _trades, _drying, _dried;
 
     [Theory]
     [InlineData(1, 500, false)]
@@ -36,6 +36,9 @@ public class RandomPlayTests
         {
             TradeTests.AddBoat(files, "1, 3, 5, 7, 9, 11, 13");
             RuinTests.AddRuin(files, overnight: true);
+            DryingTests.AddYard(files);
+            WellTests.AddWell(files);
+            files["data/cay/ngo.json"] = files["data/cay/ngo.json"].Replace("\"ngo\": 3", "\"ngo\": 3, \"lua_tuoi\": 4");   // để có thứ mà phơi
             files["data/thoi_tiet.json"] = files["data/thoi_tiet.json"].Replace("{}", "{\"xuan\": [2, 6, 9, 12]}");
             files["data/tai_nguyen.json"] = files["data/tai_nguyen.json"].Replace("{\"go\": 10}}", "{\"go\": 10}, \"moc_lai\": {\"so_dem\": 3}}")
                 .Replace("{\"rom\": 2}}", "{\"rom\": 2}, \"moc_lai\": {\"sau_mua\": true}}");
@@ -69,7 +72,7 @@ public class RandomPlayTests
         // Ván bấm bừa phải thật sự chạm tới mọi thứ, nếu không thì kiểm thử này không nói lên điều gì.
         GameState state = _played.State;
         Assert.True(_gathers > 15, $"Chỉ chặt, cắt {_gathers} lần.");
-        if (twoRegions) Assert.True(_crossings >= 15 && _regrown > 3 && _layers == 2 && _trades > 5, $"Sang vùng bên {_crossings} lần, {_regrown} đêm có cây mọc lại, dọn {_layers} lớp nền, mua bán {_trades} lần.");
+        if (twoRegions) Assert.True(_crossings >= 15 && _regrown > 3 && _layers == 2 && _trades > 5 && _dried > 10, $"Sang vùng bên {_crossings} lần, {_regrown} đêm có cây mọc lại, dọn {_layers} lớp nền, mua bán {_trades} lần, phơi {_dried} thóc.");
         Assert.True(_reloads > 100, $"Chỉ nạp lại {_reloads} lần.");
         Assert.Superset(new HashSet<Result> { Result.OK, Result.KHONG_CO_GI, Result.DANG_BAN }, _results);
         Assert.True(_takes > (capacity < 100 ? 1 : 5), $"Chỉ lấy hàng khỏi kho {_takes} lần.");
@@ -146,16 +149,21 @@ public class RandomPlayTests
             for (int x = 0; x < map.Cols; x++)
                 if (map.ResourceAt(new Tile(x, y)) != null || map.GroundAt(new Tile(x, y)).Gieo) yield return new Tile(x, y);
         if (_played.BoatIsHere && _data.BanDo[_played.Region.BanDo].BenDo is { } pier)
-            for (int weight = 8; weight > 0; weight--) yield return pier with { Y = pier.Y + 1 };   // đứng ở bến, nhìn ra sông
+            for (int weight = 20; weight > 0; weight--) yield return pier with { Y = pier.Y + 1 };   // đứng ở bến, nhìn ra sông
         foreach (Tile t in map.Ruins.SelectMany(r => r.Def.FootprintAt(r.O))) yield return t;
         // Đường đi không tránh lối sang vùng khác, nên thỉnh thoảng còn bước nhầm qua đó.
         foreach (LoiDi way in _data.BanDo[_played.Region.BanDo].LoiDi)
             for (int weight = 6; weight > 0; weight--) yield return way.O with { Y = way.O.Y == 0 ? -1 : way.O.Y + 1 };
         foreach (TrangThaiDong pile in _played.Region.Dong) yield return pile.O;
+        foreach (Tile t in Yards(_played.Region).SelectMany(c => _data.CongTrinh[c.Loai].FootprintAt(c.O)))
+            for (int weight = _played.State.NguoiChoi.Tay?.Mon == "lua_tuoi" ? 5 : 0; weight > 0; weight--) yield return t;
         foreach (TrangThaiCongTrinh c in _played.Region.CongTrinh)
             for (int weight = c.Ton != null && _played.State.NguoiChoi.Tay != null ? 15 : _data.CongTrinh[c.Loai].Nuoi != null ? 8 : 2; weight > 0; weight--)
-                yield return _data.CongTrinh[c.Loai].DoorAt(c.O);
+                yield return _data.CongTrinh[c.Loai].AccessAt(c.O);
     }
+
+    private IEnumerable<TrangThaiCongTrinh> Yards(TrangThaiVung region) =>
+        region.CongTrinh.Where(c => _data.CongTrinh[c.Loai] is { Phoi: not null } def && def.IsFinished(c.DemDaQua));
 
     /// <summary>Số hàng phải có: có sẵn lúc đầu, cộng mọi thứ sinh ra, trừ mọi thứ tiêu thụ, tính theo sự kiện.</summary>
     private void Expect(IGameEvent e)
@@ -171,8 +179,9 @@ public class RandomPlayTests
                 _expected[_data.Cay["ngo"].Hat]--;
                 break;
             case ActionDone(RuleIds.ChoAn, _):
-                _fed = _played.State.VatNuoi.Count(a => a.DaAn);
-                Add(_data.VatNuoi["ga"].An, -_fed);
+                int full = _played.State.VatNuoi.Count(a => a.DaAn);   // có thể đã cho ăn một lượt, rồi mua thêm gà
+                Add(_data.VatNuoi["ga"].An, _fed - full);
+                _fed = full;
                 break;
             case ActionDone(var action, var t) when !RuleIds.TimedActions.Contains(action):
                 _gathers++;
@@ -191,6 +200,9 @@ public class RandomPlayTests
                 Add(_data.VatNuoi["ga"].Ra, _fed);
                 _eggs += _fed;
                 _fed = 0;
+                if (_drying == 0) break;
+                (_expected["lua_tuoi"], _expected["thoc"]) = (_expected["lua_tuoi"] - _drying, _expected["thoc"] + _drying);
+                _dried += _drying;
                 break;
         }
 
@@ -236,6 +248,8 @@ public class RandomPlayTests
 
     private void Execute(ICommand command)
     {
+        // Lúa đang nằm trên sân phơi đã xong, và hôm nay nắng: nếu lệnh này là đi ngủ thì sáng ra thành thóc.
+        _drying = _played.IsRaining ? 0 : _played.State.Vung.Sum(v => v.Dong.Where(d => d.Mon == "lua_tuoi" && Yards(v).Any(c => _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(d.O))).Sum(d => d.So));
         Result result = _played.Execute(command);
         Assert.Equal(result, _reloaded.Execute(command));
         _results.Add(result);
@@ -269,7 +283,7 @@ public class RandomPlayTests
         {
             VillageMap map = new(_data, region);
             Assert.All(region.CongTrinh.SelectMany(c => _data.CongTrinh[c.Loai].FootprintAt(c.O)).Concat(region.Dong.Select(d => d.O)), t => Assert.Null(map.ResourceAt(t)));
-            Assert.All(region.CongTrinh.Select(c => _data.CongTrinh[c.Loai].DoorAt(c.O)).Concat(region.DanLang.Select(v => v.O)), t => Assert.True(map.IsWalkable(t)));
+            Assert.All(region.CongTrinh.Select(c => _data.CongTrinh[c.Loai].AccessAt(c.O)).Concat(region.DanLang.Select(v => v.O)), t => Assert.True(map.IsWalkable(t)));
         }
     }
 

@@ -10,23 +10,25 @@ internal sealed class Region
 {
     private readonly FieldSystem _fields;
     private readonly ResourceSystem _resources;
+    private readonly DryingSystem _drying;
 
-    public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, CalendarSystem calendar, BagSystem bag, IReadOnlyList<Region> all, List<IGameEvent> events)
+    public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, CalendarSystem calendar, LevelSystem levels, BagSystem bag, IReadOnlyList<Region> all, List<IGameEvent> events)
     {
         State = state;
         Map = new VillageMap(data, state);
         Movement = new MovementSystem(data, game.NguoiChoi, Map);
         Storage = new StorageSystem(data, game, state, Map, bag, events);
         AccessSystem access = new(data, state, Map);
-        _fields = new FieldSystem(data, state, Map, Storage, bag, calendar);
+        _fields = new FieldSystem(data, game.NguoiChoi, state, Map, Storage, bag, calendar);
+        _drying = new DryingSystem(game.NguoiChoi, state, Map, Storage, calendar);
         _resources = new ResourceSystem(game, state, Map, access, Storage, calendar);
         Animals = new AnimalSystem(data, game, state, Map, Storage, events);
         HaulSystem hauls = new(data, state, Map, Storage);
         Stock = new VillageStock(data, state, all);
         TradeSystem trade = new(data, game, state, calendar, Stock, bag, all, events);
-        Actions = new ActionSystem(data, game.NguoiChoi, Map, Movement, Storage, _resources, new RuinSystem(game, state, Map, Movement, Storage, events), _fields, Animals, hauls, trade, events);
+        Actions = new ActionSystem(data, game.NguoiChoi, Map, Movement, Storage, _resources, new RuinSystem(game, state, Map, Movement, Storage, events), _fields, _drying, Animals, hauls, trade, events);
         Villagers = new VillagerSystem(data, game, state, Map, time, Storage, hauls, events);
-        Buildings = new BuildingSystem(data, game, state, Map, access, Movement, Stock, Villagers, events);
+        Buildings = new BuildingSystem(data, game, state, Map, access, Movement, Stock, levels, Villagers, events);
     }
 
     public TrangThaiVung State { get; }
@@ -45,6 +47,7 @@ internal sealed class Region
     public void Night()
     {
         Villagers.Night();
+        _drying.Night();   // trước khi công trình cao thêm: sân vừa xong đêm nay thì ngày qua chưa phơi được gì
         Buildings.Night();
         _fields.Night();
         Animals.Night();

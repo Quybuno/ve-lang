@@ -54,6 +54,27 @@ public class GameContentTests
         Assert.False(Riverside.DungNha);
     }
 
+    /// <summary>Đá ở cấp 1 và 2 chỉ có dưới ba nền hoang. Phải đủ một cái giếng rồi một kho chung, nếu không thì kẹt.</summary>
+    [Fact]
+    public void Ruins_hold_enough_stone_for_the_well_and_the_common_storage()
+    {
+        int stone = Village.NenHoang.SelectMany(n => Data.NenHoang[n.Loai].Lop).Sum(l => l.Ra.GetValueOrDefault("da"));
+        Assert.True(stone >= Data.CongTrinh["gieng"].ChiPhi["da"] + Data.CongTrinh["kho_chung"].ChiPhi["da"], $"Chỉ có {stone} đá.");
+    }
+
+    /// <summary>Kho nhỏ có sẵn phải chứa nổi vật liệu của từng công trình, kể cả khi chưa có kho nào khác.</summary>
+    [Fact]
+    public void First_storage_can_hold_the_cost_of_every_building() =>
+        Assert.All(Data.CanBang.DungDuoc, id => Assert.True(Data.CongTrinh[id].ChiPhi.Values.Sum() <= Data.CongTrinh["kho_nho"].Kho!.SucChua, id));
+
+    /// <summary>Mục 3 của kế hoạch: hai hộ và kho thóc thì thành Xóm có khói bếp, và khi đó mới dựng được kho chung.</summary>
+    [Fact]
+    public void Level_two_opens_the_common_storage()
+    {
+        Assert.Equal(("xom_co_khoi_bep", 2), (Data.CapLang[1].Id, Data.CapLang[1].HoMoi));
+        Assert.Equal(["kho_chung"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
+    }
+
     /// <summary>Tổng mọi thứ lấy được từ tài nguyên của một vùng.</summary>
     private static Dictionary<string, int> Around(BanDo map) =>
         Data.TaiNguyen.Values.SelectMany(r => r.Ra.Select(g => (g.Key, Amount: g.Value * Count(map, r.KyHieu))))
