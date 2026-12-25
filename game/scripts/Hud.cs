@@ -84,7 +84,13 @@ public partial class Hud : CanvasLayer
         {
             _storageName.Text = _display.Chu[$"cong_trinh.{storage.Loai}"];
             _storageRoom.Text = $"{storage.Ton!.Values.Sum()}/{_data.CongTrinh[storage.Loai].Kho!.SucChua}";
-            foreach ((string item, Label amount) in _amounts) amount.Text = storage.Ton.GetValueOrDefault(item).ToString();
+            // Món nào hết thì ẩn cả dòng, để bảng ngắn và chỉ nói điều đang có.
+            foreach ((string item, Label amount) in _amounts)
+            {
+                int left = storage.Ton.GetValueOrDefault(item);
+                amount.Text = left.ToString();
+                for (int i = amount.GetIndex() - 2; i <= amount.GetIndex(); i++) amount.GetParent().GetChild<Control>(i).Visible = left > 0;
+            }
         }
 
         SoHang? hand = _sim!.State.NguoiChoi.Tay;
@@ -155,7 +161,7 @@ public partial class Hud : CanvasLayer
     {
         if (_sim == null) return;
         _clock.Text = _data.CanBang.TimeAt(_sim.State.BuocTrongNgay).ToString();
-        _day.Text = _display.Text("hud.ngay", ("ngay", _sim.State.Ngay));
+        _day.Text = _display.Text(_sim.IsRaining ? "hud.ngay_mua" : "hud.ngay", ("ngay", _sim.State.Ngay));
 
         _newsLeft -= delta;
         _newsPanel.Visible = _newsLeft > 0;

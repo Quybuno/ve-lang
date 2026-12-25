@@ -66,14 +66,15 @@ public partial class WorldView : Node2D
         foreach (IGrouping<int, TrangThaiVatNuoi> animals in _sim.Region.VatNuoi.GroupBy(a => a.Chuong)) DrawAnimals(animals.Key, [.. animals]);
     }
 
-    /// <summary>Cây to dần theo số đêm đã lớn, chín thì đổi màu. Ô tưới rồi có nền sẫm.</summary>
+    /// <summary>Cây to dần theo số đêm đã lớn, chín thì mang màu của món thu được. Ô tưới rồi có nền sẫm.</summary>
     private void DrawCrop(TrangThaiRuong crop)
     {
         Vector2 corner = new Vector2(crop.O.X, crop.O.Y) * TilePx;
-        if (crop.DaTuoi) DrawRect(new Rect2(corner, TilePx, TilePx), Color("ruong_uot"));
-        int nights = _data.Cay[crop.Cay].SoDemChin;
+        if ((crop.DaTuoi || _sim.IsRaining) && !_sim.Map.GroundAt(crop.O).Ngap) DrawRect(new Rect2(corner, TilePx, TilePx), Color("ruong_uot"));
+        Cay def = _data.Cay[crop.Cay];
+        int nights = def.SoDemChin;
         float size = SproutPx + (RipePx - SproutPx) * Mathf.Min(1f, (float)crop.Lon / nights);
-        DrawSquare(corner + new Vector2(TilePx, TilePx) / 2, size, Color(crop.Lon >= nights ? "cay_chin" : "cay_non"));
+        DrawSquare(corner + new Vector2(TilePx, TilePx) / 2, size, crop.Lon >= nights ? ItemColor(def.Ra.Keys.First()) : Color("cay_non"));
     }
 
     private void DrawBuilding(TrangThaiCongTrinh c)
