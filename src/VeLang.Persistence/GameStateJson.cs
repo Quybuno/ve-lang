@@ -21,7 +21,7 @@ public static class GameStateJson
     /// Các bậc nâng bản lưu cũ: phần tử đầu nâng từ phiên bản 1 lên 2, phần tử sau từ 2 lên 3. Đổi cấu trúc bản lưu
     /// thì thêm một bậc ở cuối, không sửa bậc cũ.
     /// </summary>
-    private static readonly IReadOnlyList<Action<JsonObject>> Upgrades = [];
+    private static readonly IReadOnlyList<Action<JsonObject>> Upgrades = [MoveIntoRegions];
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerOptions.Strict)
     {
@@ -51,6 +51,20 @@ public static class GameStateJson
         save.Remove(VersionKey);
         foreach (Action<JsonObject> upgrade in upgrades.Skip(version - 1)) upgrade(save);
         return save.Deserialize<GameState>(Options)!;
+    }
+
+    /// <summary>1 lên 2: bản lưu một vùng của Mốc 1 thành danh sách vùng, người chơi ghi rõ mình ở vùng nào.</summary>
+    private static void MoveIntoRegions(JsonObject save)
+    {
+        JsonObject region = [];
+        foreach (string key in (string[])["lang_id", "vung_id", "ban_do", "cong_trinh", "dong", "ruong", "da_lay", "vat_nuoi", "dan_lang"])
+        {
+            if (!save.Remove(key, out JsonNode? value)) throw new JsonException($"Bản lưu thiếu {key}.");
+            region[key] = value;
+        }
+        if (save["nguoi_choi"] is not JsonObject player) throw new JsonException("Bản lưu thiếu nguoi_choi.");
+        foreach (string key in (string[])["lang_id", "vung_id"]) player[key] = region[key]?.DeepClone();
+        save["vung"] = new JsonArray(region);
     }
 
     /// <summary>Khóa không bắt buộc, như <c>ton</c> của công trình không phải kho, thì không ghi ra khi là null.</summary>

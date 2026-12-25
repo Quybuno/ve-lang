@@ -3,7 +3,7 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Ruộng: gieo, tưới, gặt và lớn qua đêm.</summary>
-internal sealed class FieldSystem(GameData data, GameState state, VillageMap map, StorageSystem storage)
+internal sealed class FieldSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage)
 {
     /// <summary>Ô ruộng trống và không có đống hàng nào nằm trên.</summary>
     public bool CanSow(Tile t) =>

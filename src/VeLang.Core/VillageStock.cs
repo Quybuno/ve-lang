@@ -1,0 +1,25 @@
+using VeLang.Data;
+
+namespace VeLang.Core;
+
+/// <summary>Mọi kho của một làng gộp lại, để dựng nhà ở vùng nào cũng dùng được vật liệu của làng. Kho trong chính vùng đó bị lấy trước.</summary>
+/// <param name="regions">Danh sách các vùng đang chạy, có thể chưa đủ lúc tạo ra đối tượng này.</param>
+internal sealed class VillageStock(GameData data, TrangThaiVung here, IReadOnlyList<Region> regions)
+{
+    public int InStock(string item) => Storages().Sum(s => s.InStock(item));
+
+    public bool Has(IReadOnlyDictionary<string, int> goods) => goods.All(g => InStock(g.Key) >= g.Value);
+
+    /// <summary>Chỉ gọi khi <see cref="Has"/>.</summary>
+    public void Take(IReadOnlyDictionary<string, int> goods)
+    {
+        foreach (string item in data.Mon.Keys)
+        {
+            int left = goods.GetValueOrDefault(item);
+            foreach (StorageSystem storage in Storages()) left -= storage.TakeUpTo(item, left);
+        }
+    }
+
+    private IEnumerable<StorageSystem> Storages() =>
+        regions.Where(r => r.State.LangId == here.LangId).OrderBy(r => r.State != here).Select(r => r.Storage);
+}

@@ -107,7 +107,14 @@ public sealed record BanDo(
     Tile LoiVao,
     Tile DiemNghi,
     IReadOnlyList<CongTrinhCoSan> CongTrinh,
-    IReadOnlyList<string> Nen) : IDefinition;
+    IReadOnlyList<string> Nen) : IDefinition
+{
+    /// <summary>Các ô dẫn sang vùng khác của cùng một làng.</summary>
+    public IReadOnlyList<LoiDi> LoiDi { get; init; } = [];
+}
+
+/// <summary>Bước vào ô <c>O</c> thì sang vùng <c>Vung</c>, đứng ở ô <c>Toi</c> của vùng đó.</summary>
+public sealed record LoiDi(Tile O, string Vung, Tile Toi);
 
 public sealed record CongTrinhCoSan(
     string Loai, Tile O, IReadOnlyDictionary<string, int>? Ton = null, IReadOnlyList<string>? VatNuoi = null);

@@ -223,7 +223,7 @@ public partial class BuildView : Node2D
     {
         if (_sim == null) return;
         DrawGrid();
-        foreach (TrangThaiCongTrinh c in _sim.State.CongTrinh)
+        foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
             if (_data.CongTrinh[c.Loai].Kho is { } storage)
                 DrawArc(Ground(_data.CongTrinh[c.Loai], c.O).GetCenter(), (float)storage.Tam * WorldView.TilePx, 0, Mathf.Tau, 96, new Color(_display.MauTam["tam_kho"]), 1);
         if (_shown == null) return;

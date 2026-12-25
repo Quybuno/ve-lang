@@ -21,20 +21,22 @@ public partial class PlayerView : Node2D
     {
         (_display, _sim) = (display, sim);
         _feetPx = (float)(data.CanBang.NguoiChoi.HopChan.Height / 2 * WorldView.TilePx);
-        _previous = _current = Position = StatePosition();
-
-        var camera = GetNode<Camera2D>("Camera");
-        camera.LimitLeft = camera.LimitTop = 0;
-        camera.LimitRight = sim.Map.Cols * WorldView.TilePx;
-        camera.LimitBottom = sim.Map.Rows * WorldView.TilePx;
+        OnMovedAway();
         QueueRedraw();
     }
 
     /// <summary>Gọi sau mỗi bước của lõi.</summary>
     public void OnStepped() => (_previous, _current) = (_current, StatePosition());
 
-    /// <summary>Gọi khi lõi đặt người chơi sang chỗ khác, để hình không trượt tới đó.</summary>
-    public void OnMovedAway() => _previous = _current = StatePosition();
+    /// <summary>Gọi khi lõi đặt người chơi sang chỗ khác, có thể ở vùng khác: hình tới thẳng nơi đó, không trượt.</summary>
+    public void OnMovedAway()
+    {
+        _previous = _current = Position = StatePosition();
+        var camera = GetNode<Camera2D>("Camera");
+        camera.LimitLeft = camera.LimitTop = 0;
+        camera.LimitRight = _sim!.Map.Cols * WorldView.TilePx;
+        camera.LimitBottom = _sim.Map.Rows * WorldView.TilePx;
+    }
 
     /// <summary>Màn hình có thể vẽ nhiều lần giữa hai bước, nên nội suy cho mượt.</summary>
     /// <param name="part">Đã qua mấy phần của bước hiện tại, từ 0 tới 1.</param>

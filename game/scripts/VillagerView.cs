@@ -26,7 +26,7 @@ public partial class VillagerView : Node2D
     public override void _Draw()
     {
         if (_sim == null) return;
-        foreach (TrangThaiDanLang v in _sim.State.DanLang)
+        foreach (TrangThaiDanLang v in _sim.Region.DanLang)
         {
             if (_sim.IsHome(v)) continue;
             Vector2 way = new(v.OToi.X - v.O.X, v.OToi.Y - v.O.Y);

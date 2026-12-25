@@ -60,10 +60,10 @@ public partial class WorldView : Node2D
                 DrawRect(new Rect2(x * TilePx, y * TilePx, TilePx, TilePx), Color(id));
             }
         }
-        foreach (TrangThaiRuong crop in _sim.State.Ruong) DrawCrop(crop);
-        foreach (TrangThaiCongTrinh c in _sim.State.CongTrinh) DrawBuilding(c);
-        foreach (IGrouping<Tile, TrangThaiDong> piles in _sim.State.Dong.GroupBy(d => d.O)) DrawPiles(piles.Key, [.. piles]);
-        foreach (IGrouping<int, TrangThaiVatNuoi> animals in _sim.State.VatNuoi.GroupBy(a => a.Chuong)) DrawAnimals(animals.Key, [.. animals]);
+        foreach (TrangThaiRuong crop in _sim.Region.Ruong) DrawCrop(crop);
+        foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh) DrawBuilding(c);
+        foreach (IGrouping<Tile, TrangThaiDong> piles in _sim.Region.Dong.GroupBy(d => d.O)) DrawPiles(piles.Key, [.. piles]);
+        foreach (IGrouping<int, TrangThaiVatNuoi> animals in _sim.Region.VatNuoi.GroupBy(a => a.Chuong)) DrawAnimals(animals.Key, [.. animals]);
     }
 
     /// <summary>Cây to dần theo số đêm đã lớn, chín thì đổi màu. Ô tưới rồi có nền sẫm.</summary>
@@ -88,7 +88,7 @@ public partial class WorldView : Node2D
     }
 
     /// <summary>Nhà mình, hoặc nhà đã có hộ dọn về.</summary>
-    private bool IsLivedIn(TrangThaiCongTrinh c, CongTrinh def) => def.ChoNgu || _sim.State.DanLang.Any(v => v.Nha == c.Id);
+    private bool IsLivedIn(TrangThaiCongTrinh c, CongTrinh def) => def.ChoNgu || _sim.Region.DanLang.Any(v => v.Nha == c.Id);
 
     /// <summary>Cửa sổ ngang hàng với cửa, ở cột ngoài cùng phía xa cửa hơn.</summary>
     private static Rect2 WindowRect(CongTrinh def, Rect2 ground)
@@ -136,7 +136,7 @@ public partial class WorldView : Node2D
     /// <summary>Con chưa ăn ra đứng trước chuồng chờ, con ăn rồi ở trong chuồng. Nhìn từ xa là biết đã cho ăn chưa.</summary>
     private void DrawAnimals(int coopId, IReadOnlyList<TrangThaiVatNuoi> animals)
     {
-        TrangThaiCongTrinh coop = _sim.State.CongTrinh.First(c => c.Id == coopId);
+        TrangThaiCongTrinh coop = _sim.Region.CongTrinh.First(c => c.Id == coopId);
         CongTrinh def = _data.CongTrinh[coop.Loai];
         float width = (float)def.KichThuoc.Cols * TilePx / def.Nuoi!.Values.Sum();
         for (int i = 0; i < animals.Count; i++)

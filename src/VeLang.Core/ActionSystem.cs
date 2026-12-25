@@ -4,10 +4,10 @@ namespace VeLang.Core;
 
 /// <summary>Phím E, mục 3 của MILESTONE_1_PLAN.md: chọn việc, đếm thời gian, làm xong mới tính kết quả.</summary>
 internal sealed class ActionSystem(
-    GameData data, GameState state, VillageMap map, MovementSystem movement,
+    GameData data, TrangThaiNguoiChoi player, TrangThaiVung state, VillageMap map, MovementSystem movement,
     StorageSystem storage, FieldSystem fields, AnimalSystem animals, HaulSystem hauls, List<IGameEvent> events)
 {
-    public bool IsBusy => state.NguoiChoi.DangLam != null;
+    public bool IsBusy => player.DangLam != null;
 
     /// <summary>Việc phím E sẽ làm lúc này; null nếu không có gì hoặc đang bận.</summary>
     public Hint? Peek()
@@ -25,15 +25,15 @@ internal sealed class ActionSystem(
         : TilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
         : Result.KHONG_CO_GI;
 
-    public void Start(Hint hint) => state.NguoiChoi.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0);
+    public void Start(Hint hint) => player.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0);
 
     /// <summary>Làm tiếp việc đang dở thêm một bước.</summary>
     public void Step()
     {
-        ViecDangLam job = state.NguoiChoi.DangLam!;
+        ViecDangLam job = player.DangLam!;
         job = job with { BuocLam = job.BuocLam + 1 };
         bool done = job.BuocLam >= data.CanBang.StepsFor(job.Viec);
-        state.NguoiChoi.DangLam = done ? null : job;
+        player.DangLam = done ? null : job;
         // Kiểm lại điều kiện, vì mọi thứ có thể đã đổi trong lúc làm.
         if (done && ActionsAt(job.O).Contains(job.Viec)) Finish(job.Viec, job.O);
     }

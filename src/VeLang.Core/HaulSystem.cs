@@ -6,7 +6,7 @@ namespace VeLang.Core;
 /// Dân làng chở hàng trên đất về kho, theo phần Chở hàng ở mục 3 của MILESTONE_1_PLAN.md.
 /// Nhận việc là giữ chỗ cả hàng trong đống lẫn chỗ trong kho, để hai người không lấy trùng.
 /// </summary>
-internal sealed class HaulSystem(GameData data, GameState state, VillageMap map, StorageSystem storage)
+internal sealed class HaulSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage)
 {
     /// <summary>Nơi việc đang dở cần tới: đống hàng khi đi lấy, cửa kho khi đang gánh.</summary>
     public Tile? Goal(TrangThaiDanLang v) => v.Viec switch
