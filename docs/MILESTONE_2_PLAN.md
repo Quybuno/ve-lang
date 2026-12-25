@@ -24,6 +24,9 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 | Thuyền buôn ghé khi nào | Ngày 3, 8, 13 của mỗi mùa, đậu cả ngày ở bến `bai_song` | Theo nếp chợ phiên, năm ngày một lần, đủ để mong |
 | Bán hàng thế nào | Chọn món ngay tại thuyền, mỗi lần bán 10, hàng trừ thẳng từ kho làng; mua hạt mỗi lần 5, mua gà từng con và gà vào thẳng chuồng | Gánh từng 10 đơn vị sang vùng khác thì quá mệt |
 | Tầm của giếng | 8 ô từ tâm giếng | Một giếng phủ một xóm nhỏ |
+| Giếng giúp gì khi tưới | Ruộng trong tầm giếng: tưới một lần ướt ba ô, ô trước mặt và hai ô hai bên | Giếng phải đỡ việc thấy ngay, mà vẫn còn việc tưới cho người làm ruộng về sau |
+| Kho chuyên và kho nhỏ cùng nhận một món | Dân gánh vào kho nhận ít loại hơn, tức kho thóc trước kho nhỏ | Hàng khô tự tìm kho thóc, không phải cài đặt gì |
+| Kho chung ở cấp 2 | Đưa luôn vào Mốc 2: 120 gỗ, 40 đá, 3 đêm, chứa 200 | Lên cấp phải mở ra một thứ dùng được, không chỉ đổi tên làng |
 | Cây gỗ, cỏ tranh mọc lại | Sau 4 ngày | Đủ gỗ cho bốn công trình trong hai tuần |
 | Đất sét có lại | Sáng sau ngày mưa | Theo GDD mục 8 |
 | Mưa | Viết sẵn theo ngày trong JSON: ngày 2, 6, 9, 12 | Không dùng số ngẫu nhiên trong lõi; ngày mưa khỏi tưới nên có giờ làm việc khác |
@@ -79,7 +82,7 @@ Hộ đầu tiên về ở ngày 4, nên dù người chơi thức hết ba ngà
 | `dau_nanh` | 5 | cạn | 4 đậu nành | thuyền bán |
 | `lua` | 6 | nước | 4 lúa tươi, 5 rơm | thuyền bán mạ |
 
-**Phơi.** Lúa tươi đổ lên `san_phoi`, qua một ngày nắng thì thành thóc. Mưa thì chưa khô, không hỏng. Kho không nhận lúa tươi.
+**Phơi.** Lúa tươi đổ lên `san_phoi`, qua một ngày nắng thì thành thóc. Mưa thì chưa khô, không hỏng. Kho không nhận lúa tươi. Lúa đang phơi thì chưa nhặt lên được; khô rồi thì là đống thóc như mọi đống hàng, người chơi hoặc dân gánh về kho. Đi qua sân phơi được.
 
 **Nền nhà hoang.** Đứng cạnh nền, giữ E. Dọn tới đâu lớp dưới lộ ra tới đó. Làm dở lớp nào thì mai làm tiếp lớp đó; xong một lớp thì lớp dưới phải để qua đêm. Hàng rơi dưới chân người dọn. Nền chưa dọn xong thì chặn đường và không dựng nhà lên được; dọn xong là bãi cỏ.
 
@@ -99,14 +102,14 @@ Mang đồ cũ cho bà Tơ thì nghe một chuyện. Ba nền cho 90 đá, đủ
 | thóc, đậu nành | 5, 6 | mạ, hạt đậu | 2, 3 |
 | gỗ, rơm | 2, 1 | gà | 40 |
 
-**Cấp làng.** Đọc điều kiện từ `data/cap_lang.json`: 2 hộ mới và `kho_thoc`. Công trình có `cap_lang` cao hơn cấp hiện tại thì hiện mờ, kèm điều kiện mở.
+**Cấp làng.** Đọc điều kiện từ `data/cap_lang.json`: 2 hộ mới và `kho_thoc`. Công trình có `cap_lang` cao hơn cấp hiện tại thì hiện mờ, kèm điều kiện mở. Cấp tính lại từ số hộ và số công trình đã xong, không ghi trong bản lưu; sáng ra đủ điều kiện thì có tin báo. Bà Tơ không tính là hộ mới.
 
 **Người.** Bà Tơ ở dưới gốc đa, bấm E để nghe; lời đổi theo tình trạng của làng. Cô Mây về khi có chuồng gà và một nhà trống; cô cho gà ăn và mang trứng về kho.
 
 ## 5. Đổi trong mã và dữ liệu
 
 ```text
-src/VeLang.Core/     Region.cs (các hệ thống của một vùng), CalendarSystem (mưa và ngày thuyền ghé), RuinSystem, TradeSystem, BagSystem, LevelSystem
+src/VeLang.Core/     Region.cs (các hệ thống của một vùng), CalendarSystem (mưa và ngày thuyền ghé), RuinSystem, TradeSystem, BagSystem, DryingSystem, LevelSystem
 game/data/           thoi_tiet.json, thuyen.json, cap_lang.json, nen_hoang/, ban_do/lang_cu.json, ban_do/bai_song.json
 game/art/            hình thật, tên tệp trùng id; thiếu hình thì vẽ ô màu như Mốc 1
 game/audio/          tiếng và nhạc
@@ -144,7 +147,7 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
   - Xong khi: dọn dở, ngủ, mai làm tiếp đúng chỗ; dọn xong dựng nhà lên được.
 - [x] **M2-T5. Thuyền buôn.**
   - Xong khi: mua bán không tạo ra hay làm mất hàng và xu; ngày thuyền không ghé thì bến trống.
-- [ ] **M2-T6. Công trình cấp 1 và cấp làng.** `san_phoi`, `kho_thoc`, `chuong_ga`, `gieng`.
+- [x] **M2-T6. Công trình cấp 1 và cấp làng.** `san_phoi`, `kho_thoc`, `chuong_ga`, `gieng`, và `kho_chung` của cấp 2.
   - Xong khi: hàng khô tự tìm kho thóc; đủ điều kiện thì sáng hôm sau làng lên cấp.
 - [ ] **M2-T7. Người làng.** Bà Tơ, Cô Mây, Chú Kha dựng nhà buổi sáng, khung trò chuyện.
   - Xong khi: Cô Mây về rồi thì cả ngày không cần tới chuồng mà gà vẫn được ăn, trứng vẫn về kho.
