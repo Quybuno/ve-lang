@@ -236,7 +236,7 @@ public partial class StandingView : Node2D
         if (v.MoiVe) AddThing(standing, center - way * WorldView.TilePx + new Vector2(0, CartPx / 2f), "xe_trau", CartPx);
         Huong facing = facingWay.X > 0 ? Huong.Phai : facingWay.X < 0 ? Huong.Trai : facingWay.Y < 0 ? Huong.Len : Huong.Xuong;
         int stride = _sim!.Region.DanLang.Index().First(p => p.Item == v).Index * StrideOffset;
-        AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, v.Viec is { TrangThai: TrangThaiViec.DangGanh } job ? job.Mon : null,
+        AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, v.Viec is { } job && job.OnShoulder() > 0 ? job.Mon : null,
             lean: pose is { Kind: not RuleIds.TanGau } ? LeanOf(facing, stride) : Vector2.Zero);
     }
 

@@ -76,7 +76,7 @@ public sealed class SaveFileTests : IDisposable
     public void Newer_save_is_refused_and_left_alone()
     {
         foreach (int d in (int[])[1, 2]) SaveFile.Save(Main, OnDay(d));
-        string newer = File.ReadAllText(Main).Replace("\"phien_ban\":3", "\"phien_ban\":99");
+        string newer = File.ReadAllText(Main).Replace("\"phien_ban\":4", "\"phien_ban\":99");
         File.WriteAllText(Main, newer);
         Assert.Throws<NewerSaveException>(() => SaveFile.Load(Main)); // không lặng lẽ quay về bản cũ
         Assert.Equal(newer, File.ReadAllText(Main));
@@ -87,7 +87,7 @@ public sealed class SaveFileTests : IDisposable
     public void Old_save_is_upgraded_one_version_at_a_time()
     {
         string current = GameStateJson.ToJson(OnDay(4)).Replace("\"ngay\":4", "\"hom\":3");
-        string old = current.Replace("\"phien_ban\":3", "\"phien_ban\":1");
+        string old = current.Replace("\"phien_ban\":4", "\"phien_ban\":1");
         Action<JsonObject>[] upgrades =
         [
             save => { save["ngay"] = save["hom"]!.GetValue<int>(); save.Remove("hom"); },
@@ -110,6 +110,7 @@ public sealed class SaveFileTests : IDisposable
         foreach (string key in (string[])["lang_id", "vung_id", "ban_do", "cong_trinh", "dong", "ruong", "vat_nuoi"])
             Assert.Equal(old[key]!.ToJsonString(), now["vung"]![0]![key]!.ToJsonString());
         old["dan_lang"]![0]!["ngay_ve"] = 1;   // bản cũ không ghi ngày về
+        old["dan_lang"]![0]!["viec"]!["da_gom"] = 0;
         Assert.Equal(old["dan_lang"]!.ToJsonString(), now["vung"]![0]!["dan_lang"]!.ToJsonString());
         Assert.Equal(old["da_lay"]!.AsArray().Select(t => $"{{\"o\":{t!.ToJsonString()},\"ngay\":5}}"), now["vung"]![0]!["da_lay"]!.AsArray().Select(t => t!.ToJsonString()));
         // Số hàng khớp luật bảo toàn như phần giải thích ở mục 7.

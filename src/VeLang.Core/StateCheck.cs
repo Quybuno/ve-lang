@@ -52,8 +52,8 @@ public static class StateCheck
             Require(data.DanLang.ContainsKey(v.Loai) && Building(v.Nha)?.Nguoi != null && InMap(v.O) && v is { BuocDi: >= 0, NgayVe: > 0 }
                 && (v.O == v.OToi ? v.BuocDi == 0 : InMap(v.OToi) && Paths.Neighbors(v.O).Contains(v.OToi)), $"dan_lang {v.Loai}");
             if (v.Viec is { } job)
-                Require(IsAmount(data, job.Mon, job.So) && Building(job.Kho)?.Kho != null
-                    && (job.TrangThai == TrangThaiViec.DangGanh || state.Dong.Any(d => d.Id == job.Dong && d.Mon == job.Mon && d.So >= job.So)),
+                Require(IsAmount(data, job.Mon, job.So) && Building(job.Kho) is { } to && (to.Kho != null || to.Phoi?.ContainsKey(job.Mon) == true)
+                    && job.DaGom >= 0 && job.Stops().All(s => s.So > 0 && state.Dong.Any(d => d.Id == s.Dong && d.Mon == job.Mon && d.So >= s.So)),
                     $"dan_lang {v.Loai}: viec");
         }
 

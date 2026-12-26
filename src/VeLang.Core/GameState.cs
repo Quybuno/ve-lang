@@ -250,10 +250,32 @@ public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, in
     public int NgayVe { get; } = ngayVe;
 }
 
-/// <summary>Một chuyến chở hàng về kho.</summary>
-/// <param name="Dong">Id của đống hàng, chỉ có nghĩa khi đang đi lấy.</param>
-/// <param name="So">Lượng đang giữ chỗ khi đi lấy, hoặc đang ở trên vai khi gánh về.</param>
-/// <param name="Kho">Id của kho nhận hàng.</param>
-public sealed record ViecCho(int Dong, string Mon, int So, int Kho, TrangThaiViec TrangThai);
+/// <summary>Một chuyến chở hàng về kho hoặc ra sân phơi, có thể ghé vài đống cùng món cho đầy gánh.</summary>
+/// <param name="Dong">Id của đống hàng đang tới, chỉ có nghĩa khi đang đi lấy.</param>
+/// <param name="So">Lượng đang giữ ở đống đó khi đi lấy, hoặc cả gánh trên vai khi gánh về.</param>
+/// <param name="Kho">Id của kho hoặc sân phơi nhận hàng.</param>
+/// <param name="DaGom">Khi đi lấy: lượng đã có trên vai từ các đống trước.</param>
+/// <param name="GheThem">Các đống ghé sau, theo thứ tự. Null là không ghé đâu nữa.</param>
+public sealed record ViecCho(int Dong, string Mon, int So, int Kho, TrangThaiViec TrangThai, int DaGom = 0, IReadOnlyList<ChangGhe>? GheThem = null)
+{
+    /// <summary>Hàng đang ở trên vai.</summary>
+    public int OnShoulder() => TrangThai == TrangThaiViec.DangGanh ? So : DaGom;
+
+    /// <summary>Mọi đống còn phải tới lấy, đống sắp tới đứng đầu.</summary>
+    public IReadOnlyList<ChangGhe> Stops() => TrangThai == TrangThaiViec.DangGanh ? [] : [new ChangGhe(Dong, So), .. GheThem ?? []];
+
+    /// <summary>Lượng còn nằm trong các đống mà chuyến này đã giữ.</summary>
+    public int ToPickUp() => Stops().Sum(s => s.So);
+
+    /// <summary>Vẫn chuyến này nhưng chỉ còn ghé những đống sau. Hết đống thì gánh về, vai trống thì bỏ việc.</summary>
+    internal ViecCho? With(int onShoulder, IReadOnlyList<ChangGhe> stops) =>
+        stops.Count > 0 ? this with { Dong = stops[0].Dong, So = stops[0].So, DaGom = onShoulder, GheThem = stops.Count > 1 ? [.. stops.Skip(1)] : null }
+        : onShoulder > 0 ? this with { So = onShoulder, TrangThai = TrangThaiViec.DangGanh, DaGom = 0, GheThem = null }
+        : null;
+}
+
+/// <param name="Dong">Id của đống hàng.</param>
+/// <param name="So">Lượng đã giữ ở đống đó.</param>
+public sealed record ChangGhe(int Dong, int So);
 
 public enum TrangThaiViec { DiLay, DangGanh }
