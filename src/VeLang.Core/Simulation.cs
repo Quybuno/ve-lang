@@ -59,6 +59,9 @@ public interface ISimulation
     /// <summary>Người này đang ở trong nhà mình, nên không thấy trên đường.</summary>
     bool IsHome(TrangThaiDanLang villager);
 
+    /// <summary>Người này đang đứng làm gì, null khi đang đi, đang gánh hay chỉ đứng nghỉ.</summary>
+    Pose? PoseOf(TrangThaiDanLang villager);
+
     /// <summary>Lượng một món trong mọi kho của làng.</summary>
     int InStock(string item);
 
@@ -221,6 +224,9 @@ public sealed class Simulation : ISimulation
 
     public bool IsHome(TrangThaiDanLang villager) =>
         _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.IsHome(villager);
+
+    public Pose? PoseOf(TrangThaiDanLang villager) =>
+        _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.PoseOf(villager);
 
     public int InStock(string item) => _here.Stock.InStock(item);
 

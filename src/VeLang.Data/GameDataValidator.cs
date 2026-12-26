@@ -343,13 +343,20 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Check(tools[i].SauNgay >= 0, s.File, $"tang[{i}].sau_ngay", "Không được âm.");
         }
 
-        IReadOnlyList<MucLich> schedule = s.Def.Lich;
-        Check(schedule.Count > 0 && schedule[0].Tu == data.CanBang.GioDay, s.File, schedule.Count > 0 ? "lich[0].tu" : "lich",
+        IReadOnlyList<ViecVat> chores = s.Def.ViecVat ?? [];
+        for (int i = 0; i < chores.Count; i++) OneOf(RuleIds.ChorePlaces, chores[i].Gan, s.File, $"viec_vat[{i}].gan", "nơi làm việc vặt");
+        CheckSchedule(s, s.Def.Lich, "lich");
+        if (s.Def.LichMua is { } rainy) CheckSchedule(s, rainy, "lich_mua");
+    }
+
+    private void CheckSchedule(Source<DanLang> s, IReadOnlyList<MucLich> schedule, string key)
+    {
+        Check(schedule.Count > 0 && schedule[0].Tu == data.CanBang.GioDay, s.File, schedule.Count > 0 ? $"{key}[0].tu" : key,
             $"Dòng đầu phải đúng gio_day ({data.CanBang.GioDay}).");
         for (int i = 0; i < schedule.Count; i++)
         {
-            OneOf(RuleIds.ScheduleActions, schedule[i].Lam, s.File, $"lich[{i}].lam", "việc trong lịch");
-            if (i > 0) Check(schedule[i - 1].Tu < schedule[i].Tu, s.File, $"lich[{i}].tu", "Lịch phải xếp theo giờ tăng dần.");
+            OneOf(RuleIds.ScheduleActions, schedule[i].Lam, s.File, $"{key}[{i}].lam", "việc trong lịch");
+            if (i > 0) Check(schedule[i - 1].Tu < schedule[i].Tu, s.File, $"{key}[{i}].tu", "Lịch phải xếp theo giờ tăng dần.");
         }
     }
 

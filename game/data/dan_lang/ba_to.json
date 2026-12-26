@@ -4,6 +4,7 @@
   "dap_le": {"gach_hoa": {"ma_lua": 24}, "chum_sanh": {"hat_dau_nanh": 24}},
   "lich": [
     {"tu": "06:00", "lam": "nghi"},
+    {"tu": "17:00", "lam": "tu_hop"},
     {"tu": "20:00", "lam": "o_nha"}
   ],
   "loi": [

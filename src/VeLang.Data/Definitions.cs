@@ -53,7 +53,9 @@ public sealed record ChiSoCauCa(IReadOnlyList<double> GiayCho, double GiayCan);
 /// <param name="MoiLoai">Số đơn vị tối đa của mỗi món.</param>
 public sealed record ChiSoTui(int SoLoai, int MoiLoai);
 
-public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec);
+/// <param name="GiayViecVat">Làm một việc vặt chừng này giây rồi sang việc khác.</param>
+/// <param name="TamViecVat">Việc vặt làm cách cửa kho, cửa chuồng nhiều nhất chừng này ô.</param>
+public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec, double GiayViecVat, int TamViecVat);
 
 public sealed record Mon(string Id, string Loai) : IDefinition;
 
@@ -200,6 +202,8 @@ public sealed record VatNuoi(
 /// <param name="NhanDoCu">Những món đồ cũ người này muốn xem lại; đưa món nào thì được nghe chuyện của món đó.</param>
 /// <param name="DapLe">Đồ nhẹ người này cho lại khi nhận một món đồ cũ, theo id của món đó.</param>
 /// <param name="Tang">Công cụ người này cho, khi đã ở làng đủ lâu.</param>
+/// <param name="ViecVat">Việc làm cho có lúc rảnh trong giờ làm, lần lượt từng dòng. Null thì đứng chờ việc.</param>
+/// <param name="LichMua">Lịch của ngày mưa. Null thì như ngày thường.</param>
 /// <param name="Loi">Những điều người này hay nói, xếp từ đáng nói nhất. Null thì không bắt chuyện được.</param>
 public sealed record DanLang(
     string Id,
@@ -210,11 +214,17 @@ public sealed record DanLang(
     IReadOnlyList<string>? NhanDoCu = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>>? DapLe = null,
     IReadOnlyList<LoiThoai>? Loi = null,
-    IReadOnlyList<QuaCongCu>? Tang = null) : IDefinition
+    IReadOnlyList<QuaCongCu>? Tang = null,
+    IReadOnlyList<ViecVat>? ViecVat = null,
+    IReadOnlyList<MucLich>? LichMua = null) : IDefinition
 {
     /// <summary>Việc trong lịch lúc này: dòng cuối cùng đã tới giờ.</summary>
-    public string DoingAt(ClockTime time) => Lich.Last(l => l.Tu <= time).Lam;
+    public string DoingAt(ClockTime time, bool raining) => (raining && LichMua != null ? LichMua : Lich).Last(l => l.Tu <= time).Lam;
 }
+
+/// <param name="Dang">Động tác, chỉ phần hình dùng.</param>
+/// <param name="Gan">Loại nơi, một trong <see cref="RuleIds.ChorePlaces"/>.</param>
+public sealed record ViecVat(string Dang, string Gan);
 
 /// <param name="SauNgay">Về làng được chừng này ngày thì tặng.</param>
 public sealed record QuaCongCu(string CongCu, int SauNgay);
@@ -346,9 +356,16 @@ public static class RuleIds
 
     /// <summary>
     /// Việc trong lịch của dân làng: <c>lam_viec</c> là gánh hàng về kho; <c>dung_nha</c> là ra chỗ đang dựng, không có gì
-    /// đang dựng thì gánh hàng; <c>cham_vat_nuoi</c> là cho ăn và mang sản phẩm về kho.
+    /// đang dựng thì gánh hàng; <c>cham_vat_nuoi</c> là cho ăn và mang sản phẩm về kho; <c>tu_hop</c> là ra ngồi chung với cả làng.
     /// </summary>
-    public const string LamViec = "lam_viec", DungNha = "dung_nha", ChamVatNuoi = "cham_vat_nuoi", Nghi = "nghi", ONha = "o_nha";
+    public const string LamViec = "lam_viec", DungNha = "dung_nha", ChamVatNuoi = "cham_vat_nuoi", Nghi = "nghi", TuHop = "tu_hop", ONha = "o_nha";
+
+    /// <summary>Nơi làm việc vặt: quanh cửa kho, quanh cửa chuồng, cạnh một người khác.</summary>
+    public const string GanKho = "kho", GanChuong = "chuong", GanNguoi = "nguoi";
+    public static IReadOnlyList<string> ChorePlaces { get; } = [GanKho, GanChuong, GanNguoi];
+
+    /// <summary>Đang đứng nói chuyện với người bên cạnh.</summary>
+    public const string TanGau = "tan_gau";
 
     /// <summary>Thứ nhìn thấy mà không phải công trình hay ô đất: công trình còn dở, cây chưa chín, bến lúc vắng thuyền.</summary>
     public const string DangDung = "dang_dung", CayDangLon = "cay_dang_lon", BenDo = "ben_do";
@@ -359,7 +376,7 @@ public static class RuleIds
 
     /// <summary>Những việc phải hỏi người chơi trước khi làm, nên giữ phím E không làm tới.</summary>
     public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang, MuaBan, NoiChuyen];
-    public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, DungNha, ChamVatNuoi, Nghi, ONha];
+    public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, DungNha, ChamVatNuoi, Nghi, TuHop, ONha];
 
     /// <summary>
     /// Việc người chơi máy làm khi mọi việc khác đã hết, chỉ để nhìn, không làm đổi gì trong làng: <c>phu_dung</c> là đóng đục ở

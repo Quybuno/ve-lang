@@ -56,6 +56,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.BanChoi.Nguoi.Select(n => $"ban_choi.{n.Id}"),
             .. data.TaiNguyen.Values.Select(r => r.Viec).Concat(RuleIds.CompanionWork).Concat(RuleIds.CompanionPastimes).Concat([RuleIds.CatKho, RuleIds.Phoi]).Distinct().Select(id => $"ban_choi_noi.{id}"),
             .. ErrorCodes.Select(code => $"loi.{code}"),
+            .. data.DanLang.Values.Where(d => d.ViecVat?.Any(c => c.Gan == RuleIds.GanNguoi) == true || d.Lich.Any(l => l.Lam == RuleIds.TuHop)).Select(d => $"{RuleIds.TanGau}.{d.Id}"),
             .. OtherTexts,
         ];
         foreach (string key in textKeys)
