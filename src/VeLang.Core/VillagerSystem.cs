@@ -4,7 +4,7 @@ namespace VeLang.Core;
 
 /// <summary>Dân làng: hộ mới dọn về, đi từng ô một theo lịch và theo việc đang chở, theo mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class VillagerSystem(
-    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, CalendarSystem calendar, StorageSystem storage, AnimalSystem animals, HaulSystem hauls, ChoreSystem chores, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, CalendarSystem calendar, StorageSystem storage, AnimalSystem animals, HaulSystem hauls, FarmhandSystem farm, ChoreSystem chores, List<IGameEvent> events)
 {
     public void Step()
     {
@@ -36,15 +36,15 @@ internal sealed class VillagerSystem(
         if (doing is RuleIds.TuHop or RuleIds.Nghi)
             return v.O != Goal(v) ? null : (doing == RuleIds.TuHop ? chores.Chatting(v) : null) ?? new Pose(RuleIds.Ngoi, v.O with { Y = v.O.Y + 1 }, Seated: true);
         if (doing == RuleIds.DungNha) return v.O == Goal(v) ? new Pose(RuleIds.DungNha, v.O with { Y = v.O.Y - 1 }) : null;   // công trình luôn ở phía trên ô ra vào
+        if (doing == RuleIds.LamRuong && farm.WorkAt(v.O) is { } work) return new Pose(work, v.O with { Y = v.O.Y + 1 });
         return FreeTimeChore(v, doing) is { } chore && chore.Place == v.O ? chore.Pose : null;
     }
 
     /// <summary>Có người mà lịch hằng ngày sẽ đưa tới gánh đống này về kho, hôm nay hoặc hôm sau.</summary>
     public bool WillCollect(TrangThaiDong pile) => state.DanLangList.Exists(v => data.DanLang[v.Loai].Lich.Any(l => l.Lam switch
     {
-        RuleIds.LamViec or RuleIds.DungNha => hauls.IsWithinReach(pile),
         RuleIds.ChamVatNuoi => animals.Products.Contains(pile.Mon),
-        _ => false,
+        string shift => RuleIds.HaulingShifts.Contains(shift) && hauls.IsWithinReach(pile),
     }));
 
     /// <summary>Hết ngày: hàng còn trên vai vào kho, việc chưa lấy hàng thì bỏ.</summary>
@@ -76,7 +76,7 @@ internal sealed class VillagerSystem(
             if (def.Nguoi == null || !def.IsFinished(house.DemDaQua) || state.DanLangList.Exists(v => v.Nha == house.Id) || game.BanChoiList.Exists(b => b.Nha == house.Id)) continue;
             DanLang? newcomer = data.DanLang.Values
                 .Where(d => d.VeKhi is { } when && VillageHas(when.CongTrinh) && !game.VungList.Exists(r => r.DanLangList.Exists(v => v.Loai == d.Id)))
-                .MinBy(d => d.Id, StringComparer.Ordinal);
+                .OrderBy(d => d.VeKhi!.ThuTu).ThenBy(d => d.Id, StringComparer.Ordinal).FirstOrDefault();
             if (newcomer == null) continue;
             state.DanLangList.Add(new TrangThaiDanLang(newcomer.Id, house.Id, entrance, entrance, buocDi: 0, moiVe: true, viec: null, ngayVe: game.Ngay));
             events.Add(new VillagerArrived(newcomer.Id, house.Id));
@@ -94,8 +94,9 @@ internal sealed class VillagerSystem(
     {
         if (v.MoiVe && v.O == HomeDoor(v) && !WaitsForWelcome(v)) v.MoiVe = false;
         string doing = v.MoiVe || WelcomeSpot(v) != null ? RuleIds.ONha : Doing(v);
-        bool caring = doing == RuleIds.ChamVatNuoi, working = caring || doing == RuleIds.LamViec;
+        bool caring = doing == RuleIds.ChamVatNuoi, farming = doing == RuleIds.LamRuong, working = caring || farming || doing == RuleIds.LamViec;
         if (caring && animals.CanFeed(v.O)) animals.Feed(v.O);
+        if (farming && v.Viec == null && game.BuocTrongNgay % data.CanBang.FieldWorkSteps == 0) farm.Work(v.O);
 
         if (!working) HaulSystem.StopPickingUp(v);
         if (hauls.Goal(v) == v.O)
@@ -103,8 +104,9 @@ internal sealed class VillagerSystem(
             if (v.Viec!.TrangThai == TrangThaiViec.DiLay) storage.Load(v);
             else storage.Unload(v);
         }
-        // Cho ăn xong hết các chuồng rồi mới đi nhặt trứng.
-        if (working && v.Viec == null && game.BuocTrongNgay % data.CanBang.DanLang.BuocTimViec == 0 && !(caring && animals.CoopDoors().Any(animals.CanFeed)))
+        // Cho ăn xong hết các chuồng rồi mới đi nhặt trứng, xong ruộng rồi mới đi gánh hàng.
+        if (working && v.Viec == null && game.BuocTrongNgay % data.CanBang.DanLang.BuocTimViec == 0 && !(caring && animals.CoopDoors().Any(animals.CanFeed))
+            && !(farming && farm.NextTile(v.O) != null))
             hauls.Find(v, caring ? animals.Products : null);
 
         Tile goal = Goal(v);
@@ -122,14 +124,20 @@ internal sealed class VillagerSystem(
             RuleIds.LamViec => FreeTimeChore(v, RuleIds.LamViec)?.Place ?? storage.FirstDoor() ?? v.O, // không có việc vặt thì đứng chờ ở cửa kho
             RuleIds.DungNha => data.CongTrinh[Site()!.Loai].AccessAt(Site()!.O),
             RuleIds.ChamVatNuoi => FreeTimeChore(v, RuleIds.ChamVatNuoi)?.Place ?? CoopToVisit(v.O) ?? v.O,
+            RuleIds.LamRuong => farm.NextTile(v.O) ?? FreeTimeChore(v, RuleIds.LamRuong)?.Place ?? storage.FirstDoor() ?? v.O,
             RuleIds.TuHop => chores.GatheringSeat(v),
             RuleIds.Nghi => data.BanDo[state.BanDo].ChoNghi.TryGetValue(v.Loai, out Tile seat) ? seat : data.BanDo[state.BanDo].DiemNghi,
             _ => HomeDoor(v),
         };
 
-    /// <summary>Đang giờ làm mà không có việc thật thì làm việc vặt. Còn con đói cho ăn được thì chưa rảnh.</summary>
-    private (Tile Place, Pose Pose)? FreeTimeChore(TrangThaiDanLang v, string doing) =>
-        doing == RuleIds.LamViec || doing == RuleIds.ChamVatNuoi && !animals.CoopDoors().Any(animals.CanFeed) ? chores.ChoreFor(v) : null;
+    /// <summary>Đang giờ làm mà không có việc thật thì làm việc vặt. Còn con đói cho ăn được, còn ruộng phải làm thì chưa rảnh.</summary>
+    private (Tile Place, Pose Pose)? FreeTimeChore(TrangThaiDanLang v, string doing) => doing switch
+    {
+        RuleIds.LamViec => chores.ChoreFor(v),
+        RuleIds.ChamVatNuoi => animals.CoopDoors().Any(animals.CanFeed) ? null : chores.ChoreFor(v),
+        RuleIds.LamRuong => farm.NextTile(v.O) != null ? null : chores.ChoreFor(v),
+        _ => null,
+    };
 
     /// <summary>
     /// Hộ mới về tới cửa thì đứng chờ người ra đón, gặp nhau rồi thì cả hai bắt đầu nói chuyện. Không ai ra đón được thì thôi,

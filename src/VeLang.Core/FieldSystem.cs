@@ -50,12 +50,15 @@ internal sealed class FieldSystem(GameData data, TrangThaiNguoiChoi player, Tran
     /// <summary>Gần giếng thì các ô bên cạnh cũng ướt theo, trải ngang trước mặt người tưới.</summary>
     public void Water(Tile t)
     {
-        CropAt(t)!.DaTuoi = true;
+        WaterOnly(t);
         (int dx, int dy) = player.Huong is Huong.Len or Huong.Xuong ? (1, 0) : (0, 1);
         for (int i = ExtraTilesAt(t); i > 0; i--)
             foreach (Tile side in (Tile[])[new(t.X - i * dx, t.Y - i * dy), new(t.X + i * dx, t.Y + i * dy)])
                 if (CanWater(side)) CropAt(side)!.DaTuoi = true;
     }
+
+    /// <summary>Tưới đúng một ô, có giếng gần đó cũng vậy.</summary>
+    public void WaterOnly(Tile t) => CropAt(t)!.DaTuoi = true;
 
     /// <summary>Cây đủ nước lớn thêm một đêm. Cây thiếu nước đứng yên, không chết. Gọi trước khi sang ngày.</summary>
     public void Night()

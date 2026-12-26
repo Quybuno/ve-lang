@@ -1,6 +1,6 @@
 {
   "id": "chu_kha",
-  "ve_khi": {"cong_trinh": "nha_tranh"},
+  "ve_khi": {"cong_trinh": "nha_tranh", "thu_tu": 1},
   "bot_dem": 1,
   "them_suc_ganh": 10,
   "thich": ["go"],

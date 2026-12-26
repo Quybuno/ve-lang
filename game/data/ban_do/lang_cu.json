@@ -8,7 +8,7 @@
     {"o": [31, 23], "vung": "bai_song", "toi": [20, 1]}
   ],
   "diem_nghi": [26, 9],
-  "cho_nghi": {"ba_to": [24, 8], "co_may": [28, 9]},
+  "cho_nghi": {"ba_to": [24, 8], "co_may": [28, 9], "bac_dien": [25, 10]},
   "nen_hoang": [
     {"loai": "nen_nha_cu", "o": [3, 4], "do_cu": "gach_hoa"},
     {"loai": "nen_nha_sap", "o": [16, 5], "do_cu": "chum_sanh"},

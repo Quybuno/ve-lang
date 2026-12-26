@@ -81,7 +81,7 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
         .. data.CanBang.GiayLam.Keys.Select(id => Lam + id),
         .. data.CanBang.GiayLam.Keys.Select(id => Xong + id),
         .. data.ODat.Values.Where(soil => soil.Di).Select(soil => Buoc + soil.Id),
-        Dang + RuleIds.DungNha, .. data.DanLang.Values.SelectMany(d => d.ViecVat ?? []).Where(c => c.Dang != null).Select(c => Dang + c.Dang),
+        Dang + RuleIds.DungNha, Dang + RuleIds.Tuoi, Dang + RuleIds.Gat, .. data.DanLang.Values.SelectMany(d => d.ViecVat ?? []).Where(c => c.Dang != null).Select(c => Dang + c.Dang),
         DatXuong, DatNha, Xu, Nut, MoBang, KhongDuoc, Sang, NhaXong, DanVe, LenCap, DoCu, ThaCau, CaCan, CauDuoc, DuocTang, VuotVe, ThanHon,
     ];
 }

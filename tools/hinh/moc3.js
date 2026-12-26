@@ -135,3 +135,22 @@ for (const [id, patch, seed] of [['hat_rau_muong', H[3], H[4]], ['hat_dua_hau', 
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const i = green.indexOf(p.get(x, y)); if (i >= 0) p.set(x, y, [patch, seed][i]); }
   save(p, 'mon.' + id);
 }
+
+// Bác Điền: dáng chú Kha, áo nghệ bạc màu, tóc muối tiêu, đội nón của cô Mây. Hai hình gốc cùng khung và cùng nhịp nhún.
+{
+  const art = n => P.load(path.join(__dirname, '../../game/art', n + '.png')), kha = art('chu_kha'), may = art('co_may'), W = 24, H = 32;
+  const shirt = { '#51261E': M.tranh[1], '#7E3B2A': M.tranh[2], '#A5553A': M.tranh[3] }, hair = { '#2C222F': S[0], '#3B2F42': S[1], '#51465C': S[2] };
+  const s = new P(kha.w, kha.h), isHat = c => ['#865A2B', '#BD8A45', '#E2B765', '#F7DC97', '#FFF3CB'].includes(c);
+  for (let cy = 0; cy < 4; cy++) for (let cx = 0; cx < 4; cx++) {
+    const head = kha.crop(cx * W, cy * H, W, H), top = head.box().y;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = head.get(x, y); if (c) s.set(cx * W + x, cy * H + y, (y < top + 11 ? hair[c] : shirt[c]) || (y >= top + 9 && shirt[c]) || c); }
+    const from = may.crop(cx * W, cy * H, W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = from.get(x, y), edge = c === O && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => isHat(from.get(x + a, y + b)));
+      // Đầu chú Kha cao hơn đầu cô Mây nên nâng nón lên cho hở mặt, và bỏ bớt hai hàng giữa nón để người không cao thêm.
+      const row = y - from.box().y;
+      if ((isHat(c) || edge) && row !== 3 && row !== 5) s.set(cx * W + x, cy * H + y - 3 + (row < 3 ? 2 : row < 5 ? 1 : 0), c);
+    }
+  }
+  save(s, 'bac_dien');
+}

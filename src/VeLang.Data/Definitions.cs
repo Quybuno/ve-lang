@@ -46,6 +46,9 @@ public sealed record CanBang(
     /// <summary>Số bước người ra đón và người mới về đứng nói chuyện với nhau.</summary>
     public int GreetingSteps => (int)Math.Round(DanLang.GiayDonNguoi * BuocMoiGiay, MidpointRounding.AwayFromZero);
 
+    /// <summary>Cứ chừng này bước thì người làm ruộng xong một ô.</summary>
+    public int FieldWorkSteps => Math.Max(1, (int)Math.Round(DanLang.GiayLamRuong * BuocMoiGiay, MidpointRounding.AwayFromZero));
+
     /// <summary>Đống hàng cao mấy bậc: số ngưỡng trong <c>bac_dong</c> mà lượng hàng đã đạt.</summary>
     public int StackHeight(int amount) => BacDong.Count(threshold => amount >= threshold);
 }
@@ -73,7 +76,8 @@ public sealed record ChiSoTui(int SoLoai, int MoiLoai);
 /// <param name="TamViecVat">Việc vặt làm cách cửa kho, cửa chuồng nhiều nhất chừng này ô.</param>
 /// <param name="TamGheThem">Gánh chưa đầy thì ghé thêm đống cùng món cách nhiều nhất chừng này ô đường đi.</param>
 /// <param name="GiayDonNguoi">Người ra đón và người mới về nói chuyện ở cửa mấy giây thật, mỗi người một câu.</param>
-public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec, double GiayViecVat, int TamViecVat, int TamGheThem, double GiayDonNguoi);
+/// <param name="GiayLamRuong">Người làm ruộng tưới hoặc gặt một ô mất chừng này giây thật, tính cả bước sang ô bên.</param>
+public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec, double GiayViecVat, int TamViecVat, int TamGheThem, double GiayDonNguoi, double GiayLamRuong);
 
 public sealed record Mon(string Id, string Loai) : IDefinition;
 
@@ -270,7 +274,8 @@ public sealed record ViecVat(string Dang, string Gan);
 public sealed record QuaCongCu(string CongCu, int SauNgay);
 
 /// <param name="CongTrinh">Làng phải có công trình này đã xong. Ngoài ra lúc nào cũng cần một căn nhà trống.</param>
-public sealed record VeKhi(string CongTrinh);
+/// <param name="ThuTu">Chỉ có một căn nhà trống mà nhiều người cùng về được thì ai có số nhỏ hơn về trước.</param>
+public sealed record VeKhi(string CongTrinh, int ThuTu = 0);
 
 /// <param name="Khi">Null thì lúc nào nói cũng hợp.</param>
 public sealed record LoiThoai(string Id, KhiNao? Khi = null);
@@ -408,13 +413,14 @@ public static class RuleIds
 
     /// <summary>
     /// Việc trong lịch của dân làng: <c>lam_viec</c> là gánh hàng về kho; <c>dung_nha</c> là ra chỗ đang dựng, không có gì
-    /// đang dựng thì gánh hàng; <c>cham_vat_nuoi</c> là cho ăn và mang sản phẩm về kho; <c>tu_hop</c> là ra ngồi chung với cả làng.
+    /// đang dựng thì gánh hàng; <c>cham_vat_nuoi</c> là cho ăn và mang sản phẩm về kho; <c>lam_ruong</c> là
+    /// tưới cây, gặt cây chín, xong thì gánh hàng; <c>tu_hop</c> là ra ngồi chung với cả làng.
     /// </summary>
-    public const string LamViec = "lam_viec", DungNha = "dung_nha", ChamVatNuoi = "cham_vat_nuoi", Nghi = "nghi", TuHop = "tu_hop", ONha = "o_nha";
+    public const string LamViec = "lam_viec", DungNha = "dung_nha", ChamVatNuoi = "cham_vat_nuoi", LamRuong = "lam_ruong", Nghi = "nghi", TuHop = "tu_hop", ONha = "o_nha";
 
-    /// <summary>Nơi làm việc vặt: quanh cửa kho, quanh cửa chuồng, cạnh một người khác.</summary>
-    public const string GanKho = "kho", GanChuong = "chuong", GanNguoi = "nguoi";
-    public static IReadOnlyList<string> ChorePlaces { get; } = [GanKho, GanChuong, GanNguoi];
+    /// <summary>Nơi làm việc vặt: quanh cửa kho, quanh cửa chuồng, cạnh một người khác, trên bờ ruộng cạnh cây đang lớn.</summary>
+    public const string GanKho = "kho", GanChuong = "chuong", GanNguoi = "nguoi", GanRuong = "ruong";
+    public static IReadOnlyList<string> ChorePlaces { get; } = [GanKho, GanChuong, GanNguoi, GanRuong];
 
     /// <summary>Đang đứng nói chuyện với người bên cạnh.</summary>
     public const string TanGau = "tan_gau";
@@ -431,7 +437,10 @@ public static class RuleIds
 
     /// <summary>Những việc phải hỏi người chơi trước khi làm, nên giữ phím E không làm tới.</summary>
     public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang, MuaBan, NoiChuyen];
-    public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, DungNha, ChamVatNuoi, Nghi, TuHop, ONha];
+    public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, DungNha, ChamVatNuoi, LamRuong, Nghi, TuHop, ONha];
+
+    /// <summary>Những buổi mà người đó gánh hàng trong tầm kho về, khi không có việc riêng của buổi ấy.</summary>
+    public static IReadOnlyList<string> HaulingShifts { get; } = [LamViec, DungNha, LamRuong];
 
     /// <summary>
     /// Việc người chơi máy làm khi mọi việc khác đã hết, chỉ để nhìn, không làm đổi gì trong làng: <c>phu_dung</c> là đóng đục ở
