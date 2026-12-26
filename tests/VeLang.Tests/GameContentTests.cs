@@ -92,8 +92,8 @@ public class GameContentTests
     {
         Simulation sim = Simulation.NewGame(Data);
         (sim.State.CongTrinh[1].TonKho!["go"], sim.State.CongTrinh[1].TonKho!["rom"], sim.State.CongTrinh[1].TonKho!["ngo"]) = (170, 100, 30);
-        foreach (PlaceBuilding order in (PlaceBuilding[])[new("nha_tranh", new Tile(19, 9)), new("nha_tranh", new Tile(6, 15)), new("chuong_ga", new Tile(27, 19))])
-            Assert.Equal(Result.OK, sim.Execute(order));
+        foreach (string id in (string[])["nha_tranh", "nha_tranh", "chuong_ga"])
+            Assert.Contains(Village.KichThuoc.TilesFrom(new Tile(0, 0)), t => sim.Execute(new PlaceBuilding(id, t)) == Result.OK);   // chỗ đầu tiên dựng được, để đổi bố cục không phải sửa kiểm thử
         while (sim.State.DanLang.Count < 3)
         {
             Assert.True(sim.State.Ngay <= 4, "Hai nhà và chuồng đã xong mà chưa đủ người về.");
@@ -106,6 +106,20 @@ public class GameContentTests
         for (int i = 0; i < 3; i++) sim.State.VatNuoiList.Add(new TrangThaiVatNuoi(sim.State.IdKe++, "ga", coop, daAn: false));
         for (int day = 0; day < 4; day++) sim.Execute(new Sleep());
         Assert.Equal((30 - 12, 9), (sim.InStock("ngo"), sim.InStock("trung")));   // bốn lần ăn, ba lứa trứng đã về kho, lứa sáng nay còn ở cửa chuồng
+    }
+
+    /// <summary>Xếp lại bản đồ thì không được để ruộng, cây hay bụi cỏ nằm ở chỗ chẳng bao giờ tới được. Cây phía trong thì chặt dần từ ngoài vào.</summary>
+    [Fact]
+    public void Every_field_and_resource_can_be_reached()
+    {
+        Simulation sim = Simulation.NewGame(Data);
+        foreach (TrangThaiVung region in sim.State.Vung)
+        {
+            BanDo def = Data.BanDo[region.BanDo];
+            VillageMap map = new(Data, region);
+            IReadOnlyDictionary<Tile, int> reached = Paths.DistancesFrom(def.LoiVao, t => map.IsWalkable(t) || (map.Contains(t) && map.ResourceAt(t) != null));
+            Assert.All(def.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => map.GroundAt(t).Gieo || map.ResourceAt(t) != null), t => Assert.Contains(t, reached.Keys));
+        }
     }
 
     /// <summary>Tổng mọi thứ lấy được từ tài nguyên của một vùng.</summary>

@@ -167,6 +167,33 @@ public sealed class SaveFileTests : IDisposable
         Assert.Throws<InvalidStateException>(() => StateCheck.Run(Data, state));
     }
 
+    /// <summary>Bố cục bản đồ đổi mà bản lưu cũ không còn hợp thì phải từ chối, không để nhà nằm giữa đường và dân đứng kẹt.</summary>
+    [Theory]
+    [InlineData(6, 3, "...T")]      // cây mọc giữa căn nhà tranh đã dựng
+    [InlineData(6, 3, ",,,,")]      // đường làng chạy qua căn nhà
+    [InlineData(14, 13, "..")]      // chỗ đang có ngô không còn là ruộng
+    [InlineData(3, 21, "~")]        // đống gỗ nằm dưới sông
+    [InlineData(9, 0, "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")] // sông cắt đôi làng, dân không về nhà được
+    public void Save_that_no_longer_fits_the_map_is_refused(int row, int column, string ground)
+    {
+        GameState state = GameStateJson.FromJson(Sample);
+        state.First.DaLayList.RemoveAll(t => t.O.Y == row && t.O.X >= column && t.O.X < column + ground.Length);   // để lỗi không rơi vào phép kiểm da_lay
+        BanDo map = Data.BanDo["lang_cu_m1"];
+        string[] rows = [.. map.Nen];
+        rows[row] = rows[row][..column] + ground + rows[row][(column + ground.Length)..];
+        GameData changed = Data with { BanDo = new Dictionary<string, BanDo> { [map.Id] = map with { Nen = rows } } };
+        Assert.Throws<InvalidStateException>(() => StateCheck.Run(changed, state));
+    }
+
+    [Fact]
+    public void Save_is_refused_when_the_map_moves_the_players_house()
+    {
+        BanDo map = Data.BanDo["lang_cu_m1"];
+        CongTrinhCoSan[] moved = [.. map.CongTrinh.Select(c => c.Loai == "nha_nguoi_choi" ? c with { O = new Tile(9, 6) } : c)];
+        GameData changed = Data with { BanDo = new Dictionary<string, BanDo> { [map.Id] = map with { CongTrinh = moved } } };
+        Assert.Throws<InvalidStateException>(() => StateCheck.Run(changed, GameStateJson.FromJson(Sample)));
+    }
+
     [Fact]
     public void Shorter_day_does_not_break_an_old_save()
     {
