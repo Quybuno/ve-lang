@@ -82,7 +82,7 @@ public partial class SoundPlayer : Node
     {
         if (_sim.State.NguoiChoi.DangLam is { } work && _sounds!.Tieng.GetValueOrDefault(SoundData.Lam + work.Viec) is { } sound)
         {
-            int every = sound.Nhip is { } seconds ? Mathf.Max(1, Mathf.RoundToInt(seconds * _data.CanBang.BuocMoiGiay)) : int.MaxValue;
+            int every = _sounds.StepsBetween(work.Viec, _data.CanBang.BuocMoiGiay) ?? int.MaxValue;
             // Bước đầu của việc đã tính là một bước làm, nên nhát đầu rơi vào số 1.
             if ((work.BuocLam - 1) % every == 0) PlayNow(sound);
         }

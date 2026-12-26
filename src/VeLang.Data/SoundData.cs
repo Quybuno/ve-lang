@@ -67,6 +67,10 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
         }
     }
 
+    /// <summary>Đang làm việc này thì cứ mấy bước của lõi lại kêu một nhát; null nếu chỉ kêu lúc bắt đầu.</summary>
+    public int? StepsBetween(string action, int stepsPerSecond) =>
+        Tieng.GetValueOrDefault(Lam + action)?.Nhip is { } seconds ? Math.Max(1, (int)Math.Round(seconds * stepsPerSecond)) : null;
+
     private static IEnumerable<string> KnownKeys(GameData data) =>
     [
         .. data.CanBang.GiayLam.Keys.Select(id => Lam + id),
