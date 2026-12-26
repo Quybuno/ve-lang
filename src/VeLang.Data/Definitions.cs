@@ -24,6 +24,7 @@ public sealed record CanBang(
     ChiSoCauCa CauCa,
     ChiSoTui Tui,
     IReadOnlyDictionary<string, int> BanDau,
+    IReadOnlyDictionary<string, int> GiuLai,
     IReadOnlyList<string> DungDuoc)
 {
     /// <summary>Số bước từ <c>gio_day</c> tới <c>gio_dung</c>.</summary>

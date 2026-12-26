@@ -78,6 +78,7 @@ public sealed class Replay
         nameof(BuyAnimal) => new BuyAnimal(line[2]),
         nameof(BuyItem) => new BuyItem(line[2], Number(line[3])),
         nameof(SellGoods) => new SellGoods(line[2], Number(line[3])),
+        nameof(SetKeep) => new SetKeep(line[2], Number(line[3])),
         nameof(PlaceBuilding) => new PlaceBuilding(line[2], new Tile(Number(line[3]), Number(line[4]))),
         _ => throw new FormatException($"Lệnh lạ trong ván ghi lại: {line[1]}."),
     };

@@ -76,7 +76,7 @@ public sealed class SaveFileTests : IDisposable
     public void Newer_save_is_refused_and_left_alone()
     {
         foreach (int d in (int[])[1, 2]) SaveFile.Save(Main, OnDay(d));
-        string newer = File.ReadAllText(Main).Replace("\"phien_ban\":4", "\"phien_ban\":99");
+        string newer = File.ReadAllText(Main).Replace("\"phien_ban\":5", "\"phien_ban\":99");
         File.WriteAllText(Main, newer);
         Assert.Throws<NewerSaveException>(() => SaveFile.Load(Main)); // không lặng lẽ quay về bản cũ
         Assert.Equal(newer, File.ReadAllText(Main));
@@ -87,7 +87,7 @@ public sealed class SaveFileTests : IDisposable
     public void Old_save_is_upgraded_one_version_at_a_time()
     {
         string current = GameStateJson.ToJson(OnDay(4)).Replace("\"ngay\":4", "\"hom\":3");
-        string old = current.Replace("\"phien_ban\":4", "\"phien_ban\":1");
+        string old = current.Replace("\"phien_ban\":5", "\"phien_ban\":1");
         Action<JsonObject>[] upgrades =
         [
             save => { save["ngay"] = save["hom"]!.GetValue<int>(); save.Remove("hom"); },

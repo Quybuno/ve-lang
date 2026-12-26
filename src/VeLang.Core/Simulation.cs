@@ -65,6 +65,9 @@ public interface ISimulation
     /// <summary>Lượng một món trong mọi kho của làng.</summary>
     int InStock(string item);
 
+    /// <summary>Lượng của một món mà làng đang để dành, không bán.</summary>
+    int KeepOf(string item);
+
     /// <summary>Vật liệu mà cả làng còn thiếu để dựng, rỗng nếu đủ.</summary>
     IReadOnlyDictionary<string, int> Missing(string defId);
 
@@ -130,7 +133,7 @@ public sealed class Simulation : ISimulation
     {
         BanDo map = data.BanDo.Values.First(data.HasBed);
         TrangThaiNguoiChoi player = new(map.LangId, map.VungId, x: 0, y: 0, Huong.Xuong, tay: null, dangLam: null, tui: [.. data.CanBang.BanDau.Select(g => new SoHang(g.Key, g.Value))], dangChon: null, cauCa: null, soLanCau: 0);
-        Simulation sim = new(data, new GameState(ngay: 1, buocTrongNgay: 0, idKe: 1, xu: 0, doCuDaTrao: [], congCu: [], player, vung: []));
+        Simulation sim = new(data, new GameState(ngay: 1, buocTrongNgay: 0, idKe: 1, xu: 0, doCuDaTrao: [], congCu: [], player, vung: [], giuLai: []));
         sim.PutPlayerAtHome();
         sim.AddCompanions(withCompanions);
         return sim;
@@ -172,6 +175,7 @@ public sealed class Simulation : ISimulation
         Interact => _here.Actions.Check(),
         Sleep => _here.Actions.IsBusy ? Result.DANG_BAN : Result.OK,
         TakeGoods c => _here.Actions.CheckTake(c.ItemId),
+        SetKeep c => StockHere() is { } stock && stock.ContainsKey(c.ItemId) && c.Amount >= 0 ? Result.OK : Result.KHONG_CO_GI,
         SellGoods or BuyItem or BuyAnimal => _here.Actions.CheckTrade(command),
         GiveRelic c => _here.Actions.CheckGive(c.ItemId),
         TakeTool c => _here.Actions.CheckTakeTool(c.ToolId),
@@ -192,6 +196,7 @@ public sealed class Simulation : ISimulation
             case PlaceBuilding c: _here.Buildings.Place(c.DefId, c.Origin); break;
             case MoveBuilding c: _here.Buildings.Move(c.BuildingId, c.Origin); break;
             case TakeGoods c: _here.Actions.Take(c.ItemId); break;
+            case SetKeep c: _here.Stock.SetKeep(c.ItemId, c.Amount); break;
             case SellGoods or BuyItem or BuyAnimal: _here.Actions.Trade(command); break;
             case GiveRelic c: _here.Actions.Give(c.ItemId); break;
             case TakeTool c: _here.Actions.TakeTool(c.ToolId); break;
@@ -229,6 +234,8 @@ public sealed class Simulation : ISimulation
         _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.PoseOf(villager);
 
     public int InStock(string item) => _here.Stock.InStock(item);
+
+    public int KeepOf(string item) => _here.Stock.KeepOf(item);
 
     public IReadOnlyDictionary<string, int> Missing(string defId) => _here.Buildings.Missing(defId);
 

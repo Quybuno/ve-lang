@@ -73,6 +73,7 @@
   "chuyen.noi_dong": "Nồi này của nhà bác Lực, nấu bánh chưng cho cả xóm. Đêm giáp Tết bắc bếp giữa sân, người lớn canh lửa, trẻ con ngủ gục bên cạnh. Lúc dọn đi nồi nặng quá, bác ấy đành để lại.",
   "tin.duoc_cho": "Được cho {mon}.",
   "tin.thuyen": "Thuyền buôn đang đậu ở bến sông", "hud.xu": "{xu} xu", "hoi.mua_ban": "Thuyền buôn", "vat_nuoi.ga": "Gà",
+  "kho.de_danh": "{con}, để dành {so}", "kho.ghi_chu": "Bấm trừ, cộng để dành một phần, thuyền buôn không mua phần đó", "thuyen.de_danh": "còn {so}, đang để dành",
   "thuyen.thu_mua": "Bán {so} {mon}", "thuyen.con": "+{xu} xu, kho còn {con}", "thuyen.kho_het": "{xu} xu một món, kho chưa có", "thuyen.ban": "Mua {so} {mon}", "thuyen.gia": "{xu} xu",
   "thuyen.ghi_chu": "Làng đang có {xu} xu.", "thuyen.ngay_toi": "Thuyền ghé lại ngày {ngay}.",
   "tin.mua": "Hôm nay mưa, khỏi tưới ruộng",

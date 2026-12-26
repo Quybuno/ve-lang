@@ -28,6 +28,7 @@ internal sealed class PlayTrace(string title)
         BuyAnimal c => $"l BuyAnimal {c.AnimalId}",
         GiveRelic c => $"l GiveRelic {c.ItemId}",
         TakeTool c => $"l TakeTool {c.ToolId}",
+        SetKeep c => $"l SetKeep {c.ItemId} {c.Amount}",
         PlaceBuilding c => $"l PlaceBuilding {c.DefId} {c.Origin.X} {c.Origin.Y}",
         Interact or PutDown or Core.Sleep => $"l {command.GetType().Name}",
         _ => throw new NotSupportedException(command.GetType().Name),

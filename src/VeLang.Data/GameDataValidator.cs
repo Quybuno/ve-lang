@@ -133,6 +133,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Check(c.BanDau.Count <= c.Tui.SoLoai, file, "ban_dau", $"Túi chỉ có {c.Tui.SoLoai} ô.");
         foreach ((string item, int amount) in c.BanDau.Where(g => data.Mon.ContainsKey(g.Key)))
             Check(IsLight(item) && amount <= c.Tui.MoiLoai, file, $"ban_dau.{item}", $"Phải là món \"{RuleIds.DoNhe}\", tối đa {c.Tui.MoiLoai}.");
+        Amounts(c.GiuLai, file, "giu_lai");
         for (int i = 0; i < c.DungDuoc.Count; i++) Exists(data.CongTrinh, c.DungDuoc[i], file, $"dung_duoc[{i}]", "công trình");
     }
 

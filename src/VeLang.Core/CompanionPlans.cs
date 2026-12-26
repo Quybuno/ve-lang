@@ -79,7 +79,7 @@ internal sealed class CompanionPlans(GameData data, GameState game, LevelSystem 
     public bool WantsFish() => data.Ca.Select(f => f.Mon).Distinct().ToArray() is var fish && fish.Any(data.Thuyen.ThuMua.ContainsKey) && fish.Sum(Owned) < fish.Max(ToSell);
 
     /// <summary>Phần trong kho không để dành cho việc gì, đem bán được.</summary>
-    public int Surplus(string item) => Math.Max(0, Stock.InStock(item) - Needed(item));
+    public int Surplus(string item) => Math.Max(0, Stock.InStock(item) - Math.Max(Needed(item), Stock.KeepOf(item)));
 
     /// <summary>
     /// Kho đã đầy mà vẫn thiếu hàng cho công trình này. Để dành tiếp cũng vô ích, nên nhường hàng cho công trình sau hoặc đem bán, kho

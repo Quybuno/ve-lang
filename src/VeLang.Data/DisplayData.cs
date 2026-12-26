@@ -17,7 +17,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         "am.tieu_de", "am.nhac", "am.nen", "am.dong",
         "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi",
         "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha", "muc_tieu.len_cap", "muc_tieu.ho",
-        "chieu_lai.nhan",
+        "chieu_lai.nhan", "kho.de_danh", "kho.ghi_chu", "thuyen.de_danh",
     ];
     private static readonly string[] OtherColors =
         ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao"];

@@ -21,6 +21,9 @@ public sealed record Sleep : ICommand;
 /// <summary>Đang đứng ở cửa kho với tay trống: lấy một món cho đầy tay.</summary>
 public sealed record TakeGoods(string ItemId) : ICommand;
 
+/// <summary>Đang đứng ở cửa kho với tay trống: cả làng để dành chừng này đơn vị của một món, không bán cho thuyền.</summary>
+public sealed record SetKeep(string ItemId, int Amount) : ICommand;
+
 /// <summary>Chọn một món trong túi để dùng trước.</summary>
 public sealed record SelectItem(string ItemId) : ICommand;
 

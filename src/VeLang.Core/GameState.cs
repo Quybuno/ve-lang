@@ -11,10 +11,11 @@ namespace VeLang.Core;
 /// </remarks>
 public sealed class GameState(
     int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, IReadOnlyList<string> congCu, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
-    IReadOnlyList<TrangThaiBanChoi>? banChoi = null)
+    IReadOnlyList<MucGiu> giuLai, IReadOnlyList<TrangThaiBanChoi>? banChoi = null)
 {
     internal readonly List<string> DoCuDaTraoList = [.. doCuDaTrao];
     internal readonly List<string> CongCuList = [.. congCu];
+    internal readonly List<MucGiu> GiuLaiList = [.. giuLai];
     internal readonly List<TrangThaiVung> VungList = [.. vung];
     internal readonly List<TrangThaiBanChoi> BanChoiList = [.. banChoi ?? []];
 
@@ -36,6 +37,9 @@ public sealed class GameState(
     /// <summary>Công cụ dân làng đã tặng. Thứ có sẵn từ đầu thì không ghi ở đây.</summary>
     public IReadOnlyList<string> CongCu => CongCuList;
 
+    /// <summary>Mức để dành người chơi đã chỉnh. Món không ghi ở đây thì theo <c>giu_lai</c> trong <c>can_bang.json</c>.</summary>
+    public IReadOnlyList<MucGiu> GiuLai => GiuLaiList;
+
     public TrangThaiNguoiChoi NguoiChoi { get; } = nguoiChoi;
 
     /// <summary>Mọi vùng của mọi làng đã có trong ván này.</summary>
@@ -46,8 +50,11 @@ public sealed class GameState(
 
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
     internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList, CongCuList,
-        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], [.. BanChoiList.Select(b => b.Copy())]);
+        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, [.. BanChoiList.Select(b => b.Copy())]);
 }
+
+/// <summary>Kho của làng này lúc nào cũng để dành chừng này đơn vị, không đem bán.</summary>
+public sealed record MucGiu(string LangId, string Mon, int So);
 
 /// <summary>Mọi thứ nằm trên bản đồ của một vùng.</summary>
 public sealed class TrangThaiVung(

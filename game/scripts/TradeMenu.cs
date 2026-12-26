@@ -29,10 +29,10 @@ public sealed class TradeMenu(GameData data, DisplayData display, ISimulation si
     /// <summary>Món kho không có vẫn giữ một dòng: để biết thuyền mua gì, và để các dòng không dồn lên khi vừa bán hết.</summary>
     private Choice SellRow(string item, int price)
     {
-        int left = sim.InStock(item), amount = Math.Min(data.Thuyen.LoThuMua, left);
-        string name = Named("thuyen.thu_mua", left == 0 ? data.Thuyen.LoThuMua : amount, display.Item(item));
-        return left == 0
-            ? new Choice(name, display.Text("thuyen.kho_het", ("xu", price)), () => { }, $"mon.{item}", Enabled: false)
+        int left = sim.InStock(item), keep = sim.KeepOf(item), amount = Math.Clamp(left - keep, 0, data.Thuyen.LoThuMua);
+        string name = Named("thuyen.thu_mua", amount == 0 ? data.Thuyen.LoThuMua : amount, display.Item(item));
+        return amount == 0
+            ? new Choice(name, left == 0 ? display.Text("thuyen.kho_het", ("xu", price)) : display.Text("thuyen.de_danh", ("so", left)), () => { }, $"mon.{item}", Enabled: false)
             : Row(new SellGoods(item, amount), name, display.Text("thuyen.con", ("xu", amount * price), ("con", left - amount)), $"mon.{item}");
     }
 

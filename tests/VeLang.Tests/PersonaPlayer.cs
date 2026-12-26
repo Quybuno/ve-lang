@@ -362,7 +362,7 @@ internal sealed class PersonaPlayer : RobotPlayer
         foreach (string item in _data.Thuyen.ThuMua.Keys)
         {
             int keep = careless ? 0 : cost.GetValueOrDefault(item) + (item == "ngo" ? 20 : 0);
-            int lots = Math.Max(0, _sim.InStock(item) - keep) / _data.Thuyen.LoThuMua;
+            int lots = Math.Max(0, _sim.InStock(item) - Math.Max(keep, _sim.KeepOf(item))) / _data.Thuyen.LoThuMua;
             if (lots > 0 && Execute(new SellGoods(item, lots * _data.Thuyen.LoThuMua)) == Result.OK) See("bán hàng");
         }
         foreach (string item in cost.Keys)
