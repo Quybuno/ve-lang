@@ -45,6 +45,7 @@ public partial class StandingView : Node2D
     private DisplayData _display = null!;
     private Pictures _pictures = null!;
     private PlayerView _player = null!;
+    private WorkMotion _motion = null!;
     private ISimulation? _sim;
     private float _part, _feetPx;
     private int _steps;
@@ -52,15 +53,18 @@ public partial class StandingView : Node2D
     /// <summary>Hướng đi gần nhất của mỗi người dân, và bước mà họ đi hướng đó.</summary>
     private readonly Dictionary<string, (Vector2 Way, int Step)> _lastWays = [];
 
+    /// <summary>Chỗ nằm của mỗi đống hàng đang hiện, để mẻ hàng đang nảy biết phải rơi vào đâu.</summary>
+    private readonly Dictionary<int, Vector2> _pileFeet = [];
+
     /// <summary>Chỗ đứng của người chơi máy ở bước trước và bước này.</summary>
     private readonly Dictionary<string, (Vector2 Before, Vector2 Now)> _companions = [];
 
     /// <summary>Công trình đang được nhấc lên để dời thì vẽ mờ ở chỗ cũ.</summary>
     public int? LiftedId { get; set; }
 
-    public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, PlayerView player)
+    public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, PlayerView player, WorkMotion motion)
     {
-        (_data, _display, _pictures, _sim, _player) = (data, display, pictures, sim, player);
+        (_data, _display, _pictures, _sim, _player, _motion) = (data, display, pictures, sim, player, motion);
         _feetPx = FeetPx(data);
     }
 
@@ -114,6 +118,7 @@ public partial class StandingView : Node2D
         // Đồ nằm sát đất không che ai: công trình đi qua được, rồi hàng để trên đó.
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
             if (_data.CongTrinh[c.Loai].DiQua) DrawBuilding(c);
+        _pileFeet.Clear();
         foreach (IGrouping<Tile, TrangThaiDong> piles in _sim.Region.Dong.GroupBy(d => d.O)) DrawPiles(piles.Key, [.. piles]);
 
         List<(float Foot, Action Draw)> standing = [];
@@ -130,11 +135,14 @@ public partial class StandingView : Node2D
         {
             if (b.Than.VungId != _sim.Region.VungId) continue;
             bool walking = _companions.TryGetValue(b.Id, out (Vector2 Before, Vector2 Now) at) && at.Before != at.Now;
-            AddPerson(standing, PositionOf(b), CompanionLook.Key(b.Id), b.Than.Huong, walking, b.Than.Tay?.Mon, stride: i * StrideOffset, working: b.Than.DangLam != null || b.DangLamThem);
+            AddPerson(standing, PositionOf(b), CompanionLook.Key(b.Id), b.Than.Huong, walking, b.Than.Tay?.Mon, stride: i * StrideOffset, lean: b.Than.DangLam != null || b.DangLamThem ? LeanOf(b.Than.Huong, i * StrideOffset) : Vector2.Zero);
         }
-        AddPerson(standing, _player.Position, PlayerKey, _sim.State.NguoiChoi.Huong, _player.Walking, _sim.State.NguoiChoi.Tay?.Mon);
+        TrangThaiNguoiChoi me = _sim.State.NguoiChoi;
+        AddPerson(standing, _player.Position, PlayerKey, me.Huong, _player.Walking, me.Tay?.Mon, lean: _motion.Lean(me.DangLam, me.Huong));
         // Cùng chân thì giữ thứ tự đã thêm.
         foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
+        // Hàng đang nảy ở trên không nên không ai che.
+        foreach ((TrangThaiDong pile, Vector2 offset) in _motion.Flying(_part)) DrawLoad(pile.Mon, _pileFeet[pile.Id] + offset);
     }
 
     /// <summary>Tài nguyên chặn đường như cây gỗ, và bụi cỏ nào có hình cao hơn một ô. Còn lại thì nằm trong nền.</summary>
@@ -144,7 +152,7 @@ public partial class StandingView : Node2D
         for (int y = 0; y < map.Rows; y++)
             for (int x = 0; x < map.Cols; x++)
                 if (map.ResourceAt(new Tile(x, y)) is { } resource && (!resource.Di || _pictures.Find(resource.Id) is { } picture && !Pictures.IsFlat(picture)))
-                    AddThing(standing, new Vector2(x + 0.5f, y + 1) * WorldView.TilePx, resource.Id, WorldView.TilePx);
+                    AddThing(standing, new Vector2(x + 0.5f, y + 1) * WorldView.TilePx + _motion.ShakeAt(new Tile(x, y)), resource.Id, WorldView.TilePx);
     }
 
     /// <summary>Hình cây trồng xếp từ lúc mới gieo tới lúc chín, hình cuối chỉ hiện khi đã chín. Chưa có hình thì ô màu nằm trong nền.</summary>
@@ -154,7 +162,7 @@ public partial class StandingView : Node2D
         {
             if (_pictures.Find(crop.Cay) is not { } picture) continue;
             int nights = _data.Cay[crop.Cay].SoDemChin, last = Pictures.Columns(picture) - 1;
-            Vector2 foot = new Vector2(crop.O.X + 0.5f, crop.O.Y + 1) * WorldView.TilePx;
+            Vector2 foot = new Vector2(crop.O.X + 0.5f, crop.O.Y + 1) * WorldView.TilePx + _motion.ShakeAt(crop.O);
             standing.Add((foot.Y, () => Pictures.DrawColumn(this, picture, Math.Min(crop.Lon, nights) * last / nights, foot)));
         }
     }
@@ -232,19 +240,24 @@ public partial class StandingView : Node2D
     /// <param name="center">Tâm hộp va chạm ở chân.</param>
     /// <param name="load">Món đang cầm hoặc đang gánh, vẽ trên đầu.</param>
     /// <param name="stride">Dáng đi sớm hơn mọi người chừng này bước.</param>
-    /// <param name="working">Đang làm việc: chưa có hình động tác nên cả người nhào tới trước rồi ngả về.</param>
-    private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load, int stride = 0, bool working = false)
+    /// <param name="lean">Đang làm việc: chưa có hình động tác nên cả người nhào tới trước rồi ngả về.</param>
+    private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load, int stride = 0, Vector2 lean = default)
     {
-        Vector2 foot = center + new Vector2(0, _feetPx) + (working ? LeanOf(facing, stride) : Vector2.Zero);
-        standing.Add((foot.Y, () =>
+        Vector2 ground = center + new Vector2(0, _feetPx), foot = ground + lean;
+        standing.Add((ground.Y, () =>
         {
             Texture2D? picture = _pictures.Find(id);
             if (picture == null) DrawSquare(foot - new Vector2(0, PersonPx / 2f), PersonPx, Color(id));
             else DrawTextureRectRegion(picture, new Rect2(foot - new Vector2(FrameWidth / 2f, FrameHeight), FrameWidth, FrameHeight), FrameOf(picture, facing, walking, stride));
-            if (load == null) return;
-            if (_pictures.Find($"mon.{load}") is { } item) Pictures.DrawItem(this, item, foot - new Vector2(0, BodyHeight(picture)));
-            else DrawSquare(foot - new Vector2(0, BodyHeight(picture) + 1 + LoadPx / 2f), LoadPx, ItemColor(load));
+            if (load != null) DrawLoad(load, foot - new Vector2(0, BodyHeight(picture)));
         }));
+    }
+
+    /// <summary>Một mẻ hàng đang được mang đi, hoặc đang nảy ra đất.</summary>
+    private void DrawLoad(string item, Vector2 foot)
+    {
+        if (_pictures.Find($"mon.{item}") is { } picture) Pictures.DrawItem(this, picture, foot);
+        else DrawSquare(foot - new Vector2(0, 1 + LoadPx / 2f), LoadPx, ItemColor(item));
     }
 
     /// <summary>Một nhịp làm việc: ngả về lấy đà, bổ tới, rồi về chỗ.</summary>
@@ -375,9 +388,11 @@ public partial class StandingView : Node2D
         float width = (float)WorldView.TilePx / piles.Count;
         for (int i = 0; i < piles.Count; i++)
         {
-            int level = _data.CanBang.StackHeight(piles[i].So);
             Vector2 center = new(t.X * WorldView.TilePx + (i + 0.5f) * width, (t.Y + 0.5f) * WorldView.TilePx);
-            if (_pictures.Find($"mon.{piles[i].Mon}") is { } picture) Pictures.DrawItem(this, picture, new Vector2(Mathf.Round(center.X), (t.Y + 1) * WorldView.TilePx), level);
+            Vector2 foot = _pileFeet[piles[i].Id] = new Vector2(Mathf.Round(center.X), (t.Y + 1) * WorldView.TilePx);
+            int level = _data.CanBang.StackHeight(_motion.ShownAmount(piles[i]));
+            if (level == 0) continue;
+            if (_pictures.Find($"mon.{piles[i].Mon}") is { } picture) Pictures.DrawItem(this, picture, foot, level);
             // Từ nửa bề ngang khi còn ít tới gần đầy khi đạt ngưỡng cao nhất.
             else DrawSquare(center, width * (3 + 4f * level / _data.CanBang.BacDong.Count) / 8, ItemColor(piles[i].Mon));
         }
