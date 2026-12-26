@@ -22,35 +22,29 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và m�
 | M2-T5. Thuyền buôn | Xong 26/12/2026 | `TradeSystem`, ngày ghé trong `CalendarSystem`, giá trong `thuyen.json`; tiền ở khóa `xu` của ván chơi; bảng mua bán ở `TradeMenu` (`TradeTests`); đã chạy game thật trên Windows |
 | M2-T6. Công trình cấp 1 và cấp làng | Xong 26/12/2026 | `DryingSystem`, `LevelSystem`, điều kiện trong `cap_lang.json`; giếng tưới ba ô một lần; bảng kho hiện mọi kho, màn dựng nhà ghi công dụng và điều kiện mở (`DryingTests`, `WellTests`, `LevelTests`); đã chạy game thật trên Windows |
 | M2-T7. Người làng | Xong 26/12/2026 | `HelpSystem`, `TalkSystem`, khung trò chuyện `TalkMenu`; bà Tơ ở sẵn, Chú Kha dựng nhà buổi sáng, Cô Mây trông gà; đồ cũ đã đưa ở khóa `do_cu_da_trao` (`PeopleTests`); đã chạy game thật trên Windows |
-| M2-T8. Hình thật | Đang làm: chỗ cắm hình và lô thử nét xong 26/12/2026; cả hai vùng đã có hình, trong đó 58 hình là hình tạm, xem mục "Hình tạm" | `Pictures` tìm hình trong `res://art`, `StandingView` vẽ nhà, cây, người theo thứ tự chân để mái che người đứng sau, `WorldView` ghép mép nền, `Landmark` gom cụm ô thành một cây đa, `Icons` cho các bảng dùng chung hình món hàng (`ArtTests`). Đã chạy game thật trên Windows với đủ hình |
+| M2-T8. Hình thật | Đang làm: chỗ cắm hình và lô thử nét xong 26/12/2026; cả hai vùng đã có hình, đã sửa tay các hình yếu, còn 15 hình tạm để sau, xem mục "Hình tạm"; chờ người chơi thử góp ý | `Pictures` tìm hình trong `res://art`, `StandingView` vẽ nhà, cây, người theo thứ tự chân để mái che người đứng sau, `WorldView` ghép mép nền, `Landmark` gom cụm ô thành một cây đa, `Icons` cho các bảng dùng chung hình món hàng (`ArtTests`). Đã chạy game thật trên Windows với đủ hình |
 | M2-T9. Tiếng | Đã vào `dev` 26/12/2026, chờ người chơi thử nghe | `SoundPlayer` phát theo `data/tieng.json`, tệp ở `game/audio`, nguồn và giấy phép từng tệp ở `game/audio/NGUON.md`; Esc mở bảng âm lượng (`SoundTests`). Tiếng động CC0, nhạc tự soạn bằng `tools/tieng`. Đã chạy game thật trên Linux và Windows, đo được tiếng khi mua bán, lên cấp, tìm được đồ cũ; âm lượng chỉnh bằng Esc và giữ sau khi mở lại |
 | M2-T10. Cân số và bản chơi thử | Máy đã xong 26/12/2026, chờ người chơi thử | `AutoPlayer` chơi trọn 14 ngày trên dữ liệu thật trong vài giây, `PlaythroughTests` giữ nhịp. Nhờ đó sửa được: kho nhỏ 300, phím Q đặt hàng xuống, nền hoang sâu dần, bà Tơ đáp lễ, giá đậu. Bản có hình và tiếng đã xuất, giải nén và mở thử trên Windows từ ván mới; sửa được lỗi dân làng nháy mặt mỗi khi qua một ô |
 
 ## Hình tạm
 
-Bản 26/12/2026. Trong `game/art` có 63 hình: 5 hình nét chuẩn đã duyệt và **58 hình tạm**, để game chơi được trong lúc chờ hình cuối. 48 hình vẽ bằng mã, 10 hình từ PixelLab rồi chỉnh màu. Hình cuối làm theo `ART_WORKFLOW.md`, thay từng tệp một, không phải chờ đủ bộ.
+Bản 26/12/2026, chiều. `game/art` có 63 hình. Không còn hình nào phải vẽ lại trước khi chơi thử; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
 
-**PixelLab còn 20 lượt** trong 40 lượt dùng thử. Riêng lô 1 trong `art_src/de_bai/` đã ước tính 17 lượt, nên gần như không còn lượt để vẽ lại.
+| Hình | Số hình | Trạng thái |
+|---|---|---|
+| `nha_tranh.xong`, `cay_go`, `co`, `duong_dat`, `nguoi_choi` | 5 | Nét chuẩn. `nguoi_choi` đã sửa dáng đi ngang |
+| `ba_to`, `chu_kha`, `co_may` | 3 | Đã sửa tay: nón lá, khăn vắt vai, dáng đi ngang |
+| `kho_nho.xong`, `kho_thoc.xong`, `kho_chung.xong`, `chuong_ga.xong` | 4 | Đã sửa tay: mỗi nơi một kiểu mái |
+| `ga`, `xe_trau`, `thuyen`, `ngo`, `dau_nanh`, `co_tranh` | 6 | Đã sửa tay |
+| `lop.*` | 7 | Đã sửa tay: mép lởm chởm, cỏ mọc len vào |
+| `lua`, `mon.*` | 16 | Giữ, đọc rõ ở cỡ thật |
+| `nha_nguoi_choi.xong`, `nha_ba_to.xong`, `gieng.xong`, `cay_da`, `luy_tre`, `ruong`, `song` | 7 | Đã soát theo đề bài, giữ. Chỗ khác kích thước hoặc bo góc không gây lỗi khi ghép vào game |
+| `nha_tranh.nen`, `.khung`; `kho_thoc.nen`, `.khung`; `kho_chung.nen`, `.khung`, `.mai`; `chuong_ga.nen`; `san_phoi.nen`; `gieng.nen` | 10 | Hình tạm, để sau: mỗi hình chỉ hiện một đêm |
+| `bai_cat`, `ruong_nuoc`, `ruong_uot`, `bo_dat_set`, `san_phoi.xong` | 5 | Hình tạm, để sau: dùng được |
 
-| Hình | Số hình | Vẽ bằng | Vẽ lại? | Đề bài | Vì sao |
-|---|---|---|---|---|---|
-| `kho_nho.xong`, `kho_thoc.xong`, `chuong_ga.xong` | 3 | mã | Cần | Có | Dùng chung một mái với nhà tranh |
-| `cay_da`, `luy_tre`, `gieng.xong` | 3 | PixelLab | Cần | Có | Khác kích thước đề bài |
-| `ruong`, `song` | 2 | PixelLab | Cần | Có | Góc bo tròn, đề bài cần kín góc. `song` đã sửa riêng hai góc ở cầu bến |
-| `ba_to`, `chu_kha`, `co_may` | 3 | PixelLab | Cần | Có | Mặt Chú Kha và dáng đi ngang còn vụng |
-| `ga` | 1 | mã | Cần | Có | Quá đơn giản |
-| `kho_chung.xong` | 1 | mã | Cần | Chưa | Dùng chung một mái với nhà tranh |
-| `xe_trau`, `thuyen` | 2 | mã | Cần | Chưa | Hai thứ mang khách tới làng mà vẽ sơ sài |
-| `ngo`, `lua`, `dau_nanh`, `co_tranh` | 4 | mã | Cần | Chưa | Nhìn cả ngày, phải phân biệt được từng loại |
-| `lop.*` | 7 | mã | Cần | Chưa | Nền hoang hiện thành ô vuông cứng cạnh |
-| `nha_nguoi_choi.xong`, `nha_ba_to.xong` | 2 | PixelLab | Soát trước | Có | Đúng kích thước, chưa so màu với đề bài. Đạt thì giữ |
-| `nha_tranh.nen`, `.khung`; `kho_thoc.nen`, `.khung`; `kho_chung.nen`, `.khung`, `.mai`; `chuong_ga.nen`; `san_phoi.nen`; `gieng.nen` | 10 | mã | Để sau | Chưa | Mỗi hình chỉ hiện một đêm |
-| `bai_cat`, `ruong_nuoc`, `ruong_uot`, `bo_dat_set`, `san_phoi.xong` | 5 | mã | Để sau | Chưa | Tạm được |
-| `mon.*` | 15 | mã | Giữ | - | Đọc rõ ở cỡ 16 × 16 |
+PixelLab còn 20 lượt. Đề bài trong `art_src/de_bai/` vẫn dùng được khi muốn Antigravity vẽ bản đẹp hơn. Hình kho mới vẽ theo đề bài thì hàng tự chuyển vào khung ghi trong đó, không phải sửa mã.
 
-Cộng: 26 hình cần vẽ lại (12 đã có đề bài), 2 hình soát trước, 15 để sau, 15 giữ. Thay hình nào thì xóa hình đó khỏi bảng. Hình kho mới về thì hàng tự chuyển vào khung ghi trong đề bài, không phải sửa mã.
-
-Các hình tạm dựng lại được bằng `node tools/hinh/ve.js --ghi-de`. Lệnh này **ghi đè cả hình đã vẽ lại**, nên có hình cuối đầu tiên rồi thì không chạy nữa.
+**Không chạy `node tools/hinh/ve.js --ghi-de` nữa:** lệnh này ghi đè mọi hình đã sửa tay bằng bản cũ.
 
 ## Lệnh
 
@@ -85,7 +79,7 @@ godot --headless --path game --export-release Windows
 - Việc phải hỏi người chơi trước (ngủ, lấy hàng) khai trong `RuleIds.AskingActions`: phần hình mở bảng, rồi gửi lệnh riêng.
 - Lời của dân làng: id và điều kiện nằm trong `dan_lang/*.json`, chữ nằm trong `chu/vi.json` ở khóa `noi.<người>.<câu>`; chuyện của đồ cũ ở `chuyen.<món>`. Thiếu chữ thì game báo lỗi ngay khi nạp.
 - Chỉnh số trong `game/data` xong thì chạy `PlaythroughTests` trước. Báo sai thì trong lời báo có luôn nhật ký 14 ngày, đọc là biết lệch ở ngày nào.
-- M2-T8: tên tệp và kích thước hình ghi ở mục 7 của kế hoạch; hình nào cần vẽ lại xem mục "Hình tạm" ở trên.
+- M2-T8: tên tệp và kích thước hình ghi ở mục 7 của kế hoạch; trạng thái từng hình xem mục "Hình tạm" ở trên.
 - Chỉnh tiếng: to nhỏ (`am`, tính bằng dB), giờ phát và khoảng lặng nằm trong `data/tieng.json`. Thay một tiếng thì thả tệp `.ogg` cùng tên vào `game/audio` và sửa dòng của nó trong `NGUON.md`. Thiếu tệp thì chỗ đó im lặng.
 - `GameContentTests` giữ ý đồ của số liệu thật, ví dụ rơm của căn nhà đầu phải có đủ từ cỏ tranh. Cân số mà kiểm thử này báo sai thì xem lại mục 3 của kế hoạch trước khi sửa kiểm thử.
 - Thêm việc cho phím E: một dòng trong `ActionsAt` và một nhánh trong `Finish` của `ActionSystem`. Hàng sinh ra, chuyển chỗ hay tiêu thụ đều phải qua `StorageSystem`. Mỗi đầu việc thêm hàng mới thì khai vào `Expect` của `RandomPlayTests`.
