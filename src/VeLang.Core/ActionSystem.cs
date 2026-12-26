@@ -32,6 +32,22 @@ internal sealed class ActionSystem(
         : TilesInReach().Any(fields.LacksSeed) ? Result.HET_HAT
         : Result.KHONG_CO_GI;
 
+    /// <summary>
+    /// Thứ đang ở trước mặt khi phím E không có việc gì, để phần hình nói một câu thay vì im lặng: id công trình, id ô đất chặn
+    /// đường, hoặc một trong <see cref="RuleIds.Sights"/>. Null khi trước mặt chẳng có gì.
+    /// </summary>
+    public string? LookingAt() => Peek() != null ? null : TilesInReach().Select(SightAt).FirstOrDefault(sight => sight != null);
+
+    private string? SightAt(Tile t)
+    {
+        if (!map.Contains(t)) return null;
+        if ((map.BuildingAtDoor(t) ?? map.BuildingOn(t)) is { } building)
+            return data.CongTrinh[building.Loai].IsFinished(building.DemDaQua) ? building.Loai : RuleIds.DangDung;
+        if (fields.IsGrowing(t)) return RuleIds.CayDangLon;
+        if (trade.IsPier(t)) return RuleIds.BenDo;
+        return map.GroundAt(t) is { Di: false } ground ? ground.Id : null;
+    }
+
     public Result CheckTake(string item) =>
         IsBusy ? Result.DANG_BAN
         : Peek() is { ActionId: RuleIds.LayHang } hint && storage.CanTakeOut(hint.Tile, item) ? Result.OK

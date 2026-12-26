@@ -308,6 +308,10 @@ public static class RuleIds
     /// </summary>
     public const string LamViec = "lam_viec", DungNha = "dung_nha", ChamVatNuoi = "cham_vat_nuoi", Nghi = "nghi", ONha = "o_nha";
 
+    /// <summary>Thứ nhìn thấy mà không phải công trình hay ô đất: công trình còn dở, cây chưa chín, bến lúc vắng thuyền.</summary>
+    public const string DangDung = "dang_dung", CayDangLon = "cay_dang_lon", BenDo = "ben_do";
+    public static IReadOnlyList<string> Sights { get; } = [DangDung, CayDangLon, BenDo];
+
     /// <summary>Những việc mất thời gian, phải có trong <c>giay_lam</c>.</summary>
     public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi, DonNen, Phoi];
 

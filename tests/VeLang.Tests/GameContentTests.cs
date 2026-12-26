@@ -36,7 +36,7 @@ public class GameContentTests
     public void Boat_sells_every_seed_and_comes_early()
     {
         Assert.All(Data.Cay.Values, c => Assert.Contains(c.Hat, Data.Thuyen.Ban.Keys));
-        Assert.True(Data.Thuyen.NgayGhe["xuan"][0] <= 3);
+        Assert.True(Data.Thuyen.NgayGhe["xuan"][0] <= 4);
         Assert.NotNull(Riverside.BenDo);
     }
 

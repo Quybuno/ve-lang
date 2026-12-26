@@ -188,13 +188,17 @@ public partial class BuildView : Node2D
             _shownAt = new Tile(_pointer.X - _grab.X, _pointer.Y - _grab.Y);
             Result result = _sim!.Check(GhostCommand());
             _good = result == Result.OK;
-            _status = result != Result.OK ? _display.Text($"loi.{result}", ("mon", _display.Goods(_sim.Missing(_shown.Id))), ("ten", _display.Chu[$"cap_lang.{_data.CapLang[_shown.CapLang - 1].Id}"]))
+            _status = result != Result.OK ? _display.Text($"loi.{result}", ("mon", _display.Goods(_sim.Missing(_shown.Id))), ("ten", _display.Chu[$"cap_lang.{_data.CapLang[_shown.CapLang - 1].Id}"])) + SourcesText(result)
                 : _moving != null ? _display.Text("dung.doi")
                 : _sim.NightsToBuild(_shown.Id) is var nights && nights < _shown.SoDem ? _display.Text("dung.so_dem_giup", ("dem", nights))
                 : _display.Text("dung.so_dem", ("dem", nights));
         }
         PlaceInfo();
     }
+
+    /// <summary>Kho thiếu gì thì nói luôn kiếm ở đâu, mỗi món một dòng.</summary>
+    private string SourcesText(Result result) =>
+        result == Result.THIEU_VAT_LIEU ? string.Concat(_sim!.Missing(_shown!.Id).Keys.Select(item => "\n" + _display.Chu[$"nguon.{item}"])) : "";
 
     private void PlaceInfo() => _panel.ShowInfo(_shown!, _status, _good, GetViewport().GetCanvasTransform() * WorldView.GroundRect(_shown!, _shownAt));
 

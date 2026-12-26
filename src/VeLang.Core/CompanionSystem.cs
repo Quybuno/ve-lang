@@ -227,25 +227,38 @@ internal sealed class CompanionSystem(
     /// <summary>Đủ hàng cho công trình kế tiếp thì đi đặt, mỗi lúc một người lo việc này. Đích là ô cửa của căn nhà sắp có.</summary>
     private (Region Region, Tile Tile)? PlaceToBuild()
     {
-        if (game.BanChoiList.Exists(b => b != me && b.YDinh?.Viec == RuleIds.DungNha) || plans.Ready() is not { } project) return null;
-        if (project.ForCompanions && me.Nha != null) return null;   // nhà của nhóm khác thì để họ tự đặt
-        return plans.SiteFor(project.Def, project.ForCompanions ? Group.DatNha : null) is { } site ? (site.Region, project.Def.AccessAt(site.Origin)) : null;
+        if (game.BanChoiList.Exists(b => b != me && b.YDinh?.Viec == RuleIds.DungNha)) return null;
+        // Công trình này chưa có chỗ thì đặt công trình sau, để hàng không nằm chật kho.
+        foreach (CompanionPlans.Project project in ProjectsForMe())
+            if (plans.SiteFor(project.Def, project.ForCompanions ? Group.DatNha : null) is { } site) return (site.Region, project.Def.AccessAt(site.Origin));
+        return null;
     }
+
+    /// <summary>Nhà của nhóm khác thì để họ tự đặt.</summary>
+    private IEnumerable<CompanionPlans.Project> ProjectsForMe() => plans.Ready().Where(p => !p.ForCompanions || me.Nha == null);
 
     /// <summary>Đứng ở chỗ đã chọn thì đặt móng. Trong lúc đi tới có thể người khác đã dựng mất, nên hỏi lại từ đầu.</summary>
     private bool Build(Tile access)
     {
-        if (plans.Ready() is not { } project || project.ForCompanions && me.Nha != null) return false;
-        Tile corner = project.Def.AccessAt(new Tile(0, 0));
-        Tile origin = new(access.X - corner.X, access.Y - corner.Y);
-        if (Here.Buildings.CheckPlace(project.Def.Id, origin) != Result.OK) return false;
+        foreach (CompanionPlans.Project project in ProjectsForMe())
+        {
+            Tile corner = project.Def.AccessAt(new Tile(0, 0));
+            Tile origin = new(access.X - corner.X, access.Y - corner.Y);
+            if (project.ForCompanions && origin != Group.DatNha || Here.Buildings.CheckPlace(project.Def.Id, origin) != Result.OK) continue;
+            Place(project, origin);
+            return true;
+        }
+        return false;
+    }
+
+    private void Place(CompanionPlans.Project project, Tile origin)
+    {
         int id = game.IdKe;
         Here.Buildings.Place(project.Def.Id, origin);
         if (project.ForCompanions)
             foreach (TrangThaiBanChoi b in game.BanChoiList.Where(b => plans.GroupOf(b) == _def.Nhom)) b.Nha = id;
         events.Add(new CompanionBuilt(me.Id, project.Def.Id, project.ForCompanions));
         makeWay(Here);
-        return true;
     }
 
     /// <summary>Các ô còn làm được việc này, đã chừa phần cho người chơi: một phần cây cỏ, ruộng trống, và mọi thứ quanh chỗ họ đứng.</summary>
@@ -413,7 +426,8 @@ internal sealed class CompanionSystem(
             int left = StepsFrom(Standing, goal);
             if (left < 0)
             {
-                Report(CompanionProblem.KHONG_CO_DUONG, plan.Viec, goal);
+                // Sửa nhà ở góc bị vây kín thì thôi, vì chẳng ai cần tới đó.
+                if (!RuleIds.SideWork.Contains(plan.Viec)) Report(CompanionProblem.KHONG_CO_DUONG, plan.Viec, goal);
                 GiveUp();
                 return;
             }
