@@ -77,7 +77,8 @@ godot --headless --path game --export-release "Windows cung choi"
 
 - Người chơi máy chỉ có trong bản cùng chơi thử, không phải dân làng và không thuộc nội dung game trong `GDD.md`. Chỉnh họ ở `data/ban_choi.json`: `chua_lai` là phần để lại cho người chơi, `giu_toi_da` là lượng trong kho thì thôi kiếm thêm, `so_viec` là số việc mỗi người một ngày. Nhật ký nằm ở `user://nhat_ky`, F8 mở thư mục, F9 chụp chỗ lỗi.
 - Mốc 1 và Mốc 2 đã vào `main` ngày 26/12/2026, chờ chủ dự án nghiệm thu. Bản Windows xuất từ `2f060f9` trên Linux; đã chạy bản xuất trên Linux, chưa mở `VeLang.exe` của lần này trên Windows. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.
-- Kế hoạch Mốc 2: `MILESTONE_2_PLAN.md`. Việc kế tiếp là người thật chơi thử rồi sửa theo góp ý, chưa thêm nội dung Mốc 3. Vẽ bằng PixelLab vẫn chờ chủ dự án duyệt lượt vẽ.
+- Kế hoạch Mốc 2: `MILESTONE_2_PLAN.md`. Việc kế tiếp là người thật chơi thử rồi sửa theo góp ý.
+- Kế hoạch Mốc 3: `MILESTONE_3_PLAN.md`, viết ngày 26/12/2026 theo năm câu chủ dự án đã chốt, chưa viết mã. Bắt đầu từ M3-T0. Vẽ bằng PixelLab vẫn chờ chủ dự án duyệt lượt vẽ.
 - Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
 - Bố cục làng cũ xếp lại theo phương án A ngày 26/12/2026, đã vào `dev`; tọa độ ở mục 3 của `ART_UI_SPEC.md`. Xếp lại nữa thì chạy `PlaythroughTests`, vì quãng đường đi bộ làm lệch nhịp. Bản lưu không còn hợp bản đồ thì game cất riêng thành `.hong` và mở ván mới. Đã chạy game thật trên Linux, chưa mở trên Windows.
 - Định hướng rút từ Stardew Valley đã được duyệt ngày 26/12/2026 và ghi vào `GDD.md`. Cùng ngày, Mốc 1 đổi bốn số: kho 200 lên 500, mỗi bụi cỏ tranh 5 rơm còn 2, ngô cho thêm 2 rơm, ngô chín sau 2 đêm thay vì 4.
