@@ -163,13 +163,13 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
   - Xong khi: hàng khô tự tìm kho thóc; đủ điều kiện thì sáng hôm sau làng lên cấp.
 - [x] **M2-T7. Người làng.** Bà Tơ, Cô Mây, Chú Kha dựng nhà buổi sáng, khung trò chuyện.
   - Xong khi: Cô Mây về rồi thì cả ngày không cần tới chuồng mà gà vẫn được ăn, trứng vẫn về kho.
-- [ ] **M2-T8. Hình thật.** Theo mục 7. Chỗ cắm hình xong 26/12/2026; phần vẽ chờ duyệt lượt vẽ.
+- [ ] **M2-T8. Hình thật.** Theo mục 7. Chỗ cắm hình xong 26/12/2026; đủ hình tạm cho hai vùng, hình nào vẽ lại xem mục "Hình tạm" của `PROGRESS.md`.
 - [ ] **M2-T9. Tiếng.** Theo mục 7.
 - [ ] **M2-T10. Cân số và bản chơi thử.** Máy chơi thử trọn 14 ngày để so với mục 3, rồi người thật chơi. Phần máy xong 26/12/2026; còn chờ người thật, và làm lại một lượt sau khi có hình và tiếng.
 
 ## 7. Hình và tiếng
 
-Theo `ART_UI_SPEC.md`. Giá tra ngày 26/12/2026, tính bằng lượt vẽ của PixelLab. Tài khoản đang có 40 lượt dùng thử, hết thì mỗi ngày được 5 lượt; SpriteAI có 15 lượt.
+Theo `ART_UI_SPEC.md`. Giá tra ngày 26/12/2026, tính bằng lượt vẽ của PixelLab. Tài khoản có 40 lượt dùng thử, đã dùng 20, còn 20; hết thì mỗi ngày được 5 lượt. SpriteAI có 15 lượt.
 
 | Nhóm | Số hình | Lượt |
 |---|---|---|
@@ -189,14 +189,14 @@ Theo `ART_UI_SPEC.md`. Giá tra ngày 26/12/2026, tính bằng lượt vẽ củ
 | Hình | Tên tệp | Cách xếp |
 |---|---|---|
 | Nền lặp lại, đất đã tưới, lớp của nền hoang | `co.png`, `ruong_uot.png`, `lop.co_dai.png` | 1 tới 4 ô 16 × 16 xếp hàng ngang; mỗi chỗ trên bản đồ dùng một ô, để mặt đất không lặp thành hàng |
-| Nền ghép mép với cỏ | `duong_dat.png` | 64 × 64, 16 ô hình. Số thứ tự là tổng của 8 (trên trái), 4 (trên phải), 2 (dưới trái), 1 (dưới phải) cho những góc là đường |
+| Nền ghép mép với cỏ | `duong_dat.png` | 64 × 64, 16 ô hình. Số thứ tự là tổng của 8 (trên trái), 4 (trên phải), 2 (dưới trái), 1 (dưới phải) cho những góc là đường. Góc không phải đường để trong suốt. Hai nền ghép giáp nhau thì nền đứng sau trong `o_dat.json` nằm trên |
 | Cây chặn đường | `cay_go.png` | Tối đa 48 × 64, gốc ở giữa cạnh dưới |
 | Bụi đi qua được | `co_tranh.png` | Như nền lặp lại, hoặc một bụi đứng tối đa 24 × 32 |
 | Cây đa, lũy tre | `cay_da.png` | Tối đa 112 × 112, đứng ở cạnh dưới của cụm ô. Cụm rộng hơn hình thì xếp nhiều hình cạnh nhau |
 | Cây trồng | `ngo.png` | Mỗi hình rộng 16, cao tới 32; xếp từ mới gieo tới chín, hình cuối là lúc chín |
 | Món hàng, đồ cũ | `mon.go.png` | 16 × 16; một hình, hoặc bốn hình cho bốn mức của đống. Dùng cho đống trên đất, hàng đội đầu và mọi bảng |
 | Thuyền | `thuyen.png` | Rộng 80, cao 32 tới 64 |
-| Công trình | `nha_tranh.khung.png` | Mỗi hình một tệp; bằng nền, cộng tối đa 8 px mỗi bên và 16 px phía trên |
+| Công trình | `nha_tranh.khung.png` | Mỗi hình một tệp; bằng nền, cộng tối đa 8 px mỗi bên và 16 px phía trên. Lòng cửa rộng 8, cao 17 ở giữa cột cửa, dưới còn 1 px ngưỡng cửa; buổi tối game tô đèn đúng chỗ đó |
 | Người | `nguoi_choi.png` | Khung 24 × 32; 4 hàng là xuống, lên, trái, phải; 4 cột là dáng đi. Chỉ có 1 hàng hoặc 1 cột cũng dùng được |
 | Vật nuôi, xe trâu | `ga.png` | Tối đa 32 × 24 |
 
