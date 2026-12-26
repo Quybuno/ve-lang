@@ -83,6 +83,16 @@ public sealed record RuinLayerCleared(Tile Origin, int Layer, string? Relic) : I
 /// <param name="What">Sự kiện mà việc đó sinh ra.</param>
 public sealed record CompanionDid(string CompanionId, string RegionId, IGameEvent What) : IGameEvent;
 
+/// <summary>Một người chơi máy vừa đặt móng một công trình.</summary>
+/// <param name="ForThem">Nhà cho chính nhóm của người đó.</param>
+public sealed record CompanionBuilt(string CompanionId, string DefId, bool ForThem) : IGameEvent;
+
+/// <summary>Nhà của nhóm người chơi máy này sáng nay đã xong.</summary>
+public sealed record CompanionHouseReady(int BuildingId) : IGameEvent;
+
+/// <summary>Một thứ bị lấy đi vừa mọc lại giữa ngày.</summary>
+public sealed record ResourceGrown(string RegionId, Tile Tile) : IGameEvent;
+
 /// <summary>Một người chơi máy gặp chỗ không ổn, để người làm game xem lại.</summary>
 /// <param name="Activity">Việc đang định làm.</param>
 /// <param name="Standing">Ô đang đứng.</param>

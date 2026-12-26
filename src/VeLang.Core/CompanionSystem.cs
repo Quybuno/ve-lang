@@ -5,10 +5,12 @@ namespace VeLang.Core;
 /// <summary>
 /// Một người chơi máy trong bản cùng chơi thử. Đi bằng <see cref="MovementSystem"/> và làm việc bằng <see cref="ActionSystem"/>
 /// như người chơi, nên chỗ nào người chơi kẹt thì họ cũng kẹt, và lúc đó báo bằng <see cref="CompanionStuck"/>.
-/// Họ kiếm gỗ, cắt cỏ, đào đất, tưới, gặt rồi cất kho. Dựng nhà, mua bán, dọn nền hoang, gieo hạt và đi ngủ là phần của người chơi.
+/// Họ chơi trọn vòng: gom vật liệu, dựng nhà theo <see cref="CompanionPlans"/>, gieo, tưới, gặt, phơi, dọn nền hoang, mua bán với
+/// thuyền. Lớp cuối của nền hoang, chỗ có món đồ cũ, và việc cho qua ngày là phần của người chơi.
 /// </summary>
 internal sealed class CompanionSystem(
-    GameData data, GameState game, TrangThaiBanChoi me, CalendarSystem calendar, HelpSystem help, IReadOnlyList<Region> regions, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiBanChoi me, CalendarSystem calendar, HelpSystem help, CompanionPlans plans,
+    IReadOnlyList<Region> regions, Action<Region> makeWay, List<IGameEvent> events)
 {
     /// <summary>Chọn bừa một trong chừng này chỗ gần nhất, để không phải ai cũng nhắm đúng một chỗ.</summary>
     private const int NearestChoices = 3;
@@ -19,14 +21,14 @@ internal sealed class CompanionSystem(
     /// <summary>Đứng cách người chơi mấy ô khi tới xem, và ngồi quanh chỗ nghỉ rộng mấy ô.</summary>
     private const int CompanyDistance = 3;
 
-    /// <summary>Đi dạo thì sang vùng khác, ghé một chỗ đáng xem thay vì một ô bất kỳ; cất hàng xong thì quay lại gánh tiếp.</summary>
-    private const double OtherRegionChance = 0.15, SightChance = 0.6, BackForMoreChance = 0.7;
+    /// <summary>Nhiều nhất chừng này người cùng phụ dựng một công trình.</summary>
+    private const int MostHammering = 4;
+
+    /// <summary>Đi dạo thì sang vùng khác, ghé một chỗ đáng xem thay vì một ô bất kỳ; cất hàng xong thì quay lại gánh tiếp; tưới, gieo thì đi tiếp luống; hết việc thì sửa nhà, chăm ruộng thay vì nghỉ.</summary>
+    private const double OtherRegionChance = 0.15, SightChance = 0.6, BackForMoreChance = 0.7, GoOnChance = 0.9, SideWorkChance = 0.6;
 
     /// <summary>Xem hoặc nghỉ ở một chỗ từ mấy tới mấy giây.</summary>
-    private const double ShortestStay = 4, LongestStay = 16;
-
-    /// <summary>Phần đầu của ngày để làm việc, sau đó chỉ còn chơi và làm nốt.</summary>
-    private const double WorkingPartOfDay = 0.6;
+    private const double ShortestStay = 4, LongestStay = 10;
 
     private readonly NguoiBanChoi _def = data.BanChoi.Nguoi.First(n => n.Id == me.Id);
     private readonly Dictionary<Region, Hands> _hands = [];
@@ -40,9 +42,16 @@ internal sealed class CompanionSystem(
 
     private TrangThaiNguoiChoi Body => me.Than;
     private Hands Hands => _hands.TryGetValue(Here, out Hands? hands) ? hands
-        : _hands[Here] = new Hands(data, game, Here, Body, calendar, help, regions, _mine);
-    /// <summary>Việc trong ngày chia ra tới chiều, không làm hết một lèo lúc sáng sớm rồi để người chơi thức dậy đã thấy đủ hàng.</summary>
-    private bool HasWorkLeft => me.SoViec < Math.Ceiling(_def.SoViec * Math.Min(1, game.BuocTrongNgay / (data.CanBang.BuocMoiNgay * WorkingPartOfDay)));
+        : _hands[Here] = new Hands(data, game, Here, Body, calendar, help, regions, _mine, data.BanChoi.GiayLam);
+
+    /// <summary>Nhà của nhóm mình, null khi chưa có hoặc còn dở.</summary>
+    public TrangThaiCongTrinh? FinishedHouse => me.Nha == null ? null : regions.SelectMany(r => r.State.CongTrinhList)
+        .FirstOrDefault(c => c.Id == me.Nha && data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
+
+    private NhomBan Group => data.BanChoi.Nhom[_def.Nhom - 1];
+
+    /// <summary>Mọi việc có ích, việc nào cũng làm khi việc mình thích đã hết.</summary>
+    private readonly string[] _allWork = [.. data.TaiNguyen.Values.Select(r => r.Viec).Concat(RuleIds.CompanionWork)];
 
     private Tile Standing => Hands.Movement.StandingTile();
 
@@ -53,7 +62,10 @@ internal sealed class CompanionSystem(
             Hands.Actions.Step();
             if (!Hands.Actions.IsBusy) AfterWork();
         }
-        else if (me.Cho > 0) me.Cho--;
+        else if (me.Cho > 0)
+        {
+            if (--me.Cho == 0 && me.DangLamThem) me.YDinh = null;
+        }
         else if (me.YDinh == null) Decide();
         else Pursue(me.YDinh);
 
@@ -96,28 +108,43 @@ internal sealed class CompanionSystem(
             CarryOn(hand);
             return;
         }
-        List<string> open = [.. _def.Thich.Keys.Where(a => HasWorkLeft || RuleIds.CompanionPastimes.Contains(a))];
+        string[] work = [.. _def.Thich.Keys.Where(IsWork)], play = [.. _def.Thich.Keys.Except(work)];
+        if (Chance(play.Sum(a => _def.Thich[a]) / _def.Thich.Values.Sum()) && TryAny([.. play])) return;
+        // Việc mình thích trước, rồi việc nào còn làm được. Hết hẳn việc thì ngồi nghỉ một chỗ, không đi loanh quanh.
+        if (TryAny([.. work]) || TryAny([.. _allWork.Except(work).Except(RuleIds.SideWork)]) || Chance(SideWorkChance) && TryAny([.. RuleIds.SideWork])) return;
+        if (Distance(Standing, RestingPlace()) <= CompanyDistance && Here == RestingRegion() || !TryAny([RuleIds.NgoiChoi])) me.Cho = Seconds(ShortestStay, LongestStay);
+    }
+
+    /// <summary>Có nhà thì nghỉ trước cửa nhà mình, chưa có thì ra gốc đa.</summary>
+    private Tile RestingPlace() => FinishedHouse is { } house ? data.CongTrinh[house.Loai].DoorAt(house.O) : data.BanDo[RestingRegion().State.BanDo].DiemNghi;
+
+    private Region RestingRegion() => FinishedHouse is { } house ? regions.First(r => r.State.CongTrinhList.Contains(house)) : VillageRegions().First(r => data.BanDo[r.State.BanDo].DungNha);
+
+    private bool TryAny(List<string> open)
+    {
         while (open.Count > 0)
         {
             string activity = PickWeighted(open);
             if (PlaceFor(activity) is { } place)
             {
                 Plan(activity, place.Region, place.Tile);
-                return;
+                return true;
             }
             open.Remove(activity);
         }
-        Think();
+        return false;
     }
 
     /// <summary>Tay đang ôm hàng: gần đó còn cùng món thì nhặt cho đầy, không thì mang về kho. Hết chỗ cất thì đặt xuống.</summary>
     private void CarryOn(SoHang hand)
     {
         if (hand.So < help.CarryLimit && LoosePile(hand.Mon, Standing, CloseBy) is { } pile) Plan(RuleIds.Nhat, Here, pile.O);
+        else if (data.Mon[hand.Mon].Loai == RuleIds.DoUot && YardSpot(hand.Mon) is { } yard) Plan(RuleIds.Phoi, yard.Region, yard.Tile);
         else if (StorageFor(hand.Mon) is { } storage) Plan(RuleIds.CatKho, storage.Region, storage.Tile);
         else
         {
-            Report(CompanionProblem.KHONG_CO_CHO_CAT, RuleIds.CatKho, Standing);
+            // Kho đầy là chuyện thường ngày, chỉ báo khi không kho nào nhận món này.
+            if (!VillageRegions().Any(r => r.Storage.Accepting(hand.Mon).Any())) Report(CompanionProblem.KHONG_CO_CHO_CAT, RuleIds.CatKho, Standing);
             Hands.Actions.PutDown();
             Think();
         }
@@ -132,25 +159,34 @@ internal sealed class CompanionSystem(
         YDinh done = me.YDinh!;
         me.YDinh = null;
         if (done.Viec == RuleIds.CatKho && Body.Tay == null && Chance(BackForMoreChance)) PickUpNear(Standing, within: int.MaxValue);
-        else if (IsWork(done.Viec) && done.Viec != RuleIds.Tuoi)
+        else if (done.Viec is RuleIds.Gieo or RuleIds.Tuoi or RuleIds.ChoAn)
         {
-            bool more = HasWorkLeft && Here.State.DongList.Where(d => IsStorable(d.Mon) && Distance(d.O, done.O) <= data.CanBang.BanKinhGopDong).Sum(d => d.So) < help.CarryLimit;
-            if (more && PlacesIn(done.Viec, Here).Where(t => Distance(t, done.O) <= CloseBy).ToArray() is { Length: > 0 } next)
-                Plan(done.Viec, Here, next.MinBy(t => (Distance(t, done.O), t.Y, t.X)));
+            // Đang tưới, đang gieo thì đi tiếp hết luống.
+            if (Chance(GoOnChance) && NextTo(done) is { } next) Plan(done.Viec, Here, next);
+        }
+        else if (IsWork(done.Viec) && done.Viec != RuleIds.Nhat)
+        {
+            bool more = Here.State.DongList.Where(d => IsStorable(d.Mon) && Distance(d.O, done.O) <= data.CanBang.BanKinhGopDong).Sum(d => d.So) < help.CarryLimit;
+            if (more && NextTo(done) is { } next) Plan(done.Viec, Here, next);
             else PickUpNear(done.O, CloseBy);
         }
         if (me.YDinh == null) Think();
         else me.Cho = Seconds(0.1, 0.5);
     }
 
+    /// <summary>Chỗ làm tiếp cùng việc ấy ngay gần đó.</summary>
+    private Tile? NextTo(YDinh done) => PlacesIn(done.Viec, Here).Where(t => Distance(t, done.O) <= CloseBy).ToArray() is { Length: > 0 } close
+        ? close.MinBy(t => (Distance(t, done.O), t.Y, t.X)) : null;
+
     private void PickUpNear(Tile around, int within)
     {
-        if (Here.State.DongList.Where(d => IsStorable(d.Mon) && Distance(d.O, around) <= within && !IsNearPlayer(Here, d.O) && !IsTaken(RuleIds.Nhat, Here, d.O) && StorageFor(d.Mon) != null)
+        if (Here.State.DongList.Where(d => IsStorable(d.Mon) && Distance(d.O, around) <= within && IsLoose(Here, d))
             .MinBy(d => (Distance(d.O, around), d.Id)) is { } pile) Plan(RuleIds.Nhat, Here, pile.O);
     }
 
     private (Region Region, Tile Tile)? PlaceFor(string activity)
     {
+        if (activity == RuleIds.DungNha) return PlaceToBuild();
         if (IsWork(activity))
         {
             foreach (Region region in VillageRegions())
@@ -162,6 +198,7 @@ internal sealed class CompanionSystem(
         }
 
         Region where = activity == RuleIds.TimBan ? Find(regions, game.NguoiChoi.LangId, game.NguoiChoi.VungId)
+            : activity == RuleIds.NgoiChoi ? RestingRegion()
             : activity == RuleIds.DiDao && Chance(OtherRegionChance) ? VillageRegions().Last() : Here;
         BanDo map = data.BanDo[where.State.BanDo];
         // Chỉ dạo tới chỗ có đường đi, để lời báo kẹt chỉ nói về những việc đáng ra phải làm được.
@@ -171,7 +208,7 @@ internal sealed class CompanionSystem(
         Tile[] spots = activity switch
         {
             RuleIds.TimBan => [.. free.Where(t => Distance(t, PlayerTile()) is >= 2 and <= CompanyDistance)],
-            RuleIds.NgoiChoi => [.. free.Where(t => Distance(t, map.DiemNghi) <= CompanyDistance)],
+            RuleIds.NgoiChoi => [.. free.Where(t => Distance(t, RestingPlace()) is >= 1 and <= CompanyDistance)],
             _ when Chance(SightChance) && Sights(where) is { Length: > 0 } sights && Pick(sights) is var sight => [.. free.Where(t => Distance(t, sight) <= 1)],
             _ => free,
         };
@@ -187,42 +224,146 @@ internal sealed class CompanionSystem(
         .. data.BanDo[region.State.BanDo].BenDo is { } pier ? (Tile[])[pier] : [],
     ];
 
-    /// <summary>
-    /// Các ô còn làm được việc này, đã chừa phần cho người chơi: một phần của mỗi thứ, và mọi thứ quanh chỗ họ đứng.
-    /// </summary>
+    /// <summary>Đủ hàng cho công trình kế tiếp thì đi đặt, mỗi lúc một người lo việc này. Đích là ô cửa của căn nhà sắp có.</summary>
+    private (Region Region, Tile Tile)? PlaceToBuild()
+    {
+        if (game.BanChoiList.Exists(b => b != me && b.YDinh?.Viec == RuleIds.DungNha) || plans.Ready() is not { } project) return null;
+        if (project.ForCompanions && me.Nha != null) return null;   // nhà của nhóm khác thì để họ tự đặt
+        return plans.SiteFor(project.Def, project.ForCompanions ? Group.DatNha : null) is { } site ? (site.Region, project.Def.AccessAt(site.Origin)) : null;
+    }
+
+    /// <summary>Đứng ở chỗ đã chọn thì đặt móng. Trong lúc đi tới có thể người khác đã dựng mất, nên hỏi lại từ đầu.</summary>
+    private bool Build(Tile access)
+    {
+        if (plans.Ready() is not { } project || project.ForCompanions && me.Nha != null) return false;
+        Tile corner = project.Def.AccessAt(new Tile(0, 0));
+        Tile origin = new(access.X - corner.X, access.Y - corner.Y);
+        if (Here.Buildings.CheckPlace(project.Def.Id, origin) != Result.OK) return false;
+        int id = game.IdKe;
+        Here.Buildings.Place(project.Def.Id, origin);
+        if (project.ForCompanions)
+            foreach (TrangThaiBanChoi b in game.BanChoiList.Where(b => plans.GroupOf(b) == _def.Nhom)) b.Nha = id;
+        events.Add(new CompanionBuilt(me.Id, project.Def.Id, project.ForCompanions));
+        makeWay(Here);
+        return true;
+    }
+
+    /// <summary>Các ô còn làm được việc này, đã chừa phần cho người chơi: một phần cây cỏ, ruộng trống, và mọi thứ quanh chỗ họ đứng.</summary>
     private Tile[] PlacesIn(string activity, Region region)
     {
-        Tile[] all;
-        int total;
-        if (activity == RuleIds.Tuoi)
+        IEnumerable<TrangThaiRuong> crops = region.State.RuongList;
+        bool IsRipe(TrangThaiRuong c) => c.Lon >= data.Cay[c.Cay].SoDemChin;
+        IEnumerable<Tile> all = activity switch
         {
-            TrangThaiRuong[] thirsty = [.. region.State.RuongList.Where(c => c.Lon < data.Cay[c.Cay].SoDemChin && !data.Cay[c.Cay].Ngap)];
-            if (calendar.IsRaining) return [];
-            (all, total) = ([.. thirsty.Where(c => !c.DaTuoi).Select(c => c.O)], thirsty.Length);
-        }
-        else if (activity == RuleIds.Gat)
-        {
-            TrangThaiRuong[] ripe = [.. region.State.RuongList.Where(c => c.Lon >= data.Cay[c.Cay].SoDemChin && data.Cay[c.Cay].Ra.Keys.All(IsWanted))];
-            (all, total) = ([.. ripe.Select(c => c.O)], Tiles(region).Count(t => region.Map.GroundAt(t) is { Gieo: true, Ngap: false }));
-        }
-        else
-        {
-            Tile[] original = [.. Tiles(region).Where(t => region.Map.OriginalResourceAt(t) is { } r && r.Viec == activity && r.Ra.Keys.All(IsWanted))];
-            (all, total) = ([.. original.Where(t => region.Map.ResourceAt(t) != null)], original.Length);
-        }
-        if (all.Length <= Math.Ceiling(total * data.BanChoi.ChuaLai)) return [];
+            RuleIds.Tuoi => calendar.IsRaining ? [] : crops.Where(c => !IsRipe(c) && !c.DaTuoi && !data.Cay[c.Cay].Ngap).Select(c => c.O),
+            RuleIds.Gat => crops.Where(IsRipe).GroupBy(c => c.Cay).Where(g => data.Cay[g.Key].Ra.Keys.All(CanKeep)).SelectMany(g => g).Select(c => c.O),
+            RuleIds.Gieo => FieldsToSow(region),
+            RuleIds.ChoAn => region.Animals.CoopDoors().Where(region.Animals.CanFeed),
+            RuleIds.DonNen => region.Map.Ruins.Where(r => !CompanionPlans.IsLastLayer(r) && !RuinSystem.IsResting(r, game, region.State) && r.Layer.Ra.Keys.All(i => !IsStorable(i) || CanKeep(i)))
+                .SelectMany(r => r.Def.FootprintAt(r.O)).Where(t => Paths.Neighbors(t).Any(region.Map.IsWalkable)),
+            RuleIds.Nhat => region.State.DongList.Where(d => IsStorable(d.Mon) && IsLoose(region, d)).Select(d => d.O),
+            RuleIds.PhuDung => SitesToHammer(region),
+            RuleIds.ChamRuong => crops.Where(c => !IsRipe(c)).Select(c => c.O),
+            RuleIds.MuaBan => calendar.BoatIsHere && data.BanDo[region.State.BanDo].BenDo is { } pier && HasBusinessWithTheBoat() ? [pier] : [],
+            _ => ResourcesToGather(activity, region),
+        };
         return [.. all.Where(t => !IsTaken(activity, region, t) && !IsNearPlayer(region, t))];
     }
+
+    /// <summary>Công trình còn dở thì mấy người cùng đóng. Không có cái nào dở thì mỗi nhà một người sửa sang.</summary>
+    private IEnumerable<Tile> SitesToHammer(Region region)
+    {
+        ILookup<bool, TrangThaiCongTrinh> sites = region.State.CongTrinhList.Where(c => !data.CongTrinh[c.Loai].DiQua).ToLookup(c => data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
+        IEnumerable<Tile> Free(bool finished, int most) => sites[finished].Select(c => data.CongTrinh[c.Loai].FootprintAt(c.O).ToArray())
+            .Where(site => site.Count(t => IsTaken(RuleIds.PhuDung, region, t)) < most).SelectMany(site => site).Where(t => Paths.Neighbors(t).Any(region.Map.IsWalkable));
+        return Free(finished: false, MostHammering).ToArray() is { Length: > 0 } unfinished ? unfinished : Free(finished: true, most: 1);
+    }
+
+    private Tile[] ResourcesToGather(string activity, Region region)
+    {
+        // Hỏi làng cần gì một lần cho mỗi loại, vì hỏi lại ở từng ô thì chậm.
+        TaiNguyen[] wanted = [.. data.TaiNguyen.Values.Where(r => r.Viec == activity && r.Ra.Keys.All(i => plans.Wants(i) && StorageFor(i) != null))];
+        return wanted.Length == 0 ? [] : Leftover([.. Tiles(region).Where(t => region.Map.OriginalResourceAt(t) is { } r && wanted.Contains(r))], t => region.Map.ResourceAt(t) != null);
+    }
+
+    private IEnumerable<Tile> FieldsToSow(Region region)
+    {
+        bool[] kinds = [.. Body.TuiList.Select(s => data.CropFrom(s.Mon)).OfType<Cay>().Select(c => c.Ngap).Distinct()];
+        bool IsFree(Tile t) => !region.State.RuongList.Exists(c => c.O == t) && !region.State.DongList.Exists(d => d.O == t);
+        Tile[] fields = [.. Tiles(region).Where(t => region.Map.GroundAt(t) is { Gieo: true } g && kinds.Contains(g.Ngap))];
+        Tile[] own = [.. fields.Where(t => Group.Ruong.Contains(t) && IsFree(t))];
+        // Ruộng nhóm mình trước, rồi tới ruộng chung của làng; ruộng của nhóm khác thì để họ.
+        return own.Length > 0 ? own : kinds.SelectMany(flooded =>
+            Leftover([.. fields.Where(t => region.Map.GroundAt(t).Ngap == flooded && !data.BanChoi.Nhom.Any(n => n.Ruong.Contains(t)))], IsFree));
+    }
+
+    /// <summary>Phần còn dùng được, rỗng khi chỉ còn lại phần của người chơi.</summary>
+    private Tile[] Leftover(Tile[] all, Func<Tile, bool> isFree) =>
+        all.Where(isFree).ToArray() is var free && free.Length > Math.Ceiling(all.Length * data.BanChoi.ChuaLai) ? free : [];
 
     /// <summary>Người chơi đang ở ngay đó, nên việc ở đó là của họ.</summary>
     private bool IsNearPlayer(Region region, Tile t) => (region.State.LangId, region.State.VungId) == (game.NguoiChoi.LangId, game.NguoiChoi.VungId)
         && Distance(t, PlayerTile()) <= data.BanChoi.TranhNguoiChoi;
 
-    /// <summary>Món cất được và làng còn cần.</summary>
-    private bool IsWanted(string item) => IsStorable(item) && Here.Stock.InStock(item) < data.BanChoi.GiuToiDa && StorageFor(item) != null;
+    /// <summary>Có chỗ để mang tới: kho còn chỗ, hoặc sân phơi cho món còn ướt.</summary>
+    private bool CanKeep(string item) => data.Mon[item].Loai == RuleIds.DoUot ? YardSpot(item) != null : StorageFor(item) != null;
 
-    /// <summary>Đồ nhẹ như hạt giống, đồ cũ là của người chơi; đồ ướt cần sân phơi. Cả hai đều để lại.</summary>
-    private bool IsStorable(string item) => data.Mon[item].Loai is not (RuleIds.DoNhe or RuleIds.DoUot);
+    /// <summary>Ôm trên tay được. Đồ nhẹ như hạt giống, đồ cũ rơi ra là của người chơi.</summary>
+    private bool IsStorable(string item) => data.Mon[item].Loai != RuleIds.DoNhe;
+
+    /// <summary>Đống hàng nằm vương ngoài đất, chưa ai nhận, không phải đang phơi, và có chỗ mang về.</summary>
+    private bool IsLoose(Region region, TrangThaiDong pile) => region.Map.DriesInto(pile.O, pile.Mon) == null
+        && !IsNearPlayer(region, pile.O) && !IsTaken(RuleIds.Nhat, region, pile.O) && CanKeep(pile.Mon);
+
+    /// <summary>Một ô sân phơi hợp với món này, ô chưa có gì trước.</summary>
+    private (Region Region, Tile Tile)? YardSpot(string item)
+    {
+        foreach (Region region in VillageRegions())
+            if (Tiles(region).Where(t => region.Map.DriesInto(t, item) != null).ToArray() is { Length: > 0 } yard)
+                return (region, yard.MinBy(t => (region.State.DongList.Exists(d => d.O == t) || IsTaken(RuleIds.Phoi, region, t), t.Y, t.X)));
+        return null;
+    }
+
+    // ---- Mua bán ----
+
+    private bool HasBusinessWithTheBoat() => TradesToMake().Any(c => c is not BuyAnimal animal || regions.Any(r => r.Animals.HasRoomFor(animal.AnimalId)));
+
+    /// <summary>Bán phần làng không cần, rồi mua hạt giống, vật liệu còn thiếu cho công trình đang định dựng, và con giống.</summary>
+    private IEnumerable<ICommand> TradesToMake()
+    {
+        Thuyen boat = data.Thuyen;
+        foreach (string item in boat.ThuMua.Keys)
+            if (game.Xu < data.BanChoi.DuXu && plans.Surplus(item) / boat.LoThuMua * boat.LoThuMua is > 0 and var amount) yield return new SellGoods(item, amount);
+        foreach (Cay crop in data.Cay.Values)
+            if (boat.Ban.TryGetValue(crop.Hat, out int price) && CanPay(price * boat.LoBan, 0) && Body.TuiList.Where(s => s.Mon == crop.Hat).Sum(s => s.So) < 2 * boat.LoBan && NeedsSeeds(crop))
+                yield return new BuyItem(crop.Hat, boat.LoBan);
+        foreach (string item in plans.Next().SelectMany(p => p.Def.ChiPhi.Keys).Distinct())
+            if (boat.Ban.TryGetValue(item, out int price) && plans.Wants(item) && CanPay(price * boat.LoBanVatLieu, data.BanChoi.ChuaXu) && Here.Stock.RoomFor(item) >= boat.LoBanVatLieu)
+                yield return new BuyItem(item, boat.LoBanVatLieu);
+        foreach ((string animal, int price) in boat.BanVatNuoi)
+            if (CanPay(price, data.BanChoi.ChuaXu)) yield return new BuyAnimal(animal);
+    }
+
+    private bool CanPay(int xu, int keep) => xu + keep <= game.Xu;
+
+    /// <summary>Hạt mọi người đang có chưa đủ gieo kín ruộng loại này.</summary>
+    private bool NeedsSeeds(Cay crop)
+    {
+        int seeds = game.BanChoiList.Append(null).Sum(b => (b?.Than ?? game.NguoiChoi).TuiList.Where(s => data.CropFrom(s.Mon)?.Ngap == crop.Ngap).Sum(s => s.So));
+        return regions.Sum(r => Tiles(r).Count(t => r.Map.GroundAt(t) is { Gieo: true } g && g.Ngap == crop.Ngap)) > seeds;
+    }
+
+    /// <summary>Đứng ở bến: làm từng việc mua bán cho tới khi không còn gì cần.</summary>
+    private bool TradeHere()
+    {
+        bool traded = false;
+        while (TradesToMake().FirstOrDefault(c => Hands.Actions.CheckTrade(c) == Result.OK) is { } command)
+        {
+            Hands.Actions.Trade(command);
+            traded = true;
+        }
+        return traded;
+    }
 
     private TrangThaiDong? LoosePile(string item, Tile around, int within) => Here.State.DongList
         .Where(d => d.Mon == item && Distance(d.O, around) <= within && !IsTaken(RuleIds.Nhat, Here, d.O)).MinBy(d => (Distance(d.O, around), d.Id));
@@ -323,6 +464,20 @@ internal sealed class CompanionSystem(
             return;
         }
         Face(plan.O);
+        if (plan.Viec is RuleIds.DungNha or RuleIds.MuaBan)
+        {
+            if (plan.Viec == RuleIds.DungNha ? Build(plan.O) : TradeHere()) me.SoViec++;
+            me.YDinh = null;
+            me.Cho = Seconds(ShortestStay, LongestStay);
+            return;
+        }
+        if (RuleIds.SideWork.Contains(plan.Viec))
+        {
+            // Giữ ý định trong lúc làm, để phần hình biết là đang làm chứ không phải đứng nghỉ.
+            me.Cho = Seconds(0.5 * data.BanChoi.GiayLam[plan.Viec], data.BanChoi.GiayLam[plan.Viec]);
+            me.SoViec++;
+            return;
+        }
         if (Hands.Actions.CanDo(plan.Viec, plan.O))
         {
             Hands.Actions.Start(new Hint(plan.Viec, plan.O));
@@ -364,7 +519,7 @@ internal sealed class CompanionSystem(
 
     // ---- Nhìn quanh ----
 
-    private static bool IsWork(string activity) => activity is not (RuleIds.Nhat or RuleIds.CatKho) && !RuleIds.CompanionPastimes.Contains(activity);
+    private static bool IsWork(string activity) => activity is not (RuleIds.CatKho or RuleIds.Phoi) && !RuleIds.CompanionPastimes.Contains(activity);
 
     private int StepsFrom(Tile t, Tile goal)
     {
@@ -414,9 +569,9 @@ internal sealed class CompanionSystem(
 
     private string PickWeighted(IReadOnlyList<string> activities)
     {
-        double left = Next() * activities.Sum(a => _def.Thich[a]);
+        double left = Next() * activities.Sum(a => _def.Thich.GetValueOrDefault(a, 1));
         foreach (string a in activities)
-            if ((left -= _def.Thich[a]) < 0) return a;
+            if ((left -= _def.Thich.GetValueOrDefault(a, 1)) < 0) return a;
         return activities[^1];
     }
 }

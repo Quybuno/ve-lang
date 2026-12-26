@@ -12,7 +12,7 @@ namespace VeLang.Game;
 /// </summary>
 public partial class CompanionTags : Node2D
 {
-    private const int NameSize = 24, TalkSize = 24, Gap = 4, Outline = 8, Padding = 8, MostTalking = 3;
+    private const int NameSize = 24, TalkSize = 24, Gap = 4, Outline = 8, Padding = 8, MostTalking = 3, HudHeight = 104;
     private const double TalkSeconds = 3.5;
 
     /// <summary>Nghe được người cách chừng này ô.</summary>
@@ -61,7 +61,8 @@ public partial class CompanionTags : Node2D
         if (_sim == null) return;
         Color paper = new("#F5DFB0"), edge = new("#96633A"), ink = new("#4A2C1A"), light = new("#FFF8E8"), dark = new("#2B1E15"), own = new("#FFD65A");
         Transform2D toScreen = GetViewport().GetCanvasTransform();
-        List<Rect2> taken = [];
+        // Dải trên cùng đã có giờ, ngày và việc trước mắt, nên không vẽ tên ở đó.
+        List<Rect2> taken = [new(0, 0, GetViewportRect().Size.X, HudHeight)];
         // Tên của chính người chơi hiện trước và màu khác, để không lạc mình giữa đám đông.
         DrawName(_display.Chu["ban_choi_noi.ban"], toScreen * (_player.Position - new Vector2(0, _standing.PlayerHeight)), own, dark, taken);
         foreach (TrangThaiBanChoi b in Nearby().OrderBy(b => !_talking.ContainsKey(b.Id)).ThenBy(Away))

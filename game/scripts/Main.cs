@@ -37,7 +37,7 @@ public partial class Main : Node2D
 
     public override void _Ready()
     {
-        Dictionary<string, string> files = DataFiles.ReadAll();
+        Dictionary<string, string> files = DataFiles.ReadAll(Together);
         GameData data;
         SoundData sounds;
         try
@@ -214,6 +214,10 @@ public partial class Main : Node2D
         // Tin vui lớn nhất hiện trước, cùng lúc với nhạc mừng của nó.
         foreach (VillageLevelUp up in events.OfType<VillageLevelUp>()) _hud.ShowLevelUp(up.Level);
         foreach (VillagerArrived arrived in events.OfType<VillagerArrived>()) _hud.ShowArrival(arrived.VillagerId);
+        foreach (CompanionHouseReady ready in events.OfType<CompanionHouseReady>())
+            _hud.ShowNews(_display.Text("tin.ban_co_nha", ("ten", string.Join(", ", _sim.State.BanChoi!.Where(b => b.Nha == ready.BuildingId).Select(b => _display.Chu[CompanionLook.Key(b.Id)])))));
+        foreach (CompanionBuilt built in events.OfType<CompanionBuilt>())
+            _hud.ShowNews(_display.Text("tin.ban_dat_nha", ("ten", _display.Chu[CompanionLook.Key(built.CompanionId)]), ("nha", _display.Chu[$"cong_trinh.{built.DefId}"].ToLowerInvariant())));
         if (morning && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
         if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())

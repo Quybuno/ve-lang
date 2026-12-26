@@ -143,7 +143,8 @@ public sealed class TrangThaiNguoiChoi(
 /// <param name="soViec">Số việc đã làm cho làng hôm nay.</param>
 /// <param name="yDinh">Null khi chưa nghĩ ra việc kế tiếp.</param>
 /// <param name="oToi">Ô đang bước tới, null khi đang đứng giữa một ô.</param>
-public sealed class TrangThaiBanChoi(string id, TrangThaiNguoiChoi than, uint hat, int cho, int soViec, YDinh? yDinh, Tile? oToi)
+/// <param name="nha">Id căn nhà nhóm mình đã dựng, kể cả khi còn dở. Null khi chưa có.</param>
+public sealed class TrangThaiBanChoi(string id, TrangThaiNguoiChoi than, uint hat, int cho, int soViec, YDinh? yDinh, Tile? oToi, int? nha = null)
 {
     public string Id { get; } = id;
     public TrangThaiNguoiChoi Than { get; } = than;
@@ -152,8 +153,12 @@ public sealed class TrangThaiBanChoi(string id, TrangThaiNguoiChoi than, uint ha
     public int SoViec { get; internal set; } = soViec;
     public YDinh? YDinh { get; internal set; } = yDinh;
     public Tile? OToi { get; internal set; } = oToi;
+    public int? Nha { get; internal set; } = nha;
 
-    internal TrangThaiBanChoi Copy() => new(Id, Than.Copy(), Hat, Cho, SoViec, YDinh, OToi);
+    /// <summary>Đang làm một việc trong <see cref="RuleIds.SideWork"/>, tới khi <see cref="Cho"/> hết.</summary>
+    public bool DangLamThem => YDinh != null && RuleIds.SideWork.Contains(YDinh.Viec) && Cho > 0;
+
+    internal TrangThaiBanChoi Copy() => new(Id, Than.Copy(), Hat, Cho, SoViec, YDinh, OToi, Nha);
 }
 
 /// <param name="Viec">Một việc của phím E, hoặc một trong <see cref="RuleIds.CompanionPastimes"/>.</param>

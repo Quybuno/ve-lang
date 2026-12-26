@@ -23,6 +23,17 @@ internal sealed class CalendarSystem(GameData data, GameState state)
         }
     }
 
+    /// <summary>Hôm nay là ngày thứ mấy kể từ chuyến thuyền gần nhất, hoặc từ đầu ván; ngày thuyền ghé là 1.</summary>
+    public int DaysSinceBoat
+    {
+        get
+        {
+            int day = state.Ngay;
+            while (day > 1 && !IsListed(data.Thuyen.NgayGhe, day)) day--;
+            return state.Ngay - day + 1;
+        }
+    }
+
     /// <summary>Ngày trong mùa đếm từ 1. Hết mùa thì đếm lại.</summary>
     private bool IsListed(IReadOnlyDictionary<string, IReadOnlyList<int>> daysOfSeasons, int day) =>
         daysOfSeasons.TryGetValue(Season, out IReadOnlyList<int>? days) && days.Contains((day - 1) % data.ThoiTiet.SoNgayMotMua + 1);

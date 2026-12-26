@@ -57,18 +57,28 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         const string file = GameData.BanChoiFile;
         BanChoi b = data.BanChoi;
         Check(b.ChuaLai is >= 0 and <= 1, file, "chua_lai", "Phải từ 0 tới 1.");
-        Positive(b.GiuToiDa, file, "giu_toi_da");
+        Check(b.DuTru >= 0, file, "du_tru", "Không được âm.");
+        Check(b.ChuaXu >= 0, file, "chua_xu", "Không được âm.");
+        Positive(b.DungMoiNgay, file, "dung_moi_ngay");
+        Check(b.DuXu >= 0, file, "du_xu", "Không được âm.");
+        foreach (string action in RuleIds.TimedActions.Concat(data.TaiNguyen.Values.Select(t => t.Viec)).Concat(RuleIds.SideWork).Distinct())
+            Check(b.GiayLam.GetValueOrDefault(action) > 0, file, $"giay_lam.{action}", "Phải có và lớn hơn 0.");
+        Positive(b.GiayMocLai, file, "giay_moc_lai");
+        foreach (string item in b.BanDau.Keys)
+            Check(data.Mon.TryGetValue(item, out Mon? light) && light.Loai == RuleIds.DoNhe, file, $"ban_dau.{item}", "Phải là một món đồ nhẹ.");
+        Check(data.CongTrinh.TryGetValue(b.NhaBan, out CongTrinh? house) && house.Nguoi != null && data.CanBang.DungDuoc.Contains(b.NhaBan), file, "nha_ban", "Phải là một loại nhà dựng được.");
+        for (int i = 0; i < b.DuDinh.Count; i++) OneOf([.. data.CanBang.DungDuoc, RuleIds.NhaBan], b.DuDinh[i], file, $"du_dinh[{i}]", "công trình");
         Check(b.TranhNguoiChoi >= 0, file, "tranh_nguoi_choi", "Không được âm.");
         Positive(b.GiayKet, file, "giay_ket");
-        string[] activities = [.. data.TaiNguyen.Values.Select(t => t.Viec), RuleIds.Tuoi, RuleIds.Gat, .. RuleIds.CompanionPastimes];
+        string[] activities = [.. data.TaiNguyen.Values.Select(t => t.Viec), .. RuleIds.CompanionWork, .. RuleIds.CompanionPastimes];
         for (int i = 0; i < b.Nguoi.Count; i++)
         {
             NguoiBanChoi p = b.Nguoi[i];
             string key = $"nguoi[{i}]";
             Check(b.Nguoi.Count(other => other.Id == p.Id) == 1, file, $"{key}.id", $"Id \"{p.Id}\" bị trùng.");
+            Check(p.Nhom >= 1 && p.Nhom <= b.Nhom.Count, file, $"{key}.nhom", $"Phải từ 1 tới {b.Nhom.Count}.");
             Check(p.GiayNghi is [>= 0, _] && p.GiayNghi[0] <= p.GiayNghi[1], file, $"{key}.giay_nghi", "Phải là hai số giây, số sau không nhỏ hơn số trước.");
-            Check(p.SoViec >= 0, file, $"{key}.so_viec", "Không được âm.");
-            Check(p.Thich.Keys.Any(RuleIds.CompanionPastimes.Contains), file, $"{key}.thich", "Phải có ít nhất một thú vui, để hết việc vẫn có thứ để làm.");
+            Check(p.Thich.Count > 0, file, $"{key}.thich", "Phải có ít nhất một thứ.");
             foreach ((string activity, double weight) in p.Thich)
             {
                 OneOf(activities, activity, file, $"{key}.thich.{activity}", "việc");

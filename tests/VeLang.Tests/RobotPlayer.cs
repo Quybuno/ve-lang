@@ -1,0 +1,150 @@
+using VeLang.Core;
+using VeLang.Data;
+
+namespace VeLang.Tests;
+
+/// <summary>
+/// Tay chân và mắt chung của mọi máy chơi thử. Chỉ dùng những gì phần hình cũng dùng: đi từng bước, bấm E từng việc, xem
+/// trạng thái. Làm việc gì thì từng loại máy tự quyết.
+/// </summary>
+/// <param name="detour">Đi vòng: quãng đường thật dài gấp mấy lần đường ngắn nhất.</param>
+internal abstract class RobotPlayer(GameData data, double detour, bool withCompanions)
+{
+    protected readonly Simulation _sim = Simulation.NewGame(data, withCompanions);
+    protected readonly GameData _data = data;
+    protected readonly bool _withCompanions = withCompanions;
+
+    /// <summary>Số giây thật đã chơi trong ngày.</summary>
+    protected double _seconds;
+
+    public ISimulation Sim => _sim;
+
+    // ---- Nhìn quanh ----
+
+    protected string Main => _data.BanDo.Values.First(_data.HasBed).VungId;
+    protected TrangThaiVung Village => _sim.State.Vung.First(v => v.VungId == Main);
+    protected TrangThaiVung Here => _sim.Region;
+    protected SoHang? Hand => _sim.State.NguoiChoi.Tay;
+    protected ClockTime Now => _data.CanBang.TimeAt(_sim.State.BuocTrongNgay);
+    protected Tile Standing => new((int)Math.Floor(_sim.State.NguoiChoi.X), (int)Math.Floor(_sim.State.NguoiChoi.Y));
+
+    protected int Distance(Tile t) => Math.Abs(t.X - Standing.X) + Math.Abs(t.Y - Standing.Y);
+    protected IEnumerable<TrangThaiCongTrinh> Finished(TrangThaiVung region) => region.CongTrinh.Where(c => _data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
+    protected IEnumerable<TrangThaiCongTrinh> Yards() => Finished(Village).Where(c => _data.CongTrinh[c.Loai].Phoi != null);
+    protected IEnumerable<TrangThaiCongTrinh> Storages(string item) => Finished(Village).Where(c => c.Ton is { } stock
+        && _data.CongTrinh[c.Loai].Kho!.Loai.Contains(_data.Mon[item].Loai) && stock.Values.Sum() < _data.CongTrinh[c.Loai].Kho!.SucChua);
+
+    protected bool CanPutAway(string item) => _data.Mon[item].Loai switch
+    {
+        RuleIds.DoNhe => true,
+        RuleIds.DoUot => Yards().Any(),
+        _ => Storages(item).Any(),
+    };
+
+    /// <summary>Các đống nhặt được: hàng đang phơi thì để yên.</summary>
+    protected IEnumerable<TrangThaiDong> Piles(TrangThaiVung region) => region.Dong.Where(d =>
+        _data.Mon[d.Mon].Loai != RuleIds.DoUot || !Yards().Any(c => region == Village && _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(d.O)));
+
+    protected TrangThaiRuong[] Crops() => [.. Village.Ruong.OrderBy(c => c.O.Y).ThenBy(c => c.O.Y % 2 == 0 ? c.O.X : -c.O.X)];
+    protected bool IsRipe(TrangThaiRuong crop) => crop.Lon >= _data.Cay[crop.Cay].SoDemChin;
+    protected int InBag(string item) => _sim.State.NguoiChoi.Tui.Where(s => s.Mon == item).Sum(s => s.So);
+    protected string? Collector(string item) => _data.DanLang.Values.FirstOrDefault(d => d.NhanDoCu?.Contains(item) == true)?.Id;
+
+    protected IEnumerable<Tile> FreeFields(bool flooded)
+    {
+        BanDo map = _data.BanDo[Village.BanDo];
+        return map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => _data.ODat.Values.Any(o => o.KyHieu == map.Nen[t.Y][t.X] && o.Gieo && o.Ngap == flooded)
+            && !Village.Ruong.Any(c => c.O == t) && !Village.Dong.Any(d => d.O == t));
+    }
+
+    /// <summary>Tài nguyên còn trên mặt đất ở vùng này, gần nhất trước.</summary>
+    protected IEnumerable<Tile> Nearest(TrangThaiVung region, TaiNguyen resource)
+    {
+        BanDo map = _data.BanDo[region.BanDo];
+        return map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => map.Nen[t.Y][t.X] == resource.KyHieu && !region.DaLay.Any(d => d.O == t)
+            && !region.CongTrinh.Any(c => _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(t))).OrderBy(Distance);
+    }
+
+    protected Tile HomeDoor() => Village.CongTrinh.First(c => _data.CongTrinh[c.Loai].ChoNgu) is var home ? _data.CongTrinh[home.Loai].DoorAt(home.O) : default;
+
+    // ---- Tay chân ----
+
+    /// <summary>Đi tới đứng cạnh một ô, quay mặt vào và bấm E, nếu phím E đúng là làm việc này ở ô này.</summary>
+    protected bool Do(string action, string region, Tile t)
+    {
+        if (!FaceTile(region, t) || _sim.PeekInteract() is not { } hint || hint.ActionId != action || hint.Tile != t || Execute(new Interact()) != Result.OK) return false;
+        while (_sim.State.NguoiChoi.DangLam != null) Step(default);
+        return true;
+    }
+
+    protected bool FaceTile(string region, Tile t)
+    {
+        if (Here.VungId != region && !Go(region, Entrance(region))) return false;
+        IReadOnlyDictionary<Tile, int> steps = Paths.DistancesFrom(Standing, _sim.Map.IsWalkable);
+        Tile[] sides = [.. Paths.Neighbors(t).Where(steps.ContainsKey).OrderBy(n => steps[n])];
+        if (sides.Length == 0 || !Go(region, sides[0])) return false;
+        Step(new MoveInput(t.X - sides[0].X, t.Y - sides[0].Y));
+        return true;
+    }
+
+    /// <summary>Tìm người này và đứng trước mặt. Người đang đi thì chờ thêm vài lần.</summary>
+    protected bool MeetPerson(string id)
+    {
+        for (int tries = 0; tries < 5; tries++)
+        {
+            if (Village.DanLang.FirstOrDefault(p => p.Loai == id) is not { } person || _sim.IsHome(person)) return false;
+            if (FaceTile(Main, person.O) && _sim.PeekInteract() is { } hint && hint.VillagerId == id) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Ô đứng khi vừa bước sang vùng kia.</summary>
+    protected Tile Entrance(string region) => _data.BanDo[Here.BanDo].LoiDi.First(way => way.Vung == region).Toi;
+
+    protected bool Go(string region, Tile goal)
+    {
+        if (Here.VungId != region)
+        {
+            Go(Here.VungId, _data.BanDo[Here.BanDo].LoiDi.First(way => way.Vung == region).O);
+            if (Here.VungId != region) return false;
+        }
+        TrangThaiVung start = Here;
+        IReadOnlyDictionary<Tile, int> left = Paths.DistancesFrom(goal, _sim.Map.IsWalkable);
+        while (Here == start && Standing != goal)
+        {
+            if (!left.TryGetValue(Standing, out int distance)) return false;
+            WalkTo(Paths.Neighbors(Standing).First(n => left.TryGetValue(n, out int d) && d < distance));
+            for (int i = 0; i < (detour - 1) * _data.CanBang.BuocMoiGiay / _data.CanBang.NguoiChoi.TocDo; i++) Step(default);
+        }
+        if (Here == start) WalkTo(goal);
+        return true;
+    }
+
+    /// <summary>Đi thẳng tới tâm một ô kề, dừng giữa chừng nếu vừa sang vùng khác.</summary>
+    protected void WalkTo(Tile t)
+    {
+        double close = _data.CanBang.NguoiChoi.TocDo / _data.CanBang.BuocMoiGiay;
+        for (TrangThaiVung start = Here; Here == start;)
+        {
+            double dx = t.X + 0.5 - _sim.State.NguoiChoi.X, dy = t.Y + 0.5 - _sim.State.NguoiChoi.Y;
+            MoveInput move = new(Math.Abs(dx) < close ? 0 : Math.Sign(dx), Math.Abs(dy) < close ? 0 : Math.Sign(dy));
+            if (move == default) return;
+            Step(move);
+        }
+    }
+
+    /// <summary>Mọi lệnh đều đi qua đây.</summary>
+    protected virtual Result Execute(ICommand command) => _sim.Execute(command);
+
+    /// <summary>Mọi bước đều đi qua đây.</summary>
+    protected virtual void Step(MoveInput move)
+    {
+        _sim.Step(move);
+        _seconds += 1.0 / _data.CanBang.BuocMoiGiay;
+    }
+
+    protected void Wait(double seconds)
+    {
+        for (int i = 0; i < seconds * _data.CanBang.BuocMoiGiay; i++) Step(default);
+    }
+}

@@ -38,6 +38,8 @@ internal sealed class Region
     public ActionSystem Actions => _player.Actions;
     public BuildingSystem Buildings { get; }
 
+    public Tile? GrowOldest(Func<Tile, bool> isBusy) => _player.Resources.GrowOldest(isBusy);
+
     /// <summary>Các việc 2 tới 5 của một đêm, mục 2.5 của MILESTONE_1_PLAN.md, rồi cây cỏ mọc lại ở chỗ còn trống.</summary>
     public void Night()
     {
