@@ -188,12 +188,17 @@ Theo `ART_UI_SPEC.md`. Giá tra ngày 26/12/2026, tính bằng lượt vẽ củ
 
 | Hình | Tên tệp | Cách xếp |
 |---|---|---|
-| Nền lặp lại, cỏ tranh | `co.png` | Một ô 16 × 16 |
+| Nền lặp lại, đất đã tưới, lớp của nền hoang | `co.png`, `ruong_uot.png`, `lop.co_dai.png` | 1 tới 4 ô 16 × 16 xếp hàng ngang; mỗi chỗ trên bản đồ dùng một ô, để mặt đất không lặp thành hàng |
 | Nền ghép mép với cỏ | `duong_dat.png` | 64 × 64, 16 ô hình. Số thứ tự là tổng của 8 (trên trái), 4 (trên phải), 2 (dưới trái), 1 (dưới phải) cho những góc là đường |
 | Cây chặn đường | `cay_go.png` | Tối đa 48 × 64, gốc ở giữa cạnh dưới |
+| Bụi đi qua được | `co_tranh.png` | Như nền lặp lại, hoặc một bụi đứng tối đa 24 × 32 |
+| Cây đa, lũy tre | `cay_da.png` | Tối đa 112 × 112, đứng ở cạnh dưới của cụm ô. Cụm rộng hơn hình thì xếp nhiều hình cạnh nhau |
+| Cây trồng | `ngo.png` | Mỗi hình rộng 16, cao tới 32; xếp từ mới gieo tới chín, hình cuối là lúc chín |
+| Món hàng, đồ cũ | `mon.go.png` | 16 × 16; một hình, hoặc bốn hình cho bốn mức của đống. Dùng cho đống trên đất, hàng đội đầu và mọi bảng |
+| Thuyền | `thuyen.png` | Rộng 80, cao 32 tới 64 |
 | Công trình | `nha_tranh.khung.png` | Mỗi hình một tệp; bằng nền, cộng tối đa 8 px mỗi bên và 16 px phía trên |
 | Người | `nguoi_choi.png` | Khung 24 × 32; 4 hàng là xuống, lên, trái, phải; 4 cột là dáng đi. Chỉ có 1 hàng hoặc 1 cột cũng dùng được |
 | Vật nuôi, xe trâu | `ga.png` | Tối đa 32 × 24 |
 
-- Chưa có chỗ cắm: đống hàng, cây trồng, nền hoang, cây đa, thuyền, đồ cũ. Làm khi vẽ tới.
+- Chưa có chỗ cắm: cột hàng trên nền kho. Hàng phải nằm vừa mặt trước của kho, nên làm cùng lúc với hình kho.
 - `[mở]` Tiếng và nhạc: gói hiện tại của PixelLab không cho làm. Chọn giữa kho tiếng miễn phí có giấy phép rõ ràng, và nâng gói.
