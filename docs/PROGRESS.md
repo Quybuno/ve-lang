@@ -67,8 +67,8 @@ godot --headless --path game --export-release Windows
 
 ## Làm tiếp từ đâu
 
-- T0 tới T10 đã vào `main`. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.
-- Kế hoạch Mốc 2: `MILESTONE_2_PLAN.md`. Làm liên tục trên `dev`, song song với việc chờ chơi thử. Các đầu việc vẽ hình chờ chủ dự án duyệt lượt vẽ.
+- Mốc 1 và Mốc 2 đã vào `main` ngày 26/12/2026, chờ chủ dự án nghiệm thu. Bản Windows xuất từ `2f060f9` trên Linux; đã chạy bản xuất trên Linux, chưa mở `VeLang.exe` của lần này trên Windows. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.
+- Kế hoạch Mốc 2: `MILESTONE_2_PLAN.md`. Việc kế tiếp là người thật chơi thử rồi sửa theo góp ý, chưa thêm nội dung Mốc 3. Vẽ bằng PixelLab vẫn chờ chủ dự án duyệt lượt vẽ.
 - Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
 - Bố cục làng cũ xếp lại theo phương án A ngày 26/12/2026, đã vào `dev`; tọa độ ở mục 3 của `ART_UI_SPEC.md`. Xếp lại nữa thì chạy `PlaythroughTests`, vì quãng đường đi bộ làm lệch nhịp. Bản lưu không còn hợp bản đồ thì game cất riêng thành `.hong` và mở ván mới. Đã chạy game thật trên Linux, chưa mở trên Windows.
 - Định hướng rút từ Stardew Valley đã được duyệt ngày 26/12/2026 và ghi vào `GDD.md`. Cùng ngày, Mốc 1 đổi bốn số: kho 200 lên 500, mỗi bụi cỏ tranh 5 rơm còn 2, ngô cho thêm 2 rơm, ngô chín sau 2 đêm thay vì 4.
