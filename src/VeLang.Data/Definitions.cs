@@ -9,12 +9,14 @@ public interface IDefinition
 }
 
 /// <param name="CanCongCu">Việc nào cần công cụ gì. Việc trên tài nguyên thì ghi ở chính tài nguyên đó; không ghi là làm tay không.</param>
+/// <param name="GioKhoiBep">Nhà có dân ở lên khói bếp trong khoảng giờ này.</param>
 public sealed record CanBang(
     int BuocMoiGiay,
     int BuocMoiPhutGame,
     ClockTime GioDay,
     ClockTime GioDung,
     ClockTime GioLenDen,
+    ClockRange GioKhoiBep,
     ChiSoNguoiChoi NguoiChoi,
     ChiSoDanLang DanLang,
     int BanKinhGopDong,
@@ -40,6 +42,9 @@ public sealed record CanBang(
 
     /// <summary>Số bước dân làng đi hết một ô.</summary>
     public int BuocMoiO => Math.Max(1, (int)Math.Round(BuocMoiGiay / DanLang.TocDo, MidpointRounding.AwayFromZero));
+
+    /// <summary>Số bước người ra đón và người mới về đứng nói chuyện với nhau.</summary>
+    public int GreetingSteps => (int)Math.Round(DanLang.GiayDonNguoi * BuocMoiGiay, MidpointRounding.AwayFromZero);
 
     /// <summary>Đống hàng cao mấy bậc: số ngưỡng trong <c>bac_dong</c> mà lượng hàng đã đạt.</summary>
     public int StackHeight(int amount) => BacDong.Count(threshold => amount >= threshold);
@@ -67,7 +72,8 @@ public sealed record ChiSoTui(int SoLoai, int MoiLoai);
 /// <param name="GiayViecVat">Làm một việc vặt chừng này giây rồi sang việc khác.</param>
 /// <param name="TamViecVat">Việc vặt làm cách cửa kho, cửa chuồng nhiều nhất chừng này ô.</param>
 /// <param name="TamGheThem">Gánh chưa đầy thì ghé thêm đống cùng món cách nhiều nhất chừng này ô đường đi.</param>
-public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec, double GiayViecVat, int TamViecVat, int TamGheThem);
+/// <param name="GiayDonNguoi">Người ra đón và người mới về nói chuyện ở cửa mấy giây thật, mỗi người một câu.</param>
+public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec, double GiayViecVat, int TamViecVat, int TamGheThem, double GiayDonNguoi);
 
 public sealed record Mon(string Id, string Loai) : IDefinition;
 
@@ -224,6 +230,7 @@ public sealed record VatNuoi(
 /// <param name="LichMua">Lịch của ngày mưa. Null thì như ngày thường.</param>
 /// <param name="Thich">Những món người này thích được tặng.</param>
 /// <param name="ThichGan">Loại công trình mà người này thích ở gần.</param>
+/// <param name="DonNguoiMoi">Có hộ mới dọn về thì người này bỏ việc đang làm, ra cửa nhà mới đón.</param>
 /// <param name="Loi">Những điều người này hay nói, xếp từ đáng nói nhất. Null thì không bắt chuyện được.</param>
 public sealed record DanLang(
     string Id,
@@ -238,7 +245,8 @@ public sealed record DanLang(
     IReadOnlyList<ViecVat>? ViecVat = null,
     IReadOnlyList<MucLich>? LichMua = null,
     IReadOnlyList<string>? Thich = null,
-    string? ThichGan = null) : IDefinition
+    string? ThichGan = null,
+    bool DonNguoiMoi = false) : IDefinition
 {
     /// <summary>Việc trong lịch lúc này: dòng cuối cùng đã tới giờ.</summary>
     public string DoingAt(ClockTime time, bool raining) => (raining && LichMua != null ? LichMua : Lich).Last(l => l.Tu <= time).Lam;

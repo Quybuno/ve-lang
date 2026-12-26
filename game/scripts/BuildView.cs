@@ -241,6 +241,7 @@ public partial class BuildView : Node2D
             if (c != _moving) DrawRange(_data.CongTrinh[c.Loai], c.O, well);
         if (_shown == null) return;
         DrawRange(_shown, _shownAt, well);
+        DrawPilesInReach(_shown, _shownAt);
 
         Rect2 ground = WorldView.GroundRect(_shown, _shownAt);
         Color edge = _good ? GoodEdge : BadEdge;
@@ -263,6 +264,18 @@ public partial class BuildView : Node2D
     {
         if ((well ? def.Nuoc?.Tam : def.Kho?.Tam) is { } range)
             DrawArc(WorldView.GroundRect(def, origin).GetCenter(), (float)range * WorldView.TilePx, 0, Mathf.Tau, 96, new Color(_display.MauTam["tam_kho"]), 1);
+    }
+
+    /// <summary>Đang cầm kho thì tô những đống hàng mà từ chỗ này dân sẽ gánh về được.</summary>
+    private void DrawPilesInReach(CongTrinh def, Tile origin)
+    {
+        if (def.Kho is not { } storage) return;
+        Color color = new(_display.MauTam["tam_kho"]);
+        foreach (Tile t in _sim!.Region.Dong.Where(d => storage.Loai.Contains(_data.Mon[d.Mon].Loai) && def.Reaches(origin, d.O, storage.Tam)).Select(d => d.O).Distinct())
+        {
+            DrawRect(WorldView.TileRect(t), new Color(color, 0.35f));
+            DrawRect(WorldView.TileRect(t).Grow(-0.5f), color, filled: false, width: 1);
+        }
     }
 
     /// <summary>Kẻ ô trên mọi nền dựng được công trình đang cầm.</summary>

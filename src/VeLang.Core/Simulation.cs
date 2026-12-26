@@ -68,6 +68,12 @@ public interface ISimulation
     /// <summary>Đã thân với người này tới mức nào, 0 là chưa.</summary>
     int FriendshipWith(string villagerId);
 
+    /// <summary>
+    /// Trên ô này có hàng mà dân làng không bao giờ gánh giúp, vì nằm ngoài tầm mọi kho. Làng chưa có ai gánh hàng, hoặc chưa kho nào
+    /// nhận món đó, thì không tính.
+    /// </summary>
+    bool IsTooFarToHaul(Tile t);
+
     /// <summary>Lượng một món trong mọi kho của làng.</summary>
     int InStock(string item);
 
@@ -109,8 +115,9 @@ public sealed class Simulation : ISimulation
     /// <param name="withCompanions">Bản cùng chơi thử: người chơi máy nào trong <c>ban_choi.json</c> chưa có mặt thì vào làng luôn.</param>
     public Simulation(GameData data, GameState state, bool withCompanions = false)
     {
-        // Ngày vừa được chỉnh ngắn lại thì bản lưu cũ có thể đang ở sau giờ cuối ngày.
+        // Dữ liệu vừa chỉnh lại thì bản lưu cũ có thể đang ở sau giờ cuối ngày, hoặc có nhà đã dựng lâu hơn số đêm bây giờ.
         state.BuocTrongNgay = Math.Min(state.BuocTrongNgay, data.CanBang.BuocMoiNgay);
+        foreach (TrangThaiCongTrinh c in state.VungList.SelectMany(v => v.CongTrinhList)) c.DemDaQua = Math.Min(c.DemDaQua, data.CongTrinh[c.Loai].SoDem);
         _data = data;
         State = state;
         _time = new TimeSystem(data, state);
@@ -248,6 +255,13 @@ public sealed class Simulation : ISimulation
     public Tile? PlaceOf(TrangThaiVatNuoi animal) => _here.Animals.PlaceOf(animal);
 
     public int FriendshipWith(string villagerId) => _friends.LevelOf(villagerId);
+
+    public bool IsTooFarToHaul(Tile t)
+    {
+        Region[] village = [.. _regions.Where(r => r.State.LangId == Region.LangId)];
+        bool hasHauler = village.SelectMany(r => r.State.DanLangList).Any(v => _data.DanLang[v.Loai].Lich.Any(l => l.Lam is RuleIds.LamViec or RuleIds.DungNha));
+        return hasHauler && Region.DongList.Exists(d => d.O == t && village.Any(r => r.Storage.Accepting(d.Mon).Any()) && !_here.Villagers.WillCollect(d));
+    }
 
     public int InStock(string item) => _here.Stock.InStock(item);
 

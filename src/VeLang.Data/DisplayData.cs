@@ -17,10 +17,10 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         "am.tieu_de", "am.nhac", "am.nen", "am.dong",
         "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi",
         "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha", "muc_tieu.len_cap", "muc_tieu.ho",
-        "chieu_lai.nhan", "kho.de_danh", "kho.ghi_chu", "thuyen.de_danh",
+        "chieu_lai.nhan", "hud.xa_kho", "kho.de_danh", "kho.ghi_chu", "thuyen.de_danh",
     ];
     private static readonly string[] OtherColors =
-        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao", "chau_hoa", "hoa"];
+        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao", "chau_hoa", "hoa", "khoi_bep"];
 
     /// <summary>Màu của một công trình: tìm theo <c>id.hinh</c> trước, không có thì theo <c>id</c>.</summary>
     public string? BuildingColor(string id, string stage) =>
@@ -48,6 +48,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.DanLang.Values.SelectMany(d => d.NhanDoCu ?? []).Select(item => $"chuyen.{item}"),
             .. data.VatNuoi.Keys.SelectMany(id => (string[])[$"vat_nuoi.{id}", $"ten_goi.{id}"]),
             .. data.DanLang.Values.Where(d => d.Loi != null).SelectMany(d => (string[])[$"qua.{d.Id}.thich", $"qua.{d.Id}.khac", $"chao.{d.Id}"]),
+            .. data.DanLang.Values.Where(d => d.VeKhi != null && data.DanLang.Values.Any(host => host.DonNguoiMoi)).SelectMany(d => (string[])[$"don.{d.Id}", $"dap.{d.Id}"]),
             .. data.CapLang.Select(level => $"cap_lang.{level.Id}"),
             .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Concat(RuleIds.FishingActions).Append(RuleIds.VuotVe).Select(id => $"viec.{id}"),
             .. data.CongCu.Keys.Select(id => $"cong_cu.{id}"),

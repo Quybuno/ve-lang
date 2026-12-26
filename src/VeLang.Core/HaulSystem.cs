@@ -98,6 +98,9 @@ internal sealed class HaulSystem(GameData data, TrangThaiVung state, VillageMap 
         }
     }
 
+    /// <summary>Đống này nằm trong tầm một kho nhận món đó, dù lúc này kho có còn chỗ hay không.</summary>
+    public bool IsWithinReach(TrangThaiDong pile) => storage.Destinations(pile.Mon).Any(s => MayBring(pile, s, only: null));
+
     private int Reserved(int pileId) =>
         state.DanLangList.Sum(v => v.Viec?.Stops().Where(s => s.Dong == pileId).Sum(s => s.So) ?? 0);
 }

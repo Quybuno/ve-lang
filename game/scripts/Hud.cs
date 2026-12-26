@@ -265,7 +265,8 @@ public partial class Hud : CanvasLayer
         if (!_action.Visible) return;
         _actionName.Visible = hint != null;
         _message.Visible = hint == null;
-        if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data, _sim.Map)}";
+        // Dân sẽ không gánh giúp thì phải nói ngay lúc nhặt, không thì người chơi cứ để đó mà chờ.
+        if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data, _sim.Map)}" + (h.ActionId == RuleIds.Nhat && _sim.IsTooFarToHaul(h.Tile) ? $"\n{_display.Chu["hud.xa_kho"]}" : "");
 
         // Ngay dưới ô được tác động, và không bao giờ che người chơi hay công trình phía trên.
         Tile player = new(Mathf.FloorToInt(_sim.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));

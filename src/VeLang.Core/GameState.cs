@@ -112,7 +112,7 @@ public sealed class TrangThaiVung(
         DaLayList,
         NenHoangList,
         [.. VatNuoiList.Select(a => new TrangThaiVatNuoi(a.Id, a.Loai, a.Chuong, a.DaAn, a.Ten, a.DaVuotVe))],
-        [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec, v.NgayVe))]);
+        [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec, v.NgayVe, v.NoiChuyen))]);
 }
 
 /// <param name="Ngay">Ngày đã lấy.</param>
@@ -255,10 +255,11 @@ public sealed class TrangThaiVatNuoi(int id, string loai, int chuong, bool daAn,
 /// <summary>Một người dân đã về làng. Đi từng ô một, từ tâm ô <c>O</c> sang tâm ô <c>OToi</c>; đứng yên thì hai ô là một.</summary>
 /// <param name="nha">Id của căn nhà người này ở.</param>
 /// <param name="buocDi">Số bước đã đi từ <c>O</c> sang <c>OToi</c>.</param>
-/// <param name="moiVe">Vừa dọn về, chưa về tới nhà.</param>
+/// <param name="moiVe">Vừa dọn về, chưa tới nhà hoặc còn đứng ở cửa với người ra đón.</param>
 /// <param name="viec">Việc chở hàng đang làm, null khi không có.</param>
 /// <param name="ngayVe">Ngày dọn về làng; người ở sẵn thì là ngày đầu tiên.</param>
-public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, int buocDi, bool moiVe, ViecCho? viec, int ngayVe)
+/// <param name="noiChuyen">Còn đứng nói chuyện chừng này bước nữa, null khi không nói với ai.</param>
+public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, int buocDi, bool moiVe, ViecCho? viec, int ngayVe, int? noiChuyen = null)
 {
     public string Loai { get; } = loai;
     public int Nha { get; } = nha;
@@ -268,6 +269,7 @@ public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, in
     public bool MoiVe { get; internal set; } = moiVe;
     public ViecCho? Viec { get; internal set; } = viec;
     public int NgayVe { get; } = ngayVe;
+    public int? NoiChuyen { get; internal set; } = noiChuyen;
 }
 
 /// <summary>Một chuyến chở hàng về kho hoặc ra sân phơi, có thể ghé vài đống cùng món cho đầy gánh.</summary>

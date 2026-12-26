@@ -73,6 +73,7 @@ public partial class StandingView : Node2D
     private Pictures _pictures = null!;
     private PlayerView _player = null!;
     private WorkMotion _motion = null!;
+    private KitchenSmoke _smoke = null!;
     private ISimulation? _sim;
     private float _part, _feetPx;
     private int _steps;
@@ -102,6 +103,7 @@ public partial class StandingView : Node2D
     public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, PlayerView player, WorkMotion motion)
     {
         (_data, _display, _pictures, _sim, _player, _motion) = (data, display, pictures, sim, player, motion);
+        _smoke = new KitchenSmoke(data, sim);
         _feetPx = FeetPx(data);
     }
 
@@ -118,6 +120,7 @@ public partial class StandingView : Node2D
     public void OnStepped()
     {
         _steps++;
+        _smoke.OnStepped();
         foreach (TrangThaiDanLang v in _sim!.Region.DanLang)
         {
             if (v.OToi != v.O) _lastWays[v.Loai] = (WayOf(v), _steps);
@@ -139,6 +142,17 @@ public partial class StandingView : Node2D
 
     /// <summary>Ngay trên đầu một người dân đang đứng yên, trên bản đồ.</summary>
     public Vector2 HeadOf(TrangThaiDanLang v) => new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f) * WorldView.TilePx - new Vector2(0, HeightAbove(v.Loai, load: null));
+
+    /// <summary>Tâm hộp va chạm của một người dân trên bản đồ, ở đúng khung hình này.</summary>
+    public Vector2 PositionOf(TrangThaiDanLang v)
+    {
+        // Vừa tới một ô thì BuocDi về 0, phần này âm: hình còn đi nốt bước cuối vào tâm ô đó.
+        float walked = (v.BuocDi - 1 + _part) / _data.CanBang.BuocMoiO;
+        return _player.Snap((new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f) + WayOf(v) * walked) * WorldView.TilePx);
+    }
+
+    /// <summary>Từ tâm hộp va chạm tới ngay trên đầu, hoặc trên món đang gánh.</summary>
+    public float HeightOf(TrangThaiDanLang v) => HeightAbove(v.Loai, load: null) + (v.Viec?.OnShoulder() > 0 ? LoadTagPx : 0);
 
     /// <summary>Từ tâm hộp va chạm tới ngay trên đầu, hoặc trên món đang ôm.</summary>
     public float HeightOf(TrangThaiBanChoi b) => HeightAbove(CompanionLook.Key(b.Id), load: null) + (b.Than.Tay == null ? 0 : LoadTagPx);
@@ -190,6 +204,8 @@ public partial class StandingView : Node2D
         AddFishingLine(standing, _player.Position, me.Huong, me.CauCa);
         // Cùng chân thì giữ thứ tự đã thêm.
         foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
+        foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
+            if (_smoke.RisesFrom(c, HasPeople(c))) _smoke.Draw(this, _pictures.Find("khoi_bep"), c.Id, WithRoof(c), Color("khoi_bep"));
         // Hàng đang nảy ở trên không nên không ai che.
         foreach ((TrangThaiDong pile, Vector2 offset) in _motion.Flying(_part)) DrawLoad(pile.Mon, _pileFeet[pile.Id] + offset);
     }
@@ -337,10 +353,14 @@ public partial class StandingView : Node2D
         Vector2 way = WayOf(v), facingWay = way;
         Pose? pose = way == Vector2.Zero ? _sim!.PoseOf(v) : null;
         if (pose is { } doing) facingWay = new Vector2(doing.Toward.X - v.O.X, doing.Toward.Y - v.O.Y);
-        // Vừa tới một ô thì BuocDi về 0, phần này âm: hình còn đi nốt bước cuối vào tâm ô đó.
-        float walked = (v.BuocDi - 1 + _part) / _data.CanBang.BuocMoiO;
-        Vector2 center = _player.Snap((new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f) + way * walked) * WorldView.TilePx);
-        if (v.MoiVe) AddThing(standing, center - way * WorldView.TilePx + new Vector2(0, CartPx / 2f), "xe_trau", CartPx);
+        else if (way == Vector2.Zero) facingWay = ToPartner(v);
+        Vector2 center = PositionOf(v);
+        if (v.MoiVe)
+        {
+            // Đứng chờ ở cửa thì xe vẫn đậu phía sau, trên lối vừa đi tới.
+            Vector2 behind = way != Vector2.Zero ? way : _lastWays.TryGetValue(v.Loai, out (Vector2 Way, int) last) ? last.Way : Vector2.Right;
+            AddThing(standing, center - behind * WorldView.TilePx + new Vector2(0, CartPx / 2f), "xe_trau", CartPx);
+        }
         Huong facing = facingWay.X > 0 ? Huong.Phai : facingWay.X < 0 ? Huong.Trai : facingWay.Y < 0 ? Huong.Len : Huong.Xuong;
         int stride = StrideOf(v);
         AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, v.Viec is { } job && job.OnShoulder() > 0 ? job.Mon : null,
@@ -349,6 +369,11 @@ public partial class StandingView : Node2D
 
     /// <summary>Ngồi và nói chuyện thì đứng yên, còn lại là đang làm gì đó bằng tay.</summary>
     private static bool IsWork(Pose pose) => !pose.Seated && pose.Kind != RuleIds.TanGau;
+
+    /// <summary>Hướng về người đang nói chuyện cùng, bằng không khi không nói với ai.</summary>
+    private Vector2 ToPartner(TrangThaiDanLang v) =>
+        v.NoiChuyen != null && _sim!.Region.DanLang.FirstOrDefault(p => p != v && p.NoiChuyen != null) is { } partner
+            ? new Vector2(partner.O.X - v.O.X, partner.O.Y - v.O.Y) : Vector2.Zero;
 
     /// <summary>
     /// Hướng đang đi, bằng không khi đứng yên. Tới tâm một ô thì lõi cho đứng một bước rồi mới chọn ô kế;
@@ -542,7 +567,16 @@ public partial class StandingView : Node2D
     private Rect2 GroundOf(TrangThaiCongTrinh c) => WorldView.GroundRect(_data.CongTrinh[c.Loai], c.O);
 
     /// <summary>Nhà mình, nhà đã có hộ dọn về, hoặc nhà của người chơi máy.</summary>
-    private bool IsLivedIn(TrangThaiCongTrinh c, CongTrinh def) => def.ChoNgu || _sim!.State.BanChoi?.Any(b => b.Nha == c.Id) == true || _sim!.Region.DanLang.Any(v => v.Nha == c.Id);
+    private bool IsLivedIn(TrangThaiCongTrinh c, CongTrinh def) => def.ChoNgu || HasPeople(c);
+
+    private bool HasPeople(TrangThaiCongTrinh c) => _sim!.State.BanChoi?.Any(b => b.Nha == c.Id) == true || _sim!.Region.DanLang.Any(v => v.Nha == c.Id);
+
+    /// <summary>Nền công trình, kéo lên tới đỉnh hình nếu có hình.</summary>
+    private Rect2 WithRoof(TrangThaiCongTrinh c)
+    {
+        Rect2 ground = GroundOf(c);
+        return PictureOf(c) is { } picture ? ground.Expand(new Vector2(ground.Position.X, Pictures.CornerOf(picture, FootOf(ground)).Y)) : ground;
+    }
 
     /// <summary>Cửa sổ ngang hàng với cửa, ở cột ngoài cùng phía xa cửa hơn.</summary>
     private static Rect2 WindowRect(CongTrinh def, Rect2 ground)

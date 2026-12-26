@@ -4,7 +4,7 @@ using VeLang.Data;
 namespace VeLang.Tests;
 
 /// <summary>
-/// Máy chơi trọn hai tuần trên dữ liệu thật để giữ nhịp ở mục 3 của MILESTONE_2_PLAN.md. Chỉnh số trong
+/// Máy chơi trọn hai tuần trên dữ liệu thật để giữ nhịp ở mục 3 của MILESTONE_2_PLAN.md và đích ở MILESTONE_3_PLAN.md. Chỉnh số trong
 /// <c>game/data</c> mà kiểm thử này báo sai thì nhịp đã lệch: xem lại số trước, đừng vội sửa kiểm thử.
 /// </summary>
 public class PlaythroughTests
@@ -23,7 +23,8 @@ public class PlaythroughTests
     {
         (List<PlayedDay> days, AutoPlayer player) = Play(Newcomer);
         double beforeFirstHousehold = days.TakeWhile(d => !d.News.Contains("chu_kha về")).Sum(d => d.Minutes);
-        Assert.True(beforeFirstHousehold <= 45, $"Hộ đầu tiên về sau {beforeFirstHousehold:0} phút.\n{Report(days)}");
+        InWindow(days, "chu_kha về", 2, 2);
+        Assert.True(beforeFirstHousehold <= 20, $"Hộ đầu tiên về sau {beforeFirstHousehold:0} phút.\n{Report(days)}");
         InWindow(days, "co_may về", 5, 8);
         InWindow(days, "làng cấp 2", 6, TwoWeeks);
         InWindow(days, "gặt lua", 6, TwoWeeks);
@@ -50,7 +51,7 @@ public class PlaythroughTests
     public void Even_a_perfect_player_cannot_use_everything_up_at_once()
     {
         (List<PlayedDay> days, _) = Play(Perfect);
-        InWindow(days, "chu_kha về", 3, 4);
+        InWindow(days, "chu_kha về", 2, 3);
         InWindow(days, "làng cấp 2", 6, 10);
         int[] relics = [.. Data.Mon.Keys.Select(item => days.FindIndex(d => d.News.Contains($"chuyện {item}"))).Where(day => day >= 0)];
         Assert.True(relics.Length == 3 && relics.Distinct().Count() == 3 && relics.Max() >= 6, $"Đồ cũ lộ ra quá sớm hoặc cùng một ngày.\n{Report(days)}");
