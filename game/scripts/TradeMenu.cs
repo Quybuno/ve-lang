@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Godot;
 using VeLang.Core;
 using VeLang.Data;
 
@@ -32,16 +31,16 @@ public sealed class TradeMenu(GameData data, DisplayData display, ISimulation si
         int left = sim.InStock(item), amount = Math.Min(data.Thuyen.LoThuMua, left);
         string name = Named("thuyen.thu_mua", left == 0 ? data.Thuyen.LoThuMua : amount, display.Item(item));
         return left == 0
-            ? new Choice(name, display.Text("thuyen.kho_het", ("xu", price)), () => { }, new Color(display.MauTam[$"mon.{item}"]), Enabled: false)
+            ? new Choice(name, display.Text("thuyen.kho_het", ("xu", price)), () => { }, $"mon.{item}", Enabled: false)
             : Row(new SellGoods(item, amount), name, display.Text("thuyen.con", ("xu", amount * price), ("con", left - amount)), $"mon.{item}");
     }
 
     /// <summary>Không làm được thì mờ đi và nói vì sao ở chỗ của giá tiền.</summary>
-    private Choice Row(ICommand command, string name, string detail, string color)
+    private Choice Row(ICommand command, string name, string detail, string icon)
     {
         Result result = sim.Check(command);
         bool ok = result == Result.OK;
-        return new Choice(name, ok ? detail : $"{detail}: {display.Chu[$"loi.{result}"].ToLowerInvariant()}", () => execute(command), new Color(display.MauTam[color]), ok);
+        return new Choice(name, ok ? detail : $"{detail}: {display.Chu[$"loi.{result}"].ToLowerInvariant()}", () => execute(command), icon, ok);
     }
 
     private string Named(string key, int amount, string name) => display.Text(key, ("so", amount), ("mon", name));

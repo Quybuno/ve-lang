@@ -66,11 +66,11 @@ public partial class Hud : CanvasLayer
         _no.Pressed += _ask.Hide;
     }
 
-    public void Setup(GameData data, DisplayData display, ISimulation sim, PlayerView player)
+    public void Setup(GameData data, DisplayData display, Icons icons, ISimulation sim, PlayerView player)
     {
         (_data, _display, _sim, _player) = (data, display, sim, player);
         _no.Text = display.Chu["nut.thoi"];
-        AddStorageRows(GetNode<Control>("Storage/Rows/Items"));
+        AddStorageRows(GetNode<Control>("Storage/Rows/Items"), icons);
         OnChanged();
         Show();
     }
@@ -248,17 +248,12 @@ public partial class Hud : CanvasLayer
         control.Position = corner.Clamp(Vector2.Zero, GetViewport().GetVisibleRect().Size - control.Size).Round();
     }
 
-    /// <summary>Mỗi món một dòng: ô màu, tên, lượng tồn. Thứ tự và màu giống các cột hàng trên nền kho.</summary>
-    private void AddStorageRows(Control rows)
+    /// <summary>Mỗi món một dòng: biểu tượng, tên, lượng tồn. Thứ tự và màu giống các cột hàng trên nền kho.</summary>
+    private void AddStorageRows(Control rows, Icons icons)
     {
         foreach (string item in _data.Mon.Values.Where(m => m.Loai is not (RuleIds.DoNhe or RuleIds.DoUot)).Select(m => m.Id))
         {
-            rows.AddChild(new ColorRect
-            {
-                Color = new Color(_display.MauTam[$"mon.{item}"]),
-                CustomMinimumSize = new Vector2(24, 24),
-                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            });
+            rows.AddChild(icons.Small($"mon.{item}", 24));
             rows.AddChild(new Label { Text = _display.Chu[$"mon.{item}"], SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
             rows.AddChild(_amounts[item] = new Label { HorizontalAlignment = HorizontalAlignment.Right });
         }

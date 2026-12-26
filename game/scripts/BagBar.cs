@@ -13,12 +13,13 @@ public partial class BagBar : HBoxContainer
     private const int SlotPx = 84, SwatchPx = 30;
 
     private DisplayData _display = null!;
+    private Icons _icons = null!;
     private IReadOnlyList<SoHang> _shown = [];
 
     /// <summary>Người chơi muốn chọn món này.</summary>
     public event Action<string>? Picked;
 
-    public void Setup(DisplayData display) => _display = display;
+    public void Setup(DisplayData display, Icons icons) => (_display, _icons) = (display, icons);
 
     public void ShowBag(IReadOnlyList<SoHang> bag, string? selected)
     {
@@ -50,11 +51,9 @@ public partial class BagBar : HBoxContainer
             TooltipText = _display.Chu[$"mon.{goods.Mon}"],
         };
         slot.Pressed += () => PickSlot(index);
-        slot.AddChild(new ColorRect
-        {
-            Color = new Color(_display.MauTam[$"mon.{goods.Mon}"]), MouseFilter = MouseFilterEnum.Ignore,
-            Size = new Vector2(SwatchPx, SwatchPx), Position = new Vector2((SlotPx - SwatchPx) / 2, 14),
-        });
+        Control icon = _icons.Small($"mon.{goods.Mon}", SwatchPx);
+        icon.Position = new Vector2((SlotPx - icon.CustomMinimumSize.X) / 2, 14);
+        slot.AddChild(icon);
         slot.AddChild(Corner($"{index + 1}", LayoutPreset.TopLeft));
         slot.AddChild(Corner(goods.So.ToString(), LayoutPreset.BottomRight));
         return slot;

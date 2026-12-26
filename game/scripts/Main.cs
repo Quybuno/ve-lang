@@ -51,6 +51,7 @@ public partial class Main : Node2D
             return;
         }
         Pictures pictures = new();
+        Icons icons = new(_display, pictures);
         _world = GetNode<WorldView>("World");
         _player = GetNode<PlayerView>("Player");
         _world.Setup(data, _display, pictures, _sim);
@@ -59,13 +60,16 @@ public partial class Main : Node2D
         _standing = GetNode<StandingView>("Standing");
         _standing.Setup(data, _display, pictures, _sim, _player);
         _choice = GetNode<ChoicePanel>("Hud/Choice");
+        _choice.Setup(icons);
         _bag = GetNode<BagBar>("Hud/Bag");
-        _bag.Setup(_display);
+        _bag.Setup(_display, icons);
         _bag.Picked += item => Execute(new SelectItem(item));
         GetNode<WeatherView>("Sky/Weather").Setup(_sim);
-        _hud.Setup(data, _display, _sim, _player);
+        _hud.Setup(data, _display, icons, _sim, _player);
         _build = GetNode<BuildView>("Build");
-        _build.Setup(data, _display, pictures, _sim, _standing, _player, GetNode<BuildPanel>("Hud/Build"), Execute);
+        BuildPanel panel = GetNode<BuildPanel>("Hud/Build");
+        panel.Setup(data, _display, icons);
+        _build.Setup(data, _display, pictures, _sim, _standing, _player, panel, Execute);
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         if (news != null) _hud.ShowNews(_display.Chu[news]);
         if (_sim.State is { Ngay: 1, BuocTrongNgay: 0 }) _hud.ShowNews(_display.Chu["tin.mo_dau"]);
@@ -128,7 +132,7 @@ public partial class Main : Node2D
         _choice.Open(_display.Chu["hoi.lay_hang"], _display.Chu["nut.thoi"], () =>
         [
             .. _data.Mon.Keys.Where(item => stock.GetValueOrDefault(item) > 0).Select(item => new Choice(_display.Chu[$"mon.{item}"], stock[item].ToString(),
-                () => Execute(new TakeGoods(item)), new Color(_display.MauTam[$"mon.{item}"]))),
+                () => Execute(new TakeGoods(item)), $"mon.{item}")),
         ]);
     }
 
