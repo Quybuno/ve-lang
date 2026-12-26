@@ -70,6 +70,13 @@ Phân khu vùng `lang_cu` khi làng đã lớn. Khu và thứ bắt buộc có l
 | Tây Nam: nông trại, nước | Ruộng lúa có mương nhỏ dẫn từ sông; ao sen có vịt; một chuồng gà rào tre | `ao_ca` (0, 15) 4 × 3; `chuong_ga` (6, 15) 3 × 2; ruộng lúa (0, 20) 9 × 3 |
 | Đông: sông | Sông chảy dọc, một cầu gỗ sang đất trống để mở rộng, không xếp nhà ở đó | sông cột 33 tới 36; `cau_go` (32, 12) 5 × 2; đất trống từ cột 37 |
 
+**Bản đồ đang dùng (chủ dự án chọn phương án A "Làng ven sông" ngày 26/12/2026).** Tọa độ thật nằm trong `game/data/ban_do/lang_cu.json`; bảng trên là đích khi làng đã lớn, chỗ nào lệch thì theo bản đồ thật.
+
+- Nhà mình (8, 8); kho nhỏ (16, 15), sân kho chạy ngang hàng 17 và 18; cây đa (25, 5); nhà bà Tơ (29, 6).
+- Ruộng cạn (6, 14) 6 × 4; ruộng nước (1, 20) 8 × 3. Sông bắt đầu từ cột 35 tới 37, uốn theo từng hàng.
+- Chừa đất: đình làng (14, 3) 9 × 5; kho thóc và kho chung bên phải kho nhỏ, hàng 14 tới 16; xóm mới hàng 19 tới 21, quay mặt ra đường hàng 22.
+- Mép lũy tre lượn theo bậc ba ô, vì hình lũy tre rộng ba ô.
+
 Trục chính là đường gạch hàng 13, cột 0 tới 31, dẫn thẳng ra cầu. Mương nước ở hàng 22, từ sông vào ruộng.
 
 ## 4. Bảng màu
