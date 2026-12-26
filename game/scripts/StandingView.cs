@@ -32,6 +32,9 @@ public partial class StandingView : Node2D
     private const int PersonPx = 10, FrameWidth = 24, FrameHeight = 32, FrameBodyPx = 26;
     private const double SecondsPerFrame = 0.2;
 
+    /// <summary>Người chơi máy bước lệch nhau chừng này bước, để cả đám không giậm chân cùng nhịp.</summary>
+    private const int StrideOffset = 7;
+
     /// <summary>Khóa của người chơi trong <c>mau_tam.json</c> và <c>res://art</c>.</summary>
     public const string PlayerKey = "nguoi_choi";
 
@@ -45,6 +48,9 @@ public partial class StandingView : Node2D
 
     /// <summary>Hướng đi gần nhất của mỗi người dân, và bước mà họ đi hướng đó.</summary>
     private readonly Dictionary<string, (Vector2 Way, int Step)> _lastWays = [];
+
+    /// <summary>Chỗ đứng của người chơi máy ở bước trước và bước này.</summary>
+    private readonly Dictionary<string, (Vector2 Before, Vector2 Now)> _companions = [];
 
     /// <summary>Công trình đang được nhấc lên để dời thì vẽ mờ ở chỗ cũ.</summary>
     public int? LiftedId { get; set; }
@@ -70,7 +76,27 @@ public partial class StandingView : Node2D
         _steps++;
         foreach (TrangThaiDanLang v in _sim!.Region.DanLang)
             if (v.OToi != v.O) _lastWays[v.Loai] = (WayOf(v), _steps);
+        foreach (TrangThaiBanChoi b in _sim.State.BanChoi ?? [])
+        {
+            Vector2 now = CenterOf(b), before = _companions.TryGetValue(b.Id, out (Vector2, Vector2 Now) last) ? last.Now : now;
+            // Sang vùng khác hoặc sang ngày mới thì tới thẳng nơi, không trượt.
+            _companions[b.Id] = (before.DistanceTo(now) > WorldView.TilePx / 2f ? now : before, now);
+        }
     }
+
+    /// <summary>Tâm hộp va chạm của một người chơi máy trên bản đồ, ở đúng khung hình này.</summary>
+    public Vector2 PositionOf(TrangThaiBanChoi b) =>
+        _player.Snap(_companions.TryGetValue(b.Id, out (Vector2 Before, Vector2 Now) at) ? at.Before.Lerp(at.Now, _part) : CenterOf(b));
+
+    /// <summary>Từ tâm hộp va chạm tới ngay trên đầu, hoặc trên món đang ôm.</summary>
+    public float HeightOf(TrangThaiBanChoi b) => HeightAbove(CompanionLook.Key(b.Id), b.Than.Tay);
+
+    /// <summary>Như <see cref="HeightOf"/>, cho chính người chơi. Hàng trên tay họ còn có tên món ở trên nên phải cao hơn nữa.</summary>
+    public float PlayerHeight => HeightAbove(PlayerKey, _sim!.State.NguoiChoi.Tay) + (_sim.State.NguoiChoi.Tay == null ? 0 : WorldView.TilePx);
+
+    private float HeightAbove(string id, SoHang? load) => (load == null ? BodyHeight(_pictures.Find(id)) : HeightWithLoad(_pictures, load.Mon)) - _feetPx;
+
+    private static Vector2 CenterOf(TrangThaiBanChoi b) => new Vector2((float)b.Than.X, (float)b.Than.Y) * WorldView.TilePx;
 
     /// <param name="part">Đã qua mấy phần của bước hiện tại, từ 0 tới 1, để hình đi mượt giữa hai bước.</param>
     public void ShowAt(float part)
@@ -97,6 +123,12 @@ public partial class StandingView : Node2D
         foreach (IGrouping<int, TrangThaiVatNuoi> animals in _sim.Region.VatNuoi.GroupBy(a => a.Chuong)) AddAnimals(standing, animals.Key, [.. animals]);
         foreach (TrangThaiDanLang v in _sim.Region.DanLang)
             if (!_sim.IsHome(v)) AddVillager(standing, v);
+        foreach ((int i, TrangThaiBanChoi b) in (_sim.State.BanChoi ?? []).Index())
+        {
+            if (b.Than.VungId != _sim.Region.VungId) continue;
+            bool walking = _companions.TryGetValue(b.Id, out (Vector2 Before, Vector2 Now) at) && at.Before != at.Now;
+            AddPerson(standing, PositionOf(b), CompanionLook.Key(b.Id), b.Than.Huong, walking, b.Than.Tay?.Mon, stride: i * StrideOffset);
+        }
         AddPerson(standing, _player.Position, PlayerKey, _sim.State.NguoiChoi.Huong, _player.Walking, _sim.State.NguoiChoi.Tay?.Mon);
         // Cùng chân thì giữ thứ tự đã thêm.
         foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
@@ -196,14 +228,15 @@ public partial class StandingView : Node2D
 
     /// <param name="center">Tâm hộp va chạm ở chân.</param>
     /// <param name="load">Món đang cầm hoặc đang gánh, vẽ trên đầu.</param>
-    private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load)
+    /// <param name="stride">Dáng đi sớm hơn mọi người chừng này bước.</param>
+    private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load, int stride = 0)
     {
         Vector2 foot = center + new Vector2(0, _feetPx);
         standing.Add((foot.Y, () =>
         {
             Texture2D? picture = _pictures.Find(id);
             if (picture == null) DrawSquare(foot - new Vector2(0, PersonPx / 2f), PersonPx, Color(id));
-            else DrawTextureRectRegion(picture, new Rect2(foot - new Vector2(FrameWidth / 2f, FrameHeight), FrameWidth, FrameHeight), FrameOf(picture, facing, walking));
+            else DrawTextureRectRegion(picture, new Rect2(foot - new Vector2(FrameWidth / 2f, FrameHeight), FrameWidth, FrameHeight), FrameOf(picture, facing, walking, stride));
             if (load == null) return;
             if (_pictures.Find($"mon.{load}") is { } item) Pictures.DrawItem(this, item, foot - new Vector2(0, BodyHeight(picture)));
             else DrawSquare(foot - new Vector2(0, BodyHeight(picture) + 1 + LoadPx / 2f), LoadPx, ItemColor(load));
@@ -211,10 +244,10 @@ public partial class StandingView : Node2D
     }
 
     /// <summary>Tệp hình người: mỗi hàng một hướng theo thứ tự xuống, lên, trái, phải; mỗi cột một hình của dáng đi. Chỉ có một hàng thì hướng nào cũng dùng hàng đó.</summary>
-    private Rect2 FrameOf(Texture2D picture, Huong facing, bool walking)
+    private Rect2 FrameOf(Texture2D picture, Huong facing, bool walking, int stride)
     {
         int row = facing switch { Huong.Xuong => 0, Huong.Len => 1, Huong.Trai => 2, _ => 3 };
-        int column = walking ? (int)(_steps / (_data.CanBang.BuocMoiGiay * SecondsPerFrame)) : 0;
+        int column = walking ? (int)((_steps + stride) / (_data.CanBang.BuocMoiGiay * SecondsPerFrame)) : 0;
         return new Rect2(column % (picture.GetWidth() / FrameWidth) * FrameWidth, row % (picture.GetHeight() / FrameHeight) * FrameHeight, FrameWidth, FrameHeight);
     }
 

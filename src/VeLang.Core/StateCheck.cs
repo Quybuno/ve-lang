@@ -23,7 +23,9 @@ public static class StateCheck
         Require(state.DoCuDaTrao.All(data.Mon.ContainsKey) && state.DoCuDaTrao.Distinct().Count() == state.DoCuDaTrao.Count, "do_cu_da_trao");
         foreach (TrangThaiVung region in state.Vung) CheckRegion(data, region);
         Require(state.Vung.Any(v => v.CongTrinh.Any(c => data.CongTrinh[c.Loai].ChoNgu)), "cong_trinh: không có chỗ ngủ");
-        CheckPlayer(data, state);
+        CheckPlayer(data, state, state.NguoiChoi, "nguoi_choi");
+        foreach (TrangThaiBanChoi companion in state.BanChoiList) CheckCompanion(data, state, companion);
+        Require(state.BanChoiList.DistinctBy(b => b.Id).Count() == state.BanChoiList.Count, "ban_choi: một người hai lần");
     }
 
     private static void CheckRegion(GameData data, TrangThaiVung state)
@@ -77,18 +79,29 @@ public static class StateCheck
     }
 
     /// <summary>Kiểm sau cùng, vì muốn biết chỗ nào đi được thì phải dựng bản đồ từ một vùng đã đúng.</summary>
-    private static void CheckPlayer(GameData data, GameState state)
+    private static void CheckPlayer(GameData data, GameState state, TrangThaiNguoiChoi player, string where)
     {
-        TrangThaiNguoiChoi player = state.NguoiChoi;
         TrangThaiVung? region = state.Vung.FirstOrDefault(v => (v.LangId, v.VungId) == (player.LangId, player.VungId));
-        Require(region != null, "nguoi_choi: vùng đang đứng không có trong bản lưu");
+        Require(region != null, $"{where}: vùng đang đứng không có trong bản lưu");
         VillageMap map = new(data, region);
-        Require(player.Tay is not { } hand || IsAmount(data, hand.Mon, hand.So), "nguoi_choi.tay");
-        Require(player.Tui.All(s => IsAmount(data, s.Mon, s.So) && data.Mon[s.Mon].Loai == RuleIds.DoNhe) && player.Tui.DistinctBy(s => s.Mon).Count() == player.Tui.Count, "nguoi_choi.tui");
-        Require(player.DangChon == null || player.Tui.Any(s => s.Mon == player.DangChon), "nguoi_choi.dang_chon");
-        Require(player.DangLam is not { } work || (data.CanBang.GiayLam.ContainsKey(work.Viec) && map.Contains(work.O) && work.BuocLam >= 0), "nguoi_choi.dang_lam");
+        Require(player.Tay is not { } hand || IsAmount(data, hand.Mon, hand.So), $"{where}.tay");
+        Require(player.Tui.All(s => IsAmount(data, s.Mon, s.So) && data.Mon[s.Mon].Loai == RuleIds.DoNhe) && player.Tui.DistinctBy(s => s.Mon).Count() == player.Tui.Count, $"{where}.tui");
+        Require(player.DangChon == null || player.Tui.Any(s => s.Mon == player.DangChon), $"{where}.dang_chon");
+        Require(player.DangLam is not { } work || (data.CanBang.GiayLam.ContainsKey(work.Viec) && map.Contains(work.O) && work.BuocLam >= 0), $"{where}.dang_lam");
         Require(player.X >= 0 && player.Y >= 0 && player.X < map.Cols && player.Y < map.Rows
-            && map.IsWalkable(new Tile((int)player.X, (int)player.Y)), "nguoi_choi: đứng ở chỗ không đi được");
+            && map.IsWalkable(new Tile((int)player.X, (int)player.Y)), $"{where}: đứng ở chỗ không đi được");
+    }
+
+    private static void CheckCompanion(GameData data, GameState state, TrangThaiBanChoi companion)
+    {
+        string where = $"ban_choi {companion.Id}";
+        Require(data.BanChoi.Nguoi.Any(n => n.Id == companion.Id) && companion is { Hat: > 0, Cho: >= 0, SoViec: >= 0 }, where);
+        CheckPlayer(data, state, companion.Than, where);
+        Require(companion.Than.DangLam == null || companion.YDinh != null, $"{where}: dang_lam");
+        if (companion.YDinh is not { } plan) return;
+        BanDo? map = data.BanDo.Values.FirstOrDefault(m => (m.LangId, m.VungId) == (companion.Than.LangId, plan.VungId));
+        Require(map != null && plan.Buoc >= 0 && plan.O is { X: >= 0, Y: >= 0 } && plan.O.X < map.KichThuoc.Cols && plan.O.Y < map.KichThuoc.Rows
+            && (RuleIds.CompanionPastimes.Contains(plan.Viec) || data.CanBang.GiayLam.ContainsKey(plan.Viec)), $"{where}: y_dinh");
     }
 
     private static bool IsAmount(GameData data, string item, int amount) => data.Mon.ContainsKey(item) && amount > 0;

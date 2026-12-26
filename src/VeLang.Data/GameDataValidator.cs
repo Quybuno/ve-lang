@@ -13,6 +13,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckThuyen();
         CheckMon();
         CheckCapLang();
+        CheckBanChoi();
         CheckSymbols();
         foreach (Source<TaiNguyen> s in sources.TaiNguyen)
         {
@@ -49,6 +50,31 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             foreach (Source<BanDo> s in same.Skip(1)) Fail(s.File, "vung_id", $"Vùng \"{s.Def.VungId}\" của làng này đã có bản đồ khác.");
         foreach (Source<BanDo> s in sources.BanDo) CheckBanDo(s);
         foreach (Source<BanDo> s in sources.BanDo) CheckLoiDi(s);
+    }
+
+    private void CheckBanChoi()
+    {
+        const string file = GameData.BanChoiFile;
+        BanChoi b = data.BanChoi;
+        Check(b.ChuaLai is >= 0 and <= 1, file, "chua_lai", "Phải từ 0 tới 1.");
+        Positive(b.GiuToiDa, file, "giu_toi_da");
+        Check(b.TranhNguoiChoi >= 0, file, "tranh_nguoi_choi", "Không được âm.");
+        Positive(b.GiayKet, file, "giay_ket");
+        string[] activities = [.. data.TaiNguyen.Values.Select(t => t.Viec), RuleIds.Tuoi, RuleIds.Gat, .. RuleIds.CompanionPastimes];
+        for (int i = 0; i < b.Nguoi.Count; i++)
+        {
+            NguoiBanChoi p = b.Nguoi[i];
+            string key = $"nguoi[{i}]";
+            Check(b.Nguoi.Count(other => other.Id == p.Id) == 1, file, $"{key}.id", $"Id \"{p.Id}\" bị trùng.");
+            Check(p.GiayNghi is [>= 0, _] && p.GiayNghi[0] <= p.GiayNghi[1], file, $"{key}.giay_nghi", "Phải là hai số giây, số sau không nhỏ hơn số trước.");
+            Check(p.SoViec >= 0, file, $"{key}.so_viec", "Không được âm.");
+            Check(p.Thich.Keys.Any(RuleIds.CompanionPastimes.Contains), file, $"{key}.thich", "Phải có ít nhất một thú vui, để hết việc vẫn có thứ để làm.");
+            foreach ((string activity, double weight) in p.Thich)
+            {
+                OneOf(activities, activity, file, $"{key}.thich.{activity}", "việc");
+                Positive(weight, file, $"{key}.thich.{activity}");
+            }
+        }
     }
 
     private void CheckCanBang()

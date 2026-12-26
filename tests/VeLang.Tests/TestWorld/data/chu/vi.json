@@ -21,5 +21,9 @@
   "hoi.choi_lai": "Xóa bản lưu, chơi lại từ đầu?", "nut.choi_lai": "Chơi lại",
   "tin.luu_hong": "Bản lưu bị hỏng, đã cất riêng và mở ván mới",
   "tin.luu_moi_hon": "Bản lưu thuộc bản game mới hơn, hãy cập nhật game",
-  "tin.luu_loi": "Không đọc hoặc ghi được bản lưu, hãy xem lại ổ đĩa"
+  "tin.luu_loi": "Không đọc hoặc ghi được bản lưu, hãy xem lại ổ đĩa",
+  "ban_choi.an": "An", "ban_choi.binh": "Bình", "ban_choi.cuc": "Cúc",
+  "ban_choi_noi.chat_cay": "Cây này đốn được rồi", "ban_choi_noi.cat_co": "Cắt cỏ tranh lợp mái", "ban_choi_noi.tuoi": "Để tớ tưới hàng này", "ban_choi_noi.gat": "Chín rồi, gặt thôi!", "ban_choi_noi.nhat": "Gom lại đã", "ban_choi_noi.cat_kho": "Mang về kho đây", "ban_choi_noi.di_dao": "Đi một vòng xem sao", "ban_choi_noi.ngoi_choi": "Nghỉ chân tí đã", "ban_choi_noi.tim_ban": "Cậu đang làm gì đấy?",
+  "tin.cung_choi": "{so} bạn chơi máy",
+  "hud.phim_bot": "F9: Chụp chỗ lỗi", "ban_choi_noi.ban": "Bạn", "tin.da_ghi": "Đã ghi"
 }
