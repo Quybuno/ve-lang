@@ -39,9 +39,15 @@ public partial class WorldView : Node2D
         VillageMap map = _sim.Map;
         Tile[] tiles = [.. new TileSize(map.Cols, map.Rows).TilesFrom(new Tile(0, 0))];
         _underLandmarks = _pictures.LandmarksOn(map).SelectMany(l => l.Tiles, (l, t) => (l.Under, t)).ToDictionary(p => p.t, p => p.Under);
-        // Bộ ghép lấn nửa ô sang bên cạnh, nên vẽ sau nền có hình và trước nền còn là ô màu.
+        // Bộ ghép lấn nửa ô sang bên cạnh, nên vẽ sau nền có hình và trước nền còn là ô màu. Chỗ trong suốt của bộ ghép lộ ra
+        // nền bên cạnh, còn trong ô của chính nó thì lộ ra loại nền đầu tiên có hình phẳng trong o_dat.json, tức là cỏ.
+        string? lining = _data.ODat.Keys.FirstOrDefault(id => _pictures.Find(id) is { } picture && Pictures.IsFlat(picture));
         foreach (Tile t in tiles)
-            if (_pictures.Find(GroundKey(map, t)) is { } picture && !Pictures.IsSheet(picture)) DrawTile(t, GroundKey(map, t));
+        {
+            if (_pictures.Find(GroundKey(map, t)) is not { } picture) continue;
+            if (!Pictures.IsSheet(picture)) DrawTile(t, GroundKey(map, t));
+            else if (lining != null) DrawTile(t, lining);
+        }
         foreach (string id in _data.ODat.Keys)
             if (_pictures.Find(id) is { } sheet && Pictures.IsSheet(sheet)) DrawJoined(map, id, sheet);
         foreach (Tile t in tiles)
@@ -78,19 +84,27 @@ public partial class WorldView : Node2D
     /// <summary>
     /// Bộ ghép một loại nền với cỏ: mỗi ô hình phủ lên chỗ bốn ô đất gặp nhau, chọn theo ô nào trong bốn ô là loại nền này.
     /// Số thứ tự của ô hình là tổng của 8 (trên trái), 4 (trên phải), 2 (dưới trái), 1 (dưới phải), xếp từ trái sang, từ trên xuống.
+    /// Các bộ ghép chồng lên nhau theo thứ tự trong <c>o_dat.json</c>: bộ đứng trước luồn xuống dưới bộ đứng sau, nên cát, đường
+    /// và sông giáp nhau mà không hở cỏ ở giữa.
     /// </summary>
     private void DrawJoined(VillageMap map, string id, Texture2D sheet)
     {
+        HashSet<string> covered = [.. _data.ODat.Keys.SkipWhile(k => k != id).Where(k => k == id || _pictures.Find(k) is { } above && Pictures.IsSheet(above))];
         // Ngoài bản đồ thì coi như nền ở mép kéo dài ra.
-        int Is(int x, int y) => GroundKey(map, new Tile(Mathf.Clamp(x, 0, map.Cols - 1), Mathf.Clamp(y, 0, map.Rows - 1))) == id ? 1 : 0;
+        string At(int x, int y) => GroundKey(map, new Tile(Mathf.Clamp(x, 0, map.Cols - 1), Mathf.Clamp(y, 0, map.Rows - 1)));
+        int Is(int x, int y) => covered.Contains(At(x, y)) ? 1 : 0;
         for (int y = 0; y <= map.Rows; y++)
         {
             for (int x = 0; x <= map.Cols; x++)
             {
+                // Chỗ không chạm ô nào của chính nó thì bỏ, để nó chỉ luồn xuống nửa ô.
+                if (At(x - 1, y - 1) != id && At(x, y - 1) != id && At(x - 1, y) != id && At(x, y) != id) continue;
                 int index = 8 * Is(x - 1, y - 1) + 4 * Is(x, y - 1) + 2 * Is(x - 1, y) + Is(x, y);
-                if (index == 0) continue;
-                Vector2 corner = new Vector2(x - 0.5f, y - 0.5f) * TilePx;
-                DrawTextureRectRegion(sheet, new Rect2(corner, TilePx, TilePx), new Rect2(index % Pictures.SheetSide * TilePx, index / Pictures.SheetSide * TilePx, TilePx, TilePx));
+                Rect2 whole = new(new Vector2(x - 0.5f, y - 0.5f) * TilePx, TilePx, TilePx);
+                // Ô hình nằm lệch nửa ô, nên ở mép bản đồ phải bỏ phần thò ra ngoài.
+                Rect2 inside = whole.Intersection(new Rect2(0, 0, map.Cols * TilePx, map.Rows * TilePx));
+                Vector2 from = new Vector2(index % Pictures.SheetSide, index / Pictures.SheetSide) * TilePx + inside.Position - whole.Position;
+                DrawTextureRectRegion(sheet, inside, new Rect2(from, inside.Size));
             }
         }
     }
@@ -118,13 +132,13 @@ public partial class WorldView : Node2D
         }
     }
 
-    /// <summary>Đồ cũ đã đưa cho ai thì người đó bày ngay bên trái chỗ ngồi, để lần nào đi qua cũng thấy.</summary>
+    /// <summary>Đồ cũ đã đưa cho ai thì người đó bày thành một hàng dọc ngay bên trái chỗ ngồi, để lần nào đi qua cũng thấy. Không xếp hàng ngang, vì hàng ngang luồn ra sau nhà.</summary>
     private void DrawRelics(string person, Tile seat)
     {
         string[] given = [.. _sim!.State.DoCuDaTrao.Where(item => _data.DanLang[person].NhanDoCu?.Contains(item) == true)];
         for (int i = 0; i < given.Length; i++)
         {
-            if (_pictures.Find($"mon.{given[i]}") is { } picture) Pictures.DrawItem(this, picture, new Vector2((seat.X - 0.5f) * TilePx - i * RelicStep, (seat.Y + 1) * TilePx));
+            if (_pictures.Find($"mon.{given[i]}") is { } picture) Pictures.DrawItem(this, picture, new Vector2((seat.X - 0.5f) * TilePx, (seat.Y + 1) * TilePx + i * RelicStep));
             else DrawSquare(new Vector2(seat.X * TilePx - RelicPx, seat.Y * TilePx + RelicPx / 2f + i * (RelicPx + 1)), RelicPx, ItemColor(given[i]));
         }
     }

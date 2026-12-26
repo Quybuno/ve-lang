@@ -15,6 +15,9 @@ public partial class StandingView : Node2D
 {
     private const int DoorWidth = 8, DoorHeight = 10, DoorwayHeight = 17, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
 
+    /// <summary>Hình kho thật để trống mặt trước: bệ gỗ cao 5 px, cột ngoài cùng rộng 4 px. Mỗi món cần ít nhất 11 px bề ngang.</summary>
+    private const int SillHeight = 5, PostWidth = 4, StockStep = 11;
+
     /// <summary>Thuyền đậu bên phải bến, tính bằng ô.</summary>
     private const int BoatWidth = 5, BoatHeight = 2;
 
@@ -205,7 +208,9 @@ public partial class StandingView : Node2D
             if (def.Cua != null) DrawRect(DoorRect(def, c.O), new Color(Color("cua"), alpha));
             if (lit) DrawRect(WindowRect(def, ground), new Color(Color("cua_so_sang"), alpha));
         }
-        if (c.Ton != null) DrawStock(ground, def.Kho!, c.Ton);
+        if (c.Ton == null) return;
+        if (PictureOf(c) == null) DrawStock(ground, def.Kho!, c.Ton);
+        else DrawStockInside(ground, c.Ton);
     }
 
     private Rect2 GroundOf(TrangThaiCongTrinh c) => WorldView.GroundRect(_data.CongTrinh[c.Loai], c.O);
@@ -248,6 +253,23 @@ public partial class StandingView : Node2D
             for (int i = _data.CanBang.StackHeight(stock.GetValueOrDefault(item)); i > 0; i--)
                 DrawRect(new Rect2(foot.X + 1, foot.Y - i * blockHeight, columnWidth - 2, blockHeight - 1), ItemColor(item));
             foot.X += columnWidth;
+        }
+    }
+
+    /// <summary>
+    /// Kho có hình thật thì hàng xếp trong lòng kho, sau mặt trước để trống. Chỉ bày món đang có, theo thứ tự trong <c>mon.json</c>.
+    /// Không đủ chỗ thì bày những món nhiều nhất; đủ mọi món đã có ở bảng kho.
+    /// </summary>
+    private void DrawStockInside(Rect2 ground, IReadOnlyDictionary<string, int> stock)
+    {
+        float width = ground.Size.X - 2 * PostWidth;
+        HashSet<string> shown = [.. stock.Where(s => s.Value > 0).OrderByDescending(s => s.Value).ThenBy(s => s.Key, StringComparer.Ordinal).Take((int)width / StockStep).Select(s => s.Key)];
+        string[] items = [.. _data.Mon.Keys.Where(shown.Contains)];
+        for (int i = 0; i < items.Length; i++)
+        {
+            Vector2 foot = new(Mathf.Round(ground.Position.X + PostWidth + (i + 0.5f) * width / items.Length), ground.End.Y - SillHeight);
+            if (_pictures.Find($"mon.{items[i]}") is { } picture) Pictures.DrawItem(this, picture, foot, _data.CanBang.StackHeight(stock[items[i]]));
+            else DrawSquare(foot - new Vector2(0, LoadPx / 2f), LoadPx, ItemColor(items[i]));
         }
     }
 
