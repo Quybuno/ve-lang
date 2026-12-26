@@ -9,7 +9,10 @@ const body = l => { const s = [O, ...l.flat()]; return c => near(c, s); };
 { const p = P.load('goc/gieng_1.png'), q = new P(32, 44).put(p, 0, 44 - p.box().y - p.box().h), b = body([M.gach, M.go, M.nuoc.slice(0, 4), M.treKho.slice(1, 5)]); save(edge(q, b), 'gieng.xong'); }
 for (const [a, b] of [['kho_nho', 'kho_nho.xong'], ['kho_thoc', 'kho_thoc.xong'], ['chuong_ga', 'chuong_ga.xong']]) save(P.load(`phac/${a}.png`), b);
 // Cây đa và lũy tre
-{ const p = P.load('goc/da_2.png'), q = new P(96, 100).put(p, 0, 100 - p.box().y - p.box().h), leaf = c => lab(c)[1] < -8; save(map(q, (c, x, y) => leaf(c) ? outer(q, x, y) ? M.la[0] : near(c, M.la) : outer(q, x, y) ? O : near(c, [O, ...G])), 'cay_da'); }
+{ const p = P.load('goc/da_2.png'), q = new P(96, 100).put(p, 0, 100 - p.box().y - p.box().h), leaf = c => lab(c)[1] < -8, t = map(q, (c, x, y) => leaf(c) ? outer(q, x, y) ? M.la[0] : near(c, M.la) : outer(q, x, y) ? O : near(c, [O, ...G]));
+  // Dưới tán chỉ giữ x 30..67, trong khuôn của đề bài, để rễ không đè lên người ngồi cạnh gốc.
+  for (let y = 61; y < 100; y++) for (let x = 0; x < 96; x++) if (t.get(x, y) && !M.la.includes(t.get(x, y))) { if (x < 30 || x > 67) t.set(x, y, null); else if (x === 30 || x === 67) t.set(x, y, O); }
+  save(t, 'cay_da'); }
 save(map(P.load('goc/tre_2.png'), c => near(c, [...M.tre.slice(0, 5)])), 'luy_tre');
 // Nền ghép: ruộng và sông
 const sheet = (n, f) => { const p = P.load(`goc/${n}_1.png`), s = new P(64, 64), q = map(p, f); for (const t of JSON.parse(fs.readFileSync(`goc/${n}_1.json`)).tileset_data.tiles) { const k = t.corners, on = v => v === 'lower' ? 1 : 0, i = 8 * on(k.NW) + 4 * on(k.NE) + 2 * on(k.SW) + on(k.SE); s.put(q, i % 4 * 16, (i >> 2) * 16, t.bounding_box.x, t.bounding_box.y, 16, 16); } return s; };
@@ -19,7 +22,13 @@ save(clear(sheet('ruong', c => { if (grass(c)) return M.co[lab(c)[0] < 72 ? 2 : 
 { const p = P.load('goc/ruong_1.png'), at = (x, y) => p.get((x + 64) % 64, (y + 64) % 64), W = ['#4E7A64', '#6A9A84', '#8DB8A0', '#B0D2B8'], edge = (x, y, r) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (Math.abs(a) + Math.abs(b) <= r && grass(at(x + a, y + b))) return true; return false; };
   save(clear(sheet('ruong', (c, x, y) => grass(c) ? edge(x, y, 0) && lab(c)[0] < 72 ? M.co[2] : M.co[3] : edge(x, y, 1) ? M.dat[0] : edge(x, y, 3) ? M.dat[edge(x, y, 2) ? 2 : 1] : edge(x, y, 4) ? W[1] : W[lab(c)[0] < 45 && y % 4 === 0 ? 3 : 2]), [M.co[3]]), 'ruong_nuoc'); }
 save(clear(P.load('../../game/art/duong_dat.png'), [M.co[3]]), 'duong_dat');
-{ const g = clear(sheet('song', c => { const [r, g, b] = rgb(c); if (grass(c)) return M.co[lab(c)[0] < 72 ? 2 : 3]; if (b > r * 1.3) { const l = lab(c)[0]; return M.nuoc[l < 56 ? 1 : l > 70 ? 4 : 2]; } return near(c, [G[0], G[1], ...M.dat.slice(0, 4)]); }), M.co); g.rect(48, 48, 16, 16, M.nuoc[2]); save(g, 'song'); }
+{ const g = clear(sheet('song', c => { const [r, g, b] = rgb(c); if (grass(c)) return M.co[lab(c)[0] < 72 ? 2 : 3]; if (b > r * 1.3) { const l = lab(c)[0]; return M.nuoc[l < 56 ? 1 : l > 70 ? 4 : 2]; } return near(c, [G[0], G[1], ...M.dat.slice(0, 4)]); }), M.co); g.rect(48, 48, 16, 16, M.nuoc[2]);
+  // Hai góc ở đầu cầu bến: ghép lại từ bờ thẳng của chính bộ này cho vuông, vì góc gốc vát mất chỗ đứng.
+  // Ở mỗi điểm lấy hình nào ở phía nước hơn: nước, rồi viền, rồi đất.
+  const cell = i => g.crop(i % 4 * 16, (i >> 2) * 16, 16, 16), below = cell(3), wet = c => !c ? 0 : c === M.nuoc[1] ? 4 : M.nuoc.includes(c) ? 5 : c === G[0] ? 3 : c === M.dat[3] ? 1 : 2;
+  for (const [i, side] of [[7, cell(5)], [11, cell(10)]])
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const p = side.get(x, y), q = below.get(x, y); g.set(i % 4 * 16 + x, (i >> 2) * 16 + y, wet(p) >= wet(q) ? p : q); }
+  save(g, 'song'); }
 // Người: khung 24 × 32, 4 hướng × 4 hình dáng đi, như người chơi.
 const skin = M.da, hair = ['#2C222F', '#3B2F42', '#51465C'], shoe = ['#47291B', '#835330'];
 const people = { ba_to: [...skin, ...M.stone, '#6B4336', '#47291B', '#8D5D48', ...hair, ...shoe], chu_kha: [...skin, ...hair, '#7E3B2A', '#51261E', '#A5553A', ...shoe], co_may: [...skin, ...hair, '#4A8A58', '#356541', '#6BA877', ...shoe] };

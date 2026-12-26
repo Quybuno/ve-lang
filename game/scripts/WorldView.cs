@@ -132,13 +132,13 @@ public partial class WorldView : Node2D
         }
     }
 
-    /// <summary>Đồ cũ đã đưa cho ai thì người đó bày ngay bên trái chỗ ngồi, để lần nào đi qua cũng thấy.</summary>
+    /// <summary>Đồ cũ đã đưa cho ai thì người đó bày thành một hàng dọc ngay bên trái chỗ ngồi, để lần nào đi qua cũng thấy. Không xếp hàng ngang, vì hàng ngang luồn ra sau nhà.</summary>
     private void DrawRelics(string person, Tile seat)
     {
         string[] given = [.. _sim!.State.DoCuDaTrao.Where(item => _data.DanLang[person].NhanDoCu?.Contains(item) == true)];
         for (int i = 0; i < given.Length; i++)
         {
-            if (_pictures.Find($"mon.{given[i]}") is { } picture) Pictures.DrawItem(this, picture, new Vector2((seat.X - 0.5f) * TilePx - i * RelicStep, (seat.Y + 1) * TilePx));
+            if (_pictures.Find($"mon.{given[i]}") is { } picture) Pictures.DrawItem(this, picture, new Vector2((seat.X - 0.5f) * TilePx, (seat.Y + 1) * TilePx + i * RelicStep));
             else DrawSquare(new Vector2(seat.X * TilePx - RelicPx, seat.Y * TilePx + RelicPx / 2f + i * (RelicPx + 1)), RelicPx, ItemColor(given[i]));
         }
     }
