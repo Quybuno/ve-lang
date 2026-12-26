@@ -45,6 +45,7 @@ internal sealed class ActionSystem(
         : TilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
         : TilesInReach().Any(storage.BagIsFull) ? Result.TUI_DAY
         : TilesInReach().Any(ruins.IsResting) ? Result.DE_QUA_DEM
+        : TilesInReach().Any(fields.HasSeedForLater) ? Result.SAI_MUA
         : TilesInReach().Any(fields.LacksSeed) ? Result.HET_HAT
         : MissingTool() != null ? Result.THIEU_CONG_CU
         : TilesInReach().Any(fishing.IsWater) && fishing.HandIsInTheWay ? Result.TAY_BAN

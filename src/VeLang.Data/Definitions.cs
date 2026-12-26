@@ -109,8 +109,16 @@ public sealed record TaiNguyen(
 /// <param name="Phan">Như cua ốc: mỗi sáng chỉ chừng này phần số chỗ có, từ 0 tới 1, và mỗi hôm ở những chỗ khác nhau.</param>
 public sealed record MocLai(int? SoDem = null, bool SauMua = false, double? Phan = null);
 
+/// <param name="CacMua">Các mùa đã làm xong nội dung, theo thứ tự. Hết mùa cuối thì quay về mùa đầu.</param>
 /// <param name="NgayMua">Theo mùa: những ngày mưa trong mùa, đếm từ 1. Mùa không có ở đây thì không mưa.</param>
-public sealed record ThoiTiet(int SoNgayMotMua, IReadOnlyDictionary<string, IReadOnlyList<int>> NgayMua);
+public sealed record ThoiTiet(int SoNgayMotMua, IReadOnlyList<string> CacMua, IReadOnlyDictionary<string, IReadOnlyList<int>> NgayMua)
+{
+    /// <param name="day">Ngày đếm liền từ đầu ván, như trong bản lưu.</param>
+    public string SeasonOf(int day) => CacMua[(day - 1) / SoNgayMotMua % CacMua.Count];
+
+    /// <summary>Ngày thứ mấy trong mùa, đếm từ 1.</summary>
+    public int DayOfSeason(int day) => (day - 1) % SoNgayMotMua + 1;
+}
 
 /// <summary>Thuyền buôn: ghé ngày nào, mua gì, bán gì, giá bao nhiêu xu một đơn vị.</summary>
 /// <param name="NgayGhe">Theo mùa: những ngày thuyền ghé trong mùa, đếm từ 1.</param>
@@ -203,9 +211,11 @@ public sealed record Nuoc(double Tam, int ThemO);
 public sealed record Kho(IReadOnlyList<string> Loai, int SucChua, double Tam);
 
 /// <param name="Hat">Món trong túi dùng để gieo cây này.</param>
+/// <param name="Mua">Chỉ gieo được trong các mùa này.</param>
 /// <param name="Ngap">Chỉ gieo được ở ruộng nước.</param>
+/// <param name="MocLaiSau">Cắt xong mọc lại, chừng này đêm sau lại cắt được. Null là gặt xong thì hết.</param>
 public sealed record Cay(
-    string Id, string Hat, IReadOnlyList<string> Mua, int SoDemChin, IReadOnlyDictionary<string, int> Ra, bool Ngap = false) : IDefinition;
+    string Id, string Hat, IReadOnlyList<string> Mua, int SoDemChin, IReadOnlyDictionary<string, int> Ra, bool Ngap = false, int? MocLaiSau = null) : IDefinition;
 
 /// <summary>Nền nhà hoang, dọn từng lớp từ trên xuống.</summary>
 /// <param name="QuaDem">Mỗi ngày chỉ dọn xong được một lớp, để sáng nào cũng có thứ đáng xem.</param>
@@ -270,6 +280,7 @@ public sealed record LoiThoai(string Id, KhiNao? Khi = null);
 /// <param name="DenNgay">Hết ngày này thì thôi.</param>
 /// <param name="Mua">Chỉ ngày mưa.</param>
 /// <param name="Thuyen">Chỉ ngày thuyền buôn đang đậu ở bến.</param>
+/// <param name="TrongMua">Chỉ trong mùa này.</param>
 /// <param name="DangDung">Làng đang dựng dở một công trình.</param>
 /// <param name="CoCongTrinh">Làng đã dựng xong loại này.</param>
 /// <param name="ChuaCoCongTrinh">Làng chưa có loại này, kể cả đang dựng.</param>
@@ -290,7 +301,8 @@ public sealed record KhiNao(
     string? ChuaCoNguoi = null,
     string? DaTrao = null,
     int? ThanThiet = null,
-    bool GanThuThich = false);
+    bool GanThuThich = false,
+    string? TrongMua = null);
 
 public sealed record MucLich(ClockTime Tu, string Lam);
 

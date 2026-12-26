@@ -16,7 +16,7 @@ internal sealed class TradeSystem(
     public Result Check(ICommand command) => command switch
     {
         SellGoods c => c.Amount > 0 && data.Thuyen.ThuMua.ContainsKey(c.ItemId) && stock.Spare(c.ItemId) >= c.Amount ? Result.OK : Result.KHONG_CO_GI,
-        BuyItem c => c.Amount <= 0 || !data.Thuyen.Ban.TryGetValue(c.ItemId, out int price) ? Result.KHONG_CO_GI
+        BuyItem c => c.Amount <= 0 || !data.Thuyen.Ban.TryGetValue(c.ItemId, out int price) || data.CropFrom(c.ItemId) is { } crop && !calendar.IsSeedOnSale(crop) ? Result.KHONG_CO_GI
             : bag.Holds(c.ItemId) && bag.RoomFor(c.ItemId) < c.Amount ? Result.TUI_DAY
             : !bag.Holds(c.ItemId) && stock.RoomFor(c.ItemId) < c.Amount ? Result.HET_CHO_KHO
             : game.Xu < price * c.Amount ? Result.THIEU_XU

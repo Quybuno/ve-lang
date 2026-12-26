@@ -241,7 +241,7 @@ public class TradeTests
     }
 
     /// <summary>Đứng ở bến, quay mặt ra sông; ngày 2 là ngày thuyền ghé.</summary>
-    private static Simulation AtThePier(int day = 2, int money = 0, GameData? data = null)
+    internal static Simulation AtThePier(int day = 2, int money = 0, GameData? data = null)
     {
         Simulation sim = Simulation.NewGame(data ?? Data);
         while (sim.State.Ngay < day) sim.Execute(new Sleep());

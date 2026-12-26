@@ -9,10 +9,10 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
 
     // Mã lỗi có chữ. KHONG_CO_GI và DANG_BAN không hiện chữ nên không có ở đây.
     private static readonly string[] ErrorCodes =
-        ["KHO_DAY", "KHO_KHONG_NHAN", "CON_UOT", "CHUA_DU_CAP", "THIEU_THUC_AN", "HET_HAT", "TAY_BAN", "TUI_DAY", "DE_QUA_DEM", "THIEU_XU", "HET_CHO_NUOI", "HET_CHO_KHO", "VUNG_KHONG_DUNG_NHA", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
+        ["KHO_DAY", "KHO_KHONG_NHAN", "CON_UOT", "CHUA_DU_CAP", "THIEU_THUC_AN", "HET_HAT", "SAI_MUA", "TAY_BAN", "TUI_DAY", "DE_QUA_DEM", "THIEU_XU", "HET_CHO_NUOI", "HET_CHO_KHO", "VUNG_KHONG_DUNG_NHA", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
     private static readonly string[] OtherTexts =
     [
-        "tin.mo_dau", "tin.cung_choi", "tin.ban_dat_nha", "tin.ban_co_nha", "hud.phim_bot", "tin.da_ghi", "ban_choi_noi.ban", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.cong_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "hud.ngay", "hud.ngay_mua", "hud.phim", "hud.phim_tay", "hud.phim_dung",
+        "tin.mo_dau", "tin.cung_choi", "tin.ban_dat_nha", "tin.ban_co_nha", "hud.phim_bot", "tin.da_ghi", "ban_choi_noi.ban", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.cong_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "hud.ngay", "ngay.mua_sau", "viec.gieo_moc_lai", "hud.ngay_mua", "hud.phim", "hud.phim_tay", "hud.phim_dung",
         "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi", "nut.nghe_tiep", "nut.dua", "nut.tang", "nut.de_sau", "hoi.dat_ten", "tin.dat_ten", "tin.than_hon", "nut.xong",
         "am.tieu_de", "am.nhac", "am.nen", "am.dong",
         "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi",
@@ -49,6 +49,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.VatNuoi.Keys.SelectMany(id => (string[])[$"vat_nuoi.{id}", $"ten_goi.{id}"]),
             .. data.DanLang.Values.Where(d => d.Loi != null).SelectMany(d => (string[])[$"qua.{d.Id}.thich", $"qua.{d.Id}.khac", $"chao.{d.Id}"]),
             .. data.DanLang.Values.Where(d => d.VeKhi != null && data.DanLang.Values.Any(host => host.DonNguoiMoi)).SelectMany(d => (string[])[$"don.{d.Id}", $"dap.{d.Id}"]),
+            .. data.ThoiTiet.CacMua.SelectMany(season => (string[])[$"mua.{season}", $"tin.sang_mua.{season}"]),
             .. data.CapLang.Select(level => $"cap_lang.{level.Id}"),
             .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Concat(RuleIds.FishingActions).Append(RuleIds.VuotVe).Select(id => $"viec.{id}"),
             .. data.CongCu.Keys.Select(id => $"cong_cu.{id}"),

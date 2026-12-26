@@ -14,6 +14,9 @@ public interface ISimulation
     /// <summary>Nền, tài nguyên và chỗ đi được của vùng người chơi đang đứng.</summary>
     VillageMap Map { get; }
 
+    /// <summary>Đang là mùa nào.</summary>
+    string Season { get; }
+
     /// <summary>Hôm nay trời mưa.</summary>
     bool IsRaining { get; }
 
@@ -138,6 +141,7 @@ public sealed class Simulation : ISimulation
     public VillageMap Map => _here.Map;
     public bool IsRaining => _calendar.IsRaining;
     public bool BoatIsHere => _calendar.BoatIsHere;
+    public string Season => _calendar.Season;
     public int? NextBoatDay => _calendar.NextBoatDay;
     public int Level => _levels.LevelOf(Region.LangId);
     public LevelGap? NextLevel => _levels.Next(Region.LangId);
@@ -388,6 +392,11 @@ public sealed class Simulation : ISimulation
         State.NguoiChoi.SoLanCau = 0;
         _time.StartNextDay();
         PutPlayerAtHome();
+        if (_calendar.SeasonJustChanged)
+        {
+            foreach (Region region in _regions) region.ChangeSeason();
+            _events.Add(new SeasonStarted(_calendar.Season));
+        }
         foreach (Region region in _regions) region.Villagers.Morning();
         GatherCompanions();
         foreach (int id in unfinished)

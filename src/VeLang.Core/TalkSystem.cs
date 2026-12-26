@@ -66,6 +66,7 @@ internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung st
         return !(game.Ngay < when.TuNgay) && !(game.Ngay > when.DenNgay)
             && (!when.Mua || calendar.IsRaining)
             && (!when.Thuyen || calendar.BoatIsHere)
+            && (when.TrongMua is not { } season || season == calendar.Season)
             && (!when.DangDung || !buildings.All(IsDone))
             && (when.CoCongTrinh is not { } built || buildings.Any(c => c.Loai == built && IsDone(c)))
             && (when.ChuaCoCongTrinh is not { } missing || buildings.All(c => c.Loai != missing))

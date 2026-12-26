@@ -181,7 +181,7 @@ public partial class SoundPlayer : Node
         _music.Play();
     }
 
-    private bool Fits(KhiPhat? when) => when == null || when.Fits(_data.CanBang.TimeAt(_sim.State.BuocTrongNgay), _sim.IsRaining, _sim.Region.VungId);
+    private bool Fits(KhiPhat? when) => when == null || when.Fits(_data.CanBang.TimeAt(_sim.State.BuocTrongNgay), _sim.IsRaining, _sim.Region.VungId, _sim.Season);
 
     /// <summary>1 là ngay bên cạnh, 0 là quá xa hoặc không có con nào ở vùng này.</summary>
     private float Nearness(GanVatNuoi? near)

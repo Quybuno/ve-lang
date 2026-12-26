@@ -24,7 +24,7 @@ internal sealed record PlayedDay(int Day, double Minutes, ClockTime BedTime, IRe
 internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<string> buildOrder, bool withCompanions = false)
     : RobotPlayer(data, style.Detour, withCompanions)
 {
-    private const string Corn = "ngo", CornSeed = "hat_ngo";
+    private const string Corn = "ngo", CornSeed = "hat_ngo", CornSeason = "xuan";
     private const int CornForAnimals = 20, KeepForBuildings = 2;
 
     /// <summary>Câu được chừng này con là nghỉ. Cá không bao giờ hết, câu tới tối thì ngày nào cũng dài như nhau và không đo được gì.</summary>
@@ -110,7 +110,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     private bool Water() => !_sim.IsRaining && Crops().Where(c => !IsRipe(c) && !c.DaTuoi && !_data.Cay[c.Cay].Ngap).Any(c => Do(RuleIds.Tuoi, Main, c.O));
 
-    private bool Sow() => _data.Cay.Values.Any(crop => InBag(crop.Hat) > 0 && FreeFields(crop.Ngap).Any(t =>
+    private bool Sow() => _data.Cay.Values.Any(crop => crop.Mua.Contains(_sim.Season) && InBag(crop.Hat) > 0 && FreeFields(crop.Ngap).Any(t =>
         _sim.Execute(new SelectItem(crop.Hat)) == Result.OK && Do(RuleIds.Gieo, Main, t) && See($"gieo {crop.Id}")));
 
     private bool Feed() => _sim.State.Vung.Any(v => v.VatNuoi.Any(a => !a.DaAn)) && _sim.InStock(Corn) > 0
@@ -194,6 +194,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         if (NextToBuild is { } next)
             foreach (string item in _sim.Missing(next).Keys)
                 while (_sim.Missing(next).ContainsKey(item) && _sim.Execute(new BuyItem(item, _data.Thuyen.LoBanVatLieu)) == Result.OK) See($"mua {item}");
+        while (Village.VatNuoi.Count > 0 && _sim.Season != CornSeason && _sim.InStock(Corn) < CornForAnimals && _sim.Execute(new BuyItem(Corn, _data.Thuyen.LotOf(_data.Mon[Corn]))) == Result.OK) See($"mua {Corn}");
         foreach (string animal in _data.Thuyen.BanVatNuoi.Keys)
             while (_sim.Execute(new BuyAnimal(animal)) == Result.OK) See($"mua {animal}");
         BuyTreats();
