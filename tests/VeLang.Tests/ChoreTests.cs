@@ -90,13 +90,21 @@ public class ChoreTests
     }
 
     [Fact]
+    public void Noon_rest_is_spent_sitting_down()
+    {
+        Simulation sim = Everyone(Data);
+        while (sim.State.BuocTrongNgay < StepAt(12)) sim.Step(default);
+        Assert.All(sim.State.DanLang, v => Assert.Equal((RuleIds.Ngoi, true), (sim.PoseOf(v)?.Kind, sim.PoseOf(v)?.Seated)));
+    }
+
+    [Fact]
     public void Evening_brings_everyone_together_except_in_the_rain()
     {
         Simulation sim = Everyone(Data);
         while (sim.IsRaining) sim.Execute(new Sleep());
         while (sim.State.BuocTrongNgay < StepAt(19)) sim.Step(default);
         Assert.Equal(3, sim.State.DanLang.Select(v => v.O).Distinct().Count());
-        Assert.All(sim.State.DanLang, v => Assert.Equal(RuleIds.TanGau, sim.PoseOf(v)?.Kind));
+        Assert.All(sim.State.DanLang, v => Assert.Equal((RuleIds.TanGau, true), (sim.PoseOf(v)?.Kind, sim.PoseOf(v)?.Seated)));
 
         while (!sim.IsRaining) sim.Execute(new Sleep());
         while (sim.State.BuocTrongNgay < StepAt(19)) sim.Step(default);

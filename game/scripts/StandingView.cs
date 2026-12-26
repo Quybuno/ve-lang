@@ -15,8 +15,17 @@ public partial class StandingView : Node2D
 {
     private const int DoorWidth = 8, DoorHeight = 10, DoorwayHeight = 17, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
 
-    // Cần câu, tính từ chân người: tay cầm cao chừng này, đầu cần vươn về phía nước. Phao chìm thì chỉ còn hở một chút.
-    private const int RodHand = 9, RodReach = 9, RodRise = 11, FloatPx = 3;
+    /// <summary>Hình công cụ và cần câu: tay cầm ở giữa khung. Tay cao hơn chân chừng này, lệch sang bên cho khỏi che mặt.</summary>
+    private const int ToolFrame = 24, RodFrameHeight = 48, HandHeight = 9, HandSide = 5, HandAhead = 3;
+
+    /// <summary>Phao khi chưa có hình.</summary>
+    private const int FloatPx = 3;
+
+    /// <summary>Hình biển gỗ: bốn hàng trên là dây treo; hai mép rộng chừng này, khúc giữa lặp lại cho mỗi món.</summary>
+    private const int BoardRope = 4, BoardEdge = 4;
+
+    /// <summary>Người ngồi: thân hạ xuống chừng này nên chân chỉ còn thấy một khúc, ghế kê cao chừng này so với chân.</summary>
+    private const int SitDrop = 4, StoolLift = 1;
 
     /// <summary>Hình món đội đầu thường chỉ cao chừng này trong khung 16 px, nên tên đặt ngay trên đó cho khỏi cách xa đầu.</summary>
     private const int LoadTagPx = 9;
@@ -42,7 +51,7 @@ public partial class StandingView : Node2D
 
     // Người: ô màu, rồi khung hình thật và phần có vẽ trong khung, mục 1 của ART_UI_SPEC.md.
     private const int PersonPx = 10, FrameWidth = 24, FrameHeight = 32, FrameBodyPx = 26;
-    private const double SecondsPerFrame = 0.2, SecondsPerSwing = 0.8;
+    private const double SecondsPerFrame = 0.2, SecondsPerSwing = 0.8, HitFrom = 0.45, HitUntil = 0.7;
 
     /// <summary>Người chơi máy bước lệch nhau chừng này bước, để cả đám không giậm chân cùng nhịp.</summary>
     private const int StrideOffset = 7;
@@ -55,6 +64,9 @@ public partial class StandingView : Node2D
 
     /// <summary>Khóa của người chơi trong <c>mau_tam.json</c> và <c>res://art</c>.</summary>
     public const string PlayerKey = "nguoi_choi";
+
+    /// <summary>Một người dân vừa bổ xuống một nhát: tên động tác, và chỗ đứng tính bằng ô.</summary>
+    public event Action<string, Vector2>? Struck;
 
     private GameData _data = null!;
     private DisplayData _display = null!;
@@ -107,7 +119,11 @@ public partial class StandingView : Node2D
     {
         _steps++;
         foreach (TrangThaiDanLang v in _sim!.Region.DanLang)
+        {
             if (v.OToi != v.O) _lastWays[v.Loai] = (WayOf(v), _steps);
+            if (Struck != null && (_steps + StrideOf(v)) % SwingSteps == (int)(SwingSteps * HitFrom) && _sim.PoseOf(v) is { } pose && IsWork(pose))
+                Struck(pose.Kind, new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f));
+        }
         MoveAnimals();
         foreach (TrangThaiBanChoi b in _sim.State.BanChoi ?? [])
         {
@@ -165,12 +181,13 @@ public partial class StandingView : Node2D
         {
             if (b.Than.VungId != _sim.Region.VungId) continue;
             bool walking = _companions.TryGetValue(b.Id, out (Vector2 Before, Vector2 Now) at) && at.Before != at.Now;
-            AddPerson(standing, PositionOf(b), CompanionLook.Key(b.Id), b.Than.Huong, walking, b.Than.Tay?.Mon, stride: i * StrideOffset, lean: b.Than.DangLam != null || b.DangLamThem ? LeanOf(b.Than.Huong, i * StrideOffset) : Vector2.Zero);
-            AddFishingLine(standing, PositionOf(b), b.Than.CauCa);
+            AddPerson(standing, PositionOf(b), CompanionLook.Key(b.Id), b.Than.Huong, walking, b.Than.Tay?.Mon, stride: i * StrideOffset,
+                work: (b.Than.DangLam?.Viec ?? (b.DangLamThem ? b.YDinh!.Viec : null)) is { } action ? SwingOf(action, b.Than.Huong, i * StrideOffset) : null);
+            AddFishingLine(standing, PositionOf(b), b.Than.Huong, b.Than.CauCa);
         }
         TrangThaiNguoiChoi me = _sim.State.NguoiChoi;
-        AddPerson(standing, _player.Position, PlayerKey, me.Huong, _player.Walking, me.Tay?.Mon, lean: _motion.Lean(me.DangLam, me.Huong));
-        AddFishingLine(standing, _player.Position, me.CauCa);
+        AddPerson(standing, _player.Position, PlayerKey, me.Huong, _player.Walking, me.Tay?.Mon, work: _motion.SwingOf(me.DangLam, me.Huong));
+        AddFishingLine(standing, _player.Position, me.Huong, me.CauCa);
         // Cùng chân thì giữ thứ tự đã thêm.
         foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
         // Hàng đang nảy ở trên không nên không ai che.
@@ -325,10 +342,13 @@ public partial class StandingView : Node2D
         Vector2 center = _player.Snap((new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f) + way * walked) * WorldView.TilePx);
         if (v.MoiVe) AddThing(standing, center - way * WorldView.TilePx + new Vector2(0, CartPx / 2f), "xe_trau", CartPx);
         Huong facing = facingWay.X > 0 ? Huong.Phai : facingWay.X < 0 ? Huong.Trai : facingWay.Y < 0 ? Huong.Len : Huong.Xuong;
-        int stride = _sim!.Region.DanLang.Index().First(p => p.Item == v).Index * StrideOffset;
+        int stride = StrideOf(v);
         AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, v.Viec is { } job && job.OnShoulder() > 0 ? job.Mon : null,
-            lean: pose is { Kind: not RuleIds.TanGau } ? LeanOf(facing, stride) : Vector2.Zero);
+            work: pose is { } p && IsWork(p) ? SwingOf(p.Kind, facing, stride) : null, seated: pose is { Seated: true });
     }
+
+    /// <summary>Ngồi và nói chuyện thì đứng yên, còn lại là đang làm gì đó bằng tay.</summary>
+    private static bool IsWork(Pose pose) => !pose.Seated && pose.Kind != RuleIds.TanGau;
 
     /// <summary>
     /// Hướng đang đi, bằng không khi đứng yên. Tới tâm một ô thì lõi cho đứng một bước rồi mới chọn ô kế;
@@ -342,33 +362,69 @@ public partial class StandingView : Node2D
     /// <param name="center">Tâm hộp va chạm ở chân.</param>
     /// <param name="load">Món đang cầm hoặc đang gánh, vẽ trên đầu.</param>
     /// <param name="stride">Dáng đi sớm hơn mọi người chừng này bước.</param>
-    /// <param name="lean">Đang làm việc: chưa có hình động tác nên cả người nhào tới trước rồi ngả về.</param>
-    private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load, int stride = 0, Vector2 lean = default)
+    /// <param name="work">Đang làm việc: cả người nhào tới trước rồi ngả về, công cụ trên tay giơ lên rồi bổ xuống.</param>
+    private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load, int stride = 0, Swing? work = null, bool seated = false)
     {
-        Vector2 ground = center + new Vector2(0, _feetPx), foot = ground + lean;
+        Vector2 ground = center + new Vector2(0, _feetPx), foot = ground + (work?.Lean ?? Vector2.Zero);
         standing.Add((ground.Y, () =>
         {
             Texture2D? picture = _pictures.Find(id);
+            // Quay lưng lại thì người che công cụ.
+            if (work is { } behind && facing == Huong.Len) DrawTool(behind, facing, foot);
             if (picture == null) DrawSquare(foot - new Vector2(0, PersonPx / 2f), PersonPx, Color(id));
+            else if (seated) DrawSeated(picture, facing, foot);
             else DrawTextureRectRegion(picture, new Rect2(foot - new Vector2(FrameWidth / 2f, FrameHeight), FrameWidth, FrameHeight), FrameOf(picture, facing, walking, stride));
+            if (work is { } ahead && facing != Huong.Len) DrawTool(ahead, facing, foot);
             if (load != null) DrawLoad(load, foot - new Vector2(0, BodyHeight(picture)));
         }));
     }
 
+    /// <summary>Ngồi ghế đẩu: dùng lại hình đứng, hạ thân xuống và bỏ khúc chân dưới. Quay lưng lại thì thấy cả cái ghế.</summary>
+    private void DrawSeated(Texture2D person, Huong facing, Vector2 foot)
+    {
+        Texture2D? stool = _pictures.Find("ghe");
+        if (stool != null && facing != Huong.Len) Pictures.DrawStanding(this, stool, foot - new Vector2(0, StoolLift), Colors.White);
+        Rect2 frame = FrameOf(person, facing, false, 0);
+        Vector2 size = new(FrameWidth, FrameHeight - SitDrop);
+        DrawTextureRectRegion(person, new Rect2(foot - new Vector2(FrameWidth / 2f, size.Y), size), new Rect2(frame.Position, size));
+        if (stool != null && facing == Huong.Len) Pictures.DrawStanding(this, stool, foot - new Vector2(0, StoolLift), Colors.White);
+    }
+
+    /// <summary>Tay cầm công cụ, tính từ chân.</summary>
+    private static Vector2 HandOf(Huong facing) => new(facing switch { Huong.Trai => -HandAhead, Huong.Phai => HandAhead, _ => HandSide }, -HandHeight);
+
+    /// <summary>Tệp hình công cụ xếp hai cột, giơ lên và bổ xuống, bốn hàng như hình người. Việc chưa có hình thì chỉ nhào người.</summary>
+    private void DrawTool(Swing work, Huong facing, Vector2 foot)
+    {
+        if (_pictures.Find($"dang.{work.Action}") is not { } picture) return;
+        Vector2 frame = new(ToolFrame, ToolFrame);
+        DrawTextureRectRegion(picture, new Rect2((foot + HandOf(facing) - frame / 2).Round(), frame), new Rect2(new Vector2(work.Hit ? 1 : 0, RowOf(facing)) * frame, frame));
+    }
+
+    /// <summary>Đầu cần câu, tính từ tay cầm. Hình cần câu vẽ đúng theo số này.</summary>
+    private static Vector2 RodTip(Huong facing) => facing switch { Huong.Xuong => new(4, 4), Huong.Len => new(3, -19), Huong.Trai => new(-10, -11), _ => new(10, -11) };
+
     /// <summary>Cần, dây và phao của người đang câu. Phao nhấp nhô khi chờ, chìm gần hết và loang nước khi cá cắn.</summary>
-    private void AddFishingLine(List<(float, Action)> standing, Vector2 center, CauCa? line)
+    private void AddFishingLine(List<(float, Action)> standing, Vector2 center, Huong facing, CauCa? line)
     {
         if (line == null) return;
         Vector2 foot = center + new Vector2(0, _feetPx), water = new Vector2(line.O.X + 0.5f, line.O.Y + 0.5f) * WorldView.TilePx;
-        standing.Add((foot.Y, () =>
+        // Quay lưng lại thì người che cần.
+        standing.Add((facing == Huong.Len ? foot.Y - 0.1f : foot.Y, () =>
         {
-            Vector2 hand = foot - new Vector2(0, RodHand), tip = hand + center.DirectionTo(water) * RodReach - new Vector2(0, RodRise);
+            Vector2 hand = (foot + HandOf(facing)).Round(), tip = hand + RodTip(facing), frame = new(ToolFrame, RodFrameHeight);
             bool biting = line.IsBiting();
             Vector2 bobber = (water + new Vector2(0, biting ? 1 : Mathf.Sin(_steps / 12f))).Round();
-            DrawLine(hand, tip, Color("can_cau"), 1);
             DrawLine(tip, bobber, new Color(Colors.White, 0.6f), 0.5f);
+            if (_pictures.Find("can_cau") is { } rod) DrawTextureRectRegion(rod, new Rect2(hand - frame / 2, frame), new Rect2(new Vector2(0, RowOf(facing)) * frame, frame));
+            else DrawLine(hand, tip, Color("can_cau"), 1);
             if (biting) DrawArc(bobber, 3 + _steps / 6 % 3, 0, Mathf.Tau, 12, new Color(Colors.White, 0.8f), 1);
-            DrawRect(new Rect2(bobber - new Vector2(FloatPx / 2, FloatPx / 2), FloatPx, biting ? 1 : FloatPx), Color("phao"));
+            if (_pictures.Find("phao") is { } bob)
+            {
+                Vector2 size = new(bob.GetWidth() / 2, bob.GetHeight());
+                DrawTextureRectRegion(bob, new Rect2((bobber - size / 2).Round(), size), new Rect2(biting ? size.X : 0, 0, size));
+            }
+            else DrawRect(new Rect2(bobber - new Vector2(FloatPx / 2, FloatPx / 2), FloatPx, biting ? 1 : FloatPx), Color("phao"));
         }));
     }
 
@@ -380,19 +436,25 @@ public partial class StandingView : Node2D
     }
 
     /// <summary>Một nhịp làm việc: ngả về lấy đà, bổ tới, rồi về chỗ.</summary>
-    private Vector2 LeanOf(Huong facing, int stride)
+    private Swing SwingOf(string action, Huong facing, int stride)
     {
-        Vector2 ahead = facing switch { Huong.Xuong => Vector2.Down, Huong.Len => Vector2.Up, Huong.Trai => Vector2.Left, _ => Vector2.Right };
-        double beat = (_steps + stride) / (_data.CanBang.BuocMoiGiay * SecondsPerSwing) % 1;
-        return beat < 0.45 ? -ahead : beat < 0.7 ? ahead * 2 : Vector2.Zero;
+        double beat = (_steps + stride) % SwingSteps / (double)SwingSteps;
+        bool hit = beat is >= HitFrom and < HitUntil;
+        return new Swing(action, WorkMotion.Ahead(facing) * (hit ? 2 : beat < HitFrom ? -1 : 0), hit);
     }
+
+    private int SwingSteps => (int)(_data.CanBang.BuocMoiGiay * SecondsPerSwing);
+
+    private int StrideOf(TrangThaiDanLang v) => _sim!.Region.DanLang.Index().First(p => p.Item == v).Index * StrideOffset;
+
+    /// <summary>Mỗi hướng một hàng trong tệp hình người, công cụ và cần câu.</summary>
+    private static int RowOf(Huong facing) => facing switch { Huong.Xuong => 0, Huong.Len => 1, Huong.Trai => 2, _ => 3 };
 
     /// <summary>Tệp hình người: mỗi hàng một hướng theo thứ tự xuống, lên, trái, phải; mỗi cột một hình của dáng đi. Chỉ có một hàng thì hướng nào cũng dùng hàng đó.</summary>
     private Rect2 FrameOf(Texture2D picture, Huong facing, bool walking, int stride)
     {
-        int row = facing switch { Huong.Xuong => 0, Huong.Len => 1, Huong.Trai => 2, _ => 3 };
         int column = walking ? (int)((_steps + stride) / (_data.CanBang.BuocMoiGiay * SecondsPerFrame)) : 0;
-        return new Rect2(column % (picture.GetWidth() / FrameWidth) * FrameWidth, row % (picture.GetHeight() / FrameHeight) * FrameHeight, FrameWidth, FrameHeight);
+        return new Rect2(column % (picture.GetWidth() / FrameWidth) * FrameWidth, RowOf(facing) % (picture.GetHeight() / FrameHeight) * FrameHeight, FrameWidth, FrameHeight);
     }
 
     private void AddThing(List<(float, Action)> standing, Vector2 foot, string id, int squarePx) => standing.Add((foot.Y, () =>
@@ -438,13 +500,30 @@ public partial class StandingView : Node2D
         if (items.Count == 0) return;
         Vector2 size = new(items.Count * BoardStep + 2, BoardHeight);
         Rect2 board = new(new Vector2(ground.GetCenter().X - size.X / 2, ground.Position.Y - BoardAbove).Round(), size);
-        DrawRect(board, new Color("#2A1A12"));
-        DrawRect(board.Grow(-1), new Color("#CF9756"));
+        if (_pictures.Find("bien_go") is { } wood) DrawBoard(wood, board, items.Count);
+        else
+        {
+            DrawRect(board, new Color("#2A1A12"));
+            DrawRect(board.Grow(-1), new Color("#CF9756"));
+        }
         for (int i = 0; i < items.Count; i++)
         {
             Vector2 foot = new(board.Position.X + 1 + (i + 0.5f) * BoardStep, board.End.Y - 1);
             if (_pictures.Find($"mon.{items[i]}") is { } picture) Pictures.DrawItem(this, picture, foot, BoardStack);
             else DrawLoad(items[i], foot);
+        }
+    }
+
+    /// <summary>Mép trái, mỗi món một khúc giữa, rồi mép phải.</summary>
+    private void DrawBoard(Texture2D wood, Rect2 board, int items)
+    {
+        float height = wood.GetHeight(), x = board.GetCenter().X - items * BoardStep / 2f - BoardEdge, from = 0;
+        for (int i = 0; i < items + 2; i++)
+        {
+            float width = i == 0 || i == items + 1 ? BoardEdge : BoardStep;
+            DrawTextureRectRegion(wood, new Rect2(x, board.Position.Y - BoardRope, width, height), new Rect2(from, 0, width, height));
+            x += width;
+            from = i < items ? BoardEdge : BoardEdge + BoardStep;
         }
     }
 

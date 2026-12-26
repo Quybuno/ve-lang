@@ -34,6 +34,11 @@ const SHOTS = {
   ga_cuc_1: { of: 'freesound/chicken-1', hz: 200 }, ga_cuc_2: { of: 'freesound/chicken-3', hz: 200 },
   chim_1: { of: 'opengameart/bird-1', hz: 900 }, chim_2: { of: 'opengameart/bird-2', hz: 900 }, chim_3: { of: 'opengameart/bird-3', hz: 900 },
   chim_4: { of: 'opengameart/bird-5', hz: 900 }, chim_5: { of: 'opengameart/forest-1', from: 1, to: 5.5, hz: 900 },
+  keo_ca_1: { of: 'opengameart/splash-4', to: 1.1 }, ca_can_1: { of: 'opengameart/splash-3', to: 0.6 },
+  bat_1: { of: 'opengameart/swim-1', to: 0.5 }, bat_2: { of: 'opengameart/swim-1', from: 0.5, to: 1 },
+  deo_1: { of: 'opengameart/chop_food-1', to: 0.3 }, deo_2: { of: 'opengameart/chop_food-2', to: 0.3 },
+  dong_1: { of: 'opengameart/hammer-1', to: 0.4 }, dong_2: { of: 'opengameart/hammer-2', to: 0.4 },
+  quet_1: { of: 'opengameart/leaves-2', to: 0.45, hz: 500 }, quet_2: { of: 'opengameart/leaves-2', from: 0.6, to: 1.05, hz: 500 },
   ech_1: 'opengameart/frog-1', ech_2: 'opengameart/frog-2',
 };
 for (const i of [0, 1, 2, 3, 4]) SHOTS[`buoc_co_${i + 1}`] = `impact-sounds/footstep_grass_00${i}`;
@@ -53,6 +58,7 @@ const leveled = (name, db = 0) => pcm.level(shot(name), LOUD + db)[0];
 // Ghép từ nhiều tiếng.
 const MIXED = {
   cay_do_1: () => [pcm.mix([[leveled('opengameart/twig_snap-2'), 0], [leveled('opengameart/leaves-4', -3), 0.25], [leveled('impact-sounds/impactWood_heavy_000'), 0.95]])],
+  quang_cau_1: () => [pcm.mix([[leveled('opengameart/whoosh-2', -4), 0], [leveled('opengameart/splash-2', -5), 0.38]])],
   dong_coc_1: () => [pcm.mix([0, 0.32, 0.64].map((at, i) => [leveled(`opengameart/hammer-${[1, 2, 5][i]}`, i - 2), at]))],
 };
 

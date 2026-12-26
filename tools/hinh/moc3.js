@@ -1,0 +1,75 @@
+// Hình của Mốc 3, vẽ hẳn bằng mã: cá, cua, ốc, cần câu, phao, biển gỗ, chậu hoa, ghế, và công cụ trên tay khi làm việc.
+// Chạy: node tools/hinh/moc3.js, rồi mở Godot để nhập hình. Chỉ ghi những tệp có tên ở dưới, không đụng hình nào khác.
+const P = require('./png.js'), M = require('./mau.js'), path = require('path'), O = M.vien[0], S = M.stone, G = M.go;
+const save = (p, n) => p.save(path.join(__dirname, '../../game/art', n + '.png'));
+
+// Vẽ từ chữ: mỗi ký tự một điểm ảnh, dấu chấm là trống.
+const from = (rows, colors) => { const p = new P(Math.max(...rows.map(r => r.length)), rows.length); rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') p.set(x, y, c === '#' ? O : colors[c]); })); return p; };
+// Viền 1 px quanh mọi thứ đã vẽ.
+const outline = p => { const o = new P(p.w, p.h).put(p, 0, 0); for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (!p.get(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => p.get(x + a, y + b))) o.set(x, y, O); return o; };
+// Bốn mức của đống hàng cạnh nhau: mỗi mức là danh sách góc trên trái của từng con, vẽ từ sau ra trước.
+const levels = (one, places) => { const s = new P(64, 16); places.forEach((list, i) => list.forEach(([x, y]) => s.put(one, i * 16 + x, y))); return s; };
+
+// Cá: đầu quay trái. d lưng, m thân, l bụng, e mắt, f vây.
+const FISH = {
+  ca_ro: [['...####....', '..#dddf#.##', '.#emddmm#f#', '.#mmmmmmff#', '..#lllm#.##', '...####....'], { d: M.tre[1], m: '#6B7434', l: M.thoc[2], f: M.tre[2], e: M.vua[4] }],
+  ca_diec: [['...#####...', '..#ddddd#.#', '.#emmmmmm#f', '.#mlmlmmmff', '..#lllll#.#', '...#####...'], { d: S[1], m: S[3], l: S[5], f: S[2], e: M.vien[0] }],
+  ca_chep: [['...#####....', '..#ddfdd#.##', '.#emmmmmm#f#', '#lmmdmdmmff#', '.#llmmmmm#f#', '..#######.##'], { d: M.ngoi[2], m: M.ngoi[4], l: M.ngoi[5], f: M.ngoi[3], e: M.vien[0] }],
+  ca_tre: [['#..#######...', '.##dddddddd##', '#.#emmmmmmmf#', '.#lllllmmmm##', '#..########..'], { d: M.goToi[1], m: M.goToi[2], l: M.vua[1], f: M.goToi[3], e: M.vua[4] }],
+};
+for (const [id, [rows, colors]] of Object.entries(FISH)) {
+  const f = from(rows, colors), g = f.flip(), h = f.h, l = 16 - f.w, b = 16 - h, s = new P(64, 16);
+  s.put(f, l >> 1, b); s.put(f, 16, b).put(g, 16 + l, b - 4);
+  s.put(f, 32, b).put(g, 32 + l, b - 3).put(f, 32 + (l >> 1), b - 7);
+  s.put(g, 48 + l, b).put(f, 48, b - 3).put(g, 48 + l, b - 6).put(f, 48 + (l >> 1), 0);
+  save(s, 'mon.' + id);
+}
+
+const crab = from(['.##...##.', '#ab#.#ab#', '.##e#e##.', '.#abbba#.', '#.#aaa#.#', '.#.###.#.'], { a: M.ngoi[2], b: M.ngoi[4], e: M.vua[4] });
+save(levels(crab, [[[3, 10]], [[0, 10], [7, 10]], [[0, 10], [7, 10], [3, 5]], [[0, 10], [7, 10], [0, 5], [7, 5], [3, 0]]]), 'mon.cua');
+const snail = from(['..##..', '.#bc#.', '#bab#.', '#abba#', '.####.'], { a: M.goToi[2], b: M.goToi[4], c: M.goToi[5] });
+save(levels(snail, [[[5, 11]], [[2, 11], [8, 11]], [[2, 11], [8, 11], [5, 7]], [[0, 11], [5, 11], [10, 11], [2, 7], [8, 7], [5, 3]]]), 'mon.oc');
+
+// Chỗ cua ngoài ruộng nước: con cua nhô lên cạnh hang, có gợn nước. Chỗ ốc trên cát: hai con ốc và vệt bò.
+save(new P(16, 16).rect(3, 12, 10, 1, '#D8EBD0').rect(1, 10, 2, 1, '#D8EBD0').rect(13, 9, 2, 1, '#D8EBD0').put(crab, 4, 5), 'cho_cua');
+save(new P(16, 16).rect(3, 8, 5, 1, M.dat[3]).rect(2, 9, 2, 1, M.dat[3]).rect(7, 13, 5, 1, M.dat[3]).put(snail, 7, 3).put(snail.flip(), 2, 9), 'cho_oc');
+
+// Phao: trái là đang nổi, phải là đang chìm.
+save(new P(12, 6).put(from(['..#...', '.#r#..', '#rrr#.', '#www#.', '.###..'], { r: M.ngoi[2], w: M.vua[4] }), 0, 0).put(from(['.wwww.', 'w.##.w', '.wwww.'], { w: M.nuoc[4] }), 6, 2), 'phao');
+
+// Chậu hoa mười giờ.
+save(from(['...##.##..', '..#rr#yr#.', '.##ry#rr##', '#rr##g##y#', '#yr#gGg#r#', '.##gGgGg#.', '..######..', '..#cbbb#..', '..#cbba#..', '...####...'], { r: '#B9373A', y: '#F5C645', g: M.la[3], G: M.la[4], a: M.gach[1], b: M.gach[2], c: M.gach[4] }), 'chau_hoa');
+
+// Ghế đẩu tre.
+save(from(['.############.', '#cccccccccccb#', '#bbbbbbbbbbba#', '.############.', '.#a#......#a#.', '.#a#......#a#.', '.###......###.'], { a: M.treKho[1], b: M.treKho[3], c: M.treKho[4] }), 'ghe');
+
+// Biển gỗ: 4 px mép trái, 16 px lặp lại cho mỗi món, 4 px mép phải. Bốn hàng trên cùng là dây treo.
+{ const p = new P(24, 22), rope = M.treKho[3]; p.rect(0, 4, 24, 18, O).rect(1, 5, 22, 16, G[4]).rect(1, 5, 22, 1, G[5]).rect(1, 20, 22, 1, G[3]).rect(1, 12, 22, 1, G[3]);
+  for (const x of [1, 21]) p.rect(x, 0, 2, 5, O).rect(x, 0, 1, 5, rope).set(x, 6, G[1]); save(p, 'bien_go'); }
+
+// Công cụ trên tay: khung 24 × 24, tay cầm ở giữa. Hai cột: giơ lên, bổ xuống. Bốn hàng như hình người: quay xuống, lên, trái, phải.
+const HAND = 12, WAYS = [[[0.25, -1], [0.15, 1]], [[0.35, -1], [0.15, -0.8]], null, [[0.55, -1], [0.85, 0.55]]];
+const tool = draw => { const s = new P(48, 96); WAYS.forEach((pair, r) => pair?.forEach(([a, b], c) => {
+  const n = Math.hypot(a, b), u = [a / n, b / n], v = r === 3 ? [-u[1], u[0]] : [Math.abs(u[1]), u[0]], f = new P(24, 24);   // u dọc cán, v về phía lưỡi
+  const dot = (along, side, color) => f.set(Math.round(HAND + u[0] * along + v[0] * side), Math.round(HAND + u[1] * along + v[1] * side), color);
+  const bar = (a0, a1, s0, s1, color) => { for (let i = a0; i <= a1; i += 0.25) for (let j = s0; j <= s1; j += 0.25) dot(i, j, color); };
+  draw({ f, bar, dot, hit: c === 1, row: r }); const g = outline(f); s.put(g, c * 24, r * 24); if (r === 3) s.put(g.flip(), c * 24 - 1, 2 * 24); })); return s; };
+const handle = (t, to, from = -2) => t.bar(from, to, 0, 0, G[4]);
+const axe = tool(t => { handle(t, 9); t.bar(6, 9, 1, 3, S[3]); t.bar(5.5, 9.5, 4, 4, S[5]); });
+const hoe = tool(t => { handle(t, 9); t.bar(8.5, 9.5, -1, 0, G[1]); t.bar(8.5, 9.5, 1, 5, S[2]); t.bar(9.5, 9.5, 2, 5, S[4]); });
+const sickle = tool(t => { handle(t, 3, -1); for (let k = 0; k <= 1; k += 0.04) { const a = Math.PI * k; t.dot(4 + 3 * (1 - Math.cos(a)), 3.4 * Math.sin(a), S[k > 0.5 ? 5 : 3]); } });
+const hammer = tool(t => { handle(t, 5, -1); t.bar(5, 7, -2, 2, S[2]); t.bar(5, 5, -2, 2, S[4]); });
+const broom = tool(t => { handle(t, 6, -5); t.bar(6, 6.5, -1, 1, M.ngoi[2]); t.bar(7, 10, -2, 2, M.tranh[4]); t.bar(9, 10, -2, -2, M.tranh[2]); t.bar(8, 10, 0.5, 0.5, M.tranh[2]); });
+const rake = tool(t => { handle(t, 9, -4); t.bar(9, 9.5, -4, 4, G[2]); for (const j of [-4, -1.3, 1.3, 4]) t.bar(10, 10.5, j, j, G[4]); });
+// Đồ bưng trước ngực thì luôn đứng thẳng, bổ xuống là nghiêng đổ ra.
+const held = (rows, colors, spill) => tool(({ f, hit, row }) => { const p = from(rows, colors), x = row === 3 ? 13 : 7 - (p.w >> 1), y = 11 + (hit ? 2 : 0); f.put(p, x, y);   // tay vẽ lệch 5 px sang phải, nên đồ bưng lùi lại cho giữa ngực
+  if (hit && spill && row !== 1) for (const [a, b] of [[1, 1], [3, 3], [5, 1], [7, 4]]) f.set(Math.min(22, x + a), y + p.h + b, spill); });
+const bucket = held(['waaaaw', 'gcccbg', 'gccbbg', '.gcbg.'], { w: G[1], a: M.nuoc[3], g: G[2], b: G[3], c: G[4] }, M.nuoc[4]);
+const basket = held(['yYyYyYy', 'bcbcbca', 'cbcbcba', '.bcbca.'], { y: M.thoc[3], Y: M.thoc[4], a: M.treKho[1], b: M.treKho[3], c: M.treKho[4] }, M.thoc[3]);
+const creel = held(['.b...b.', '.bbbbb.', 'cbcbcba', 'bcbcbca', '.bcbca.'], { a: M.treKho[1], b: M.treKho[2], c: M.treKho[4] }, null);
+const USES = { chat_cay: axe, cat_co: sickle, gat: sickle, dao_dat: hoe, don_nen: hoe, cham_ruong: hoe, tuoi: bucket, gieo: basket, cho_an: basket, rai_thoc: basket, bat: creel, phoi: rake, deo_go: hammer, phu_dung: hammer, dung_nha: hammer, quet_san: broom };
+for (const [action, p] of Object.entries(USES)) save(p, 'dang.' + action);
+
+// Cần câu, mỗi khung 24 × 48, tay cầm ở (12, 24): quay xuống, lên, trái, phải. Ngọn cần ở đúng chỗ mã buộc dây, StandingView.RodTip.
+{ const s = new P(24, 192); [[4, 4], [3, -19], [-10, -11], [10, -11]].forEach(([x, y], r) => { const f = new P(24, 48), n = Math.max(Math.abs(x), Math.abs(y)) * 2;
+  for (let i = -4; i <= n; i++) { const k = i / n; f.set(Math.round(12 + x * k), Math.round(24 + y * k), M.treKho[i < n / 3 ? 2 : 4]); } s.put(outline(f), 0, r * 48); }); save(s, 'can_cau'); }

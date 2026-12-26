@@ -98,6 +98,7 @@ public partial class Main : Node2D
         Volumes.Load();
         _sound = GetNode<SoundPlayer>("Sound");
         _sound.Setup(data, sounds, _sim);
+        _standing.Struck += _sound.PlayWork;
         _volume = GetNode<VolumePanel>("Hud/Volume");
         _volume.Setup(_display, () => _sound.Play(SoundData.Nut));
         _chat = new VillagerTalk();
