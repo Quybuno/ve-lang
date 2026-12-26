@@ -304,7 +304,7 @@ Chưa qua cổng thì không thêm nội dung. Muốn thêm một tính năng th
 1. Nhiều làng: mọi điểm `[mở]` ở mục 4.1.
 2. (Đã chốt 25/12/2026) Dùng C#, nên không làm bản demo chạy trên trình duyệt.
 3. (Đã chốt 26/12/2026) Làm để chủ dự án và mọi người cùng chơi cho vui, nên phải làm thật tốt.
-4. (Đã chốt 26/12/2026) Chủ dự án, Claude Code và Antigravity làm hết. Hình dựng bằng ba MCP đã cài: PixelLab, SpriteAI, Godot.
+4. (Đã chốt 26/12/2026) Chủ dự án, Claude Code, Antigravity và Gemini làm hết. Claude Code làm engine; đồ họa, bố cục, nhân vật do Gemini, Antigravity và Claude cùng làm, xem `ART_WORKFLOW.md`. Hình dựng bằng ba MCP đã cài: PixelLab, SpriteAI, Godot.
 5. Tên chính thức. "Về Làng" chưa được kiểm tra trùng tên.
 6. Cấp 1 chưa có chỗ cất gỗ và đá: chỉ `kho_chung` nhận, mà nó mở ở cấp 2 và cần 120 gỗ lấy từ kho. Cho sẵn một kho nhỏ nhận mọi thứ từ đầu game `[đề xuất]`. Cần chốt trước Mốc 2.
 7. Nhà tranh nào cũng cần 40 rơm, mà lúa chỉ có vụ xuân. Cho lúa hai vụ, xuân và thu, như vụ chiêm và vụ mùa `[đề xuất]`. Cần chốt trước Mốc 3.
