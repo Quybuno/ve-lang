@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using VeLang.Core;
@@ -6,7 +7,7 @@ using VeLang.Data;
 namespace VeLang.Game;
 
 /// <summary>
-/// Vẽ nền và những thứ nằm sát đất: ruộng, cỏ tranh, nền nhà hoang, thuyền. Có hình thật thì dùng, không thì vẽ ô màu.
+/// Vẽ nền và những thứ nằm sát đất: ruộng, cỏ tranh, nền nhà hoang, đồ cũ đã bày. Có hình thật thì dùng, không thì vẽ ô màu.
 /// Chỉ đọc trạng thái, có thay đổi thì vẽ lại. Thứ đứng cao là việc của <see cref="StandingView"/>.
 /// </summary>
 public partial class WorldView : Node2D
@@ -14,18 +15,13 @@ public partial class WorldView : Node2D
     /// <summary>Chỗ duy nhất đổi ô sang pixel.</summary>
     public const int TilePx = 16;
 
-    /// <summary>Thuyền đậu bên phải bến, tính bằng ô.</summary>
-    private const int BoatWidth = 5, BoatHeight = 2;
-
-    /// <summary>Bộ ghép nền có 4 × 4 ô hình.</summary>
-    private const int SheetSide = 4;
-
-    private const int SproutPx = 4, RipePx = 11, RelicPx = 5;
+    private const int SproutPx = 4, RipePx = 11, RelicPx = 5, RelicStep = 13;
 
     private GameData _data = null!;
     private DisplayData _display = null!;
     private Pictures _pictures = null!;
     private ISimulation? _sim;
+    private Dictionary<Tile, string> _underLandmarks = [];
 
     public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim)
     {
@@ -42,29 +38,41 @@ public partial class WorldView : Node2D
         if (_sim == null) return;
         VillageMap map = _sim.Map;
         Tile[] tiles = [.. new TileSize(map.Cols, map.Rows).TilesFrom(new Tile(0, 0))];
+        _underLandmarks = _pictures.LandmarksOn(map).SelectMany(l => l.Tiles, (l, t) => (l.Under, t)).ToDictionary(p => p.t, p => p.Under);
         // Bộ ghép lấn nửa ô sang bên cạnh, nên vẽ sau nền có hình và trước nền còn là ô màu.
         foreach (Tile t in tiles)
-            if (_pictures.Find(map.GroundAt(t).Id) is { } picture && !IsSheet(picture)) DrawTile(t, map.GroundAt(t).Id);
+            if (_pictures.Find(GroundKey(map, t)) is { } picture && !Pictures.IsSheet(picture)) DrawTile(t, GroundKey(map, t));
         foreach (string id in _data.ODat.Keys)
-            if (_pictures.Find(id) is { } sheet && IsSheet(sheet)) DrawJoined(map, id, sheet);
+            if (_pictures.Find(id) is { } sheet && Pictures.IsSheet(sheet)) DrawJoined(map, id, sheet);
         foreach (Tile t in tiles)
-            if (_pictures.Find(map.GroundAt(t).Id) == null) DrawTile(t, map.GroundAt(t).Id);
+            if (_pictures.Find(GroundKey(map, t)) == null) DrawTile(t, GroundKey(map, t));
         foreach (Tile t in tiles)
-            if (map.ResourceAt(t) is { Di: true } resource) DrawTile(t, resource.Id);
-
-        if (_sim.BoatIsHere && _data.BanDo[_sim.Region.BanDo].BenDo is { } pier) DrawRect(new Rect2((pier.X + 1) * TilePx, (pier.Y - 1) * TilePx, BoatWidth * TilePx, BoatHeight * TilePx), Color("thuyen"));
+            if (map.ResourceAt(t) is { Di: true } resource && !Stands(resource.Id)) DrawTile(t, resource.Id);
         foreach (Ruin ruin in map.Ruins) DrawRuin(ruin);
         foreach (TrangThaiRuong crop in _sim.Region.Ruong) DrawCrop(crop);
         foreach ((string person, Tile seat) in _data.BanDo[_sim.Region.BanDo].ChoNghi) DrawRelics(person, seat);
     }
 
-    private static bool IsSheet(Texture2D picture) => picture.GetWidth() == SheetSide * TilePx;
+    /// <summary>Có hình cao hơn một ô, nên <see cref="StandingView"/> vẽ.</summary>
+    private bool Stands(string key) => _pictures.Find(key) is { } picture && !Pictures.IsFlat(picture);
 
-    private void DrawTile(Tile t, string id)
+    /// <summary>Loại nền nhìn thấy ở ô này. Dưới gốc cây đa là nền ở cạnh nó.</summary>
+    private string GroundKey(VillageMap map, Tile t) => _underLandmarks.GetValueOrDefault(t) ?? map.GroundAt(t).Id;
+
+    /// <summary>Hình có nhiều ô thì mỗi chỗ dùng một ô, để mặt đất không lặp thành hàng.</summary>
+    private void DrawTile(Tile t, string key)
     {
-        Vector2 corner = new Vector2(t.X, t.Y) * TilePx;
-        if (_pictures.Find(id) is { } picture) DrawTexture(picture, corner);
-        else DrawRect(new Rect2(corner, TilePx, TilePx), Color(id));
+        Rect2 place = new(new Vector2(t.X, t.Y) * TilePx, TilePx, TilePx);
+        if (_pictures.Find(key) is { } picture) DrawTextureRectRegion(picture, place, new Rect2(Scattered(t) % Pictures.Columns(picture) * TilePx, 0, TilePx, TilePx));
+        else DrawRect(place, Color(key));
+    }
+
+    /// <summary>Một số trông như ngẫu nhiên nhưng ô nào cũng luôn ra đúng số của ô đó.</summary>
+    private static int Scattered(Tile t)
+    {
+        uint mixed = unchecked((uint)(t.X * 374761393 + t.Y * 668265263));
+        mixed = unchecked((mixed ^ (mixed >> 13)) * 1274126177u);
+        return (int)((mixed ^ (mixed >> 16)) & 0xFFFF);
     }
 
     /// <summary>
@@ -74,7 +82,7 @@ public partial class WorldView : Node2D
     private void DrawJoined(VillageMap map, string id, Texture2D sheet)
     {
         // Ngoài bản đồ thì coi như nền ở mép kéo dài ra.
-        int Is(int x, int y) => map.GroundAt(new Tile(Mathf.Clamp(x, 0, map.Cols - 1), Mathf.Clamp(y, 0, map.Rows - 1))).Id == id ? 1 : 0;
+        int Is(int x, int y) => GroundKey(map, new Tile(Mathf.Clamp(x, 0, map.Cols - 1), Mathf.Clamp(y, 0, map.Rows - 1))) == id ? 1 : 0;
         for (int y = 0; y <= map.Rows; y++)
         {
             for (int x = 0; x <= map.Cols; x++)
@@ -82,7 +90,7 @@ public partial class WorldView : Node2D
                 int index = 8 * Is(x - 1, y - 1) + 4 * Is(x, y - 1) + 2 * Is(x - 1, y) + Is(x, y);
                 if (index == 0) continue;
                 Vector2 corner = new Vector2(x - 0.5f, y - 0.5f) * TilePx;
-                DrawTextureRectRegion(sheet, new Rect2(corner, TilePx, TilePx), new Rect2(index % SheetSide * TilePx, index / SheetSide * TilePx, TilePx, TilePx));
+                DrawTextureRectRegion(sheet, new Rect2(corner, TilePx, TilePx), new Rect2(index % Pictures.SheetSide * TilePx, index / Pictures.SheetSide * TilePx, TilePx, TilePx));
             }
         }
     }
@@ -90,12 +98,12 @@ public partial class WorldView : Node2D
     /// <summary>Cây to dần theo số đêm đã lớn, chín thì mang màu của món thu được. Ô tưới rồi có nền sẫm.</summary>
     private void DrawCrop(TrangThaiRuong crop)
     {
-        Vector2 corner = new Vector2(crop.O.X, crop.O.Y) * TilePx;
-        if ((crop.DaTuoi || _sim!.IsRaining) && !_sim!.Map.GroundAt(crop.O).Ngap) DrawRect(new Rect2(corner, TilePx, TilePx), Color("ruong_uot"));
+        if ((crop.DaTuoi || _sim!.IsRaining) && !_sim!.Map.GroundAt(crop.O).Ngap) DrawTile(crop.O, "ruong_uot");
+        if (_pictures.Find(crop.Cay) != null) return; // có hình thật thì StandingView vẽ
         Cay def = _data.Cay[crop.Cay];
         int nights = def.SoDemChin;
         float size = SproutPx + (RipePx - SproutPx) * Mathf.Min(1f, (float)crop.Lon / nights);
-        DrawSquare(corner + new Vector2(TilePx, TilePx) / 2, size, crop.Lon >= nights ? ItemColor(def.Ra.Keys.First()) : Color("cay_non"));
+        DrawSquare(new Vector2(crop.O.X + 0.5f, crop.O.Y + 0.5f) * TilePx, size, crop.Lon >= nights ? ItemColor(def.Ra.Keys.First()) : Color("cay_non"));
     }
 
     /// <summary>Dọn tới đâu thì lớp dưới lộ ra tới đó, từng ô một, để nhìn là biết còn bao nhiêu.</summary>
@@ -106,7 +114,7 @@ public partial class WorldView : Node2D
         for (int i = 0; i < ground.Length; i++)
         {
             int layer = i < cleared ? ruin.Lop + 1 : ruin.Lop;
-            if (layer < ruin.Def.Lop.Count) DrawRect(new Rect2(ground[i].X * TilePx, ground[i].Y * TilePx, TilePx, TilePx), Color($"lop.{ruin.Def.Lop[layer].Id}"));
+            if (layer < ruin.Def.Lop.Count) DrawTile(ground[i], $"lop.{ruin.Def.Lop[layer].Id}");
         }
     }
 
@@ -115,7 +123,10 @@ public partial class WorldView : Node2D
     {
         string[] given = [.. _sim!.State.DoCuDaTrao.Where(item => _data.DanLang[person].NhanDoCu?.Contains(item) == true)];
         for (int i = 0; i < given.Length; i++)
-            DrawSquare(new Vector2(seat.X * TilePx - RelicPx, seat.Y * TilePx + RelicPx / 2f + i * (RelicPx + 1)), RelicPx, ItemColor(given[i]));
+        {
+            if (_pictures.Find($"mon.{given[i]}") is { } picture) Pictures.DrawItem(this, picture, new Vector2((seat.X - 0.5f) * TilePx - i * RelicStep, (seat.Y + 1) * TilePx));
+            else DrawSquare(new Vector2(seat.X * TilePx - RelicPx, seat.Y * TilePx + RelicPx / 2f + i * (RelicPx + 1)), RelicPx, ItemColor(given[i]));
+        }
     }
 
     private void DrawSquare(Vector2 center, float size, Color color) => DrawRect(new Rect2(center - new Vector2(size, size) / 2, size, size), color);
