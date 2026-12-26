@@ -200,5 +200,5 @@ Theo `ART_UI_SPEC.md`. Giá tra ngày 26/12/2026, tính bằng lượt vẽ củ
 | Người | `nguoi_choi.png` | Khung 24 × 32; 4 hàng là xuống, lên, trái, phải; 4 cột là dáng đi. Chỉ có 1 hàng hoặc 1 cột cũng dùng được |
 | Vật nuôi, xe trâu | `ga.png` | Tối đa 32 × 24 |
 
-- Chưa có chỗ cắm: cột hàng trên nền kho. Hàng phải nằm vừa mặt trước của kho, nên làm cùng lúc với hình kho.
+- Hàng trong kho: hình kho chừa một khung tô đặc `#3A2217`, cách hai mép nền 4 px, đáy cao hơn chân 11 px, cao nửa bề sâu của nền. Game thấy khung đó thì vẽ mỗi món một cột vào trong. Hình tạm chưa có khung thì hàng xếp bằng hình món hàng.
 - `[mở]` Tiếng và nhạc: gói hiện tại của PixelLab không cho làm. Chọn giữa kho tiếng miễn phí có giấy phép rõ ràng, và nâng gói.

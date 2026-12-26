@@ -47,7 +47,7 @@ Bản 26/12/2026. Trong `game/art` có 63 hình: 5 hình nét chuẩn đã duy�
 | `bai_cat`, `ruong_nuoc`, `ruong_uot`, `bo_dat_set`, `san_phoi.xong` | 5 | mã | Để sau | Chưa | Tạm được |
 | `mon.*` | 15 | mã | Giữ | - | Đọc rõ ở cỡ 16 × 16 |
 
-Cộng: 26 hình cần vẽ lại (12 đã có đề bài), 2 hình soát trước, 15 để sau, 15 giữ. Thay hình nào thì xóa hình đó khỏi bảng.
+Cộng: 26 hình cần vẽ lại (12 đã có đề bài), 2 hình soát trước, 15 để sau, 15 giữ. Thay hình nào thì xóa hình đó khỏi bảng. Hình kho mới về thì hàng tự chuyển vào khung ghi trong đề bài, không phải sửa mã.
 
 Các hình tạm dựng lại được bằng `node tools/hinh/ve.js --ghi-de`. Lệnh này **ghi đè cả hình đã vẽ lại**, nên có hình cuối đầu tiên rồi thì không chạy nữa.
 
