@@ -25,6 +25,9 @@ public partial class StandingView : Node2D
     /// <summary>Thuyền đậu bên phải bến, tính bằng ô.</summary>
     private const int BoatWidth = 5, BoatHeight = 2;
 
+    /// <summary>Trong một cụm sâu, như lũy tre chạy dọc mép làng, hàng sau cách hàng trước mấy ô.</summary>
+    private const int RowsBetweenLandmarks = 2;
+
     // Người: ô màu, rồi khung hình thật và phần có vẽ trong khung, mục 1 của ART_UI_SPEC.md.
     private const int PersonPx = 10, FrameWidth = 24, FrameHeight = 32, FrameBodyPx = 26;
     private const double SecondsPerFrame = 0.2;
@@ -121,15 +124,25 @@ public partial class StandingView : Node2D
         }
     }
 
-    /// <summary>Cụm rộng hơn hình thì xếp nhiều hình cạnh nhau cho kín, như lũy tre. Hẹp hơn thì một hình đứng giữa, như cây đa.</summary>
+    /// <summary>
+    /// Cụm hẹp hơn hình thì một hình đứng giữa, như cây đa. Cụm rộng hơn thì chia thành các cột rộng bằng một hình, như lũy tre: mỗi cột
+    /// đứng trên cạnh dưới của riêng nó nên mép lũy lượn vào ra được, và cột sâu thì xếp thêm hàng phía sau cho kín.
+    /// Bản đồ vẽ mép lượn theo bậc rộng bằng một hình, kẻo ô đi được lại nằm dưới hình tre.
+    /// </summary>
     private void AddLandmarks(List<(float, Action)> standing)
     {
         foreach (Landmark l in _pictures.LandmarksOn(_sim!.Map))
         {
-            float width = (l.Right - l.Left) * WorldView.TilePx;
-            int copies = Math.Max(1, (int)width / _pictures.Find(l.Id)!.GetWidth());
+            int cols = l.Right - l.Left, fitting = cols * WorldView.TilePx / _pictures.Find(l.Id)!.GetWidth(), copies = Math.Max(1, fitting);
             for (int i = 0; i < copies; i++)
-                AddThing(standing, new Vector2(Mathf.Round(l.Left * WorldView.TilePx + (i + 0.5f) * width / copies), l.Bottom * WorldView.TilePx), l.Id, WorldView.TilePx);
+            {
+                int left = l.Left + i * cols / copies, right = l.Left + (i + 1) * cols / copies;
+                HashSet<int> rows = [.. l.Tiles.Where(t => t.X >= left && t.X < right).Select(t => t.Y)];
+                if (rows.Count == 0) continue;
+                int bottom = rows.Max(), top = fitting > 0 ? rows.Min() : bottom;
+                for (int y = bottom; y >= top; y -= RowsBetweenLandmarks)
+                    if (rows.Contains(y)) AddThing(standing, new Vector2(Mathf.Round((left + right) * WorldView.TilePx / 2f), (y + 1) * WorldView.TilePx), l.Id, WorldView.TilePx);
+            }
         }
     }
 

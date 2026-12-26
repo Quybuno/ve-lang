@@ -1,19 +1,19 @@
 # Lũy tre
 
-- Tệp: `game/art/luy_tre.png`, 96 × 32.
+- Tệp: `game/art/luy_tre.png`, 48 × 48.
 - Mẫu nét: `cay_go.png`.
-- Là gì: hàng tre dày làm ranh giới phía bắc của làng.
+- Là gì: lũy tre dày làm ranh giới phía bắc và góc tây bắc của làng.
 
 ## Khuôn
 
-- Game xếp sáu hình này liền nhau cho kín 36 ô bề ngang. **Mép trái và mép phải phải nối khớp**: thân và lá bị cắt ở x 95 phải tiếp ngay ở x 0. Không vẽ viền dọc ở hai mép.
-- Hàng tre sát mép trên bản đồ, nên phần cao hơn 32 px sẽ không ai thấy. Đừng tăng chiều cao.
-- Chân tre chạm cạnh dưới. Khoảng y 0..23 phải kín, không hở nền.
+- Game xếp hình này liền nhau theo bề ngang, mỗi hình đứng rộng ba ô. Mép lũy lượn theo bậc ba ô, nên **không được vẽ rộng hơn 48 px**. **Mép trái và mép phải phải nối khớp**: thân và lá bị cắt ở x 47 phải tiếp ngay ở x 0. Không vẽ viền dọc ở hai mép.
+- Chỗ lũy sâu, game xếp thêm hàng phía sau, cách nhau 32 px. Hàng trước che chân hàng sau, nên ngọn tre ở 16 px trên cùng phải trông được khi đứng chồng lên thân tre phía sau.
+- Chân tre chạm cạnh dưới. Khoảng y 8..39 phải kín, không hở nền.
 
 ## Phải có
 
 - Khoảng ba khóm tre, thân thẳng có đốt, mỗi thân rộng 2 tới 3 px, ngọn lá rủ.
-- Các khóm cao thấp, thưa dày khác nhau vừa đủ để lặp sáu lần không thấy thành hàng. Không để một chi tiết lạ, vì nó sẽ hiện sáu lần.
+- Các khóm cao thấp, thưa dày khác nhau vừa đủ để lặp hơn mười lần không thấy thành hàng. Không để một chi tiết lạ, vì chỗ nào cũng sẽ thấy nó.
 - Vài thân tre khô vàng, không quá ba thân.
 - Chân có gốc tre và lá rụng mỏng.
 
