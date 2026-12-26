@@ -69,6 +69,6 @@ public partial class SoundTests
 
     private static ClockTime Time(string text) => new(int.Parse(text[..2]) * 60 + int.Parse(text[3..]));
 
-    [GeneratedRegex(@"^\| `(\w+)\.ogg` \| [^|]+ \| [^|]+ \|$", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^\| `(\w+)\.ogg` \| [^|]+ \| [^|]+ \|\r?$", RegexOptions.Multiline)]
     private static partial Regex SourceRow();
 }
