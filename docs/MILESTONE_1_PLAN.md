@@ -18,6 +18,8 @@ Bản 26/12/2026. Mốc 1 trả lời một câu hỏi: **dựng nhà rồi th�
 
 **Riêng Mốc 1:** một kho nhận cả ba loại hàng, chứa 500 vì chưa có cách lấy hàng ra; Chú Kha kiêm chở hàng; ngô thay cho lúa vì lúa cần ruộng ngập nước, nên ngô cho cả rơm như lúa.
 
+**Số đã đổi về sau:** file này giữ số lúc xong Mốc 1. Từ Mốc 3, nhà tranh dựng 1 đêm thay vì 2, xem `MILESTONE_3_PLAN.md` mục 3. Số đang chạy nằm trong `game/data`.
+
 **Cổng sang Mốc 2:** người chơi thử muốn chơi tiếp sau 20 phút mà không cần nhắc. Chưa qua thì sửa cảm giác đi lại, làm ruộng, chở hàng; không thêm nội dung. Vì chỉ có một căn nhà, người chơi thử có thể hết việc mới trước 20 phút; ghi rõ họ dừng vì chán hay vì hết việc `[đề xuất]`.
 
 ## 2. Kiến trúc
@@ -173,7 +175,7 @@ Lớp persistence: `void Save(string path, GameState state)` và `GameState? Loa
 | 7 | `gat` | Cây đã chín | Ô trống lại, hàng rơi thành đống |
 | 8 | `tuoi` | Cây chưa chín, hôm nay chưa tưới | `da_tuoi` = true |
 
-Mỗi việc mất số giây thật ghi ở `giay_lam`, đổi ra bước rồi làm tròn, trong lúc đó không đi được. Làm xong mới kiểm lại điều kiện và tính kết quả. Không có việc nào hợp lệ thì trả `KHONG_CO_GI`; tay có hàng ở ô cửa kho đã đầy thì trả `KHO_DAY`; ở ô cửa chuồng mà kho hết thức ăn thì trả `THIEU_THUC_AN`.
+Mỗi việc mất số giây thật ghi ở `giay_lam`, đổi ra bước rồi làm tròn, trong lúc đó không đi được. Riêng `ngu` xảy ra ngay, không có trong `giay_lam`. Làm xong mới kiểm lại điều kiện và tính kết quả. Không có việc nào hợp lệ thì trả `KHONG_CO_GI`; tay có hàng ở ô cửa kho đã đầy thì trả `KHO_DAY`; ở ô cửa chuồng mà kho hết thức ăn thì trả `THIEU_THUC_AN`.
 
 **Đống hàng.** Mọi thứ chặt, cắt, gặt, trứng đẻ đều rơi thành đống trên đất. Có đống cùng món cách không quá 2 ô, đo bằng max(|dx|, |dy|), thì cộng vào đống gần nhất, bằng nhau thì lấy `id` nhỏ hơn; không có thì tạo đống mới. Đống hàng không chặn đường. Một ô có nhiều đống thì `nhat` lấy đống hợp lệ có `id` nhỏ nhất.
 
@@ -192,7 +194,7 @@ Mỗi việc mất số giây thật ghi ở `giay_lam`, đổi ra bước rồi
 | `NGOAI_BAN_DO` | Có ô nền nằm ngoài bản đồ |
 | `O_KHONG_XAY_DUOC` | Có ô nền mà `xay` là false |
 | `VUONG` | Chồng lên công trình, cây, cỏ tranh, đống hàng, ô mà hộp va chạm của người chơi đang chạm, hoặc ô dân làng đang đứng hay sắp bước tới |
-| `CHAN_DUONG` | Đặt xong thì từ `loi_vao` không còn đường tới một trong các nơi: mọi ô cửa kể cả của nhà mới, `diem_nghi`, người chơi, dân làng |
+| `CHAN_DUONG` | Ô cửa của nhà mới nằm ngoài bản đồ, hoặc đặt xong thì từ `loi_vao` không còn đường tới một trong các nơi: mọi ô cửa kể cả của nhà mới, `diem_nghi`, người chơi, dân làng |
 | `THIEU_VAT_LIEU` | Kho không đủ `chi_phi` |
 
 Hợp lệ thì trừ vật liệu trong kho ngay, nhà ở hình `hinh[0]`. Hình đang hiện là `hinh[dem_da_qua]`.
@@ -282,7 +284,7 @@ Chép nguyên vào `game/data/`. Mười bốn tệp này là đủ để chơi 
   - `mau_tam.json`: mọi ô đất, tài nguyên, món (`mon.`), vật nuôi, dân làng, công trình (theo `id`, hoặc đủ mọi `id.hinh`). Cây trồng dùng chung `cay_non`, `cay_chin`.
 - `hinh` có đúng `so_dem` + 1 phần tử. `cua` nhỏ hơn số cột.
 - Bản đồ đúng số hàng, số cột; mọi ký hiệu có trong `o_dat.json` hoặc `tai_nguyen.json`. Ô có tài nguyên thì nền là `co`.
-- Công trình có sẵn không chồng nhau, nằm trên ô `xay`. `loi_vao`, `diem_nghi`, mọi ô cửa đi tới được từ nhau. Ván mới bắt đầu ở bản đồ đầu tiên có công trình `cho_ngu` đặt sẵn; phải có ít nhất một bản đồ như vậy.
+- Công trình có sẵn không chồng nhau, nằm trên ô `xay`, và coi như đã dựng xong: ván mới ghi `dem_da_qua` bằng `so_dem`. `loi_vao`, `diem_nghi`, mọi ô cửa đi tới được từ nhau. Ván mới bắt đầu ở bản đồ đầu tiên có công trình `cho_ngu` đặt sẵn; phải có ít nhất một bản đồ như vậy.
 - `lich` xếp theo giờ tăng dần, dòng đầu đúng `gio_day`.
 
 ### 6.2 Luật và danh mục
