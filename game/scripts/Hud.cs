@@ -141,13 +141,15 @@ public partial class Hud : CanvasLayer
     private string LevelName(string id) => _display.Chu[$"cap_lang.{id}"];
 
     /// <summary>Báo vì sao không làm được. Mã không có trong bảng chữ thì không cần báo.</summary>
-    public void ShowResult(Result result)
+    /// <returns>Có hiện lời báo hay không.</returns>
+    public bool ShowResult(Result result)
     {
         string item = _sim!.State.NguoiChoi.Tay?.Mon ?? "";
         bool wet = result == Result.KHO_KHONG_NHAN && _data.Mon[item].Loai == RuleIds.DoUot;
-        if (!_display.Chu.ContainsKey($"loi.{result}")) return;
+        if (!_display.Chu.ContainsKey($"loi.{result}")) return false;
         _message.Text = _display.Text(wet ? "loi.CON_UOT" : $"loi.{result}", ("mon", item == "" ? "" : _display.Item(item)));
         _messageLeft = MessageSeconds;
+        return true;
     }
 
     /// <summary>Hỏi một câu, đồng ý mới làm. Nút Thôi hoặc Esc là không làm gì.</summary>

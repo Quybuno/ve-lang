@@ -1,0 +1,54 @@
+{
+  "tieng": {
+    "lam.chat_cay": {"tep": ["chat_1", "chat_2", "chat_3"], "am": 0, "nhip": 0.5},
+    "lam.cat_co": {"tep": ["cat_co_1", "cat_co_2"], "am": -3},
+    "lam.dao_dat": {"tep": ["dao_1"], "am": -1},
+    "lam.don_nen": {"tep": ["don_1", "don_2", "don_3"], "am": -4},
+    "lam.gieo": {"tep": ["gieo_1", "gieo_2"], "am": -5},
+    "lam.tuoi": {"tep": ["tuoi_1", "tuoi_2"], "am": -4},
+    "lam.gat": {"tep": ["cat_co_1", "cat_co_2"], "am": -3},
+    "lam.nhat": {"tep": ["nhat_1", "nhat_2"], "am": -4},
+    "lam.cho_an": {"tep": ["gieo_1", "gieo_2"], "am": -4},
+    "lam.phoi": {"tep": ["phoi_1"], "am": -3},
+    "xong.chat_cay": {"tep": ["cay_do_1"], "am": -1},
+    "xong.cat_kho": {"tep": ["dat_xuong_1", "dat_xuong_2"], "am": -2},
+    "buoc.co": {"tep": ["buoc_co_1", "buoc_co_2", "buoc_co_3", "buoc_co_4", "buoc_co_5"], "am": -13},
+    "buoc.duong_dat": {"tep": ["buoc_dat_1", "buoc_dat_2", "buoc_dat_3", "buoc_dat_4", "buoc_dat_5"], "am": -11},
+    "buoc.ruong": {"tep": ["buoc_dat_1", "buoc_dat_2", "buoc_dat_3", "buoc_dat_4", "buoc_dat_5"], "am": -13},
+    "buoc.bai_cat": {"tep": ["buoc_cat_1", "buoc_cat_2", "buoc_cat_3"], "am": -12},
+    "buoc.ruong_nuoc": {"tep": ["buoc_nuoc_1", "buoc_nuoc_2", "buoc_nuoc_3"], "am": -13},
+    "dat_xuong": {"tep": ["dat_xuong_1", "dat_xuong_2"], "am": -4},
+    "dat_nha": {"tep": ["dong_coc_1"], "am": 0},
+    "xu": {"tep": ["xu_1", "xu_2"], "am": -2},
+    "nut": {"tep": ["nut_1", "nut_2"], "am": -8},
+    "mo_bang": {"tep": ["mo_bang_1"], "am": 2},
+    "khong_duoc": {"tep": ["khong_duoc_1"], "am": -3},
+    "sang": {"tep": ["ga_gay_1", "ga_gay_2"], "am": -7},
+    "nha_xong": {"tep": ["mung_nha_xong"], "am": -2, "cho": 2.5},
+    "dan_ve": {"tep": ["mung_dan_ve"], "am": -2, "cho": 2.5},
+    "len_cap": {"tep": ["mung_len_cap"], "am": -1, "cho": 2.5},
+    "do_cu": {"tep": ["mung_do_cu"], "am": -2, "cho": 0.4}
+  },
+  "nen": [
+    {"tep": "nen_gio", "am": -9, "khi": {"mua": false}},
+    {"tep": "nen_mua", "am": -2, "khi": {"mua": true}},
+    {"tep": "nen_de", "am": -7, "khi": {"tu": "18:30", "den": "24:00", "mua": false}},
+    {"tep": "nen_song", "am": -4, "khi": {"vung": "bai_song"}}
+  ],
+  "diem": [
+    {"tep": ["chim_1", "chim_2", "chim_3", "chim_4", "chim_5"], "am": -12, "cach": [7, 20], "khi": {"tu": "06:00", "den": "18:00", "mua": false}},
+    {"tep": ["chim_2", "chim_3"], "am": -17, "cach": [25, 60], "khi": {"tu": "06:00", "den": "18:00", "mua": true}},
+    {"tep": ["ga_gay_2"], "am": -19, "cach": [25, 60], "khi": {"tu": "06:00", "den": "09:00", "vung": "lang_cu"}},
+    {"tep": ["ga_cuc_1", "ga_cuc_2"], "am": -6, "cach": [6, 16], "khi": {"tu": "06:00", "den": "18:30"}, "gan": {"vat_nuoi": "ga", "tam": 9}},
+    {"tep": ["ech_1", "ech_2"], "am": -8, "cach": [1, 5], "khi": {"tu": "17:30", "den": "24:00", "mua": true}},
+    {"tep": ["ech_1", "ech_2"], "am": -16, "cach": [10, 30], "khi": {"tu": "19:00", "den": "24:00", "mua": false}}
+  ],
+  "nhac": {
+    "nghi": [60, 150],
+    "bai": [
+      {"tep": "nhac_sang", "am": -8, "khi": {"tu": "06:00", "den": "13:00"}},
+      {"tep": "nhac_chieu", "am": -8, "khi": {"tu": "13:00", "den": "19:00"}},
+      {"tep": "nhac_dem", "am": -8, "khi": {"tu": "19:00", "den": "24:00"}}
+    ]
+  }
+}
