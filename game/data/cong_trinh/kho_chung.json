@@ -3,7 +3,7 @@
   "nhom": "kho_bai",
   "kich_thuoc": [5, 3],
   "cua": 2,
-  "chi_phi": {"go": 140, "da": 40},
+  "chi_phi": {"go": 100, "da": 40},
   "so_dem": 3,
   "cap_lang": 2,
   "kho": {"loai": ["do_tuoi", "vat_lieu"], "suc_chua": 200, "tam": 12},

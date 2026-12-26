@@ -426,7 +426,8 @@ internal sealed class CompanionSystem(
             int left = StepsFrom(Standing, goal);
             if (left < 0)
             {
-                Report(CompanionProblem.KHONG_CO_DUONG, plan.Viec, goal);
+                // Sửa nhà ở góc bị vây kín thì thôi, vì chẳng ai cần tới đó.
+                if (!RuleIds.SideWork.Contains(plan.Viec)) Report(CompanionProblem.KHONG_CO_DUONG, plan.Viec, goal);
                 GiveUp();
                 return;
             }
