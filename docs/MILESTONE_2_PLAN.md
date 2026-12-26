@@ -164,7 +164,7 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
 - [x] **M2-T7. Người làng.** Bà Tơ, Cô Mây, Chú Kha dựng nhà buổi sáng, khung trò chuyện.
   - Xong khi: Cô Mây về rồi thì cả ngày không cần tới chuồng mà gà vẫn được ăn, trứng vẫn về kho.
 - [ ] **M2-T8. Hình thật.** Theo mục 7. Chỗ cắm hình xong 26/12/2026; đủ hình tạm cho hai vùng, hình nào vẽ lại xem mục "Hình tạm" của `PROGRESS.md`.
-- [ ] **M2-T9. Tiếng.** Theo mục 7.
+- [x] **M2-T9. Tiếng.** Theo mục 7.
 - [ ] **M2-T10. Cân số và bản chơi thử.** Máy chơi thử trọn 14 ngày để so với mục 3, rồi người thật chơi. Phần máy xong 26/12/2026; còn chờ người thật, và làm lại một lượt sau khi có hình và tiếng.
 
 ## 7. Hình và tiếng
@@ -201,4 +201,4 @@ Theo `ART_UI_SPEC.md`. Giá tra ngày 26/12/2026, tính bằng lượt vẽ củ
 | Vật nuôi, xe trâu | `ga.png` | Tối đa 32 × 24 |
 
 - Hàng trong kho: hình kho chừa một khung tô đặc `#3A2217`, cách hai mép nền 4 px, đáy cao hơn chân 11 px, cao nửa bề sâu của nền. Game thấy khung đó thì vẽ mỗi món một cột vào trong. Hình tạm chưa có khung thì hàng xếp bằng hình món hàng.
-- `[mở]` Tiếng và nhạc: gói hiện tại của PixelLab không cho làm. Chọn giữa kho tiếng miễn phí có giấy phép rõ ràng, và nâng gói.
+- Tiếng và nhạc `[đề xuất]`: tiếng động từ kho miễn phí giấy phép CC0, nhạc tự soạn, không nâng gói PixelLab. Đàn tranh tạm thay bằng koto.
