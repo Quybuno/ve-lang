@@ -21,6 +21,10 @@ internal sealed class ActionSystem(
         // Sau mọi việc khác, để đứng ở bến ngày thuyền ghé thì vẫn mua bán được.
         foreach (Tile t in TilesInReach())
             if (CanCast(t)) return new Hint(RuleIds.CauCa, t);
+        // Đứng ở cửa kho đầy mà có con gà chạy ngang trước mặt thì vẫn phải nghe được là kho đầy.
+        if (Refusal() != Result.KHONG_CO_GI) return null;
+        foreach (Tile t in TilesInReach())
+            if (animals.ToPet(t) is { } animal) return new Hint(RuleIds.VuotVe, t, Animal: animal);
         return null;
     }
 
@@ -32,7 +36,11 @@ internal sealed class ActionSystem(
         IsBusy ? Result.DANG_BAN
         : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan or RuleIds.NoiChuyen } ? Result.CHON_MON
         : Peek() != null ? Result.OK
-        : TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
+        : Refusal();
+
+    /// <summary>Vì sao chẳng có việc gì làm được ở đây.</summary>
+    private Result Refusal() =>
+        TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
         : TilesInReach().Any(storage.Refuses) ? Result.KHO_KHONG_NHAN
         : TilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
         : TilesInReach().Any(storage.BagIsFull) ? Result.TUI_DAY
@@ -84,6 +92,17 @@ internal sealed class ActionSystem(
     /// <summary>Chỉ gọi khi <see cref="CheckGive"/> cho phép.</summary>
     public void Give(string item) => storage.Receive(talk.Give(item), movement.StandingTile());
 
+    public Result CheckGift(string item) =>
+        IsBusy ? Result.DANG_BAN : Peek() is { ActionId: RuleIds.NoiChuyen } hint && player.Tay?.Mon == item && talk.CanGift(hint.Tile, item) ? Result.OK : Result.KHONG_CO_GI;
+
+    /// <summary>Chỉ gọi khi <see cref="CheckGift"/> cho phép.</summary>
+    public void Gift(string item)
+    {
+        Tile person = Peek()!.Value.Tile;
+        player.Tay = player.Tay is { So: > 1 } hand ? hand with { So = hand.So - 1 } : null;
+        talk.Gift(person, item);
+    }
+
     public Result CheckTakeTool(string tool) =>
         IsBusy ? Result.DANG_BAN : Peek() is { ActionId: RuleIds.NoiChuyen } hint && talk.CanTakeTool(hint.Tile, tool) ? Result.OK : Result.KHONG_CO_GI;
 
@@ -98,13 +117,14 @@ internal sealed class ActionSystem(
     /// <summary>Việc này làm được ở ô này ngay lúc này, dù phím E có thể đang ưu tiên một việc khác.</summary>
     public bool CanDo(string action, Tile t) => !IsBusy && TilesInReach().Contains(t) && (action == RuleIds.CauCa ? CanCast(t) : ActionsAt(t).Contains(action));
 
-    /// <summary>Bắt đầu một việc mất thời gian. Câu cá thì mỗi lần bấm có kết quả ngay.</summary>
+    /// <summary>Bắt đầu một việc mất thời gian. Câu cá và vuốt ve thì mỗi lần bấm có kết quả ngay.</summary>
     public void Start(Hint hint)
     {
         switch (hint.ActionId)
         {
             case RuleIds.CauCa: fishing.Cast(hint.Tile); break;
             case RuleIds.ChoCa or RuleIds.GiatCan: fishing.Pull(); break;
+            case RuleIds.VuotVe: animals.Pet(hint.Tile); break;
             default: player.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0); break;
         }
     }

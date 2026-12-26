@@ -8,7 +8,8 @@ public readonly record struct MoveInput(int Dx, int Dy);
 /// <summary>Việc phím E sẽ làm và ô nó tác động.</summary>
 /// <param name="ItemId">Món trong túi sẽ dùng cho việc này, null nếu không dùng gì.</param>
 /// <param name="VillagerId">Người sẽ bắt chuyện, null nếu là việc khác.</param>
-public readonly record struct Hint(string ActionId, Tile Tile, string? ItemId = null, string? VillagerId = null);
+/// <param name="Animal">Con vật sẽ vuốt ve, null nếu là việc khác.</param>
+public readonly record struct Hint(string ActionId, Tile Tile, string? ItemId = null, string? VillagerId = null, TrangThaiVatNuoi? Animal = null);
 
 public interface ICommand;
 
@@ -38,6 +39,12 @@ public sealed record BuyAnimal(string AnimalId) : ICommand;
 
 /// <summary>Đang đứng trước một người: đưa món đồ cũ mà người đó muốn xem. Có người đáp lễ bằng một ít đồ nhẹ.</summary>
 public sealed record GiveRelic(string ItemId) : ICommand;
+
+/// <summary>Đang đứng trước một người: tặng một đơn vị của món đang cầm trên tay. Mỗi người mỗi ngày nhận một lần.</summary>
+public sealed record GiveGift(string ItemId) : ICommand;
+
+/// <summary>Đặt tên cho một con vật ở vùng này.</summary>
+public sealed record NameAnimal(int AnimalId, string Name) : ICommand;
 
 /// <summary>Đang đứng trước một người: nhận công cụ người đó tặng.</summary>
 public sealed record TakeTool(string ToolId) : ICommand;
@@ -93,6 +100,17 @@ public sealed record FishBit(Tile Tile) : IGameEvent;
 
 /// <summary>Giật cần đúng lúc, được một con.</summary>
 public sealed record FishCaught(string ItemId, Tile Tile) : IGameEvent;
+
+/// <summary>Vừa tặng quà cho một người.</summary>
+/// <param name="Liked">Đúng món người đó thích.</param>
+public sealed record GiftGiven(string VillagerId, string ItemId, bool Liked) : IGameEvent;
+
+/// <summary>Một người vừa thân với người chơi hơn một mức.</summary>
+/// <param name="Level">Mức mới, đếm từ 1.</param>
+public sealed record FriendshipRaised(string VillagerId, int Level) : IGameEvent;
+
+/// <summary>Vừa vuốt ve một con vật.</summary>
+public sealed record AnimalPetted(int Id) : IGameEvent;
 
 /// <summary>Dân làng vừa tặng một công cụ.</summary>
 public sealed record ToolGiven(string VillagerId, string ToolId) : IGameEvent;

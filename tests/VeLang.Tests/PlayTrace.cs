@@ -27,6 +27,8 @@ internal sealed class PlayTrace(string title)
         BuyItem c => $"l BuyItem {c.ItemId} {c.Amount}",
         BuyAnimal c => $"l BuyAnimal {c.AnimalId}",
         GiveRelic c => $"l GiveRelic {c.ItemId}",
+        GiveGift c => $"l GiveGift {c.ItemId}",
+        NameAnimal c => $"l NameAnimal {c.AnimalId} {c.Name}",
         TakeTool c => $"l TakeTool {c.ToolId}",
         SetKeep c => $"l SetKeep {c.ItemId} {c.Amount}",
         PlaceBuilding c => $"l PlaceBuilding {c.DefId} {c.Origin.X} {c.Origin.Y}",

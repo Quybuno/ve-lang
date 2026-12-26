@@ -32,6 +32,8 @@
     "ca_can": {"tep": ["buoc_nuoc_3"], "am": 0},
     "cau_duoc": {"tep": ["buoc_nuoc_1"], "am": -3},
     "duoc_tang": {"tep": ["mung_do_cu"], "am": -2, "cho": 0.4},
+    "vuot_ve": {"tep": ["ga_cuc_1", "ga_cuc_2"], "am": -3},
+    "than_hon": {"tep": ["mung_do_cu"], "am": -2, "cho": 0.4},
     "do_cu": {"tep": ["mung_do_cu"], "am": -2, "cho": 0.4}
   },
   "nen": [

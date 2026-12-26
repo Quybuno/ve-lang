@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using VeLang.Core;
 using VeLang.Data;
 
 namespace VeLang.Game;
 
 /// <summary>
-/// Trò chuyện với một người: một câu, nút nghe câu kế, và nút đưa món đồ cũ người đó muốn xem. Người đó có công cụ muốn tặng thì tặng ngay lúc vừa chào. Lần sau lại gần thì nghe
+/// Trò chuyện với một người: một câu, nút nghe câu kế, nút đưa món đồ cũ người đó muốn xem, và nút tặng món đang cầm. Người đó có công cụ muốn tặng thì tặng ngay lúc vừa chào. Lần sau lại gần thì nghe
 /// tiếp câu chưa nghe, không lặp lại câu vừa rồi.
 /// </summary>
 public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim, ChoicePanel panel, Func<ICommand, Result> execute)
@@ -15,10 +16,14 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
     private readonly Dictionary<string, HashSet<string>> _heard = [];
     private string _text = "";
 
+    /// <summary>Câu vừa mở ra nhờ món quà, được kể ngay lần nghe tiếp.</summary>
+    private string? _unlocked;
+
     public void Open(Conversation talk)
     {
         if (talk.Tool is { } tool && execute(new TakeTool(tool)) == Result.OK) _text = display.Chu[$"tang.{talk.VillagerId}.{tool}"];
         else SayNext(talk);
+        _unlocked = null;
         panel.Open(display.Chu[$"dan_lang.{talk.VillagerId}"], display.Chu["nut.thoi"], Choices, stays: true, () => _text);
     }
 
@@ -27,6 +32,7 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
         List<Choice> choices = [];
         if (sim.TalkHere() is not { } talk) return choices;
         if (talk.Relic is { } relic) choices.Add(new Choice(display.Text("nut.dua", ("mon", display.Item(relic))), "", () => Give(relic), $"mon.{relic}"));
+        if (talk.Gift is { } gift) choices.Add(new Choice(display.Text("nut.tang", ("mon", display.Item(gift))), "", () => GiveGift(gift), $"mon.{gift}"));
         if (talk.Lines.Count > 1) choices.Add(new Choice(display.Chu["nut.nghe_tiep"], "", () => SayNext(talk)));
         return choices;
     }
@@ -34,7 +40,8 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
     private void SayNext(Conversation talk)
     {
         if (!_heard.TryGetValue(talk.VillagerId, out HashSet<string>? heard)) _heard[talk.VillagerId] = heard = [];
-        string? line = Fresh();
+        string? line = _unlocked ?? Fresh();
+        _unlocked = null;
         if (line == null)
         {
             heard.Clear();
@@ -49,6 +56,14 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
                 if (!heard.Contains(id)) return id;
             return null;
         }
+    }
+
+    private void GiveGift(string item)
+    {
+        if (sim.TalkHere() is not { } before || execute(new GiveGift(item)) != Result.OK) return;
+        bool liked = data.DanLang[before.VillagerId].Thich?.Contains(item) == true;
+        _text = display.Chu[$"qua.{before.VillagerId}.{(liked ? "thich" : "khac")}"];
+        _unlocked = sim.TalkHere()?.Lines.Except(before.Lines).FirstOrDefault();
     }
 
     private void Give(string relic)

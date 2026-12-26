@@ -11,11 +11,12 @@ namespace VeLang.Core;
 /// </remarks>
 public sealed class GameState(
     int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, IReadOnlyList<string> congCu, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
-    IReadOnlyList<MucGiu> giuLai, IReadOnlyList<TrangThaiBanChoi>? banChoi = null)
+    IReadOnlyList<MucGiu> giuLai, IReadOnlyList<ThanThiet> thanThiet, IReadOnlyList<TrangThaiBanChoi>? banChoi = null)
 {
     internal readonly List<string> DoCuDaTraoList = [.. doCuDaTrao];
     internal readonly List<string> CongCuList = [.. congCu];
     internal readonly List<MucGiu> GiuLaiList = [.. giuLai];
+    internal readonly List<ThanThiet> ThanThietList = [.. thanThiet];
     internal readonly List<TrangThaiVung> VungList = [.. vung];
     internal readonly List<TrangThaiBanChoi> BanChoiList = [.. banChoi ?? []];
 
@@ -40,6 +41,9 @@ public sealed class GameState(
     /// <summary>Mức để dành người chơi đã chỉnh. Món không ghi ở đây thì theo <c>giu_lai</c> trong <c>can_bang.json</c>.</summary>
     public IReadOnlyList<MucGiu> GiuLai => GiuLaiList;
 
+    /// <summary>Những người đã từng được tặng quà.</summary>
+    public IReadOnlyList<ThanThiet> ThanThiet => ThanThietList;
+
     public TrangThaiNguoiChoi NguoiChoi { get; } = nguoiChoi;
 
     /// <summary>Mọi vùng của mọi làng đã có trong ván này.</summary>
@@ -50,11 +54,14 @@ public sealed class GameState(
 
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
     internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList, CongCuList,
-        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, [.. BanChoiList.Select(b => b.Copy())]);
+        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())]);
 }
 
 /// <summary>Kho của làng này lúc nào cũng để dành chừng này đơn vị, không đem bán.</summary>
 public sealed record MucGiu(string LangId, string Mon, int So);
+
+/// <param name="NgayTang">Ngày tặng gần nhất; mỗi người mỗi ngày nhận một món.</param>
+public sealed record ThanThiet(string Nguoi, int Diem, int NgayTang);
 
 /// <summary>Mọi thứ nằm trên bản đồ của một vùng.</summary>
 public sealed class TrangThaiVung(
@@ -104,7 +111,7 @@ public sealed class TrangThaiVung(
         [.. RuongList.Select(r => new TrangThaiRuong(r.O, r.Cay, r.Lon, r.DaTuoi))],
         DaLayList,
         NenHoangList,
-        [.. VatNuoiList.Select(a => new TrangThaiVatNuoi(a.Id, a.Loai, a.Chuong, a.DaAn))],
+        [.. VatNuoiList.Select(a => new TrangThaiVatNuoi(a.Id, a.Loai, a.Chuong, a.DaAn, a.Ten, a.DaVuotVe))],
         [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec, v.NgayVe))]);
 }
 
@@ -231,12 +238,18 @@ public sealed class TrangThaiRuong(Tile o, string cay, int lon, bool daTuoi)
 }
 
 /// <summary>Một con vật; <c>Chuong</c> là id của công trình nó ở.</summary>
-public sealed class TrangThaiVatNuoi(int id, string loai, int chuong, bool daAn)
+public sealed class TrangThaiVatNuoi(int id, string loai, int chuong, bool daAn, string? ten = null, bool daVuotVe = false)
 {
     public int Id { get; } = id;
     public string Loai { get; } = loai;
     public int Chuong { get; } = chuong;
     public bool DaAn { get; internal set; } = daAn;
+
+    /// <summary>Null khi chưa ai đặt tên.</summary>
+    public string? Ten { get; internal set; } = ten;
+
+    /// <summary>Hôm nay đã được vuốt ve.</summary>
+    public bool DaVuotVe { get; internal set; } = daVuotVe;
 }
 
 /// <summary>Một người dân đã về làng. Đi từng ô một, từ tâm ô <c>O</c> sang tâm ô <c>OToi</c>; đứng yên thì hai ô là một.</summary>

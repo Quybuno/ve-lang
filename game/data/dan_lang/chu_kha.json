@@ -3,6 +3,7 @@
   "ve_khi": {"cong_trinh": "nha_tranh"},
   "bot_dem": 1,
   "them_suc_ganh": 10,
+  "thich": ["go"],
   "lich": [
     {"tu": "06:00", "lam": "dung_nha"},
     {"tu": "11:00", "lam": "nghi"},
@@ -22,6 +23,9 @@
     {"id": "dang_dung", "khi": {"dang_dung": true}},
     {"id": "mua", "khi": {"mua": true}},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},
+    {"id": "than_nghe_moc", "khi": {"than_thiet": 1}},
+    {"id": "than_cai_ban", "khi": {"than_thiet": 2}},
+    {"id": "thich_go"},
     {"id": "quang_ganh"},
     {"id": "ganh_hang"},
     {"id": "ve_lang"}

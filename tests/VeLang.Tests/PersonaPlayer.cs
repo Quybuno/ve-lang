@@ -280,7 +280,7 @@ internal sealed class PersonaPlayer : RobotPlayer
         {
             Read(6);
             // Chuyện chỉ kể trong vài ngày là chuyện mới; các câu khác nhắc việc nên không tính.
-            if (_data.DanLang[person].Loi!.First(l => l.Id == line).Khi is { TuNgay: not null, DenNgay: not null } or { TuNgay: not null, Mua: true }) See($"nghe {line}");
+            if (_data.DanLang[person].Loi!.First(l => l.Id == line).Khi is { TuNgay: not null, DenNgay: not null } or { TuNgay: not null, Mua: true } or { ThanThiet: not null }) See($"nghe {line}");
             if (LineFacts.TryGetValue(line, out string[]? facts) && _random.NextDouble() < _who.Listens) learned |= Learn(facts);
         }
         return learned || _kind != Lost;

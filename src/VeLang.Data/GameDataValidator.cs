@@ -127,6 +127,10 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
         Check(c.CauCa.GiayCho is [> 0, _] && c.CauCa.GiayCho[0] <= c.CauCa.GiayCho[1], file, "cau_ca.giay_cho", "Phải là hai số giây lớn hơn 0, số nhỏ trước.");
         Positive(c.CauCa.GiayCan, file, "cau_ca.giay_can");
+        ChiSoThanThiet bond = c.ThanThiet;
+        Check(bond.DiemKhac > 0 && bond.DiemThich >= bond.DiemKhac, file, "than_thiet.diem_thich", "Món nào cũng phải được điểm, và món thích không ít hơn món khác.");
+        Check(bond.Muc.Count > 0 && bond.Muc[0] > 0 && bond.Muc.Zip(bond.Muc.Skip(1)).All(p => p.First < p.Second), file, "than_thiet.muc", "Phải là các số dương tăng dần.");
+        Positive(bond.TamThichGan, file, "than_thiet.tam_thich_gan");
         Positive(c.Tui.SoLoai, file, "tui.so_loai");
         Positive(c.Tui.MoiLoai, file, "tui.moi_loai");
         Amounts(c.BanDau, file, "ban_dau");
@@ -336,6 +340,9 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Check(gifts.Keys.All(IsLight), s.File, $"dap_le.{relic}", $"Chỉ cho được món \"{RuleIds.DoNhe}\", vì đồ cho thì vào túi.");
         }
         CheckLoi(s, relics);
+        IReadOnlyList<string> likes = s.Def.Thich ?? [];
+        for (int i = 0; i < likes.Count; i++) Exists(data.Mon, likes[i], s.File, $"thich[{i}]", "món");
+        if (s.Def.ThichGan is { } near) Exists(data.CongTrinh, near, s.File, "thich_gan", "công trình");
         IReadOnlyList<QuaCongCu> tools = s.Def.Tang ?? [];
         Check(tools.Count == 0 || s.Def.Loi != null, s.File, "loi", "Người tặng công cụ thì phải bắt chuyện được.");
         for (int i = 0; i < tools.Count; i++)
@@ -377,6 +384,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             if (when.ChuaCoCongTrinh is { } lacks) Exists(data.CongTrinh, lacks, s.File, $"{key}.chua_co_cong_trinh", "công trình");
             if (when.CoNguoi is { } here) Exists(data.DanLang, here, s.File, $"{key}.co_nguoi", "dân làng");
             if (when.ChuaCoNguoi is { } absent) Exists(data.DanLang, absent, s.File, $"{key}.chua_co_nguoi", "dân làng");
+            Check(when.ThanThiet is null || when.ThanThiet >= 1 && when.ThanThiet <= data.CanBang.ThanThiet.Muc.Count, s.File, $"{key}.than_thiet", $"Phải từ 1 tới {data.CanBang.ThanThiet.Muc.Count}.");
+            Check(!when.GanThuThich || s.Def.ThichGan != null, s.File, $"{key}.gan_thu_thich", "Người này chưa có thich_gan.");
             if (when.DaTrao is { } given)
                 Check(data.DanLang.Values.Any(d => d.NhanDoCu?.Contains(given) == true), s.File, $"{key}.da_trao", $"Không ai nhận \"{given}\".");
         }

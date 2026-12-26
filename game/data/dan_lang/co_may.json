@@ -1,6 +1,8 @@
 {
   "id": "co_may",
   "ve_khi": {"cong_trinh": "chuong_ga"},
+  "thich": ["thoc", "trung"],
+  "thich_gan": "chuong_ga",
   "lich": [
     {"tu": "06:00", "lam": "cham_vat_nuoi"},
     {"tu": "11:00", "lam": "nghi"},
@@ -19,6 +21,10 @@
   "loi": [
     {"id": "mua", "khi": {"mua": true}},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},
+    {"id": "gan_chuong", "khi": {"gan_thu_thich": true}},
+    {"id": "than_con_ga", "khi": {"than_thiet": 1}},
+    {"id": "than_o_lai", "khi": {"than_thiet": 2}},
+    {"id": "thich_trung"},
     {"id": "trong_ga"},
     {"id": "de_danh_ngo"},
     {"id": "ve_lang"}

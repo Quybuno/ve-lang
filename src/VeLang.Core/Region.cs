@@ -16,7 +16,7 @@ internal sealed class Region
         Map = new VillageMap(data, state);
         Storage = new StorageSystem(data, game, game.NguoiChoi, state, Map, bag, help, events);
         Access = new AccessSystem(data, state, Map);
-        Animals = new AnimalSystem(data, game, state, Map, Storage, events);
+        Animals = new AnimalSystem(data, game, state, Map, calendar, Storage, events);
         Hauls = new HaulSystem(data, state, Map, Storage);
         Stock = new VillageStock(data, game, state, all);
         Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Hauls, new ChoreSystem(data, game, state, Map, Storage, Animals), events);

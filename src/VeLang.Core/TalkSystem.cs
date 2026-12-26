@@ -6,18 +6,20 @@ namespace VeLang.Core;
 /// <param name="Lines">Id các câu hợp với lúc này, câu đáng nói nhất đứng đầu. Không bao giờ rỗng.</param>
 /// <param name="Relic">Món đồ cũ trong túi mà người này muốn xem, null nếu không có.</param>
 /// <param name="Tool">Công cụ người này đang muốn tặng, null nếu không có.</param>
-public sealed record Conversation(string VillagerId, IReadOnlyList<string> Lines, string? Relic, string? Tool);
+/// <param name="Gift">Món trên tay tặng được cho người này hôm nay, null nếu không có.</param>
+public sealed record Conversation(string VillagerId, IReadOnlyList<string> Lines, string? Relic, string? Tool, string? Gift);
 
 /// <summary>Bắt chuyện với dân làng, và đưa đồ cũ để nghe chuyện người từng ở đó.</summary>
-internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung state, CalendarSystem calendar, BagSystem bag, VillagerSystem villagers, List<IGameEvent> events)
+internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung state, CalendarSystem calendar, BagSystem bag, VillagerSystem villagers, FriendshipSystem friends, List<IGameEvent> events)
 {
     /// <summary>Null nếu trên ô này không có ai để nói chuyện.</summary>
     public Conversation? At(Tile t)
     {
         if (PersonAt(t) is not { } person) return null;
         DanLang def = data.DanLang[person.Loai];
-        return new Conversation(def.Id, [.. def.Loi!.Where(l => l.Khi is not { } when || Fits(when)).Select(l => l.Id)],
-            game.NguoiChoi.TuiList.Find(s => Wants(def, s.Mon))?.Mon, ToolFrom(person));
+        return new Conversation(def.Id, [.. def.Loi!.Where(l => l.Khi is not { } when || Fits(when, person)).Select(l => l.Id)],
+            game.NguoiChoi.TuiList.Find(s => Wants(def, s.Mon))?.Mon, ToolFrom(person),
+            game.NguoiChoi.Tay is { } hand && friends.Accepts(def.Id, hand.Mon) ? hand.Mon : null);
     }
 
     public TrangThaiDanLang? PersonAt(Tile t) =>
@@ -34,6 +36,11 @@ internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung st
         return data.DanLang.Values.First(d => Wants(d, item)).DapLe?.GetValueOrDefault(item) ?? new Dictionary<string, int>();
     }
 
+    public bool CanGift(Tile t, string item) => PersonAt(t) is { } person && friends.Accepts(person.Loai, item);
+
+    /// <summary>Chỉ gọi khi <see cref="CanGift"/>, và món đã rời tay người chơi.</summary>
+    public void Gift(Tile t, string item) => friends.Receive(PersonAt(t)!.Loai, item);
+
     public bool CanTakeTool(Tile t, string tool) => PersonAt(t) is { } person && ToolFrom(person) == tool;
 
     /// <summary>Chỉ gọi khi <see cref="CanTakeTool"/>.</summary>
@@ -49,12 +56,12 @@ internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung st
 
     private static bool Wants(DanLang person, string item) => person.NhanDoCu?.Contains(item) == true;
 
-    private bool Fits(KhiNao when)
+    private bool Fits(KhiNao when, TrangThaiDanLang person)
     {
         TrangThaiVung[] village = [.. game.VungList.Where(v => v.LangId == state.LangId)];
         TrangThaiCongTrinh[] buildings = [.. village.SelectMany(v => v.CongTrinhList)];
         bool IsDone(TrangThaiCongTrinh c) => data.CongTrinh[c.Loai].IsFinished(c.DemDaQua);
-        bool LivesHere(string person) => village.Any(v => v.DanLangList.Exists(p => p.Loai == person));
+        bool LivesHere(string id) => village.Any(v => v.DanLangList.Exists(p => p.Loai == id));
 
         return !(game.Ngay < when.TuNgay) && !(game.Ngay > when.DenNgay)
             && (!when.Mua || calendar.IsRaining)
@@ -64,6 +71,16 @@ internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung st
             && (when.ChuaCoCongTrinh is not { } missing || buildings.All(c => c.Loai != missing))
             && (when.CoNguoi is not { } here || LivesHere(here))
             && (when.ChuaCoNguoi is not { } absent || !LivesHere(absent))
-            && (when.DaTrao is not { } given || game.DoCuDaTraoList.Contains(given));
+            && (when.DaTrao is not { } given || game.DoCuDaTraoList.Contains(given))
+            && !(friends.LevelOf(person.Loai) < when.ThanThiet)
+            && (!when.GanThuThich || LivesNear(person, data.DanLang[person.Loai].ThichGan!));
+    }
+
+    private bool LivesNear(TrangThaiDanLang person, string building)
+    {
+        TrangThaiCongTrinh house = state.CongTrinhList.Find(c => c.Id == person.Nha)!;
+        Tile door = data.CongTrinh[house.Loai].DoorAt(house.O);
+        return state.CongTrinhList.Exists(c => c.Loai == building && data.CongTrinh[building].IsFinished(c.DemDaQua) && data.CongTrinh[building].DoorAt(c.O) is var other
+            && Math.Max(Math.Abs(other.X - door.X), Math.Abs(other.Y - door.Y)) <= data.CanBang.ThanThiet.TamThichGan);
     }
 }

@@ -19,7 +19,7 @@ public class RandomPlayTests
     private readonly HashSet<Result> _results = [];
     private readonly Dictionary<string, int> _expected = [];
     private int _fed, _harvests, _eggs, _moves, _hauls;
-    private int _fedByPeople, _talks, _relics, _putDowns;
+    private int _gifts, _petted, _named, _fedByPeople, _talks, _relics, _putDowns;
     private bool _sunny;
     private int _reloads, _crossings, _takes, _gathers, _regrown, _layers, _money, _trades, _drying, _dried, _fish, _tools;
 
@@ -87,6 +87,7 @@ public class RandomPlayTests
         if (twoRegions) Assert.True(_crossings >= 15 && _regrown > 3 && _layers == 2 && _trades > 5 && _dried > 10, $"Sang vùng bên {_crossings} lần, {_regrown} đêm có cây mọc lại, dọn {_layers} lớp nền, mua bán {_trades} lần, phơi {_dried} thóc.");
         if (twoRegions) Assert.True(_talks > 3 && _relics == 1 && _fedByPeople > 5 && _played.CarryLimit == 20, $"Trò chuyện {_talks} lần, đưa {_relics} món đồ cũ, dân cho ăn {_fedByPeople} lần, sức gánh {_played.CarryLimit}.");
         Assert.True(_fish > 1 && _tools == (twoRegions ? 1 : 0), $"Câu {_fish} con, được tặng {_tools} công cụ.");
+        Assert.True(_petted > 1 && _named > 0 && (!twoRegions || _gifts > 1), $"Vuốt ve {_petted} lần, đặt tên {_named} lần, tặng {_gifts} món.");
         Assert.True(_reloads > 100, $"Chỉ nạp lại {_reloads} lần.");
         Assert.Superset(new HashSet<Result> { Result.OK, Result.KHONG_CO_GI, Result.DANG_BAN }, _results);
         Assert.True(_takes > (capacity < 100 ? 1 : 5), $"Chỉ lấy hàng khỏi kho {_takes} lần.");
@@ -142,6 +143,12 @@ public class RandomPlayTests
                 _talks++;
                 Execute(new TakeTool(talk.Tool ?? "gio"));
                 Execute(new GiveRelic(talk.Relic ?? "hat_ngo"));
+                Execute(new GiveGift(talk.Gift ?? "go"));
+            }
+            else if (_played.PeekInteract()?.Animal is { } animal)
+            {
+                Execute(new Interact());
+                Execute(new NameAnimal(animal.Id, _random.Next(3) == 0 ? "" : "Mơ"));
             }
             else if (_played.PeekInteract()?.ActionId != RuleIds.Ngu || _random.Next(10) == 0) Execute(new Interact());
             for (int wait = _random.Next(100); wait > 0; wait--) Step(default);
@@ -189,6 +196,8 @@ public class RandomPlayTests
         // Đường đi không tránh lối sang vùng khác, nên thỉnh thoảng còn bước nhầm qua đó.
         foreach (LoiDi way in _data.BanDo[_played.Region.BanDo].LoiDi)
             for (int weight = 9; weight > 0; weight--) yield return way.O with { Y = way.O.Y == 0 ? -1 : way.O.Y + 1 };
+        foreach (Tile t in _played.Region.VatNuoi.Select(_played.PlaceOf).OfType<Tile>())
+            for (int weight = 3; weight > 0; weight--) yield return t;
         foreach (TrangThaiDong pile in _played.Region.Dong) yield return pile.O;
         foreach (TrangThaiDanLang v in _played.Region.DanLang)
             for (int weight = _data.DanLang[v.Loai].NhanDoCu?.Any(r => _played.State.NguoiChoi.Tui.Any(s => s.Mon == r)) == true ? 20 : 3; weight > 0; weight--) yield return v.O;
@@ -236,6 +245,7 @@ public class RandomPlayTests
                 _fish++;
                 break;
             case ToolGiven: _tools++; break;
+            case AnimalPetted: _petted++; break;
             case RegionEntered: _crossings++; break;
             case DayStarted:
                 Add(_data.VatNuoi["ga"].Ra, _fed);
@@ -302,6 +312,12 @@ public class RandomPlayTests
         if (result == Result.OK && command is MoveBuilding) _moves++;
         if (result == Result.OK && command is TakeGoods) _takes++;
         if (result == Result.OK && command is PutDown) _putDowns++;
+        if (result == Result.OK && command is NameAnimal) _named++;
+        if (result == Result.OK && command is GiveGift given)
+        {
+            _gifts++;
+            _expected[given.ItemId]--;
+        }
         if (result == Result.OK && command is GiveRelic relic)
         {
             _relics++;
