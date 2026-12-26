@@ -114,6 +114,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Check(c.GioDay < c.GioDung, file, "gio_dung", "Phải sau gio_day.");
         Check(c.GioDay <= c.GioLenDen && c.GioLenDen <= c.GioDung, file, "gio_len_den", "Phải nằm giữa gio_day và gio_dung.");
         Check(c.GioDay <= c.GioKhoiBep.From && c.GioKhoiBep.From < c.GioKhoiBep.To && c.GioKhoiBep.To <= c.GioDung, file, "gio_khoi_bep", "Giờ sau phải muộn hơn giờ trước, và cả hai nằm giữa gio_day và gio_dung.");
+        Check(c.GioDay <= c.SangTham.GioDen && c.SangTham.GioDen < c.GioDung, file, "sang_tham.gio_den", "Phải nằm giữa gio_day và gio_dung.");
+        Positive(c.SangTham.QuaNhieuNhat, file, "sang_tham.qua_nhieu_nhat");
         Positive(c.NguoiChoi.TocDo, file, "nguoi_choi.toc_do");
         Positive(c.NguoiChoi.SucGanh, file, "nguoi_choi.suc_ganh");
         Box box = c.NguoiChoi.HopChan;

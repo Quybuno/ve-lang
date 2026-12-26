@@ -55,6 +55,15 @@ public sealed record PutDown : ICommand;
 /// <summary>Đổi tên và dáng vẻ của người chơi, lúc nào cũng được.</summary>
 public sealed record ChangeLook(NhanVat Look) : ICommand;
 
+/// <summary>Đặt mã cho làng trước khi đưa cho bạn lần đầu. Mỗi làng một mã, đặt rồi không đổi.</summary>
+public sealed record SetVillageCode(string Code) : ICommand;
+
+/// <summary>Lấy hàng trong kho làng mình gói làm quà.</summary>
+public sealed record PackGift(string ItemId, int Amount) : ICommand;
+
+/// <summary>Mở gói quà bạn gửi, đồ nằm trước cửa nhà mình.</summary>
+public sealed record OpenGift(QuaTham Gift) : ICommand;
+
 /// <param name="Origin">Ô trên trái của nền.</param>
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;
 
@@ -80,6 +89,12 @@ public enum Result
 
     /// <summary>Lớp dưới của nền hoang phải chờ tới mai.</summary>
     DE_QUA_DEM,
+
+    /// <summary>Đang ở làng bạn, chỉ dạo chơi chứ không làm gì được.</summary>
+    LANG_BAN,
+
+    /// <summary>Gói quà này gửi cho làng khác, hoặc đã mở rồi.</summary>
+    QUA_LANG_KHAC, QUA_DA_MO,
     THIEU_XU, HET_CHO_NUOI, HET_CHO_KHO,
     CHUA_DU_CAP, VUNG_KHONG_DUNG_NHA,
     NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU,

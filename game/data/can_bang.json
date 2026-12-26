@@ -16,5 +16,6 @@
   "ban_dau": {"hat_ngo": 24},
   "giu_lai": {"ngo": 10},
   "than_thiet": {"diem_thich": 3, "diem_khac": 1, "muc": [3, 9], "tam_thich_gan": 8},
+  "sang_tham": {"gio_den": "08:00", "qua_nhieu_nhat": 5},
   "dung_duoc": ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "kho_thoc", "kho_chung", "cong_lang", "cay_buoi", "hang_rao_tre", "chum_nuoc"]
 }

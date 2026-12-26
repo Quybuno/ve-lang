@@ -35,7 +35,7 @@ public partial class VillagerTalk : Node2D
     {
         _time += seconds;
         foreach (TrangThaiDanLang v in _sim!.Region.DanLang)
-            if (_greeted.GetValueOrDefault(v.Loai).Day != _sim.State.Ngay && IsNear(v) && v.O == v.OToi && !_sim.IsHome(v) && _sim.FriendshipWith(v.Loai) > 0) _greeted[v.Loai] = (_sim.State.Ngay, _time);
+            if (_sim.Visiting == null && _greeted.GetValueOrDefault(v.Loai).Day != _sim.State.Ngay && IsNear(v) && v.O == v.OToi && !_sim.IsHome(v) && _sim.FriendshipWith(v.Loai) > 0) _greeted[v.Loai] = (_sim.State.Ngay, _time);
         QueueRedraw();
     }
 

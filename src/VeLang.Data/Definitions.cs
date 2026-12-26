@@ -28,6 +28,7 @@ public sealed record CanBang(
     IReadOnlyDictionary<string, int> BanDau,
     IReadOnlyDictionary<string, int> GiuLai,
     ChiSoThanThiet ThanThiet,
+    ChiSoSangTham SangTham,
     IReadOnlyList<string> DungDuoc)
 {
     /// <summary>Số bước từ <c>gio_day</c> tới <c>gio_dung</c>.</summary>
@@ -52,6 +53,10 @@ public sealed record CanBang(
     /// <summary>Đống hàng cao mấy bậc: số ngưỡng trong <c>bac_dong</c> mà lượng hàng đã đạt.</summary>
     public int StackHeight(int amount) => BacDong.Count(threshold => amount >= threshold);
 }
+
+/// <param name="GioDen">Khách tới làng bạn lúc mấy giờ, dù bên ấy lưu lúc nào, để tới nơi là thấy cả làng đang làm việc.</param>
+/// <param name="QuaNhieuNhat">Một gói quà nhiều nhất chừng này đơn vị.</param>
+public sealed record ChiSoSangTham(ClockTime GioDen, int QuaNhieuNhat);
 
 public sealed record ChiSoNguoiChoi(double TocDo, int SucGanh, Box HopChan);
 
@@ -404,6 +409,9 @@ public static class RuleIds
     /// <summary>Vuốt ve con vật đang ở ngoài chuồng: xong ngay, chỉ để vui.</summary>
     public const string VuotVe = "vuot_ve";
 
+    /// <summary>Khi đang ở làng bạn: để lại quà trước cửa nhà chủ làng, và lên đò về.</summary>
+    public const string GuiQua = "gui_qua", VeLang = "ve_lang";
+
     /// <summary>Tên đặt cho con vật dài nhất chừng này chữ.</summary>
     public const int LongestName = 14;
 
@@ -441,7 +449,7 @@ public static class RuleIds
     public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi, DonNen, Phoi];
 
     /// <summary>Những việc phải hỏi người chơi trước khi làm, nên giữ phím E không làm tới.</summary>
-    public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang, MuaBan, NoiChuyen];
+    public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang, MuaBan, NoiChuyen, GuiQua, VeLang];
     public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, DungNha, ChamVatNuoi, LamRuong, Nghi, TuHop, ONha];
 
     /// <summary>Những buổi mà người đó gánh hàng trong tầm kho về, khi không có việc riêng của buổi ấy.</summary>
