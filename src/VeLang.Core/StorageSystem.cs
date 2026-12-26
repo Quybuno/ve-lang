@@ -105,20 +105,21 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiNguo
         player.Tay = amount == hand.So ? null : hand with { So = hand.So - amount };
     }
 
-    /// <summary>Dân làng lấy phần hàng đã giữ chỗ lên vai.</summary>
+    /// <summary>Dân làng lấy phần hàng đã giữ ở đống này lên vai, còn đống phải ghé thì đi tiếp.</summary>
     public void Load(TrangThaiDanLang v)
     {
         ViecCho job = v.Viec!;
         TakeFrom(state.DongList.Find(d => d.Id == job.Dong)!, job.So);
-        v.Viec = job with { TrangThai = TrangThaiViec.DangGanh };
+        v.Viec = job.With(job.DaGom + job.So, [.. job.GheThem ?? []]);
         events.Add(new HaulPicked(v.Loai, job.Mon, job.So));
     }
 
-    /// <summary>Dân làng cất hàng trên vai vào kho. Chỗ đã được giữ từ lúc nhận việc nên luôn đủ.</summary>
+    /// <summary>Dân làng cất hàng trên vai vào kho, hoặc trải ra sân phơi. Chỗ đã được giữ từ lúc nhận việc nên luôn đủ.</summary>
     public void Unload(TrangThaiDanLang v)
     {
         ViecCho job = v.Viec!;
-        AddTo(StorageById(job.Kho), job.Mon, job.So);
+        if (BuildingById(job.Kho) is { TonKho: not null } to) AddTo(to, job.Mon, job.So);
+        else PutOn(UnloadingSpot(job.Kho), job.Mon, job.So);
         v.Viec = null;
         events.Add(new HaulDelivered(v.Loai, job.Mon, job.So));
     }
@@ -126,15 +127,22 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiNguo
     /// <summary>Các kho nhận một món.</summary>
     public IEnumerable<TrangThaiCongTrinh> Accepting(string item) => Storages().Where(s => Accepts(s, item));
 
+    /// <summary>Mọi nơi dân làng mang món này tới được: kho nhận nó, hoặc sân phơi nếu nó còn ướt.</summary>
+    public IEnumerable<TrangThaiCongTrinh> Destinations(string item) => Accepting(item).Concat(
+        state.CongTrinhList.Where(c => data.CongTrinh[c.Loai] is var def && def.Phoi?.ContainsKey(item) == true && def.IsFinished(c.DemDaQua)));
+
     /// <summary>Chỗ còn hứa được cho một chuyến chở mới: trừ mọi chuyến đang đi lấy và đang gánh về.</summary>
-    public int RoomToPromise(TrangThaiCongTrinh storage) => RoomIn(storage) - Coming(storage, TrangThaiViec.DiLay);
+    public int RoomToPromise(TrangThaiCongTrinh storage) => RoomIn(storage) - Coming(storage, job => job.ToPickUp());
 
-    public int RoomToPromise(int storageId) => RoomToPromise(StorageById(storageId));
+    public int RoomToPromise(int storageId) => RoomToPromise(BuildingById(storageId));
 
-    public Tile DoorOf(int storageId)
+    /// <summary>Nơi đứng để cất: cửa kho, hoặc ô ít hàng nhất trên sân phơi.</summary>
+    public Tile UnloadingSpot(int buildingId)
     {
-        TrangThaiCongTrinh storage = StorageById(storageId);
-        return data.CongTrinh[storage.Loai].DoorAt(storage.O);
+        TrangThaiCongTrinh building = BuildingById(buildingId);
+        CongTrinh def = data.CongTrinh[building.Loai];
+        return def.Kho != null ? def.DoorAt(building.O)
+            : def.FootprintAt(building.O).MinBy(t => (state.DongList.Where(d => d.O == t).Sum(d => d.So), t.Y, t.X));
     }
 
     /// <summary>Mọi kho của vùng cộng lại có đủ các món này.</summary>
@@ -219,14 +227,21 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiNguo
     private bool Accepts(TrangThaiCongTrinh building, string item) =>
         data.CongTrinh[building.Loai].Kho?.Loai.Contains(data.Mon[item].Loai) == true;
 
-    private TrangThaiCongTrinh StorageById(int id) => state.CongTrinhList.Find(c => c.Id == id)!;
+    private TrangThaiCongTrinh BuildingById(int id) => state.CongTrinhList.Find(c => c.Id == id)!;
 
     /// <summary>Chỗ còn trống, chừa sẵn cho hàng đang trên vai dân làng về kho này.</summary>
-    private int RoomIn(TrangThaiCongTrinh storage) =>
-        data.CongTrinh[storage.Loai].Kho!.SucChua - storage.TonKho!.Values.Sum() - Coming(storage, TrangThaiViec.DangGanh);
+    private int RoomIn(TrangThaiCongTrinh storage) => Capacity(storage) - Coming(storage, job => job.OnShoulder());
 
-    private int Coming(TrangThaiCongTrinh storage, TrangThaiViec stage) =>
-        state.DanLangList.Sum(v => v.Viec is { } job && job.Kho == storage.Id && job.TrangThai == stage ? job.So : 0);
+    /// <summary>Sân phơi thì mỗi ô vừa một gánh của dân làng.</summary>
+    private int Capacity(TrangThaiCongTrinh building)
+    {
+        if (building.TonKho is { } stock) return data.CongTrinh[building.Loai].Kho!.SucChua - stock.Values.Sum();
+        Tile[] yard = [.. data.CongTrinh[building.Loai].FootprintAt(building.O)];
+        return yard.Length * data.CanBang.DanLang.SucGanh - state.DongList.Where(d => yard.Contains(d.O)).Sum(d => d.So);
+    }
+
+    private int Coming(TrangThaiCongTrinh storage, Func<ViecCho, int> amount) =>
+        state.DanLangList.Sum(v => v.Viec is { } job && job.Kho == storage.Id ? amount(job) : 0);
 
     private void TakeFrom(TrangThaiDong pile, int amount)
     {

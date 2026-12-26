@@ -20,6 +20,7 @@ public class RandomPlayTests
     private readonly Dictionary<string, int> _expected = [];
     private int _fed, _harvests, _eggs, _moves, _hauls;
     private int _fedByPeople, _talks, _relics, _putDowns;
+    private bool _sunny;
     private int _reloads, _crossings, _takes, _gathers, _regrown, _layers, _money, _trades, _drying, _dried, _fish, _tools;
 
     [Theory]
@@ -236,9 +237,11 @@ public class RandomPlayTests
                 Add(_data.VatNuoi["ga"].Ra, _fed);
                 _eggs += _fed;
                 _fed = 0;
-                if (_drying == 0) break;
-                (_expected["lua_tuoi"], _expected["thoc"]) = (_expected["lua_tuoi"] - _drying, _expected["thoc"] + _drying);
-                _dried += _drying;
+                int dried = _expected.GetValueOrDefault("lua_tuoi") - _played.State.Total("lua_tuoi");
+                if (dried < _drying || (!_sunny && dried > 0)) Assert.Fail($"Khô {dried} lúa, trên sân có {_drying}, {(_sunny ? "nắng" : "mưa")}.");
+                if (dried == 0) break;
+                (_expected["lua_tuoi"], _expected["thoc"]) = (_expected["lua_tuoi"] - dried, _expected["thoc"] + dried);
+                _dried += dried;
                 break;
         }
 
@@ -269,10 +272,10 @@ public class RandomPlayTests
         ViecCho[] jobs = [.. state.DanLang.Where(v => v.Viec != null).Select(v => v.Viec!)];
         foreach (TrangThaiCongTrinh c in state.CongTrinh)
             if (c.Ton is { } stock && (stock.Values.Any(n => n < 0)
-                || stock.Values.Sum() + jobs.Where(j => j.Kho == c.Id).Sum(j => j.So) > _data.CongTrinh[c.Loai].Kho!.SucChua))
+                || stock.Values.Sum() + jobs.Where(j => j.Kho == c.Id).Sum(j => j.OnShoulder() + j.ToPickUp()) > _data.CongTrinh[c.Loai].Kho!.SucChua))
                 Assert.Fail($"Kho {c.Id} sai: {string.Join(", ", stock)}; đang chở {string.Join(", ", jobs)}.");
         foreach (ViecCho job in jobs)
-            if (job.So is < 1 or > 10 || (job.TrangThai == TrangThaiViec.DiLay && !(state.Dong.FirstOrDefault(d => d.Id == job.Dong)?.So >= job.So)))
+            if (job.OnShoulder() + job.ToPickUp() is < 1 or > 10 || job.Stops().Any(s => s.So < 1 || !(state.Dong.FirstOrDefault(d => d.Id == s.Dong)?.So >= jobs.SelectMany(j => j.Stops()).Where(o => o.Dong == s.Dong).Sum(o => o.So))))
                 Assert.Fail($"Việc chở sai: {job}.");
     }
 
@@ -285,7 +288,9 @@ public class RandomPlayTests
 
     private void Execute(ICommand command)
     {
-        // Lúa đang nằm trên sân phơi đã xong, và hôm nay nắng: nếu lệnh này là đi ngủ thì sáng ra thành thóc.
+        // Lúa đang nằm trên sân phơi đã xong, và hôm nay nắng: nếu lệnh này là đi ngủ thì sáng ra thành thóc,
+        // cùng phần dân làng kịp gánh ra sân trong lúc còn lại của ngày.
+        _sunny = !_played.IsRaining;
         _drying = _played.IsRaining ? 0 : _played.State.Vung.Sum(v => v.Dong.Where(d => d.Mon == "lua_tuoi" && Yards(v).Any(c => _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(d.O))).Sum(d => d.So));
         Result result = _played.Execute(command);
         Assert.Equal(result, _reloaded.Execute(command));

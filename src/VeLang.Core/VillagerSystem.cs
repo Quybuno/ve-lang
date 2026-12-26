@@ -37,8 +37,8 @@ internal sealed class VillagerSystem(
     {
         foreach (TrangThaiDanLang v in state.DanLangList)
         {
-            if (v.Viec is { TrangThai: TrangThaiViec.DangGanh }) storage.Unload(v);
-            v.Viec = null;
+            HaulSystem.StopPickingUp(v);
+            if (v.Viec != null) storage.Unload(v);
         }
     }
 
@@ -82,7 +82,7 @@ internal sealed class VillagerSystem(
         bool caring = doing == RuleIds.ChamVatNuoi, working = caring || doing == RuleIds.LamViec;
         if (caring && animals.CanFeed(v.O)) animals.Feed(v.O);
 
-        if (v.Viec is { TrangThai: TrangThaiViec.DiLay } && !working) v.Viec = null;
+        if (!working) HaulSystem.StopPickingUp(v);
         if (hauls.Goal(v) == v.O)
         {
             if (v.Viec!.TrangThai == TrangThaiViec.DiLay) storage.Load(v);
@@ -95,7 +95,7 @@ internal sealed class VillagerSystem(
         Tile goal = Goal(v);
         v.OToi = NextTile(v.O, goal);
         // Lối tới đống hàng vừa bị nhà chắn mất thì bỏ, để không đứng chờ mãi.
-        if (v.OToi == v.O && goal != v.O && v.Viec is { TrangThai: TrangThaiViec.DiLay }) v.Viec = null;
+        if (v.OToi == v.O && goal != v.O && v.Viec != null) HaulSystem.StopPickingUp(v);
     }
 
     private Tile Goal(TrangThaiDanLang v) =>

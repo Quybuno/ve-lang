@@ -5,7 +5,7 @@
   "gio_dung": "24:00",
   "gio_len_den": "17:00",
   "nguoi_choi": {"toc_do": 4.0, "suc_ganh": 10, "hop_chan": [0.6, 0.4]},
-  "dan_lang": {"toc_do": 2.5, "suc_ganh": 10, "buoc_tim_viec": 30, "giay_viec_vat": 20, "tam_viec_vat": 2},
+  "dan_lang": {"toc_do": 2.5, "suc_ganh": 10, "buoc_tim_viec": 30, "giay_viec_vat": 20, "tam_viec_vat": 2, "tam_ghe_them": 6},
   "ban_kinh_gop_dong": 2,
   "bac_dong": [1, 20, 50, 100],
   "giay_lam": {"chat_cay": 1.5, "cat_co": 0.6, "dao_dat": 0.8, "gieo": 0.4, "tuoi": 0.4, "gat": 0.5, "nhat": 0.3, "cat_kho": 0.3, "cho_an": 0.4, "don_nen": 0.8, "phoi": 0.4, "bat": 0.6},

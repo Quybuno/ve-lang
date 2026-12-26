@@ -1,5 +1,6 @@
 using VeLang.Core;
 using VeLang.Data;
+using VeLang.Persistence;
 
 namespace VeLang.Tests;
 
@@ -229,6 +230,68 @@ public class HaulTests
         AddPile(sim, 20, 12, "go", 5);
         sim.Execute(new Sleep());
         Assert.Equal(5, sim.State.CongTrinh[1].Ton!["go"]);
+    }
+
+    [Fact]
+    public void Small_piles_nearby_are_gathered_into_one_load()
+    {
+        Simulation sim = WithKha();
+        AddPile(sim, 20, 12, "go", 3);
+        AddPile(sim, 21, 14, "go", 2);
+        AddPile(sim, 22, 12, "rom", 9);  // món khác
+        AddPile(sim, 23, 15, "go", 4);
+        AddPile(sim, 24, 16, "go", 1);   // đống thứ tư, để chuyến sau
+        AddPile(sim, 10, 14, "go", 1);   // quá 6 ô
+        sim.Wait(30);
+        ViecCho job = sim.State.DanLang[0].Viec!;
+        Assert.Equal([new ChangGhe(100, 3), new(101, 2), new(103, 4)], job.Stops());
+        while (!sim.DrainEvents().OfType<HaulDelivered>().Any()) sim.Step(default);
+        Assert.Equal(9, sim.State.CongTrinh[1].Ton!["go"]);
+        Assert.Equal([102, 104, 105], sim.State.Dong.Select(d => d.Id));
+    }
+
+    /// <summary>Lấy mất đống đầu, đống giữa, đống cuối, trước và sau khi đã có hàng trên vai: không kẹt, không mất hàng, lưu rồi nạp vẫn vậy.</summary>
+    [Theory]
+    [InlineData(100, false, 2)]
+    [InlineData(101, false, 2)]
+    [InlineData(102, false, 2)]
+    [InlineData(101, true, 2)]
+    [InlineData(102, true, 2)]
+    public void Player_may_empty_any_pile_of_a_trip(int stolen, bool loaded, int stops)
+    {
+        Simulation sim = WithKha();
+        foreach ((int x, int y) in ((int, int)[])[(20, 12), (21, 14), (23, 15)]) AddPile(sim, x, y, "go", 3);
+        sim.Wait(30);
+        TrangThaiDanLang kha = sim.State.DanLang[0];
+        while (loaded && kha.Viec!.OnShoulder() == 0) sim.Step(default);
+        Tile pile = sim.State.Dong.First(d => d.Id == stolen).O;
+        sim.PutPlayer(pile.X, pile.Y + 1, Huong.Len);
+        sim.State.NguoiChoi.DangLam = new ViecDangLam(RuleIds.Nhat, pile, Data.CanBang.StepsFor(RuleIds.Nhat) - 1);
+        sim.Step(default);
+        Assert.Equal(new SoHang("go", 3), sim.State.NguoiChoi.Tay);
+        Assert.Equal(stops, kha.Viec!.Stops().Count + (loaded ? 1 : 0));
+
+        Simulation reloaded = new(Data, GameStateJson.FromJson(GameStateJson.ToJson(sim.State)));
+        foreach (Simulation game in (Simulation[])[sim, reloaded])
+        {
+            game.Execute(new Sleep());
+            Assert.Equal((6, 9), (game.State.CongTrinh[1].Ton!["go"], game.State.Total("go")));
+            Assert.Empty(game.State.Dong);
+        }
+    }
+
+    [Fact]
+    public void A_half_gathered_load_is_brought_home_at_eleven()
+    {
+        Simulation sim = WithKha();
+        sim.Wait(5 * 60 * 50 - 180);
+        AddPile(sim, 20, 12, "go", 3);
+        AddPile(sim, 24, 13, "go", 3);
+        sim.Wait(200);
+        ViecCho job = sim.State.DanLang[0].Viec!;
+        Assert.Equal((3, 0, TrangThaiViec.DangGanh), (job.OnShoulder(), job.ToPickUp(), job.TrangThai));
+        while (sim.State.DanLang[0].Viec != null) sim.Step(default);
+        Assert.Equal((3, 3), (sim.State.CongTrinh[1].Ton!["go"], Assert.Single(sim.State.Dong).So));
     }
 
     /// <summary>Chú Kha đã ở làng, nhà ở (1, 6), đang đứng ở cửa kho lúc 06:00.</summary>

@@ -411,7 +411,7 @@ internal sealed class CompanionSystem(
     private (Region Region, Tile Tile)? StorageFor(string item)
     {
         foreach (Region region in VillageRegions())
-            if (region.Storage.Accepting(item).Where(s => region.Storage.RoomToPromise(s) > 0).Select(s => region.Storage.DoorOf(s.Id)).ToArray() is { Length: > 0 } doors)
+            if (region.Storage.Accepting(item).Where(s => region.Storage.RoomToPromise(s) > 0).Select(s => region.Storage.UnloadingSpot(s.Id)).ToArray() is { Length: > 0 } doors)
                 return (region, doors.MinBy(t => (Distance(t, region == Here ? Standing : ArrivalIn(region)), t.Y, t.X)));
         return null;
     }

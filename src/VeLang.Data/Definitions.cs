@@ -55,7 +55,8 @@ public sealed record ChiSoTui(int SoLoai, int MoiLoai);
 
 /// <param name="GiayViecVat">Làm một việc vặt chừng này giây rồi sang việc khác.</param>
 /// <param name="TamViecVat">Việc vặt làm cách cửa kho, cửa chuồng nhiều nhất chừng này ô.</param>
-public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec, double GiayViecVat, int TamViecVat);
+/// <param name="TamGheThem">Gánh chưa đầy thì ghé thêm đống cùng món cách nhiều nhất chừng này ô đường đi.</param>
+public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec, double GiayViecVat, int TamViecVat, int TamGheThem);
 
 public sealed record Mon(string Id, string Loai) : IDefinition;
 

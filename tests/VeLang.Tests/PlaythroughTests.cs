@@ -35,6 +35,17 @@ public class PlaythroughTests
         Assert.DoesNotContain(days, d => d.News.Contains("kho đầy"));
     }
 
+    /// <summary>Gánh gom thì dân làng đỡ đi những chuyến gần như trống. Trứng mỗi sáng chỉ vài quả nên không tính.</summary>
+    [Fact]
+    public void Villagers_carry_nearly_full_loads()
+    {
+        (List<PlayedDay> days, AutoPlayer player) = Play(Newcomer);
+        HaulDelivered[] hauls = [.. player.Hauls.Where(h => !Data.VatNuoi.Values.Any(a => a.Ra.ContainsKey(h.ItemId)))];
+        string table = string.Join("; ", hauls.GroupBy(h => h.ItemId).Select(g => $"{g.Key} {g.Count()} chuyến, mỗi chuyến {g.Average(h => h.Amount):0.0}"));
+        Assert.True(hauls.Average(h => h.Amount) > 7, $"Trung bình {hauls.Average(h => h.Amount):0.0}: {table}\n{Report(days)}");
+        Assert.Contains(hauls, h => h.ItemId == "lua_tuoi");
+    }
+
     [Fact]
     public void Even_a_perfect_player_cannot_use_everything_up_at_once()
     {

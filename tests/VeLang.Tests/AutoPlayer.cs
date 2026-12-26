@@ -41,6 +41,9 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     public List<CompanionStuck> Problems { get; } = [];
     public Dictionary<string, int> Did { get; } = [];
 
+    /// <summary>Mọi chuyến dân làng đã gánh xong.</summary>
+    public List<HaulDelivered> Hauls { get; } = [];
+
     public List<PlayedDay> Play(int days)
     {
         List<PlayedDay> log = [];
@@ -61,7 +64,8 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         Go(Main, HomeDoor());
         PlayedDay day = new(_sim.State.Ngay, _seconds / 60, Now, [.. _news], Stock());
         _news.Clear();
-        _sim.DrainEvents();
+        ReadEvents();
+        _news.Clear();
         _sim.Execute(new Sleep());
         ReadEvents();
         return day;
@@ -216,7 +220,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     {
         if (NextToBuild is not { } next || Village.DanLang.All(p => p.Viec == null)) return false;
         IReadOnlyDictionary<string, int> missing = _sim.Missing(next);
-        if (missing.Count == 0 || missing.Any(m => Village.DanLang.Where(p => p.Viec?.Mon == m.Key).Sum(p => p.Viec!.So) < m.Value)) return false;
+        if (missing.Count == 0 || missing.Any(m => Village.DanLang.Where(p => p.Viec?.Mon == m.Key).Sum(p => p.Viec!.OnShoulder() + p.Viec.ToPickUp()) < m.Value)) return false;
         for (int i = 0; i < _data.CanBang.BuocMoiGiay; i++) Step(default);
         return true;
     }
@@ -257,6 +261,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         {
             if (e is CompanionStuck stuck) Problems.Add(stuck);
             if (e is CompanionDid { What: ActionDone done }) Did[done.ActionId] = Did.GetValueOrDefault(done.ActionId) + 1;
+            if (e is HaulDelivered haul) Hauls.Add(haul);
             if (e is VillagerArrived { VillagerId: var person }) News($"{person} về");
             if (e is VillageLevelUp { Level: var level }) News($"làng cấp {level}");
             if (e is BuildingChanged { BuildingId: var id } && Finished(Village).FirstOrDefault(c => c.Id == id) is { } built) News($"xong {built.Loai}");
