@@ -7,6 +7,12 @@ using VeLang.Data;
 
 namespace VeLang.Game;
 
+/// <summary>Một người đang làm việc ngay lúc này.</summary>
+/// <param name="Action">Việc đang làm, cũng là tên hình công cụ trên tay.</param>
+/// <param name="Lean">Cả người nhích bao nhiêu px so với chỗ đứng.</param>
+/// <param name="Hit">Công cụ đang bổ xuống, không thì đang giơ lên.</param>
+public readonly record struct Swing(string Action, Vector2 Lean, bool Hit);
+
 /// <summary>
 /// Cảm giác tay khi làm việc: người chơi bổ tới đúng lúc có tiếng, thứ đang bị chặt hay cắt rung lên, hàng thu được nảy từ chỗ làm
 /// tới đống của nó. Chỉ là chuyện nhìn: lõi đã tính xong mọi thứ, ở đây không đổi gì.
@@ -60,14 +66,17 @@ public sealed class WorkMotion(GameData data, SoundData sounds, ISimulation sim)
         foreach (TrangThaiDong d in sim.Region.Dong) _amounts[d.Id] = d.So;
     }
 
-    /// <summary>Người chơi nhích bao nhiêu px so với chỗ đứng: bổ tới khi có tiếng, rồi ngả về lấy đà cho nhát sau.</summary>
-    public Vector2 Lean(ViecDangLam? work, Huong facing)
+    /// <summary>Nhát đang làm dở của người chơi: bổ tới khi có tiếng, rồi ngả về lấy đà cho nhát sau. Null khi tay rảnh.</summary>
+    public Swing? SwingOf(ViecDangLam? work, Huong facing)
     {
-        if (work == null) return Vector2.Zero;
-        Vector2 ahead = facing switch { Huong.Xuong => Vector2.Down, Huong.Len => Vector2.Up, Huong.Trai => Vector2.Left, _ => Vector2.Right };
+        if (work == null) return null;
         (int since, int until) = Beat(work);
-        return since < Steps(ReachSeconds) ? ahead * Reach : until <= Steps(DrawBackSeconds) ? -ahead * DrawBack : Vector2.Zero;
+        bool hit = since < Steps(ReachSeconds);
+        return new Swing(work.Viec, Ahead(facing) * (hit ? Reach : until <= Steps(DrawBackSeconds) ? -DrawBack : 0), hit);
     }
+
+    /// <summary>Phía trước mặt.</summary>
+    public static Vector2 Ahead(Huong facing) => facing switch { Huong.Xuong => Vector2.Down, Huong.Len => Vector2.Up, Huong.Trai => Vector2.Left, _ => Vector2.Right };
 
     /// <summary>Cây, bụi cỏ hay cây trồng ở ô này lệch sang bên bao nhiêu px vì vừa bị chặt trúng.</summary>
     public Vector2 ShakeAt(Tile t)

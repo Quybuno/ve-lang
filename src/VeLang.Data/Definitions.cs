@@ -393,6 +393,9 @@ public static class RuleIds
     /// <summary>Đang đứng nói chuyện với người bên cạnh.</summary>
     public const string TanGau = "tan_gau";
 
+    /// <summary>Đang ngồi nghỉ một mình.</summary>
+    public const string Ngoi = "ngoi";
+
     /// <summary>Thứ nhìn thấy mà không phải công trình hay ô đất: công trình còn dở, cây chưa chín, bến lúc vắng thuyền.</summary>
     public const string DangDung = "dang_dung", CayDangLon = "cay_dang_lon", BenDo = "ben_do";
     public static IReadOnlyList<string> Sights { get; } = [DangDung, CayDangLon, BenDo];

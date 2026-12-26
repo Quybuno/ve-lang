@@ -75,6 +75,15 @@ public partial class SoundPlayer : Node
         else PlayNow(sound);
     }
 
+    /// <summary>Tiếng việc của người khác, càng xa càng nhỏ.</summary>
+    /// <param name="place">Chỗ người đó đứng, tính bằng ô.</param>
+    public void PlayWork(string pose, Vector2 place)
+    {
+        if (_sounds?.Tieng.GetValueOrDefault(SoundData.Dang + pose) is not { } sound) return;
+        float near = 1 - Feet().DistanceTo(place) / (float)sound.Tam;
+        if (near > 0) PlayOne(_effects, sound.Tep, (float)sound.Am + Mathf.LinearToDb(near));
+    }
+
     private void PlayNow(Tieng sound) => PlayOne(_effects, sound.Tep, (float)sound.Am);
 
     /// <summary>Gọi sau mỗi bước của lõi: tiếng chân và tiếng của việc đang làm.</summary>

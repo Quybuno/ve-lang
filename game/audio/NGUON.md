@@ -8,6 +8,8 @@ Mọi tệp ở đây được dùng, sửa và phát hành tự do, kể cả k
 
 | Tệp | Nguồn | Giấy phép |
 |---|---|---|
+| `bat_1.ogg` | `opengameart/swim-1`, OpenGameArt | CC0 1.0 |
+| `bat_2.ogg` | `opengameart/swim-1`, OpenGameArt | CC0 1.0 |
 | `buoc_cat_1.ogg` | `impact-sounds/footstep_snow_000`, Kenney | CC0 1.0 |
 | `buoc_cat_2.ogg` | `impact-sounds/footstep_snow_001`, Kenney | CC0 1.0 |
 | `buoc_cat_3.ogg` | `impact-sounds/footstep_snow_002`, Kenney | CC0 1.0 |
@@ -24,6 +26,7 @@ Mọi tệp ở đây được dùng, sửa và phát hành tự do, kể cả k
 | `buoc_nuoc_1.ogg` | `opengameart/splash-1`, OpenGameArt | CC0 1.0 |
 | `buoc_nuoc_2.ogg` | `opengameart/splash-2`, OpenGameArt | CC0 1.0 |
 | `buoc_nuoc_3.ogg` | `opengameart/splash-5`, OpenGameArt | CC0 1.0 |
+| `ca_can_1.ogg` | `opengameart/splash-3`, OpenGameArt | CC0 1.0 |
 | `cat_co_1.ogg` | `opengameart/leaves-1`, OpenGameArt | CC0 1.0 |
 | `cat_co_2.ogg` | `opengameart/leaves-3`, OpenGameArt | CC0 1.0 |
 | `cay_do_1.ogg` | `opengameart/twig_snap-2`, `opengameart/leaves-4`, `impact-sounds/impactWood_heavy_000`, ghép lại | CC0 1.0 |
@@ -38,9 +41,13 @@ Mọi tệp ở đây được dùng, sửa và phát hành tự do, kể cả k
 | `dao_1.ogg` | `opengameart/dig-1`, OpenGameArt | CC0 1.0 |
 | `dat_xuong_1.ogg` | `impact-sounds/impactSoft_heavy_000`, Kenney | CC0 1.0 |
 | `dat_xuong_2.ogg` | `impact-sounds/impactSoft_heavy_001`, Kenney | CC0 1.0 |
+| `deo_1.ogg` | `opengameart/chop_food-1`, OpenGameArt | CC0 1.0 |
+| `deo_2.ogg` | `opengameart/chop_food-2`, OpenGameArt | CC0 1.0 |
 | `don_1.ogg` | `impact-sounds/impactMining_000`, Kenney | CC0 1.0 |
 | `don_2.ogg` | `impact-sounds/impactMining_001`, Kenney | CC0 1.0 |
 | `don_3.ogg` | `impact-sounds/impactMining_002`, Kenney | CC0 1.0 |
+| `dong_1.ogg` | `opengameart/hammer-1`, OpenGameArt | CC0 1.0 |
+| `dong_2.ogg` | `opengameart/hammer-2`, OpenGameArt | CC0 1.0 |
 | `dong_coc_1.ogg` | `opengameart/hammer-1`, `-2`, `-5`, ghép lại | CC0 1.0 |
 | `ech_1.ogg` | `opengameart/frog-1`, OpenGameArt | CC0 1.0 |
 | `ech_2.ogg` | `opengameart/frog-2`, OpenGameArt | CC0 1.0 |
@@ -50,6 +57,7 @@ Mọi tệp ở đây được dùng, sửa và phát hành tự do, kể cả k
 | `ga_gay_2.ogg` | `freesound/rooster-5`, Freesound (FSD50K) | CC0 1.0 |
 | `gieo_1.ogg` | `opengameart/sprinkle-1`, OpenGameArt | CC0 1.0 |
 | `gieo_2.ogg` | `opengameart/sprinkle-1`, OpenGameArt | CC0 1.0 |
+| `keo_ca_1.ogg` | `opengameart/splash-4`, OpenGameArt | CC0 1.0 |
 | `khong_duoc_1.ogg` | `impact-sounds/impactSoft_medium_000`, Kenney | CC0 1.0 |
 | `mo_bang_1.ogg` | `rpg-audio/bookFlip2`, Kenney | CC0 1.0 |
 | `mung_dan_ve.ogg` | Tự soạn trong `tools/tieng/nhac.js`, nhạc cụ FluidR3 GM | Của dự án; nhạc cụ MIT |
@@ -68,6 +76,9 @@ Mọi tệp ở đây được dùng, sửa và phát hành tự do, kể cả k
 | `nut_1.ogg` | `impact-sounds/impactWood_light_000`, Kenney | CC0 1.0 |
 | `nut_2.ogg` | `impact-sounds/impactWood_light_001`, Kenney | CC0 1.0 |
 | `phoi_1.ogg` | `opengameart/leaves-5`, OpenGameArt | CC0 1.0 |
+| `quang_cau_1.ogg` | `opengameart/whoosh-2`, `opengameart/splash-2`, ghép lại | CC0 1.0 |
+| `quet_1.ogg` | `opengameart/leaves-2`, OpenGameArt | CC0 1.0 |
+| `quet_2.ogg` | `opengameart/leaves-2`, OpenGameArt | CC0 1.0 |
 | `tuoi_1.ogg` | `opengameart/pour-1`, OpenGameArt | CC0 1.0 |
 | `tuoi_2.ogg` | `opengameart/pour-2`, OpenGameArt | CC0 1.0 |
 | `xu_1.ogg` | `rpg-audio/handleCoins`, Kenney | CC0 1.0 |

@@ -14,6 +14,9 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
     /// <summary>Đang làm việc này, việc này vừa có kết quả, chân đang bước trên nền này.</summary>
     public const string Lam = "lam.", Xong = "xong.", Buoc = "buoc.";
 
+    /// <summary>Dân làng đang làm động tác này ở gần, như <c>deo_go</c>.</summary>
+    public const string Dang = "dang.";
+
     public const string DatXuong = "dat_xuong", DatNha = "dat_nha", Xu = "xu", Nut = "nut", MoBang = "mo_bang", KhongDuoc = "khong_duoc",
         Sang = "sang", NhaXong = "nha_xong", DanVe = "dan_ve", LenCap = "len_cap", DoCu = "do_cu", ThaCau = "tha_cau", CaCan = "ca_can", CauDuoc = "cau_duoc", DuocTang = "duoc_tang", VuotVe = "vuot_ve", ThanHon = "than_hon";
 
@@ -34,6 +37,7 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
             if (!known.Contains(key)) Add($"tieng.{key}", "Không có việc nào phát tiếng này.");
             if (sound.Tep.Count == 0) Add($"tieng.{key}.tep", "Phải có ít nhất một tệp.");
             if (sound.Nhip <= 0) Add($"tieng.{key}.nhip", "Phải lớn hơn 0.");
+            if (sound.Tam <= 0) Add($"tieng.{key}.tam", "Phải lớn hơn 0.");
             if (sound.Cho < 0) Add($"tieng.{key}.cho", "Không được âm.");
         }
         for (int i = 0; i < sounds.Nen.Count; i++) CheckTime($"nen[{i}]", sounds.Nen[i].Khi);
@@ -76,14 +80,16 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
         .. data.CanBang.GiayLam.Keys.Select(id => Lam + id),
         .. data.CanBang.GiayLam.Keys.Select(id => Xong + id),
         .. data.ODat.Values.Where(soil => soil.Di).Select(soil => Buoc + soil.Id),
+        Dang + RuleIds.DungNha, .. data.DanLang.Values.SelectMany(d => d.ViecVat ?? []).Where(c => c.Dang != null).Select(c => Dang + c.Dang),
         DatXuong, DatNha, Xu, Nut, MoBang, KhongDuoc, Sang, NhaXong, DanVe, LenCap, DoCu, ThaCau, CaCan, CauDuoc, DuocTang, VuotVe, ThanHon,
     ];
 }
 
 /// <param name="Tep">Nhiều tệp thì mỗi lần lấy một, không lặp lại tệp vừa phát.</param>
 /// <param name="Nhip">Việc kéo dài thì cứ chừng này giây phát lại một lần; không ghi thì chỉ phát lúc bắt đầu.</param>
+/// <param name="Tam">Tiếng của người khác: xa chừng này ô thì hết nghe thấy.</param>
 /// <param name="Cho">Chờ chừng này giây rồi mới phát, để không đè lên tiếng đi trước.</param>
-public sealed record Tieng(IReadOnlyList<string> Tep, double Am, double? Nhip = null, double Cho = 0);
+public sealed record Tieng(IReadOnlyList<string> Tep, double Am, double? Nhip = null, double Cho = 0, double Tam = 8);
 
 public sealed record TiengNen(string Tep, double Am, KhiPhat? Khi = null);
 

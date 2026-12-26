@@ -27,7 +27,8 @@ internal sealed class VillagerSystem(
     {
         if (v.MoiVe || v.Viec != null || v.BuocDi != 0 || v.OToi != v.O) return null;
         string doing = Doing(v);
-        if (doing == RuleIds.TuHop) return v.O == chores.GatheringSeat(v) ? chores.Chatting(v) : null;
+        if (doing is RuleIds.TuHop or RuleIds.Nghi)
+            return v.O != Goal(v) ? null : (doing == RuleIds.TuHop ? chores.Chatting(v) : null) ?? new Pose(RuleIds.Ngoi, v.O with { Y = v.O.Y + 1 }, Seated: true);
         if (doing == RuleIds.DungNha) return v.O == Goal(v) ? new Pose(RuleIds.DungNha, v.O with { Y = v.O.Y - 1 }) : null;   // công trình luôn ở phía trên ô ra vào
         return FreeTimeChore(v, doing) is { } chore && chore.Place == v.O ? chore.Pose : null;
     }
