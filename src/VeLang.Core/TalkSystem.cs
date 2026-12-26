@@ -3,7 +3,7 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Người đang đứng trước mặt có gì để nói.</summary>
-/// <param name="Lines">Id các câu hợp với lúc này, câu đáng nói nhất đứng đầu. Không bao giờ rỗng.</param>
+/// <param name="Lines">Id các câu hợp với lúc này, câu đáng nói nhất đứng đầu. Chỉ rỗng khi người chơi là khách từ làng khác.</param>
 /// <param name="Relic">Món đồ cũ trong túi mà người này muốn xem, null nếu không có.</param>
 /// <param name="Tool">Công cụ người này đang muốn tặng, null nếu không có.</param>
 /// <param name="Gift">Món trên tay tặng được cho người này hôm nay, null nếu không có.</param>

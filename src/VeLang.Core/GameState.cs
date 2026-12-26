@@ -11,7 +11,8 @@ namespace VeLang.Core;
 /// </remarks>
 public sealed class GameState(
     int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, IReadOnlyList<string> congCu, NhanVat nhanVat, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
-    IReadOnlyList<MucGiu> giuLai, IReadOnlyList<ThanThiet> thanThiet, IReadOnlyList<TrangThaiBanChoi>? banChoi = null)
+    IReadOnlyList<MucGiu> giuLai, IReadOnlyList<ThanThiet> thanThiet, IReadOnlyList<TrangThaiBanChoi>? banChoi = null,
+    string? maLang = null, IReadOnlyList<string>? quaDaMo = null)
 {
     internal readonly List<string> DoCuDaTraoList = [.. doCuDaTrao];
     internal readonly List<string> CongCuList = [.. congCu];
@@ -19,6 +20,7 @@ public sealed class GameState(
     internal readonly List<ThanThiet> ThanThietList = [.. thanThiet];
     internal readonly List<TrangThaiVung> VungList = [.. vung];
     internal readonly List<TrangThaiBanChoi> BanChoiList = [.. banChoi ?? []];
+    internal readonly List<string> QuaDaMoList = [.. quaDaMo ?? []];
 
     /// <summary>Đếm từ 1.</summary>
     public int Ngay { get; internal set; } = ngay;
@@ -55,9 +57,15 @@ public sealed class GameState(
     /// <summary>Những người chơi máy cùng chơi trong ván này. Null khi chơi một mình, nên bản lưu của ván một mình không có khóa này.</summary>
     public IReadOnlyList<TrangThaiBanChoi>? BanChoi => BanChoiList.Count == 0 ? null : BanChoiList;
 
+    /// <summary>Mã để quà bạn gửi về đúng làng này. Null khi chưa đưa làng cho ai lần nào.</summary>
+    public string? MaLang { get; internal set; } = maLang;
+
+    /// <summary>Mã các gói quà đã mở, để một gói không mở được hai lần. Null khi chưa mở gói nào.</summary>
+    public IReadOnlyList<string>? QuaDaMo => QuaDaMoList.Count == 0 ? null : QuaDaMoList;
+
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
     internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList, CongCuList, NhanVat,
-        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())]);
+        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())], MaLang, QuaDaMoList);
 }
 
 /// <summary>Người chơi là ai, chọn từ các danh sách trong <c>dang_nguoi.json</c>. Chỉ để nhìn và để gọi tên, không đổi luật chơi.</summary>
@@ -70,6 +78,20 @@ public sealed record NhanVat(string Ten, string GuongMat, string KieuToc, string
     public bool FitsIn(DangNguoi options) =>
         !string.IsNullOrWhiteSpace(Ten) && Ten == Ten.Trim() && Ten.Length <= options.TenDaiNhat && !Ten.Any(char.IsControl)
         && options.GuongMat.Contains(GuongMat) && options.KieuToc.Contains(KieuToc) && options.MauToc.Contains(MauToc) && options.MauAo.Contains(MauAo);
+}
+
+/// <summary>Một gói quà từ bạn ở làng khác, đi trong một tệp riêng.</summary>
+/// <param name="Ma">Mỗi gói một mã.</param>
+/// <param name="Cho">Mã của làng nhận quà.</param>
+public sealed record QuaTham(string Ma, string Cho, NhanVat NguoiGui, string Mon, int So)
+{
+    private const int LongestCode = 64;
+
+    /// <summary>Gói quà lấy từ tệp có dùng được với dữ liệu của bản game này không.</summary>
+    public bool FitsIn(GameData data) =>
+        IsCode(Ma) && IsCode(Cho) && NguoiGui.FitsIn(data.DangNguoi) && data.Mon.ContainsKey(Mon) && So > 0 && So <= data.CanBang.SangTham.QuaNhieuNhat;
+
+    public static bool IsCode(string code) => code.Length is > 0 and <= LongestCode && code.All(char.IsAsciiLetterOrDigit);
 }
 
 /// <summary>Kho của làng này lúc nào cũng để dành chừng này đơn vị, không đem bán.</summary>

@@ -135,6 +135,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Nhắc cách đón hộ đầu tiên: gom hàng, đặt nhà, chờ nhà cao dần. Có nhà rồi thì nhắc còn thiếu gì để làng lên cấp.</summary>
     private string GoalText()
     {
+        if (_sim!.Visiting is { } visit) return _display.Text("tham.dang_tham", ("ten", visit.Host.Ten));
         string? house = _data.CanBang.DungDuoc.FirstOrDefault(id => _data.CongTrinh[id].Nguoi != null);
         return house == null ? "" : BuildGoalText(house) ?? LevelGoalText();
     }
@@ -249,7 +250,7 @@ public partial class Hud : CanvasLayer
 
         // Nhắc phím nằm sát đáy màn hình, hoặc ngay trên thanh công trình khi đang dựng nhà.
         bool building = _build.Visible;
-        _help.Text = _display.Chu[building ? "hud.phim_dung" : _sim.State.NguoiChoi.Tay != null ? "hud.phim_tay" : "hud.phim"] + (building ? "" : ExtraHelp);
+        _help.Text = _display.Chu[building ? "hud.phim_dung" : _sim.Visiting != null ? "hud.phim_tham" : _sim.State.NguoiChoi.Tay != null ? "hud.phim_tay" : "hud.phim"] + (building ? "" : ExtraHelp);
         _help.OffsetTop = _help.OffsetBottom = building ? -_build.CoveredHeight - HelpGap : -HelpGap;
 
         _hand.Visible = _sim.State.NguoiChoi.Tay != null && !building;

@@ -66,7 +66,7 @@ public partial class StandingView : Node2D
     private const int FlowerPx = 13;
 
     /// <summary>Khóa của người chơi trong <c>mau_tam.json</c> và <c>res://art</c>.</summary>
-    public const string PlayerKey = "nguoi_choi";
+    public const string PlayerKey = "nguoi_choi", HostKey = "chu_lang";
 
     /// <summary>Một người dân vừa bổ xuống một nhát: tên động tác, và chỗ đứng tính bằng ô.</summary>
     public event Action<string, Vector2>? Struck;
@@ -161,6 +161,11 @@ public partial class StandingView : Node2D
     public float HeightOf(TrangThaiBanChoi b) => HeightAbove(CompanionLook.Key(b.Id), load: null) + (b.Than.Tay == null ? 0 : LoadTagPx);
 
     /// <summary>Như <see cref="HeightOf"/>, cho chính người chơi. Hàng trên tay họ còn có tên món ở trên nên phải cao hơn nữa.</summary>
+    /// <summary>Đỉnh đầu chủ làng khi người chơi sang thăm.</summary>
+    public Vector2 HeadOfHost(Visit visit) => CenterOf(visit.Door) - new Vector2(0, HeightAbove(HostKey, load: null));
+
+    private static Vector2 CenterOf(Tile t) => new Vector2(t.X + 0.5f, t.Y + 0.5f) * WorldView.TilePx;
+
     public float PlayerHeight => HeightAbove(PlayerKey, _sim!.State.NguoiChoi.Tay) + (_sim.State.NguoiChoi.Tay == null ? 0 : WorldView.TilePx);
 
     private float HeightAbove(string id, SoHang? load) => (load == null ? BodyHeight(_pictures.Find(id)) : HeightWithLoad(_pictures, load.Mon)) - _feetPx;
@@ -202,6 +207,7 @@ public partial class StandingView : Node2D
                 work: (b.Than.DangLam?.Viec ?? (b.DangLamThem ? b.YDinh!.Viec : null)) is { } action ? SwingOf(action, b.Than.Huong, i * StrideOffset) : null);
             AddFishingLine(standing, PositionOf(b), b.Than.Huong, b.Than.CauCa);
         }
+        if (_sim.Visiting is { } visit && visit.RegionId == _sim.Region.VungId) AddPerson(standing, CenterOf(visit.Door), HostKey, Huong.Xuong, walking: false, load: null);
         TrangThaiNguoiChoi me = _sim.State.NguoiChoi;
         AddPerson(standing, _player.Position, PlayerKey, me.Huong, _player.Walking, me.Tay?.Mon, work: _motion.SwingOf(me.DangLam, me.Huong));
         AddFishingLine(standing, _player.Position, me.Huong, me.CauCa);

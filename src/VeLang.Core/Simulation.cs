@@ -32,6 +32,9 @@ public interface ISimulation
     /// <summary>Còn thiếu gì để làng này lên cấp kế tiếp; null nếu đã ở cấp cao nhất.</summary>
     LevelGap? NextLevel { get; }
 
+    /// <summary>Đang dạo chơi ở làng bạn. Null khi ở làng mình.</summary>
+    Visit? Visiting { get; }
+
     /// <summary>Gọi đúng <c>buoc_moi_giay</c> lần mỗi giây thật.</summary>
     void Step(MoveInput move);
 
@@ -99,6 +102,11 @@ public interface ISimulation
     GameState Snapshot();
 }
 
+/// <summary>Đang là khách ở làng của ai, và nhà người ấy ở đâu.</summary>
+/// <param name="Code">Mã của làng ấy, ghi vào gói quà để lại.</param>
+/// <param name="Door">Ô cửa nhà chủ làng: chủ làng đứng ở đó, và quà để ở đó.</param>
+public sealed record Visit(NhanVat Host, string Code, string RegionId, Tile Door);
+
 public sealed class Simulation : ISimulation
 {
     private readonly GameData _data;
@@ -137,6 +145,7 @@ public sealed class Simulation : ISimulation
     }
 
     public GameState State { get; }
+    public Visit? Visiting { get; private set; }
     public TrangThaiVung Region => _here.State;
     public VillageMap Map => _here.Map;
     public bool IsRaining => _calendar.IsRaining;
@@ -155,6 +164,29 @@ public sealed class Simulation : ISimulation
         Simulation sim = new(data, new GameState(ngay: 1, buocTrongNgay: 0, idKe: 1, xu: 0, doCuDaTrao: [], congCu: [], NhanVat.DefaultOf(data), player, vung: [], giuLai: [], thanThiet: []));
         sim.PutPlayerAtHome();
         sim.AddCompanions(withCompanions);
+        return sim;
+    }
+
+    /// <summary>
+    /// Sang chơi làng của bạn. Làng này là một bản sao: đi lại, trò chuyện được, còn mọi lệnh khác đều bị từ chối, và không ai lưu nó lại.
+    /// </summary>
+    /// <param name="village">Trạng thái làng bạn, đã qua <see cref="StateCheck"/> và đã có mã làng.</param>
+    public static Simulation VisitTo(GameData data, GameState village, NhanVat guest)
+    {
+        GameState state = village.Copy();
+        TrangThaiNguoiChoi player = state.NguoiChoi;
+        (player.Tay, player.DangLam, player.DangChon, player.CauCa) = (null, null, null, null);
+        player.TuiList.Clear();
+        state.NhanVat = guest;
+        state.BuocTrongNgay = (data.CanBang.SangTham.GioDen.Minutes - data.CanBang.GioDay.Minutes) * data.CanBang.BuocMoiPhutGame;
+        Simulation sim = new(data, state);
+        (TrangThaiVung region, TrangThaiCongTrinh home) = sim.FindHome();
+        Visit visit = new(village.NhanVat, village.MaLang ?? throw new ArgumentException("Làng chưa có mã.", nameof(village)), region.VungId, data.CongTrinh[home.Loai].DoorAt(home.O));
+        sim.Visiting = visit;
+        foreach (Region r in sim._regions) r.Actions.TreatAsGuest(r.State == region ? visit.Door : null);
+        // Khách tới bằng đò, làng không có bến thì vào từ cửa nhà chủ.
+        if (state.VungList.Find(v => data.BanDo[v.BanDo].BenDo != null) is { } river) sim.PutPlayer(river.LangId, river.VungId, data.BanDo[river.BanDo].BenDo!.Value);
+        else sim.PutPlayer(region.LangId, region.VungId, visit.Door);
         return sim;
     }
 
@@ -191,6 +223,7 @@ public sealed class Simulation : ISimulation
 
     public Result Check(ICommand command) => command switch
     {
+        not Interact when Visiting != null => Result.LANG_BAN,
         Interact => _here.Actions.Check(),
         Sleep => _here.Actions.IsBusy ? Result.DANG_BAN : Result.OK,
         TakeGoods c => _here.Actions.CheckTake(c.ItemId),
@@ -202,6 +235,12 @@ public sealed class Simulation : ISimulation
         TakeTool c => _here.Actions.CheckTakeTool(c.ToolId),
         PutDown => _here.Actions.CheckPutDown(),
         ChangeLook c => c.Look.FitsIn(_data.DangNguoi) ? Result.OK : Result.KHONG_CO_GI,
+        SetVillageCode c => State.MaLang == null && QuaTham.IsCode(c.Code) ? Result.OK : Result.KHONG_CO_GI,
+        PackGift c => c.Amount > 0 && c.Amount <= _data.CanBang.SangTham.QuaNhieuNhat && InStock(c.ItemId) >= c.Amount ? Result.OK : Result.KHONG_CO_GI,
+        OpenGift { Gift: var gift } => !gift.FitsIn(_data) ? Result.KHONG_CO_GI
+            : gift.Cho != State.MaLang ? Result.QUA_LANG_KHAC
+            : State.QuaDaMoList.Contains(gift.Ma) ? Result.QUA_DA_MO
+            : Result.OK,
         SelectItem c => _bag.Has(c.ItemId) ? Result.OK : Result.KHONG_CO_GI,
         PlaceBuilding c => _here.Buildings.CheckPlace(c.DefId, c.Origin),
         MoveBuilding c => _here.Buildings.CheckMove(c.BuildingId, c.Origin),
@@ -226,6 +265,13 @@ public sealed class Simulation : ISimulation
             case TakeTool c: _here.Actions.TakeTool(c.ToolId); break;
             case PutDown: _here.Actions.PutDown(); break;
             case ChangeLook c: State.NhanVat = c.Look; break;
+            case SetVillageCode c: State.MaLang = c.Code; break;
+            case PackGift c: _here.Stock.Take(new Dictionary<string, int> { [c.ItemId] = c.Amount }); break;
+            case OpenGift { Gift: var gift }:
+                State.QuaDaMoList.Add(gift.Ma);
+                (TrangThaiVung yard, TrangThaiCongTrinh house) = FindHome();
+                _regions.First(r => r.State == yard).Storage.Drop(new Dictionary<string, int> { [gift.Mon] = gift.So }, _data.CongTrinh[house.Loai].DoorAt(house.O));
+                break;
             case SelectItem c: _bag.Select(c.ItemId); break;
             // Ngủ bằng lệnh Sleep hoặc bằng phím E ở cửa nhà mình đều như nhau.
             case Interact when PeekInteract() is { ActionId: not RuleIds.Ngu } work: _here.Actions.Start(work); break;

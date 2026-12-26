@@ -39,6 +39,12 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
 
     private void SayNext(Conversation talk)
     {
+        // Khách từ làng khác thì chỉ nghe một câu chào.
+        if (talk.Lines.Count == 0)
+        {
+            _text = display.Chu[$"khach.{talk.VillagerId}"];
+            return;
+        }
         if (!_heard.TryGetValue(talk.VillagerId, out HashSet<string>? heard)) _heard[talk.VillagerId] = heard = [];
         string? line = _unlocked ?? Fresh();
         _unlocked = null;
