@@ -69,7 +69,7 @@ public static class StateCheck
 
         HashSet<Tile> built = [];
         foreach (TrangThaiCongTrinh c in state.CongTrinh)
-            Require(data.CongTrinh[c.Loai].FootprintAt(c.O).All(t => built.Add(t) && map.GroundAt(t).Xay && map.ResourceAt(t) == null && map.RuinOn(t) == null), $"cong_trinh {c.Id}: nằm chỗ không dựng được");
+            Require(data.CongTrinh[c.Loai].FootprintAt(c.O).All(t => built.Add(t) && data.CongTrinh[c.Loai].FitsOn(map.GroundAt(t)) && map.ResourceAt(t) == null && map.RuinOn(t) == null), $"cong_trinh {c.Id}: nằm chỗ không dựng được");
         foreach (TrangThaiRuong r in state.Ruong)
             Require(map.GroundAt(r.O) is { Gieo: true } soil && soil.Ngap == data.Cay[r.Cay].Ngap && !built.Contains(r.O), $"ruong {r.O}: không phải ruộng của cây này");
         foreach (TrangThaiDong d in state.Dong) Require(map.IsWalkable(d.O), $"dong {d.Id}: nằm chỗ không đi được");

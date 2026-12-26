@@ -103,12 +103,13 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckDays(boat.NgayGhe, file, "ngay_ghe");
         Positive(boat.LoThuMua, file, "lo_thu_mua");
         Positive(boat.LoBan, file, "lo_ban");
+        Positive(boat.LoBanVatLieu, file, "lo_ban_vat_lieu");
         Amounts(boat.ThuMua, file, "thu_mua");
         Amounts(boat.Ban, file, "ban");
         foreach (string item in boat.ThuMua.Keys.Where(data.Mon.ContainsKey))
             Check(data.CongTrinh.Values.Any(c => c.Kho?.Loai.Contains(data.Mon[item].Loai) == true), file, $"thu_mua.{item}", "Hàng bán lấy từ kho, mà không kho nào nhận món này.");
         foreach (string item in boat.Ban.Keys.Where(data.Mon.ContainsKey))
-            Check(IsLight(item), file, $"ban.{item}", $"Đồ mua về bỏ túi, nên phải là món \"{RuleIds.DoNhe}\".");
+            Check(!IsWet(item), file, $"ban.{item}", "Không kho nào nhận món còn ướt.");
         foreach ((string animal, int price) in boat.BanVatNuoi)
         {
             Exists(data.VatNuoi, animal, file, $"ban_vat_nuoi.{animal}", "vật nuôi");
@@ -173,8 +174,9 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CongTrinh c = s.Def;
         Check(c.KichThuoc is { Cols: > 0, Rows: > 0 }, s.File, "kich_thuoc", "Mỗi cạnh phải lớn hơn 0.");
         Check(c.Cua is not { } door || door >= 0 && door < c.KichThuoc.Cols, s.File, "cua", $"Phải từ 0 tới nhỏ hơn số cột ({c.KichThuoc.Cols}).");
-        Check(c.Cua != null || c is { DiQua: true, Nguoi: null, ChoNgu: false, Nuoi: null, Kho: null }, s.File, "cua", "Chỉ công trình đi qua được, không phải nhà, kho hay chuồng, mới không cần cửa.");
+        Check(c.Cua != null || c is { Nguoi: null, ChoNgu: false, Nuoi: null, Kho: null } && (c.DiQua || c.CotDiQua != null), s.File, "cua", "Chỉ công trình đi qua được, không phải nhà, kho hay chuồng, mới không cần cửa.");
         Check(!c.DiQua || c is { ChoNgu: false, Nguoi: null, Nuoi: null, Kho: null }, s.File, "di_qua", "Nhà, kho và chuồng thì không đi qua được.");
+        Check(c.CotDiQua is not { } gap || gap >= 0 && gap < c.KichThuoc.Cols && c is { DiQua: false, Cua: null }, s.File, "cot_di_qua", $"Phải từ 0 tới nhỏ hơn số cột ({c.KichThuoc.Cols}), và không đi cùng di_qua hay cua.");
         Check(c.SoDem >= 0, s.File, "so_dem", "Không được âm.");
         Check(c.Hinh.Count == c.SoDem + 1, s.File, "hinh", $"Phải có đúng so_dem + 1 = {c.SoDem + 1} phần tử, đang có {c.Hinh.Count}.");
         Check(c.CapLang >= 1 && c.CapLang <= data.CapLang.Count, s.File, "cap_lang", $"Phải từ 1 tới {data.CapLang.Count}, là số cấp trong cap_lang.json.");
@@ -324,10 +326,11 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             string key = $"cong_trinh[{i}]";
             if (!Exists(data.CongTrinh, placed.Loai, s.File, $"{key}.loai", "công trình")) continue;
             CongTrinh def = data.CongTrinh[placed.Loai];
+            HashSet<Tile> blocked = [.. def.BlockedAt(placed.O)];
             foreach (Tile t in def.FootprintAt(placed.O))
             {
-                if (def.DiQua) walkable.Add(t);
-                Check(InMap(t) && grounds.TryGetValue(map.Nen[t.Y][t.X], out ODat? g) && g.Xay, s.File, $"{key}.o",
+                if (!blocked.Contains(t)) walkable.Add(t);
+                Check(InMap(t) && grounds.TryGetValue(map.Nen[t.Y][t.X], out ODat? g) && def.FitsOn(g), s.File, $"{key}.o",
                     $"Ô [{t.X}, {t.Y}] không dựng được.");
                 Check(occupied.Add(t), s.File, $"{key}.o", $"Ô [{t.X}, {t.Y}] đã có công trình khác.");
             }

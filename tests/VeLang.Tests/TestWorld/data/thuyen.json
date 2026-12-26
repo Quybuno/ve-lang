@@ -4,5 +4,6 @@
   "ban": {},
   "ban_vat_nuoi": {},
   "lo_thu_mua": 10,
-  "lo_ban": 5
+  "lo_ban": 5,
+  "lo_ban_vat_lieu": 20
 }

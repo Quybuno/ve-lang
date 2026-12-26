@@ -6,7 +6,7 @@ using VeLang.Data;
 
 namespace VeLang.Game;
 
-/// <summary>Các dòng của bảng mua bán với thuyền buôn: hàng trong kho bán được trước, rồi tới hạt giống và con giống.</summary>
+/// <summary>Các dòng của bảng mua bán với thuyền buôn: hàng trong kho bán được trước, rồi tới hạt giống, vật liệu và con giống.</summary>
 public sealed class TradeMenu(GameData data, DisplayData display, ISimulation sim, Func<ICommand, Result> execute)
 {
     /// <summary>Có bao nhiêu xu, và lần sau thuyền ghé ngày nào.</summary>
@@ -20,7 +20,8 @@ public sealed class TradeMenu(GameData data, DisplayData display, ISimulation si
     [
         .. data.Thuyen.ThuMua.Select(g => SellRow(g.Key, g.Value)),
         .. from g in data.Thuyen.Ban
-           select Row(new BuyItem(g.Key, data.Thuyen.LoBan), Named("thuyen.ban", data.Thuyen.LoBan, display.Item(g.Key)), Price(g.Value * data.Thuyen.LoBan), $"mon.{g.Key}"),
+           let amount = data.Mon[g.Key].Loai == RuleIds.DoNhe ? data.Thuyen.LoBan : data.Thuyen.LoBanVatLieu
+           select Row(new BuyItem(g.Key, amount), Named("thuyen.ban", amount, display.Item(g.Key)), Price(g.Value * amount), $"mon.{g.Key}"),
         .. from a in data.Thuyen.BanVatNuoi
            select Row(new BuyAnimal(a.Key), Named("thuyen.ban", 1, display.Chu[$"vat_nuoi.{a.Key}"].ToLowerInvariant()), Price(a.Value), a.Key),
     ];

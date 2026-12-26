@@ -20,6 +20,15 @@ internal sealed class VillageStock(GameData data, TrangThaiVung here, IReadOnlyL
         }
     }
 
+    /// <summary>Các kho còn nhận thêm được bao nhiêu món này, đã chừa chỗ cho hàng dân làng đang chở về.</summary>
+    public int RoomFor(string item) => Storages().Sum(s => s.RoomFor(item));
+
+    /// <summary>Hàng mua về vào thẳng kho. Chỉ gọi khi <see cref="RoomFor"/> còn đủ.</summary>
+    public void Add(string item, int amount)
+    {
+        foreach (StorageSystem storage in Storages()) amount -= storage.AddUpTo(item, amount);
+    }
+
     private IEnumerable<StorageSystem> Storages() =>
         regions.Where(r => r.State.LangId == here.LangId).OrderBy(r => r.State != here).Select(r => r.Storage);
 }

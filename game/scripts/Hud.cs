@@ -118,21 +118,26 @@ public partial class Hud : CanvasLayer
     private string GoalText()
     {
         string? house = _data.CanBang.DungDuoc.FirstOrDefault(id => _data.CongTrinh[id].Nguoi != null);
-        if (house == null) return "";
-        (string, object) name = ("ten", _display.Chu[$"cong_trinh.{house}"]);
-        TrangThaiCongTrinh[] built = [.. Buildings().Where(c => c.Loai == house)];
-        if (built.Any(c => _data.CongTrinh[house].IsFinished(c.DemDaQua))) return LevelGoalText();
+        return house == null ? "" : BuildGoalText(house) ?? LevelGoalText();
+    }
+
+    /// <summary>Còn phải làm gì để có công trình này, null nếu đã có.</summary>
+    private string? BuildGoalText(string id)
+    {
+        (string, object) name = ("ten", _display.Chu[$"cong_trinh.{id}"]);
+        TrangThaiCongTrinh[] built = [.. Buildings().Where(c => c.Loai == id)];
+        if (built.Any(c => _data.CongTrinh[id].IsFinished(c.DemDaQua))) return null;
         if (built.Length > 0) return _display.Text("muc_tieu.cho_nha", name);
-        IReadOnlyDictionary<string, int> missing = _sim!.Missing(house);
+        IReadOnlyDictionary<string, int> missing = _sim!.Missing(id);
         return missing.Count == 0
             ? _display.Text("muc_tieu.dat_nha", name)
             : _display.Text("muc_tieu.gom_hang", name, ("mon", _display.Goods(missing)));
     }
 
-    /// <summary>Ví dụ "Để làng thành Xóm có khói bếp, còn thiếu 1 hộ dọn về, kho thóc". Ở cấp cao nhất thì rỗng.</summary>
+    /// <summary>Ví dụ "Để làng thành Xóm có khói bếp, còn thiếu 1 hộ dọn về, kho thóc". Ở cấp cao nhất thì nhắc công trình chưa có, có đủ rồi thì rỗng.</summary>
     private string LevelGoalText()
     {
-        if (_sim!.NextLevel is not { } next) return "";
+        if (_sim!.NextLevel is not { } next) return _data.CanBang.DungDuoc.Select(BuildGoalText).FirstOrDefault(text => text != null) ?? "";
         List<string> missing = [.. next.Buildings.Select(b => (b.Value > 1 ? $"{b.Value} " : "") + _display.Chu[$"cong_trinh.{b.Key}"].ToLowerInvariant())];
         if (next.Households > 0) missing.Insert(0, _display.Text("muc_tieu.ho", ("so", next.Households)));
         return _display.Text("muc_tieu.len_cap", ("ten", LevelName(next.LevelId)), ("thieu", string.Join(", ", missing)));

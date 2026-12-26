@@ -73,14 +73,14 @@ internal sealed class BuildingSystem(
         if (!data.BanDo[state.BanDo].DungNha) return Result.VUNG_KHONG_DUNG_NHA;
         Tile[] ground = [.. def.FootprintAt(origin)];
         if (!ground.All(map.Contains)) return Result.NGOAI_BAN_DO;
-        if (!ground.All(t => map.GroundAt(t).Xay)) return Result.O_KHONG_XAY_DUOC;
+        if (!ground.All(t => def.FitsOn(map.GroundAt(t)))) return Result.O_KHONG_XAY_DUOC;
 
         IEnumerable<Tile> blocked = state.CongTrinh.Where(c => c != moving).SelectMany(c => data.CongTrinh[c.Loai].FootprintAt(c.O));
         Tile[] people = [.. state.DanLang.Where(v => !IsInside(v, moving)).SelectMany(v => (Tile[])[v.O, v.OToi])];
         HashSet<Tile> inTheWay = [.. blocked, .. state.Dong.Select(d => d.O), .. movement.TouchedTiles(), .. people];
         if (ground.Any(t => inTheWay.Contains(t) || map.ResourceAt(t) != null || map.RuinOn(t) != null)) return Result.VUONG;
 
-        return access.StaysOpen(def.DiQua ? [] : ground, [def.AccessAt(origin), movement.StandingTile(), .. people], moving) ? Result.OK : Result.CHAN_DUONG;
+        return access.StaysOpen(def.BlockedAt(origin), [def.AccessAt(origin), movement.StandingTile(), .. people], moving) ? Result.OK : Result.CHAN_DUONG;
     }
 
     private bool IsInside(TrangThaiDanLang v, TrangThaiCongTrinh? house) => v.Nha == house?.Id && villagers.IsHome(v);

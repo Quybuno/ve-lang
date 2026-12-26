@@ -33,6 +33,8 @@ public partial class WorldView : Node2D
     public static Rect2 GroundRect(CongTrinh def, Tile origin) =>
         new(origin.X * TilePx, origin.Y * TilePx, def.KichThuoc.Cols * TilePx, def.KichThuoc.Rows * TilePx);
 
+    public static Rect2 TileRect(Tile t) => new(t.X * TilePx, t.Y * TilePx, TilePx, TilePx);
+
     public override void _Draw()
     {
         if (_sim == null) return;

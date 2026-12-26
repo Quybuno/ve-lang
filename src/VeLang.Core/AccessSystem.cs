@@ -11,7 +11,7 @@ internal sealed class AccessSystem(GameData data, TrangThaiVung state, VillageMa
     public bool StaysOpen(IEnumerable<Tile> blocked, IEnumerable<Tile> alsoNeeded, TrangThaiCongTrinh? moving = null)
     {
         TrangThaiCongTrinh[] others = [.. state.CongTrinhList.Where(c => c != moving)];
-        HashSet<Tile> closed = [.. blocked, .. others.Where(c => !data.CongTrinh[c.Loai].DiQua).SelectMany(c => data.CongTrinh[c.Loai].FootprintAt(c.O))];
+        HashSet<Tile> closed = [.. blocked, .. others.SelectMany(c => data.CongTrinh[c.Loai].BlockedAt(c.O))];
         IReadOnlyDictionary<Tile, int> reached = Paths.DistancesFrom(data.BanDo[state.BanDo].LoiVao, t => map.IsOpen(t) && !closed.Contains(t));
         return Needed(others).Concat(alsoNeeded).All(reached.ContainsKey);
     }

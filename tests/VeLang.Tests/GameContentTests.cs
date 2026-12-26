@@ -67,12 +67,35 @@ public class GameContentTests
     public void First_storage_can_hold_the_cost_of_every_building() =>
         Assert.All(Data.CanBang.DungDuoc, id => Assert.True(Data.CongTrinh[id].ChiPhi.Values.Sum() <= Data.CongTrinh["kho_nho"].Kho!.SucChua, id));
 
-    /// <summary>Mục 3 của kế hoạch: hai hộ và kho thóc thì thành Xóm có khói bếp, và khi đó mới dựng được kho chung.</summary>
+    /// <summary>Mục 3 của kế hoạch: hai hộ và kho thóc thì thành Xóm có khói bếp, và khi đó mới dựng được kho chung và cổng làng.</summary>
     [Fact]
-    public void Level_two_opens_the_common_storage()
+    public void Level_two_opens_the_common_storage_and_the_gate()
     {
         Assert.Equal(("xom_co_khoi_bep", 2), (Data.CapLang[1].Id, Data.CapLang[1].HoMoi));
-        Assert.Equal(["kho_chung"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
+        Assert.Equal(["kho_chung", "cong_lang"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
+    }
+
+    /// <summary>Vật liệu nào của làng không tự làm ra được thì thuyền phải bán, không thì công trình ấy mãi không dựng được.</summary>
+    [Fact]
+    public void Every_material_can_be_found_or_bought()
+    {
+        HashSet<string> found =
+        [
+            .. Data.TaiNguyen.Values.SelectMany(r => r.Ra.Keys), .. Data.Cay.Values.SelectMany(c => c.Ra.Keys), .. Data.NenHoang.Values.SelectMany(n => n.Lop).SelectMany(l => l.Ra.Keys),
+            .. Data.Thuyen.Ban.Keys,
+        ];
+        Assert.All(Data.CanBang.DungDuoc.SelectMany(id => Data.CongTrinh[id].ChiPhi.Keys), item => Assert.Contains(item, found));
+    }
+
+    /// <summary>Cổng đặt được ngang lối xuống bến sông, chỗ thuyền buôn đi lên.</summary>
+    [Fact]
+    public void Gate_fits_over_the_way_to_the_river()
+    {
+        Simulation sim = Simulation.NewGame(Data);
+        LoiDi way = Village.LoiDi[0];
+        Assert.Equal(Result.CHUA_DU_CAP, sim.Check(new PlaceBuilding("cong_lang", new Tile(way.O.X - 1, way.O.Y - 2))));
+        CongTrinh gate = Data.CongTrinh["cong_lang"];
+        Assert.All(gate.FootprintAt(new Tile(way.O.X - 1, way.O.Y - 2)), t => Assert.True(gate.FitsOn(sim.Map.GroundAt(t)) && sim.Map.ResourceAt(t) == null));
     }
 
     /// <summary>Có người ở sẵn để chỉ việc từ sáng đầu tiên, và người đó nhận mọi món đồ cũ dưới các nền hoang.</summary>

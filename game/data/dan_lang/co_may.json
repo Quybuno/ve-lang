@@ -10,6 +10,7 @@
   ],
   "loi": [
     {"id": "mua", "khi": {"mua": true}},
+    {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},
     {"id": "trong_ga"},
     {"id": "de_danh_ngo"},
     {"id": "ve_lang"}

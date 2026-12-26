@@ -10,7 +10,7 @@ namespace VeLang.Tests;
 public class PlaythroughTests
 {
     private const int TwoWeeks = 14;
-    private static readonly string[] BuildOrder = ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "nha_tranh", "kho_thoc", "kho_chung"];
+    private static readonly string[] BuildOrder = ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "nha_tranh", "kho_thoc", "kho_chung", "cong_lang"];
 
     /// <summary>Người mới: vừa đi vừa nghĩ, đi vòng, đọc kỹ, tới 21:00 thì về ngủ, dựng gì mới gom hàng cho món đó.</summary>
     internal static readonly PlayStyle Newcomer = new(ThinkSeconds: 3, Detour: 1.6, ReadSeconds: 12, BedHour: 21, PlansAhead: 1);
@@ -21,13 +21,15 @@ public class PlaythroughTests
     [Fact]
     public void Newcomer_always_has_something_to_wake_up_for()
     {
-        List<PlayedDay> days = Play(Newcomer);
+        (List<PlayedDay> days, AutoPlayer player) = Play(Newcomer);
         double beforeFirstHousehold = days.TakeWhile(d => !d.News.Contains("chu_kha về")).Sum(d => d.Minutes);
         Assert.True(beforeFirstHousehold <= 45, $"Hộ đầu tiên về sau {beforeFirstHousehold:0} phút.\n{Report(days)}");
-        InWindow(days, "co_may về", 5, 11);
+        InWindow(days, "co_may về", 5, 8);
         InWindow(days, "làng cấp 2", 8, TwoWeeks);
         InWindow(days, "gặt lua", 6, TwoWeeks);
-        Assert.True(days.Zip(days.Skip(1)).All(pair => pair.First.News.Count + pair.Second.News.Count > 0), $"Có hai ngày liền không có gì mới.\n{Report(days)}");
+        InWindow(days, "xong cong_lang", 12, TwoWeeks);
+        Assert.True(days.All(d => d.News.Count > 0), $"Có ngày không có gì mới.\n{Report(days)}");
+        Assert.True(player.Sim.State.Xu <= 250, $"Hết hai tuần còn dư nhiều xu mà không có gì để mua.\n{Report(days)}");
         Assert.True(days.Take(7).All(d => d.Minutes > 5), $"Tuần đầu có ngày chưa làm gì đã hết việc.\n{Report(days)}");
         Assert.DoesNotContain(days, d => d.News.Contains("kho đầy"));
     }
@@ -35,7 +37,7 @@ public class PlaythroughTests
     [Fact]
     public void Even_a_perfect_player_cannot_use_everything_up_at_once()
     {
-        List<PlayedDay> days = Play(Perfect);
+        (List<PlayedDay> days, _) = Play(Perfect);
         InWindow(days, "chu_kha về", 3, 4);
         InWindow(days, "làng cấp 2", 6, 10);
         int[] relics = [.. Data.Mon.Keys.Select(item => days.FindIndex(d => d.News.Contains($"chuyện {item}"))).Where(day => day >= 0)];
@@ -44,12 +46,12 @@ public class PlaythroughTests
 
     private static GameData Data { get; } = GameData.Load(RealData.Files());
 
-    private static List<PlayedDay> Play(PlayStyle style)
+    private static (List<PlayedDay> Days, AutoPlayer Player) Play(PlayStyle style)
     {
         AutoPlayer player = new(Data, style, BuildOrder);
         List<PlayedDay> days = player.Play(TwoWeeks);
         StateCheck.Run(Data, player.Sim.State);
-        return days;
+        return (days, player);
     }
 
     private static void InWindow(List<PlayedDay> days, string news, int first, int last)
