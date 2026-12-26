@@ -45,10 +45,14 @@ internal sealed class CompanionPlans(GameData data, GameState game, LevelSystem 
         return next;
     }
 
-    /// <summary>Hôm nay kiếm được món này: ngoài đất, dưới nền hoang mà họ còn dọn, hoặc trên thuyền.</summary>
-    private bool CanBeFound(string item) => data.TaiNguyen.Values.Any(r => r.Ra.ContainsKey(item))
-        || Regions.SelectMany(r => r.Map.Ruins).Any(r => !IsLastLayer(r) && r.Layer.Ra.ContainsKey(item))
-        || calendar.BoatIsHere && data.Thuyen.Ban.ContainsKey(item);
+    /// <summary>
+    /// Hôm nay kiếm thêm được món này: có ngoài đất, dưới nền hoang mà họ còn dọn, hoặc trên thuyền, và kho còn chỗ để. Kho đầy gỗ
+    /// thì đá không vào được, lúc đó phải dựng món chỉ cần gỗ trước cho vơi kho, không thì cả làng đứng chờ mãi.
+    /// </summary>
+    private bool CanBeFound(string item) => Stock.RoomFor(item) > 0
+        && (data.TaiNguyen.Values.Any(r => r.Ra.ContainsKey(item))
+            || Regions.SelectMany(r => r.Map.Ruins).Any(r => !IsLastLayer(r) && r.Layer.Ra.ContainsKey(item))
+            || calendar.BoatIsHere && data.Thuyen.Ban.ContainsKey(item));
 
     /// <summary>Lớp có món đồ cũ, để người chơi tự tìm thấy.</summary>
     public static bool IsLastLayer(Ruin ruin) => ruin.Lop == ruin.Def.Lop.Count - 1;

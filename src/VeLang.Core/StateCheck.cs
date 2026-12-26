@@ -8,7 +8,8 @@ public sealed class InvalidStateException(string message) : Exception(message);
 /// <summary>
 /// Kiểm một trạng thái vừa đọc từ bản lưu trước khi chơi tiếp: mọi id đều còn trong dữ liệu, mọi ô nằm trong bản đồ,
 /// mọi chỗ nhắc tới nhau đều khớp, nhà cửa và ruộng còn hợp với bản đồ. Bố cục bản đồ đổi rồi mà cứ nạp bản lưu cũ thì
-/// nhà nằm giữa đường hoặc dưới sông, dân đứng kẹt mà game không báo gì. Số lượng vượt mức vì dữ liệu vừa chỉnh lại thì cho qua.
+/// nhà nằm giữa đường hoặc dưới sông, dân đứng kẹt mà game không báo gì. Số lượng vượt mức vì dữ liệu vừa chỉnh lại thì cho qua,
+/// <see cref="Simulation"/> tự hạ xuống cho vừa.
 /// </summary>
 public static class StateCheck
 {
@@ -36,7 +37,7 @@ public static class StateCheck
         foreach (TrangThaiCongTrinh c in state.CongTrinh)
         {
             Require(data.CongTrinh.TryGetValue(c.Loai, out CongTrinh? def) && def.FootprintAt(c.O).All(InMap) && InMap(def.AccessAt(c.O))
-                && c.DemDaQua >= 0 && c.DemDaQua <= def.SoDem && (c.Ton == null) == (def.Kho == null)
+                && c.DemDaQua >= 0 && (c.Ton == null) == (def.Kho == null)
                 && (c.Ton ?? new Dictionary<string, int>()).All(s => data.Mon.ContainsKey(s.Key) && s.Value >= 0), $"cong_trinh {c.Id}");
         }
         foreach (TrangThaiDong d in state.Dong) Require(InMap(d.O) && IsAmount(data, d.Mon, d.So), $"dong {d.Id}");

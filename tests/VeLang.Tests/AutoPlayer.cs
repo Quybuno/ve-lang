@@ -104,7 +104,8 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private bool Feed() => _sim.State.Vung.Any(v => v.VatNuoi.Any(a => !a.DaAn)) && _sim.InStock(Corn) > 0
         && Finished(Village).Where(c => Village.VatNuoi.Any(a => a.Chuong == c.Id && !a.DaAn)).Any(c => Do(RuleIds.ChoAn, Main, _data.CongTrinh[c.Loai].DoorAt(c.O)));
 
-    private bool Dig() => _data.BanDo[Village.BanDo].NenHoang.Where(n => !_data.NenHoang[n.Loai].QuaDem || Village.NenHoang.All(p => p.O != n.O || p.NgayXongLop != _sim.State.Ngay))
+    private bool Dig() => _data.BanDo[Village.BanDo].NenHoang.Where(n => Village.NenHoang.All(p => p.O != n.O || p.Lop < _data.NenHoang[n.Loai].Lop.Count))
+        .Where(n => !_data.NenHoang[n.Loai].QuaDem || Village.NenHoang.All(p => p.O != n.O || p.NgayXongLop != _sim.State.Ngay))
         .Any(n => _data.NenHoang[n.Loai].KichThuoc.TilesFrom(n.O).Any(t => Do(RuleIds.DonNen, Main, t)));
 
     private bool GiveRelic()

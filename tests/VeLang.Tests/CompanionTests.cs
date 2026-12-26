@@ -156,6 +156,36 @@ public class CompanionTests
         Assert.Equal((an.Id, CompanionProblem.KHONG_CO_DUONG, new Tile(39, 0)), (stuck.CompanionId, stuck.Problem, stuck.Goal));
     }
 
+    /// <summary>Cây mọc lại đúng chỗ họ định ra ngồi chơi là chuyện thường, họ đổi ý chứ không đứng chờ.</summary>
+    [Fact]
+    public void They_change_their_mind_when_a_tree_grows_where_they_meant_to_sit()
+    {
+        Simulation sim = Simulation.NewGame(Real, withCompanions: true);
+        TrangThaiBanChoi an = sim.State.BanChoiList[0];
+        Tile tree = new TileSize(sim.Map.Cols, sim.Map.Rows).TilesFrom(new Tile(0, 0)).First(t => sim.Map.ResourceAt(t) is { Di: false });
+        (an.Cho, an.YDinh) = (0, new YDinh(RuleIds.NgoiChoi, an.Than.VungId, tree, Buoc: 0));
+        sim.Step(default);
+        Assert.Null(an.YDinh);
+        Assert.DoesNotContain(sim.DrainEvents(), e => e is CompanionStuck);
+    }
+
+    /// <summary>Kho đầy gỗ và rơm thì đá không vào được. Hai công trình đứng đầu cần đá phải nhường cho căn nhà đủ hàng rồi.</summary>
+    [Fact]
+    public void A_full_storage_does_not_stop_the_village()
+    {
+        Dictionary<string, string> files = RealData.TogetherFiles();
+        const string companions = "data/ban_choi.json", first = "\"du_dinh\": [";
+        Assert.Contains(first, files[companions]);
+        files[companions] = files[companions].Replace(first, first + "\"gieng\", \"gieng\", ");
+        GameData data = GameData.Load(files);
+        Simulation sim = Simulation.NewGame(data, withCompanions: true);
+        TrangThaiCongTrinh storage = sim.State.CongTrinhList.First(c => c.Ton != null);
+        storage.TonKho!["go"] = 200;
+        storage.TonKho!["rom"] = data.CongTrinh[storage.Loai].Kho!.SucChua - storage.TonKho.Where(t => t.Key != "rom").Sum(t => t.Value);
+        sim.Wait(6000);
+        Assert.Contains(sim.DrainEvents(), e => e is CompanionBuilt { DefId: "nha_tranh" });
+    }
+
     /// <summary>Có đông người giúp thì làng lớn nhanh hơn, nhưng không được mất hết việc của người chơi. Số đo ghi ở <c>docs/PROGRESS.md</c>.</summary>
     [Fact]
     public void Two_weeks_together_still_leave_something_to_play_for()
@@ -165,7 +195,7 @@ public class CompanionTests
         string report = PlaythroughTests.Report(days);
         StateCheck.Run(Real, player.Sim.State);
         Assert.True(player.Problems.Count == 0, string.Join("\n", player.Problems));
-        Assert.True(days.Find(d => d.News.Contains("chu_kha về"))?.Day is 3 or 4, report);
+        Assert.True(days.Find(d => d.News.Contains("chu_kha về"))?.Day is 2 or 3, report);
         Assert.True(days.Find(d => d.News.Contains("làng cấp 2"))?.Day >= 4, report);
         Assert.True(days.Find(d => d.News.Contains("xong cong_lang"))?.Day >= 8, report);
         Assert.Contains(RuleIds.Tuoi, player.Did.Keys);

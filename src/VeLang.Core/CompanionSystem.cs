@@ -400,6 +400,12 @@ internal sealed class CompanionSystem(
         // Việc thì đứng cạnh rồi quay mặt vào, dạo chơi và sang vùng khác thì bước hẳn vào ô.
         int stopAt = here && !RuleIds.CompanionPastimes.Contains(plan.Viec) ? 1 : 0;
         Tile goal = here ? plan.O : ExitTo(plan.VungId);
+        // Cây mọc lại, hoặc có nhà vừa đặt đúng chỗ định ra đứng chơi: thôi, chọn chỗ khác.
+        if (here && stopAt == 0 && !Here.Map.IsWalkable(goal))
+        {
+            GiveUp();
+            return;
+        }
 
         for (bool turned = false; ; turned = true)
         {

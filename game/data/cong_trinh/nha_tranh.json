@@ -4,8 +4,8 @@
   "kich_thuoc": [4, 3],
   "cua": 1,
   "chi_phi": {"go": 60, "rom": 40},
-  "so_dem": 2,
+  "so_dem": 1,
   "cap_lang": 1,
   "nguoi": 2,
-  "hinh": ["nen", "khung", "xong"]
+  "hinh": ["nen", "xong"]
 }
