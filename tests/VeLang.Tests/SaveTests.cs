@@ -10,8 +10,8 @@ public class SaveTests
 {
     private const string NewGameSave =
         """
-        {"phien_ban":2,"ngay":1,"buoc_trong_ngay":0,"id_ke":5,"xu":0,"do_cu_da_trao":[],
-        "nguoi_choi":{"lang_id":"lang_chinh","vung_id":"lang_cu","x":10.5,"y":10.5,"huong":"xuong","tay":null,"dang_lam":null,"tui":[{"mon":"hat_ngo","so":99}],"dang_chon":null},
+        {"phien_ban":3,"ngay":1,"buoc_trong_ngay":0,"id_ke":5,"xu":0,"do_cu_da_trao":[],"cong_cu":[],
+        "nguoi_choi":{"lang_id":"lang_chinh","vung_id":"lang_cu","x":10.5,"y":10.5,"huong":"xuong","tay":null,"dang_lam":null,"tui":[{"mon":"hat_ngo","so":99}],"dang_chon":null,"cau_ca":null,"so_lan_cau":0},
         "vung":[{"lang_id":"lang_chinh","vung_id":"lang_cu","ban_do":"lang_cu_m1",
         "cong_trinh":[
         {"id":1,"loai":"nha_nguoi_choi","o":[9,7],"dem_da_qua":0},
@@ -86,6 +86,22 @@ public class SaveTests
         // Mốc 1 gieo không tốn hạt nên bản lưu cũ chưa có túi.
         Assert.Equal(NewGameSave.ReplaceLineEndings("").Replace("{\"mon\":\"hat_ngo\",\"so\":99}", ""), GameStateJson.ToJson(GameStateJson.FromJson(NewGameSaveOfMilestone1)));
 
+    /// <summary>Bản lưu của Mốc 2: chưa có công cụ, câu cá và ngày dân về.</summary>
+    [Fact]
+    public void Save_of_milestone_2_keeps_everything_and_can_go_on()
+    {
+        Simulation sim = Simulation.NewGame(Data, withCompanions: true);
+        sim.State.DanLangList.Add(new TrangThaiDanLang("chu_kha", 1, new Tile(10, 10), new Tile(10, 10), 0, moiVe: false, viec: null, ngayVe: 1));
+        string now = GameStateJson.ToJson(sim.State);
+        string old = now.Replace("\"phien_ban\":3", "\"phien_ban\":2").Replace(",\"cong_cu\":[]", "").Replace(",\"cau_ca\":null,\"so_lan_cau\":0", "").Replace(",\"ngay_ve\":1", "");
+        Assert.DoesNotContain("cau_ca", old);
+        Assert.DoesNotContain("ngay_ve", old);
+        GameState upgraded = GameStateJson.FromJson(old);
+        Assert.Equal(now, GameStateJson.ToJson(upgraded));
+        upgraded.DanLangList.Clear();   // chú Kha ở đây không có nhà thật, chỉ để thử khóa ngay_ve
+        StateCheck.Run(Data, upgraded);
+    }
+
     [Theory]
     [InlineData("\"ban_do\":\"lang_cu_m1\",")]
     [InlineData("\"dong\":[],")]
@@ -110,10 +126,10 @@ public class SaveTests
     [InlineData("\"huong\":\"xuong\"", "\"huong\":2")]
     [InlineData("\"o\":[9,7]", "\"o\":[9]")]
     [InlineData("\"dong\":[]", "\"dong\":null")]
-    [InlineData("\"phien_ban\":2,", "")]                         // không rõ phiên bản
-    [InlineData("\"phien_ban\":2,", "\"phien_ban\":0,")]
-    [InlineData("\"phien_ban\":2,", "\"phien_ban\":\"2\",")]
-    [InlineData("\"phien_ban\":2,", "\"phien_ban\":1,")]         // nội dung không phải của phiên bản ấy
+    [InlineData("\"phien_ban\":3,", "")]                         // không rõ phiên bản
+    [InlineData("\"phien_ban\":3,", "\"phien_ban\":0,")]
+    [InlineData("\"phien_ban\":3,", "\"phien_ban\":\"3\",")]
+    [InlineData("\"phien_ban\":3,", "\"phien_ban\":1,")]         // nội dung không phải của phiên bản ấy
     [InlineData("\"dan_lang\":[]}]}", "\"dan_lang\":[]}]")]      // tệp bị cắt cụt
     public void Damaged_save_is_refused(string find, string replace)
     {

@@ -21,6 +21,7 @@ public static class StateCheck
         Require(ids.Distinct().Count() == ids.Length && ids.All(id => id > 0 && id < state.IdKe), "id, id_ke");
         Require(state.Vung.SelectMany(v => v.DanLang).CountBy(v => v.Loai).All(n => n.Value == 1), "dan_lang: một người hai lần");
         Require(state.DoCuDaTrao.All(data.Mon.ContainsKey) && state.DoCuDaTrao.Distinct().Count() == state.DoCuDaTrao.Count, "do_cu_da_trao");
+        Require(state.CongCu.All(data.CongCu.ContainsKey) && state.CongCu.Distinct().Count() == state.CongCu.Count, "cong_cu");
         foreach (TrangThaiVung region in state.Vung) CheckRegion(data, region);
         Require(state.Vung.Any(v => v.CongTrinh.Any(c => data.CongTrinh[c.Loai].ChoNgu)), "cong_trinh: không có chỗ ngủ");
         CheckPlayer(data, state, state.NguoiChoi, "nguoi_choi");
@@ -48,7 +49,7 @@ public static class StateCheck
             Require(data.VatNuoi.ContainsKey(a.Loai) && Building(a.Chuong)?.Nuoi?.ContainsKey(a.Loai) == true, $"vat_nuoi {a.Id}");
         foreach (TrangThaiDanLang v in state.DanLang)
         {
-            Require(data.DanLang.ContainsKey(v.Loai) && Building(v.Nha)?.Nguoi != null && InMap(v.O) && v.BuocDi >= 0
+            Require(data.DanLang.ContainsKey(v.Loai) && Building(v.Nha)?.Nguoi != null && InMap(v.O) && v is { BuocDi: >= 0, NgayVe: > 0 }
                 && (v.O == v.OToi ? v.BuocDi == 0 : InMap(v.OToi) && Paths.Neighbors(v.O).Contains(v.OToi)), $"dan_lang {v.Loai}");
             if (v.Viec is { } job)
                 Require(IsAmount(data, job.Mon, job.So) && Building(job.Kho)?.Kho != null
@@ -88,6 +89,7 @@ public static class StateCheck
         Require(player.Tui.All(s => IsAmount(data, s.Mon, s.So) && data.Mon[s.Mon].Loai == RuleIds.DoNhe) && player.Tui.DistinctBy(s => s.Mon).Count() == player.Tui.Count, $"{where}.tui");
         Require(player.DangChon == null || player.Tui.Any(s => s.Mon == player.DangChon), $"{where}.dang_chon");
         Require(player.DangLam is not { } work || (data.CanBang.GiayLam.ContainsKey(work.Viec) && map.Contains(work.O) && work.BuocLam >= 0), $"{where}.dang_lam");
+        Require(player.SoLanCau >= 0 && (player.CauCa is not { } line || player.DangLam == null && map.Contains(line.O) && map.GroundAt(line.O).Cau && data.IsFish(line.Mon)), $"{where}.cau_ca");
         Require(player.X >= 0 && player.Y >= 0 && player.X < map.Cols && player.Y < map.Rows
             && map.IsWalkable(new Tile((int)player.X, (int)player.Y)), $"{where}: đứng ở chỗ không đi được");
     }

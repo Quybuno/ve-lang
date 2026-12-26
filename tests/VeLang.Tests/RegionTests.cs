@@ -164,7 +164,7 @@ public class RegionTests
         TrangThaiVung river = sim.State.Vung[1];
         river.CongTrinhList.Add(new TrangThaiCongTrinh(sim.State.IdKe++, "nha_tranh", new Tile(8, 6), demDaQua: 2));
         StateCheck.Run(Data, sim.State);
-        river.DanLangList.Add(new TrangThaiDanLang("chu_kha", river.CongTrinh[0].Id, new Tile(9, 9), new Tile(9, 9), buocDi: 0, moiVe: false, viec: null));
+        river.DanLangList.Add(new TrangThaiDanLang("chu_kha", river.CongTrinh[0].Id, new Tile(9, 9), new Tile(9, 9), buocDi: 0, moiVe: false, viec: null, ngayVe: 1));
         Assert.Throws<InvalidStateException>(() => StateCheck.Run(Data, sim.State));
     }
 

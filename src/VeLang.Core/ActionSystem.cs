@@ -6,7 +6,7 @@ namespace VeLang.Core;
 /// <param name="ownSeconds">Mỗi việc mất mấy giây, thay cho <c>giay_lam</c> chung.</param>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
-    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, HaulSystem hauls, TradeSystem trade, TalkSystem talk, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds = null)
+    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, HaulSystem hauls, TradeSystem trade, TalkSystem talk, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds = null)
 {
     public bool IsBusy => player.DangLam != null;
 
@@ -14,11 +14,19 @@ internal sealed class ActionSystem(
     public Hint? Peek()
     {
         if (IsBusy) return null;
+        if (player.CauCa is { } line) return new Hint(line.IsBiting() ? RuleIds.GiatCan : RuleIds.ChoCa, line.O);
         foreach (Tile t in TilesInReach())
             if (ActionsAt(t).FirstOrDefault() is { } action)
                 return new Hint(action, t, action == RuleIds.Gieo ? fields.SeedFor(t) : null, action == RuleIds.NoiChuyen ? talk.PersonAt(t)!.Loai : null);
+        // Sau mọi việc khác, để đứng ở bến ngày thuyền ghé thì vẫn mua bán được.
+        foreach (Tile t in TilesInReach())
+            if (CanCast(t)) return new Hint(RuleIds.CauCa, t);
         return null;
     }
+
+    /// <summary>Công cụ còn thiếu cho việc ở ngay trước mặt, null nếu không thiếu gì.</summary>
+    public string? MissingTool() => TilesInReach().SelectMany(t => PossibleAt(t).Select(action => ToolFor(action, t)).Append(fishing.IsWater(t) ? ToolFor(RuleIds.CauCa, t) : null))
+        .FirstOrDefault(tool => !tools.Has(tool));
 
     public Result Check() =>
         IsBusy ? Result.DANG_BAN
@@ -30,6 +38,8 @@ internal sealed class ActionSystem(
         : TilesInReach().Any(storage.BagIsFull) ? Result.TUI_DAY
         : TilesInReach().Any(ruins.IsResting) ? Result.DE_QUA_DEM
         : TilesInReach().Any(fields.LacksSeed) ? Result.HET_HAT
+        : MissingTool() != null ? Result.THIEU_CONG_CU
+        : TilesInReach().Any(fishing.IsWater) && fishing.HandIsInTheWay ? Result.TAY_BAN
         : Result.KHONG_CO_GI;
 
     /// <summary>
@@ -74,15 +84,35 @@ internal sealed class ActionSystem(
     /// <summary>Chỉ gọi khi <see cref="CheckGive"/> cho phép.</summary>
     public void Give(string item) => storage.Receive(talk.Give(item), movement.StandingTile());
 
+    public Result CheckTakeTool(string tool) =>
+        IsBusy ? Result.DANG_BAN : Peek() is { ActionId: RuleIds.NoiChuyen } hint && talk.CanTakeTool(hint.Tile, tool) ? Result.OK : Result.KHONG_CO_GI;
+
+    /// <summary>Chỉ gọi khi <see cref="CheckTakeTool"/> cho phép.</summary>
+    public void TakeTool(string tool) => talk.TakeTool(Peek()!.Value.Tile, tool);
+
     public Result CheckPutDown() => IsBusy ? Result.DANG_BAN : player.Tay == null ? Result.KHONG_CO_GI : Result.OK;
 
     /// <summary>Chỉ gọi khi <see cref="CheckPutDown"/> cho phép.</summary>
     public void PutDown() => storage.PutDown(movement.StandingTile());
 
     /// <summary>Việc này làm được ở ô này ngay lúc này, dù phím E có thể đang ưu tiên một việc khác.</summary>
-    public bool CanDo(string action, Tile t) => !IsBusy && TilesInReach().Contains(t) && ActionsAt(t).Contains(action);
+    public bool CanDo(string action, Tile t) => !IsBusy && TilesInReach().Contains(t) && (action == RuleIds.CauCa ? CanCast(t) : ActionsAt(t).Contains(action));
 
-    public void Start(Hint hint) => player.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0);
+    /// <summary>Bắt đầu một việc mất thời gian. Câu cá thì mỗi lần bấm có kết quả ngay.</summary>
+    public void Start(Hint hint)
+    {
+        switch (hint.ActionId)
+        {
+            case RuleIds.CauCa: fishing.Cast(hint.Tile); break;
+            case RuleIds.ChoCa or RuleIds.GiatCan: fishing.Pull(); break;
+            default: player.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0); break;
+        }
+    }
+
+    /// <summary>Phao đang thả thì chờ thêm một bước; đi khỏi chỗ thì thu câu.</summary>
+    public void StepFishing(MoveInput move) => fishing.Step(move);
+
+    public void StopFishing() => fishing.Stop();
 
     /// <summary>Làm tiếp việc đang dở thêm một bước.</summary>
     public void Step()
@@ -98,8 +128,17 @@ internal sealed class ActionSystem(
     /// <summary>Ô trước mặt trước, không có gì để làm mới tới ô đang đứng.</summary>
     private Tile[] TilesInReach() => [movement.FacedTile(), movement.StandingTile()];
 
+    /// <summary>Thả câu được ở ô này. Không nằm trong <see cref="ActionsAt"/> vì chỉ xét khi chẳng còn việc gì khác.</summary>
+    private bool CanCast(Tile t) => fishing.CanCast(t) && tools.Has(ToolFor(RuleIds.CauCa, t));
+
+    private string? ToolFor(string action, Tile t) =>
+        map.Contains(t) && map.ResourceAt(t) is { } resource && resource.Viec == action ? resource.CanCongCu : data.CanBang.CanCongCu.GetValueOrDefault(action);
+
     /// <summary>Mọi việc hợp lệ trên một ô, theo thứ tự của bảng phím E; việc đầu tiên là việc được chọn.</summary>
-    private IEnumerable<string> ActionsAt(Tile t)
+    private IEnumerable<string> ActionsAt(Tile t) => PossibleAt(t).Where(action => tools.Has(ToolFor(action, t)));
+
+    /// <summary>Như <see cref="ActionsAt"/>, kể cả việc còn thiếu công cụ.</summary>
+    private IEnumerable<string> PossibleAt(Tile t)
     {
         if (drying.CanSpread(t)) yield return RuleIds.Phoi;
         if (storage.CanPickUp(t)) yield return RuleIds.Nhat;

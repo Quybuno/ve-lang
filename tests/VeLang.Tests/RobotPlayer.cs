@@ -53,7 +53,7 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
     protected IEnumerable<Tile> FreeFields(bool flooded)
     {
         BanDo map = _data.BanDo[Village.BanDo];
-        return map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => _data.ODat.Values.Any(o => o.KyHieu == map.Nen[t.Y][t.X] && o.Gieo && o.Ngap == flooded)
+        return map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => _data.GroundOf(map.Nen[t.Y][t.X]) is { Gieo: true } ground && ground.Ngap == flooded
             && !Village.Ruong.Any(c => c.O == t) && !Village.Dong.Any(d => d.O == t));
     }
 

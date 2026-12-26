@@ -29,7 +29,7 @@ public sealed class VillageMap
             {
                 char symbol = map.Nen[y][x];
                 _original[x, y] = data.TaiNguyen.Values.FirstOrDefault(t => t.KyHieu == symbol);
-                _ground[x, y] = _original[x, y] is { } resource ? data.ODat[resource.Nen] : data.ODat.Values.First(o => o.KyHieu == symbol);
+                _ground[x, y] = data.GroundOf(symbol);
             }
         }
         Refresh();

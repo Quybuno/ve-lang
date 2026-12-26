@@ -8,6 +8,7 @@
     {"tu": "17:00", "lam": "nghi"},
     {"tu": "20:00", "lam": "o_nha"}
   ],
+  "tang": [{"cong_cu": "gio", "sau_ngay": 2}],
   "loi": [
     {"id": "mua", "khi": {"mua": true}},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},

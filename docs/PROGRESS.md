@@ -1,6 +1,6 @@
 # Về Làng: PROGRESS
 
-Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và mục 6 của `MILESTONE_2_PLAN.md`. Cập nhật sau mỗi đầu việc.
+Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 6 của `MILESTONE_2_PLAN.md` và mục 5 của `MILESTONE_3_PLAN.md`. Cập nhật sau mỗi đầu việc.
 
 | Đầu việc | Trạng thái | Ghi chú |
 |---|---|---|
@@ -26,6 +26,9 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và m�
 | M2-T9. Tiếng | Đã vào `dev` 26/12/2026, chờ người chơi thử nghe | `SoundPlayer` phát theo `data/tieng.json`, tệp ở `game/audio`, nguồn và giấy phép từng tệp ở `game/audio/NGUON.md`; Esc mở bảng âm lượng (`SoundTests`). Tiếng động CC0, nhạc tự soạn bằng `tools/tieng`. Đã chạy game thật trên Linux và Windows, đo được tiếng khi mua bán, lên cấp, tìm được đồ cũ; âm lượng chỉnh bằng Esc và giữ sau khi mở lại |
 | M2-T10. Cân số và bản chơi thử | Máy đã xong 26/12/2026, chờ người chơi thử | `AutoPlayer` chơi trọn 14 ngày trên dữ liệu thật trong vài giây, `PlaythroughTests` giữ nhịp: ngày nào cũng có điều mới, Cô Mây về ngày 6, hết ngày 14 dư khoảng 515 xu. Thêm 20 kiểu máy chơi khác nhau (`PersonaTests`), số đo trước và sau khi sửa ở mục 3 của kế hoạch. Nhờ đó sửa được: kho nhỏ 300, phím Q đặt hàng xuống, nền hoang sâu dần, bà Tơ đáp lễ, giá đậu. Bản có hình và tiếng đã xuất, giải nén và mở thử trên Windows từ ván mới; sửa được lỗi dân làng nháy mặt mỗi khi qua một ô |
 | Bản cùng chơi thử | Đã vào `dev` 26/12/2026. Bản đầu đã chạy trên Windows, bản mới chưa | 20 người chơi máy tự cuốc, gieo, tưới, gặt, chặt cây, dọn nền, dựng nhà và mua bán. `CompanionPlans` chọn việc, `CompanionSystem` làm việc đó qua lớp `Hands` dùng chung với người chơi (`CompanionTests`); `CompanionLook`, `CompanionTags`, `CompanionLog` lo màu áo, tên, nhật ký. Chia năm nhóm, mỗi nhóm một nhà và một thửa ruộng ở xóm phía nam |
+| M3-T1. Bản lưu 3 và công cụ | Xong 26/12/2026 | Công cụ ở `cong_cu.json`, việc nào cần gì ghi ở `can_cong_cu`; `ToolBox` trả lời ai có gì. Chú Kha tặng cần câu, Cô Mây tặng giỏ, đều hai ngày sau khi về (`tang`, lệnh `TakeTool`). Khác kế hoạch một điểm: bản lưu 3 chỉ thêm `cong_cu`, `cau_ca`, `so_lan_cau`, `ngay_ve`; khóa của các việc chưa làm sẽ vào bậc nâng sau, cùng lúc với mã dùng tới chúng (`FishingTests`, `SaveTests`) |
+| M3-T2. Câu cá | Xong 26/12/2026, chưa có hình thật | `FishingSystem`, bốn loài trong `ca.json`; con nào cắn và chờ bao lâu suy từ ngày, vùng, ô, số lần thả qua `Dice`. Cần, dây, phao vẽ bằng nét ở `StandingView` (`FishingTests`). Đã xem trong game thật trên Linux |
+| M3-T3. Cua, ốc | Xong 26/12/2026, chưa có hình thật | Tài nguyên có `moc_lai.phan`: mỗi sáng chỉ 4 trên 10 chỗ có con, `ResourceSystem.EmptySpots` chọn chỗ. 20 người chơi máy cũng câu cá, bắt cua ốc. Đã xem trong game thật trên Linux. Đo bằng `AutoPlayer` kiểu người mới, mỗi ngày câu tối đa 10 con: 14 ngày từ 93 lên 138 phút; ngày 11 tới 14 từ 1 tới 3 phút lên khoảng 8 phút. Còn ngắn: ngày 6 (4,4 phút), ngày 7 (6,0 phút). Hết ngày 14 dư 575 xu, trước là 515 |
 
 ## Hình tạm
 
@@ -80,7 +83,7 @@ godot --headless --path game --export-release "Windows cung choi"
 - Phím E ở chỗ không có việc gì thì game nói một câu, chữ ở khóa `xem.*`. Thêm loại vật mới thì thêm câu cho nó. Bảng dựng nhà ghi món thiếu kiếm ở đâu, chữ ở khóa `nguon.*`.
 - Mốc 1 và Mốc 2 đã vào `main` ngày 26/12/2026, chờ chủ dự án nghiệm thu. Bản Windows xuất từ `2f060f9` trên Linux; đã chạy bản xuất trên Linux, chưa mở `VeLang.exe` của lần này trên Windows. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.
 - Kế hoạch Mốc 2: `MILESTONE_2_PLAN.md`. Việc kế tiếp là người thật chơi thử rồi sửa theo góp ý.
-- Kế hoạch Mốc 3: `MILESTONE_3_PLAN.md`, viết ngày 26/12/2026 theo năm câu chủ dự án đã chốt, chưa viết mã. Bắt đầu từ M3-T0. Vẽ bằng PixelLab vẫn chờ chủ dự án duyệt lượt vẽ.
+- Kế hoạch Mốc 3: `MILESTONE_3_PLAN.md`, viết ngày 26/12/2026 theo năm câu chủ dự án đã chốt, đã xong M3-T1 tới M3-T3. M3-T0 làm ở phiên trên máy chủ dự án. Sau đó tới M3-T4. Vẽ bằng PixelLab vẫn chờ chủ dự án duyệt lượt vẽ.
 - Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
 - Bố cục làng cũ xếp lại theo phương án A ngày 26/12/2026, đã vào `dev`; tọa độ ở mục 3 của `ART_UI_SPEC.md`. Xếp lại nữa thì chạy `PlaythroughTests`, vì quãng đường đi bộ làm lệch nhịp. Bản lưu không còn hợp bản đồ thì game cất riêng thành `.hong` và mở ván mới. Đã chạy game thật trên Linux, chưa mở trên Windows.
 - Định hướng rút từ Stardew Valley đã được duyệt ngày 26/12/2026 và ghi vào `GDD.md`. Cùng ngày, Mốc 1 đổi bốn số: kho 200 lên 500, mỗi bụi cỏ tranh 5 rơm còn 2, ngô cho thêm 2 rơm, ngô chín sau 2 đêm thay vì 4.
@@ -88,7 +91,6 @@ godot --headless --path game --export-release "Windows cung choi"
 - Đổi cấu trúc bản lưu thì tăng `phien_ban` và thêm một bậc nâng vào `Upgrades` của `GameStateJson`. Thêm trạng thái mới thì thêm phần kiểm vào `StateCheck`.
 - Trạng thái của một vùng nằm ở `TrangThaiVung`, của cả ván nằm ở `GameState`. Hệ thống nào chỉ lo một vùng thì tạo trong `Region`.
 - Thêm khóa mới vào JSON thì sửa cả `game/data` lẫn `TestWorld/data`. Khối JSON trong `MILESTONE_1_PLAN.md` là dữ liệu lúc xong Mốc 1, không sửa theo nữa.
-- Bản lưu phiên bản 2 còn thêm khóa cho tới khi Mốc 2 phát hành; mỗi khóa mới phải có giá trị mặc định trong bậc nâng `MoveIntoRegions`.
 - Việc phải hỏi người chơi trước (ngủ, lấy hàng) khai trong `RuleIds.AskingActions`: phần hình mở bảng, rồi gửi lệnh riêng.
 - Lời của dân làng: id và điều kiện nằm trong `dan_lang/*.json`, chữ nằm trong `chu/vi.json` ở khóa `noi.<người>.<câu>`; chuyện của đồ cũ ở `chuyen.<món>`. Thiếu chữ thì game báo lỗi ngay khi nạp.
 - Chỉnh số trong `game/data` xong thì chạy `PlaythroughTests` trước. Báo sai thì trong lời báo có luôn nhật ký 14 ngày, đọc là biết lệch ở ngày nào.
@@ -97,7 +99,8 @@ godot --headless --path game --export-release "Windows cung choi"
 - `GameContentTests` giữ ý đồ của số liệu thật, ví dụ rơm của căn nhà đầu phải có đủ từ cỏ tranh. Cân số mà kiểm thử này báo sai thì xem lại mục 3 của kế hoạch trước khi sửa kiểm thử.
 - Thêm việc cho phím E: một dòng trong `ActionsAt` và một nhánh trong `Finish` của `ActionSystem`. Hàng sinh ra, chuyển chỗ hay tiêu thụ đều phải qua `StorageSystem`. Mỗi đầu việc thêm hàng mới thì khai vào `Expect` của `RandomPlayTests`.
 - Công trình có lối xuyên qua như cổng làng: `cot_di_qua` là cột đi được, `tren_duong` là đặt được lên đường. Hỏi `CongTrinh.BlockedAt` và `FitsOn`, đừng tự suy từ `di_qua` hay `xay`.
-- Bảng mua bán của thuyền đang vừa khít chiều cao màn hình. Thêm một món nữa thì phải cho bảng cuộn hoặc chia hai cột.
+- Bảng chọn dài quá 750 px thì tự cuộn, xem `ChoicePanel`.
+- Câu cá phải bấm từng lần: `RuleIds.FishingActions` là những việc giữ phím E không làm thay. Việc này không qua `DangLam`, nên không có `ActionDone`; nghe `LineCast`, `FishBit`, `FishCaught`.
 - Công trình đang dựng chưa làm kho, chuồng hay chỗ ngủ được: hỏi `CongTrinh.IsFinished`, hoặc tìm qua `VillageMap.BuildingAtDoor`.
 - Khi người chơi cất hàng, kho chừa chỗ cho hàng đang trên vai dân làng, không chừa cho chuyến mới đang đi lấy.
 - Bản lưu hỏng được cất thành tệp đuôi `.hong` cạnh bản lưu, không bị xóa.

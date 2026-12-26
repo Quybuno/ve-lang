@@ -15,7 +15,7 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
     public const string Lam = "lam.", Xong = "xong.", Buoc = "buoc.";
 
     public const string DatXuong = "dat_xuong", DatNha = "dat_nha", Xu = "xu", Nut = "nut", MoBang = "mo_bang", KhongDuoc = "khong_duoc",
-        Sang = "sang", NhaXong = "nha_xong", DanVe = "dan_ve", LenCap = "len_cap", DoCu = "do_cu";
+        Sang = "sang", NhaXong = "nha_xong", DanVe = "dan_ve", LenCap = "len_cap", DoCu = "do_cu", ThaCau = "tha_cau", CaCan = "ca_can", CauDuoc = "cau_duoc", DuocTang = "duoc_tang";
 
     /// <summary>Mọi tên tệp được nhắc tới, mỗi tên một lần.</summary>
     public IEnumerable<string> Files =>
@@ -76,7 +76,7 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
         .. data.CanBang.GiayLam.Keys.Select(id => Lam + id),
         .. data.CanBang.GiayLam.Keys.Select(id => Xong + id),
         .. data.ODat.Values.Where(soil => soil.Di).Select(soil => Buoc + soil.Id),
-        DatXuong, DatNha, Xu, Nut, MoBang, KhongDuoc, Sang, NhaXong, DanVe, LenCap, DoCu,
+        DatXuong, DatNha, Xu, Nut, MoBang, KhongDuoc, Sang, NhaXong, DanVe, LenCap, DoCu, ThaCau, CaCan, CauDuoc, DuocTang,
     ];
 }
 

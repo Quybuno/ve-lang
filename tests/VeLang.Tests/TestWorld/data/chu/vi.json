@@ -1,6 +1,6 @@
 {
   "cong_trinh.nha_tranh": "Nhà tranh", "cong_trinh.kho_moc1": "Kho", "cong_trinh.chuong_ga": "Chuồng gà",
-  "cong_trinh.nha_nguoi_choi": "Nhà mình", "mon.go": "Gỗ", "mon.rom": "Rơm", "mon.ngo": "Ngô", "mon.trung": "Trứng", "mon.hat_ngo": "Hạt ngô",
+  "cong_trinh.nha_nguoi_choi": "Nhà mình", "mon.go": "Gỗ", "mon.rom": "Rơm", "mon.ngo": "Ngô", "mon.trung": "Trứng", "mon.ca_ro": "Cá rô", "cong_cu.gau": "Cái gàu", "cong_cu.can_cau": "Cần câu", "tin.cong_cu": "{ten} tặng {cong_cu}", "loi.TAY_BAN": "Tay đang bận", "viec.cau_ca": "Thả câu", "viec.cho_ca": "Chờ", "viec.giat_can": "Giật cần", "ban_choi_noi.cau_ca": "Suỵt", "mon.hat_ngo": "Hạt ngô",
   "dan_lang.chu_kha": "Chú Kha", "viec.nhat": "Nhặt", "viec.cat_kho": "Cất vào kho", "viec.cho_an": "Cho gà ăn",
   "viec.ngu": "Đi ngủ", "viec.lay_hang": "Lấy hàng", "viec.chat_cay": "Chặt cây", "viec.cat_co": "Cắt cỏ", "viec.gieo": "Gieo {mon}: {dem} đêm, được {ra}", "viec.tuoi": "Tưới",
   "viec.gat": "Gặt", "viec.phoi": "Phơi", "viec.noi_chuyen": "Trò chuyện với {ten}", "mo_ta.nha_tranh": "Đón một hộ", "cap_lang.xom_hoang": "Xóm hoang", "tin.len_cap": "Làng đã thành {ten}", "muc_tieu.len_cap": "Để thành {ten}, còn thiếu {thieu}", "muc_tieu.ho": "{so} hộ",

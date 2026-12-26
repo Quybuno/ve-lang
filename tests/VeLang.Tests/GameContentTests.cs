@@ -45,6 +45,22 @@ public class GameContentTests
     public void Nothing_can_be_resold_to_the_boat_for_profit() =>
         Assert.All(Data.Thuyen.Ban, b => Assert.True(!Data.Thuyen.ThuMua.TryGetValue(b.Key, out int price) || price < b.Value));
 
+    /// <summary>Câu cá để thư giãn, không phải để làm giàu: cả khi bấm trúng mọi lần, một phút câu vẫn kém xa một phút làm ruộng.</summary>
+    [Fact]
+    public void Fishing_pays_less_than_farming()
+    {
+        double seconds = Data.CanBang.CauCa.GiayCho.Average();
+        double best = new[] { false, true }.SelectMany(rain => Enumerable.Range(6, 18), (rain, hour) =>
+        {
+            Ca[] biting = [.. Data.Ca.Where(f => f.Bites("song", "xuan", new ClockTime(hour * 60), rain))];
+            return biting.Sum(f => (double)f.HeSo * Data.Thuyen.ThuMua[f.Mon]) / biting.Sum(f => f.HeSo) / seconds;
+        }).Max();
+        Cay corn = Data.Cay["ngo"];
+        double work = Data.CanBang.GiayLam["gieo"] + corn.SoDemChin * Data.CanBang.GiayLam["tuoi"] + Data.CanBang.GiayLam["gat"] + 4 / Data.CanBang.NguoiChoi.TocDo;   // mỗi việc đi thêm một ô
+        double farm = corn.Ra.Sum(g => g.Value * Data.Thuyen.ThuMua[g.Key]) / work;
+        Assert.True(best < farm / 2, $"Câu cá được {best * 60:0} xu mỗi phút, ngô được {farm * 60:0}.");
+    }
+
     /// <summary>Mọi thứ cây cỏ quanh làng đều có lại, nên không bao giờ kẹt vì hết vật liệu.</summary>
     [Fact]
     public void Every_resource_comes_back()

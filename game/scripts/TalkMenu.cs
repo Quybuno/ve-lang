@@ -6,7 +6,7 @@ using VeLang.Data;
 namespace VeLang.Game;
 
 /// <summary>
-/// Trò chuyện với một người: một câu, nút nghe câu kế, và nút đưa món đồ cũ người đó muốn xem. Lần sau lại gần thì nghe
+/// Trò chuyện với một người: một câu, nút nghe câu kế, và nút đưa món đồ cũ người đó muốn xem. Người đó có công cụ muốn tặng thì tặng ngay lúc vừa chào. Lần sau lại gần thì nghe
 /// tiếp câu chưa nghe, không lặp lại câu vừa rồi.
 /// </summary>
 public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim, ChoicePanel panel, Func<ICommand, Result> execute)
@@ -17,7 +17,8 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
 
     public void Open(Conversation talk)
     {
-        SayNext(talk);
+        if (talk.Tool is { } tool && execute(new TakeTool(tool)) == Result.OK) _text = display.Chu[$"tang.{talk.VillagerId}.{tool}"];
+        else SayNext(talk);
         panel.Open(display.Chu[$"dan_lang.{talk.VillagerId}"], display.Chu["nut.thoi"], Choices, stays: true, () => _text);
     }
 

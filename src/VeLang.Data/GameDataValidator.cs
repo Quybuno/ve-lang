@@ -12,6 +12,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckThoiTiet();
         CheckThuyen();
         CheckMon();
+        CheckCongCu();
+        CheckCa();
         CheckCapLang();
         CheckBanChoi();
         CheckSymbols();
@@ -21,6 +23,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Amounts(s.Def.Ra, s.File, s.Key("ra"));
             Exists(data.ODat, s.Def.Nen, s.File, s.Key("nen"), "ô đất");
             if (s.Def.MocLai is { } again) Check(again.SoDem > 0 != again.SauMua, s.File, s.Key("moc_lai"), "Phải có đúng một trong hai: so_dem lớn hơn 0, hoặc sau_mua.");
+            if (s.Def.MocLai?.Phan is { } share) Check(share is > 0 and < 1 && s.Def is { Di: true, MocLai.SoDem: 1 }, s.File, s.Key("moc_lai.phan"), "Phải lớn hơn 0 và nhỏ hơn 1, đi cùng so_dem là 1, và chỗ đó phải đi qua được.");
+            if (s.Def.CanCongCu is { } tool) Exists(data.CongCu, tool, s.File, s.Key("can_cong_cu"), "công cụ");
         }
         foreach (Source<CongTrinh> s in sources.CongTrinh) CheckCongTrinh(s);
         foreach (Source<Cay> s in sources.Cay)
@@ -68,6 +72,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Check(data.Mon.TryGetValue(item, out Mon? light) && light.Loai == RuleIds.DoNhe, file, $"ban_dau.{item}", "Phải là một món đồ nhẹ.");
         Check(data.CongTrinh.TryGetValue(b.NhaBan, out CongTrinh? house) && house.Nguoi != null && data.CanBang.DungDuoc.Contains(b.NhaBan), file, "nha_ban", "Phải là một loại nhà dựng được.");
         for (int i = 0; i < b.DuDinh.Count; i++) OneOf([.. data.CanBang.DungDuoc, RuleIds.NhaBan], b.DuDinh[i], file, $"du_dinh[{i}]", "công trình");
+        for (int i = 0; i < b.CongCu.Count; i++) Exists(data.CongCu, b.CongCu[i], file, $"cong_cu[{i}]", "công cụ");
         Check(b.TranhNguoiChoi >= 0, file, "tranh_nguoi_choi", "Không được âm.");
         Positive(b.GiayKet, file, "giay_ket");
         string[] activities = [.. data.TaiNguyen.Values.Select(t => t.Viec), .. RuleIds.CompanionWork, .. RuleIds.CompanionPastimes];
@@ -115,6 +120,13 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 file, $"giay_lam.{action}", "Không có việc nào tên như vậy.");
             Positive(seconds, file, $"giay_lam.{action}");
         }
+        foreach ((string action, string tool) in c.CanCongCu)
+        {
+            Check(RuleIds.TimedActions.Contains(action) || action == RuleIds.CauCa, file, $"can_cong_cu.{action}", "Không có việc nào tên như vậy; việc trên tài nguyên thì ghi ở tài nguyên.");
+            Exists(data.CongCu, tool, file, $"can_cong_cu.{action}", "công cụ");
+        }
+        Check(c.CauCa.GiayCho is [> 0, _] && c.CauCa.GiayCho[0] <= c.CauCa.GiayCho[1], file, "cau_ca.giay_cho", "Phải là hai số giây lớn hơn 0, số nhỏ trước.");
+        Positive(c.CauCa.GiayCan, file, "cau_ca.giay_can");
         Positive(c.Tui.SoLoai, file, "tui.so_loai");
         Positive(c.Tui.MoiLoai, file, "tui.moi_loai");
         Amounts(c.BanDau, file, "ban_dau");
@@ -171,6 +183,45 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         foreach (Source<Mon> s in sources.Mon)
             Check(s.Def.Loai is RuleIds.DoNhe or RuleIds.DoUot != data.CongTrinh.Values.Any(c => c.Kho?.Loai.Contains(s.Def.Loai) == true), s.File, s.Key("loai"),
                 $"Loại \"{s.Def.Loai}\" phải có kho nhận; riêng {RuleIds.DoNhe} và {RuleIds.DoUot} thì không kho nào được nhận.");
+    }
+
+    /// <summary>Công cụ không có sẵn mà không ai tặng thì việc cần nó không bao giờ làm được.</summary>
+    private void CheckCongCu()
+    {
+        foreach (Source<CongCu> s in sources.CongCu)
+            Check(s.Def.CoSan || data.DanLang.Values.Any(d => d.Tang?.Any(g => g.CongCu == s.Def.Id) == true), s.File, s.Key("co_san"), $"Không có sẵn thì phải có người tặng \"{s.Def.Id}\".");
+    }
+
+    private void CheckCa()
+    {
+        foreach (Source<Ca> s in sources.Ca)
+        {
+            Exists(data.Mon, s.Def.Mon, s.File, s.Key("mon"), "món");
+            Check(data.CongTrinh.Values.Any(c => c.Kho?.Loai.Contains(data.Mon.GetValueOrDefault(s.Def.Mon)?.Loai ?? "") == true), s.File, s.Key("mon"), "Cá thì ôm tay, nên phải có kho nhận.");
+            Check(s.Def.Nuoc.Count > 0, s.File, s.Key("nuoc"), "Phải có ít nhất một loại nước.");
+            for (int i = 0; i < s.Def.Nuoc.Count; i++)
+                Check(data.ODat.GetValueOrDefault(s.Def.Nuoc[i])?.Cau == true, s.File, s.Key($"nuoc[{i}]"), $"\"{s.Def.Nuoc[i]}\" không phải ô đất có cau.");
+            Check(s.Def.Mua.Count > 0, s.File, s.Key("mua"), "Phải có ít nhất một mùa.");
+            for (int i = 0; i < s.Def.Mua.Count; i++) OneOf(RuleIds.Seasons, s.Def.Mua[i], s.File, s.Key($"mua[{i}]"), "mùa");
+            Check(s.Def.Gio is null or [_, _] && !(s.Def.Gio is [var from, var to] && from >= to), s.File, s.Key("gio"), "Phải là hai giờ, giờ sớm trước.");
+            Positive(s.Def.HeSo, s.File, s.Key("he_so"));
+        }
+        if (errors.Count > 0) return;
+
+        // Nắng hay mưa, giờ nào cũng phải có con cắn, không thì người chơi đứng chờ mãi. Ngày nắng là lúc ít loài nhất.
+        string[] seasons = [.. data.Ca.SelectMany(f => f.Mua).Distinct()];
+        foreach (Source<ODat> s in sources.ODat.Where(s => s.Def.Cau))
+        {
+            Check(!s.Def.Di, s.File, s.Key("cau"), "Chỗ câu thì phải là nước, không đi lên được.");
+            Check(seasons.Length > 0, GameData.CaFile, "", $"\"{s.Def.Id}\" câu được mà chưa có loài cá nào.");
+            foreach (string season in seasons)
+                for (int minute = data.CanBang.GioDay.Minutes; minute <= data.CanBang.GioDung.Minutes; minute++)
+                {
+                    ClockTime now = new(minute);
+                    if (Check(data.Ca.Any(f => f.Bites(s.Def.Id, season, now, raining: false)), GameData.CaFile, "", $"Không loài nào cắn ở \"{s.Def.Id}\" mùa \"{season}\" lúc {now}, ngày nắng.")) continue;
+                    break;
+                }
+        }
     }
 
     /// <summary>Cấp sau phải lên được bằng những thứ dựng được từ cấp trước, nếu không thì làng kẹt lại mãi.</summary>
@@ -284,6 +335,13 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Check(gifts.Keys.All(IsLight), s.File, $"dap_le.{relic}", $"Chỉ cho được món \"{RuleIds.DoNhe}\", vì đồ cho thì vào túi.");
         }
         CheckLoi(s, relics);
+        IReadOnlyList<QuaCongCu> tools = s.Def.Tang ?? [];
+        Check(tools.Count == 0 || s.Def.Loi != null, s.File, "loi", "Người tặng công cụ thì phải bắt chuyện được.");
+        for (int i = 0; i < tools.Count; i++)
+        {
+            if (Exists(data.CongCu, tools[i].CongCu, s.File, $"tang[{i}].cong_cu", "công cụ")) Check(!data.CongCu[tools[i].CongCu].CoSan, s.File, $"tang[{i}].cong_cu", "Đã có sẵn thì không cần ai tặng.");
+            Check(tools[i].SauNgay >= 0, s.File, $"tang[{i}].sau_ngay", "Không được âm.");
+        }
 
         IReadOnlyList<MucLich> schedule = s.Def.Lich;
         Check(schedule.Count > 0 && schedule[0].Tu == data.CanBang.GioDay, s.File, schedule.Count > 0 ? "lich[0].tu" : "lich",

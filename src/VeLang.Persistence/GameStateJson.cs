@@ -21,7 +21,7 @@ public static class GameStateJson
     /// Các bậc nâng bản lưu cũ: phần tử đầu nâng từ phiên bản 1 lên 2, phần tử sau từ 2 lên 3. Đổi cấu trúc bản lưu
     /// thì thêm một bậc ở cuối, không sửa bậc cũ.
     /// </summary>
-    private static readonly IReadOnlyList<Action<JsonObject>> Upgrades = [MoveIntoRegions];
+    private static readonly IReadOnlyList<Action<JsonObject>> Upgrades = [MoveIntoRegions, AddTools];
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerOptions.Strict)
     {
@@ -73,6 +73,20 @@ public static class GameStateJson
         save["xu"] = 0;
         save["do_cu_da_trao"] = new JsonArray();
         save["vung"] = new JsonArray(region);
+    }
+
+    /// <summary>2 lên 3: công cụ được tặng, câu cá, và ngày mỗi người dọn về.</summary>
+    private static void AddTools(JsonObject save)
+    {
+        if (save["nguoi_choi"] is not JsonObject player || save["vung"] is not JsonArray regions) throw new JsonException("Bản lưu thiếu nguoi_choi hoặc vung.");
+        save["cong_cu"] = new JsonArray();
+        foreach (JsonObject body in (JsonObject[])[player, .. (save["ban_choi"] as JsonArray ?? []).Select(b => b?["than"]).OfType<JsonObject>()])
+        {
+            body["cau_ca"] = null;
+            body["so_lan_cau"] = 0;
+        }
+        // Bản cũ không ghi ngày về, nên coi như đã ở đây từ đầu: ai có quà thì tặng được ngay.
+        foreach (JsonObject person in regions.SelectMany(v => v?["dan_lang"] as JsonArray ?? []).OfType<JsonObject>()) person["ngay_ve"] = 1;
     }
 
     /// <summary>Khóa không bắt buộc, như <c>ton</c> của công trình không phải kho, thì không ghi ra khi là null.</summary>

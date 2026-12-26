@@ -152,6 +152,11 @@ public partial class Hud : CanvasLayer
     /// <returns>Có hiện lời báo hay không.</returns>
     public bool ShowResult(Result result)
     {
+        if (result == Result.THIEU_CONG_CU)
+        {
+            ShowMessage(_display.Chu[$"thieu.{_sim!.MissingTool()}"]);
+            return true;
+        }
         string item = _sim!.State.NguoiChoi.Tay?.Mon ?? "";
         bool wet = result == Result.KHO_KHONG_NHAN && _data.Mon[item].Loai == RuleIds.DoUot;
         if (!_display.Chu.ContainsKey($"loi.{result}")) return false;

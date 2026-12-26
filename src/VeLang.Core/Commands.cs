@@ -36,6 +36,9 @@ public sealed record BuyAnimal(string AnimalId) : ICommand;
 /// <summary>Đang đứng trước một người: đưa món đồ cũ mà người đó muốn xem. Có người đáp lễ bằng một ít đồ nhẹ.</summary>
 public sealed record GiveRelic(string ItemId) : ICommand;
 
+/// <summary>Đang đứng trước một người: nhận công cụ người đó tặng.</summary>
+public sealed record TakeTool(string ToolId) : ICommand;
+
 /// <summary>Đặt hết hàng trên tay xuống ô đang đứng, để tay không bao giờ kẹt khi kho đầy.</summary>
 public sealed record PutDown : ICommand;
 
@@ -56,6 +59,12 @@ public enum Result
     CHON_MON,
     HET_HAT, TUI_DAY,
 
+    /// <summary>Việc này cần một công cụ chưa có, xem <see cref="ISimulation.MissingTool"/>.</summary>
+    THIEU_CONG_CU,
+
+    /// <summary>Tay đang ôm hàng nên chưa câu được.</summary>
+    TAY_BAN,
+
     /// <summary>Lớp dưới của nền hoang phải chờ tới mai.</summary>
     DE_QUA_DEM,
     THIEU_XU, HET_CHO_NUOI, HET_CHO_KHO,
@@ -72,6 +81,18 @@ public sealed record RegionEntered(string VillageId, string RegionId) : IGameEve
 
 /// <summary>Một việc của phím E vừa làm xong và có kết quả.</summary>
 public sealed record ActionDone(string ActionId, Tile Tile) : IGameEvent;
+
+/// <summary>Vừa thả câu xuống ô này, kể cả khi thả lại.</summary>
+public sealed record LineCast(Tile Tile) : IGameEvent;
+
+/// <summary>Phao vừa chìm.</summary>
+public sealed record FishBit(Tile Tile) : IGameEvent;
+
+/// <summary>Giật cần đúng lúc, được một con.</summary>
+public sealed record FishCaught(string ItemId, Tile Tile) : IGameEvent;
+
+/// <summary>Dân làng vừa tặng một công cụ.</summary>
+public sealed record ToolGiven(string VillagerId, string ToolId) : IGameEvent;
 
 /// <summary>Vừa dọn xong một lớp của nền nhà hoang.</summary>
 /// <param name="Origin">Ô trên trái của nền.</param>

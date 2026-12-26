@@ -54,7 +54,7 @@ internal sealed class VillagerSystem(
                 .Where(d => d.VeKhi is { } when && VillageHas(when.CongTrinh) && !game.VungList.Exists(r => r.DanLangList.Exists(v => v.Loai == d.Id)))
                 .MinBy(d => d.Id, StringComparer.Ordinal);
             if (newcomer == null) continue;
-            state.DanLangList.Add(new TrangThaiDanLang(newcomer.Id, house.Id, entrance, entrance, buocDi: 0, moiVe: true, viec: null));
+            state.DanLangList.Add(new TrangThaiDanLang(newcomer.Id, house.Id, entrance, entrance, buocDi: 0, moiVe: true, viec: null, ngayVe: game.Ngay));
             events.Add(new VillagerArrived(newcomer.Id, house.Id));
         }
     }

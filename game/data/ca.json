@@ -1,0 +1,6 @@
+[
+  {"mon": "ca_ro", "nuoc": ["song"], "mua": ["xuan"], "he_so": 5},
+  {"mon": "ca_diec", "nuoc": ["song"], "mua": ["xuan"], "he_so": 4, "gio": ["06:00", "12:00"]},
+  {"mon": "ca_chep", "nuoc": ["song"], "mua": ["xuan"], "he_so": 2, "gio": ["16:00", "24:00"]},
+  {"mon": "ca_tre", "nuoc": ["song"], "mua": ["xuan"], "he_so": 6, "mua_roi": true}
+]
