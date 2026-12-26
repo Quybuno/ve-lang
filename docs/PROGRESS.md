@@ -22,14 +22,14 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và m�
 | M2-T5. Thuyền buôn | Xong 26/12/2026 | `TradeSystem`, ngày ghé trong `CalendarSystem`, giá trong `thuyen.json`; tiền ở khóa `xu` của ván chơi; bảng mua bán ở `TradeMenu` (`TradeTests`); đã chạy game thật trên Windows |
 | M2-T6. Công trình cấp 1 và cấp làng | Xong 26/12/2026 | `DryingSystem`, `LevelSystem`, điều kiện trong `cap_lang.json`; giếng tưới ba ô một lần; bảng kho hiện mọi kho, màn dựng nhà ghi công dụng và điều kiện mở (`DryingTests`, `WellTests`, `LevelTests`); đã chạy game thật trên Windows |
 | M2-T7. Người làng | Xong 26/12/2026 | `HelpSystem`, `TalkSystem`, khung trò chuyện `TalkMenu`; bà Tơ ở sẵn, Chú Kha dựng nhà buổi sáng, Cô Mây trông gà; đồ cũ đã đưa ở khóa `do_cu_da_trao` (`PeopleTests`); đã chạy game thật trên Windows |
-| M2-T8. Hình thật | Đang làm: chỗ cắm hình và lô thử nét xong 26/12/2026; cả hai vùng đã có hình, đã sửa tay các hình yếu, còn 15 hình tạm để sau, xem mục "Hình tạm"; chờ người chơi thử góp ý | `Pictures` tìm hình trong `res://art`, `StandingView` vẽ nhà, cây, người theo thứ tự chân để mái che người đứng sau, `WorldView` ghép mép nền, `Landmark` gom cụm ô thành một cây đa, `Icons` cho các bảng dùng chung hình món hàng (`ArtTests`). Đã chạy game thật trên Windows với đủ hình |
+| M2-T8. Hình thật | Đang làm: chỗ cắm hình và lô thử nét xong 26/12/2026; cả hai vùng đã có hình, đã sửa tay hết các hình yếu và xem trong game chạy thật, xem mục "Hình tạm"; chờ người chơi thử góp ý | `Pictures` tìm hình trong `res://art`, `StandingView` vẽ nhà, cây, người theo thứ tự chân để mái che người đứng sau, `WorldView` ghép mép nền, `Landmark` gom cụm ô thành một cây đa, `Icons` cho các bảng dùng chung hình món hàng (`ArtTests`). Đã chạy game thật trên Windows với đủ hình |
 | M2-T9. Tiếng | Đã vào `dev` 26/12/2026, chờ người chơi thử nghe | `SoundPlayer` phát theo `data/tieng.json`, tệp ở `game/audio`, nguồn và giấy phép từng tệp ở `game/audio/NGUON.md`; Esc mở bảng âm lượng (`SoundTests`). Tiếng động CC0, nhạc tự soạn bằng `tools/tieng`. Đã chạy game thật trên Linux và Windows, đo được tiếng khi mua bán, lên cấp, tìm được đồ cũ; âm lượng chỉnh bằng Esc và giữ sau khi mở lại |
 | M2-T10. Cân số và bản chơi thử | Máy đã xong 26/12/2026, chờ người chơi thử | `AutoPlayer` chơi trọn 14 ngày trên dữ liệu thật trong vài giây, `PlaythroughTests` giữ nhịp: ngày nào cũng có điều mới, Cô Mây về ngày 6, hết ngày 14 dư 140 xu (đo trên bố cục A). Nhờ đó sửa được: kho nhỏ 300, phím Q đặt hàng xuống, nền hoang sâu dần, bà Tơ đáp lễ, giá đậu. Bản có hình và tiếng đã xuất, giải nén và mở thử trên Windows từ ván mới; sửa được lỗi dân làng nháy mặt mỗi khi qua một ô |
 | Bản cùng chơi thử | Đã vào `dev` 26/12/2026, chờ chủ dự án chơi | 20 người chơi máy luôn có mặt, `CompanionSystem` nghĩ việc, đi lại và phím E dùng chung lớp `Hands` với người chơi (`CompanionTests`); `CompanionLook`, `CompanionTags`, `CompanionLog` lo màu áo, tên, nhật ký. Máy chơi 14 ngày cùng họ: Chú Kha về ngày 3 như cũ, làng cấp 2 ngày 7 thay vì ngày 10, hết ngày 14 dư 500 xu. Đã chạy bản xuất trên Linux, chưa mở trên Windows |
 
 ## Hình tạm
 
-Bản 26/12/2026, chiều. `game/art` có 68 hình. Không còn hình nào phải vẽ lại trước khi chơi thử; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
+Bản 26/12/2026, tối. `game/art` có 68 hình. Không còn hình tạm nào chờ sửa; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
 
 | Hình | Số hình | Trạng thái |
 |---|---|---|
@@ -41,8 +41,9 @@ Bản 26/12/2026, chiều. `game/art` có 68 hình. Không còn hình nào phả
 | `cong_lang.*`, `mon.gach`, `mon.ngoi` | 5 | Vẽ tay |
 | `lua`, `mon.*` khác | 16 | Giữ, đọc rõ ở cỡ thật |
 | `nha_nguoi_choi.xong`, `nha_ba_to.xong`, `gieng.xong`, `cay_da`, `luy_tre`, `ruong`, `song` | 7 | Đã soát theo đề bài, giữ. Chỗ khác kích thước hoặc bo góc không gây lỗi khi ghép vào game |
-| `nha_tranh.nen`, `.khung`; `kho_thoc.nen`, `.khung`; `kho_chung.nen`, `.khung`, `.mai`; `chuong_ga.nen`; `san_phoi.nen`; `gieng.nen` | 10 | Hình tạm, để sau: mỗi hình chỉ hiện một đêm |
-| `bai_cat`, `ruong_nuoc`, `ruong_uot`, `bo_dat_set`, `san_phoi.xong` | 5 | Hình tạm, để sau: dùng được |
+| `nha_tranh.nen`, `.khung`; `kho_thoc.nen`, `.khung`; `kho_chung.nen`, `.khung`, `.mai`; `chuong_ga.nen`; `san_phoi.nen`; `gieng.nen` | 10 | Đã sửa tay: mỗi nơi có vật liệu, cột kê, rui mè riêng |
+| `ruong_nuoc`, `ruong_uot`, `bo_dat_set`, `san_phoi.xong` | 4 | Đã sửa tay |
+| `bai_cat` | 1 | Đã xem trong game, giữ |
 
 PixelLab còn 20 lượt. Đề bài trong `art_src/de_bai/` vẫn dùng được khi muốn Antigravity vẽ bản đẹp hơn. Hình kho mới vẽ theo đề bài thì hàng tự chuyển vào khung ghi trong đó, không phải sửa mã.
 
