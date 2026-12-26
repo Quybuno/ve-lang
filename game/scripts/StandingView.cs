@@ -8,12 +8,15 @@ using VeLang.Data;
 namespace VeLang.Game;
 
 /// <summary>
-/// Vẽ công trình, cây, đống hàng, vật nuôi và người, bằng hình thật nếu có, không thì bằng ô màu. Thứ đứng cao vẽ theo thứ tự chân:
+/// Vẽ công trình, cây, đống hàng, thuyền, vật nuôi và người, bằng hình thật nếu có, không thì bằng ô màu. Thứ đứng cao vẽ theo thứ tự chân:
 /// chân ở thấp hơn thì vẽ sau, nên mái nhà che được người đứng phía sau. Người đi liên tục nên khung hình nào cũng vẽ lại.
 /// </summary>
 public partial class StandingView : Node2D
 {
     private const int DoorWidth = 8, DoorHeight = 10, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
+
+    /// <summary>Thuyền đậu bên phải bến, tính bằng ô.</summary>
+    private const int BoatWidth = 5, BoatHeight = 2;
 
     // Người: ô màu, rồi khung hình thật và phần có vẽ trong khung, mục 1 của ART_UI_SPEC.md.
     private const int PersonPx = 10, FrameWidth = 24, FrameHeight = 32, FrameBodyPx = 26;
@@ -42,8 +45,9 @@ public partial class StandingView : Node2D
     /// <summary>Từ tâm hộp va chạm xuống tới chân.</summary>
     public static float FeetPx(GameData data) => (float)(data.CanBang.NguoiChoi.HopChan.Height / 2 * WorldView.TilePx);
 
-    /// <summary>Từ chân tới ngay trên hàng đang cầm trên đầu.</summary>
-    public static float HeightWithLoad(Texture2D? person) => BodyHeight(person) + LoadPx + 2;
+    /// <summary>Từ chân người chơi tới ngay trên món đang cầm trên đầu.</summary>
+    public static float HeightWithLoad(Pictures pictures, string? item) =>
+        BodyHeight(pictures.Find(PlayerKey)) + (pictures.Find($"mon.{item}")?.GetHeight() ?? LoadPx) + 2;
 
     private static int BodyHeight(Texture2D? person) => person == null ? PersonPx : FrameBodyPx;
 
@@ -69,6 +73,9 @@ public partial class StandingView : Node2D
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
             if (!_data.CongTrinh[c.Loai].DiQua) standing.Add((GroundOf(c).End.Y, () => DrawBuilding(c)));
         AddTrees(standing);
+        AddCrops(standing);
+        AddLandmarks(standing);
+        AddBoat(standing);
         foreach (IGrouping<int, TrangThaiVatNuoi> animals in _sim.Region.VatNuoi.GroupBy(a => a.Chuong)) AddAnimals(standing, animals.Key, [.. animals]);
         foreach (TrangThaiDanLang v in _sim.Region.DanLang)
             if (!_sim.IsHome(v)) AddVillager(standing, v);
@@ -77,14 +84,50 @@ public partial class StandingView : Node2D
         foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
     }
 
-    /// <summary>Tài nguyên chặn đường như cây gỗ. Thứ đi qua được như cỏ tranh thì nằm trong nền.</summary>
+    /// <summary>Tài nguyên chặn đường như cây gỗ, và bụi cỏ nào có hình cao hơn một ô. Còn lại thì nằm trong nền.</summary>
     private void AddTrees(List<(float, Action)> standing)
     {
         VillageMap map = _sim!.Map;
         for (int y = 0; y < map.Rows; y++)
             for (int x = 0; x < map.Cols; x++)
-                if (map.ResourceAt(new Tile(x, y)) is { Di: false } resource)
+                if (map.ResourceAt(new Tile(x, y)) is { } resource && (!resource.Di || _pictures.Find(resource.Id) is { } picture && !Pictures.IsFlat(picture)))
                     AddThing(standing, new Vector2(x + 0.5f, y + 1) * WorldView.TilePx, resource.Id, WorldView.TilePx);
+    }
+
+    /// <summary>Hình cây trồng xếp từ lúc mới gieo tới lúc chín, hình cuối chỉ hiện khi đã chín. Chưa có hình thì ô màu nằm trong nền.</summary>
+    private void AddCrops(List<(float, Action)> standing)
+    {
+        foreach (TrangThaiRuong crop in _sim!.Region.Ruong)
+        {
+            if (_pictures.Find(crop.Cay) is not { } picture) continue;
+            int nights = _data.Cay[crop.Cay].SoDemChin, last = Pictures.Columns(picture) - 1;
+            Vector2 foot = new Vector2(crop.O.X + 0.5f, crop.O.Y + 1) * WorldView.TilePx;
+            standing.Add((foot.Y, () => Pictures.DrawColumn(this, picture, Math.Min(crop.Lon, nights) * last / nights, foot)));
+        }
+    }
+
+    /// <summary>Cụm rộng hơn hình thì xếp nhiều hình cạnh nhau cho kín, như lũy tre. Hẹp hơn thì một hình đứng giữa, như cây đa.</summary>
+    private void AddLandmarks(List<(float, Action)> standing)
+    {
+        foreach (Landmark l in _pictures.LandmarksOn(_sim!.Map))
+        {
+            float width = (l.Right - l.Left) * WorldView.TilePx;
+            int copies = Math.Max(1, (int)width / _pictures.Find(l.Id)!.GetWidth());
+            for (int i = 0; i < copies; i++)
+                AddThing(standing, new Vector2(Mathf.Round(l.Left * WorldView.TilePx + (i + 0.5f) * width / copies), l.Bottom * WorldView.TilePx), l.Id, WorldView.TilePx);
+        }
+    }
+
+    private void AddBoat(List<(float, Action)> standing)
+    {
+        if (!_sim!.BoatIsHere || _data.BanDo[_sim.Region.BanDo].BenDo is not { } pier) return;
+        Rect2 water = new Rect2(pier.X + 1, pier.Y - 1, BoatWidth, BoatHeight);
+        water = new Rect2(water.Position * WorldView.TilePx, water.Size * WorldView.TilePx);
+        standing.Add((water.End.Y, () =>
+        {
+            if (_pictures.Find("thuyen") is { } picture) Pictures.DrawStanding(this, picture, new Vector2(water.GetCenter().X, water.End.Y), Colors.White);
+            else DrawRect(water, Color("thuyen"));
+        }));
     }
 
     /// <summary>Con chưa ăn ra đứng trước chuồng chờ, con ăn rồi ở trong chuồng. Nhìn từ xa là biết đã cho ăn chưa.</summary>
@@ -123,7 +166,9 @@ public partial class StandingView : Node2D
             Texture2D? picture = _pictures.Find(id);
             if (picture == null) DrawSquare(foot - new Vector2(0, PersonPx / 2f), PersonPx, Color(id));
             else DrawTextureRectRegion(picture, new Rect2(foot - new Vector2(FrameWidth / 2f, FrameHeight), FrameWidth, FrameHeight), FrameOf(picture, facing, walking));
-            if (load != null) DrawSquare(foot - new Vector2(0, BodyHeight(picture) + 1 + LoadPx / 2f), LoadPx, ItemColor(load));
+            if (load == null) return;
+            if (_pictures.Find($"mon.{load}") is { } item) Pictures.DrawItem(this, item, foot - new Vector2(0, BodyHeight(picture)));
+            else DrawSquare(foot - new Vector2(0, BodyHeight(picture) + 1 + LoadPx / 2f), LoadPx, ItemColor(load));
         }));
     }
 
@@ -199,15 +244,17 @@ public partial class StandingView : Node2D
         }
     }
 
-    /// <summary>Đống hàng trên đất là ô vuông lớn dần theo lượng. Nhiều đống trên một ô thì chia nhau bề ngang.</summary>
+    /// <summary>Đống hàng trên đất lớn dần theo lượng. Nhiều đống trên một ô thì chia nhau bề ngang.</summary>
     private void DrawPiles(Tile t, IReadOnlyList<TrangThaiDong> piles)
     {
         float width = (float)WorldView.TilePx / piles.Count;
         for (int i = 0; i < piles.Count; i++)
         {
+            int level = _data.CanBang.StackHeight(piles[i].So);
+            Vector2 center = new(t.X * WorldView.TilePx + (i + 0.5f) * width, (t.Y + 0.5f) * WorldView.TilePx);
+            if (_pictures.Find($"mon.{piles[i].Mon}") is { } picture) Pictures.DrawItem(this, picture, new Vector2(Mathf.Round(center.X), (t.Y + 1) * WorldView.TilePx), level);
             // Từ nửa bề ngang khi còn ít tới gần đầy khi đạt ngưỡng cao nhất.
-            float size = width * (3 + 4f * _data.CanBang.StackHeight(piles[i].So) / _data.CanBang.BacDong.Count) / 8;
-            DrawSquare(new Vector2(t.X * WorldView.TilePx + (i + 0.5f) * width, (t.Y + 0.5f) * WorldView.TilePx), size, ItemColor(piles[i].Mon));
+            else DrawSquare(center, width * (3 + 4f * level / _data.CanBang.BacDong.Count) / 8, ItemColor(piles[i].Mon));
         }
     }
 

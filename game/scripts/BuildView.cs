@@ -51,7 +51,6 @@ public partial class BuildView : Node2D
     {
         (_data, _display, _pictures, _sim, _standing, _player, _panel, _execute) = (data, display, pictures, sim, standing, player, panel, execute);
         _camera = player.GetNode<Camera2D>("Camera");
-        panel.Setup(data, display);
         panel.Picked += Pick;
     }
 

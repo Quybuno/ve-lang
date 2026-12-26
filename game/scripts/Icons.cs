@@ -1,0 +1,34 @@
+using Godot;
+using VeLang.Data;
+
+namespace VeLang.Game;
+
+/// <summary>Biểu tượng nhỏ trong các bảng: dùng chung hình với thứ nằm ngoài làng, để nhìn đống hàng là nhận ra dòng của nó trong kho. Chưa có hình thì là ô màu.</summary>
+public sealed class Icons(DisplayData display, Pictures pictures)
+{
+    /// <param name="key">Khóa trong <c>mau_tam.json</c>, như <c>mon.go</c> hoặc <c>ga</c>.</param>
+    /// <param name="squarePx">Cạnh của ô màu. Hình thật phóng số nguyên lần sao cho gần cỡ này nhất.</param>
+    public Control Small(string key, int squarePx)
+    {
+        if (pictures.Find(key) is not { } picture) return Placed(new ColorRect { Color = new Color(display.MauTam[key]), CustomMinimumSize = new Vector2(squarePx, squarePx) });
+        int zoom = Mathf.RoundToInt((float)squarePx / WorldView.TilePx);
+        // Món hàng có hình cho từng mức nhiều ít thì lấy hình đầy nhất, dễ nhận ra nhất.
+        if (Pictures.IsFlat(picture)) return Placed(Showing(new AtlasTexture { Atlas = picture, Region = new Rect2((Pictures.Columns(picture) - 1) * WorldView.TilePx, 0, WorldView.TilePx, WorldView.TilePx) }, zoom));
+        return Placed(Showing(picture, zoom));
+    }
+
+    /// <summary>Công trình lúc đã xong, null khi chưa có hình.</summary>
+    public Control? Building(CongTrinh def) => FinishedPicture(def) is { } picture ? Placed(Showing(picture, 1)) : null;
+
+    public Texture2D? FinishedPicture(CongTrinh def) => pictures.Find($"{def.Id}.{def.Hinh[^1]}");
+
+    private static TextureRect Showing(Texture2D picture, int zoom) =>
+        new() { Texture = picture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = picture.GetSize() * zoom };
+
+    private static Control Placed(Control icon)
+    {
+        icon.SizeFlagsHorizontal = icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        icon.MouseFilter = Control.MouseFilterEnum.Ignore;
+        return icon;
+    }
+}
