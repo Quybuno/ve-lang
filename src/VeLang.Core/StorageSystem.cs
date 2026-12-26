@@ -156,6 +156,24 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiVung
         return wanted - left;
     }
 
+    /// <summary>Các kho trong vùng còn nhận thêm được bao nhiêu món này.</summary>
+    public int RoomFor(string item) => Accepting(item).Sum(s => Math.Max(0, RoomToPromise(s)));
+
+    /// <summary>Cất thẳng vào kho, kho nhận ít loại hơn trước, đầy thì sang kho kế.</summary>
+    /// <returns>Lượng đã cất được.</returns>
+    public int AddUpTo(string item, int wanted)
+    {
+        int left = wanted;
+        foreach (TrangThaiCongTrinh storage in Accepting(item).OrderBy(s => data.CongTrinh[s.Loai].Kho!.Loai.Count).ToArray())
+        {
+            int amount = Math.Min(left, Math.Max(0, RoomToPromise(storage)));
+            if (amount == 0) continue;
+            left -= amount;
+            AddTo(storage, item, amount);
+        }
+        return wanted - left;
+    }
+
     /// <summary>Ô cửa của kho đầu tiên, null nếu làng chưa có kho.</summary>
     public Tile? FirstDoor() => Storages().FirstOrDefault() is { } s ? data.CongTrinh[s.Loai].DoorAt(s.O) : null;
 

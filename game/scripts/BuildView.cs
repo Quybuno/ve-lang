@@ -256,12 +256,12 @@ public partial class BuildView : Node2D
             DrawArc(WorldView.GroundRect(def, origin).GetCenter(), (float)range * WorldView.TilePx, 0, Mathf.Tau, 96, new Color(_display.MauTam["tam_kho"]), 1);
     }
 
-    /// <summary>Kẻ ô trên mọi nền dựng được.</summary>
+    /// <summary>Kẻ ô trên mọi nền dựng được công trình đang cầm.</summary>
     private void DrawGrid()
     {
         for (int y = 0; y < _sim!.Map.Rows; y++)
             for (int x = 0; x < _sim.Map.Cols; x++)
-                if (_sim.Map.GroundAt(new Tile(x, y)).Xay)
+                if (_sim.Map.GroundAt(new Tile(x, y)) is var ground && (_shown?.FitsOn(ground) ?? ground.Xay))
                     DrawRect(new Rect2(x * WorldView.TilePx + 0.5f, y * WorldView.TilePx + 0.5f, WorldView.TilePx, WorldView.TilePx), GridLine, filled: false, width: 1);
     }
 

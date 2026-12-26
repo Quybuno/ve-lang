@@ -239,7 +239,9 @@ public partial class StandingView : Node2D
         }
         else
         {
-            DrawRect(ground, new Color(new Color(_display.BuildingColor(c.Loai, def.Hinh[c.DemDaQua])!), alpha));
+            Color color = new(new Color(_display.BuildingColor(c.Loai, def.Hinh[c.DemDaQua])!), alpha);
+            if (def.CotDiQua == null) DrawRect(ground, color);
+            else foreach (Tile t in def.BlockedAt(c.O)) DrawRect(WorldView.TileRect(t), color);
             if (def.Cua != null) DrawRect(DoorRect(def, c.O), new Color(Color("cua"), alpha));
             if (lit) DrawRect(WindowRect(def, ground), new Color(Color("cua_so_sang"), alpha));
         }

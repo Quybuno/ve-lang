@@ -2,7 +2,7 @@ using VeLang.Data;
 
 namespace VeLang.Core;
 
-/// <summary>Mua bán ở bến đò trong ngày thuyền ghé. Hàng bán trừ thẳng từ kho của cả làng, đồ mua vào túi, con giống vào chuồng còn chỗ.</summary>
+/// <summary>Mua bán ở bến đò trong ngày thuyền ghé. Hàng bán trừ thẳng từ kho của cả làng, đồ nhẹ mua về vào túi, vật liệu vào kho, con giống vào chuồng còn chỗ.</summary>
 /// <param name="regions">Danh sách các vùng đang chạy, có thể chưa đủ lúc tạo ra đối tượng này.</param>
 internal sealed class TradeSystem(
     GameData data, GameState game, TrangThaiVung here, CalendarSystem calendar, VillageStock stock, BagSystem bag, IReadOnlyList<Region> regions, List<IGameEvent> events)
@@ -15,7 +15,8 @@ internal sealed class TradeSystem(
     {
         SellGoods c => c.Amount > 0 && data.Thuyen.ThuMua.ContainsKey(c.ItemId) && stock.InStock(c.ItemId) >= c.Amount ? Result.OK : Result.KHONG_CO_GI,
         BuyItem c => c.Amount <= 0 || !data.Thuyen.Ban.TryGetValue(c.ItemId, out int price) ? Result.KHONG_CO_GI
-            : bag.RoomFor(c.ItemId) < c.Amount ? Result.TUI_DAY
+            : bag.Holds(c.ItemId) && bag.RoomFor(c.ItemId) < c.Amount ? Result.TUI_DAY
+            : !bag.Holds(c.ItemId) && stock.RoomFor(c.ItemId) < c.Amount ? Result.HET_CHO_KHO
             : game.Xu < price * c.Amount ? Result.THIEU_XU
             : Result.OK,
         BuyAnimal c => !data.Thuyen.BanVatNuoi.TryGetValue(c.AnimalId, out int price) ? Result.KHONG_CO_GI
@@ -36,7 +37,8 @@ internal sealed class TradeSystem(
                 break;
             case BuyItem c:
                 Pay(-data.Thuyen.Ban[c.ItemId] * c.Amount);
-                bag.Add(c.ItemId, c.Amount);
+                if (bag.Holds(c.ItemId)) bag.Add(c.ItemId, c.Amount);
+                else stock.Add(c.ItemId, c.Amount);
                 break;
             case BuyAnimal c:
                 Pay(-data.Thuyen.BanVatNuoi[c.AnimalId]);

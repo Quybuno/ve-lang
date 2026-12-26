@@ -67,17 +67,19 @@ public sealed record ThoiTiet(int SoNgayMotMua, IReadOnlyDictionary<string, IRea
 /// <summary>Thuyền buôn: ghé ngày nào, mua gì, bán gì, giá bao nhiêu xu một đơn vị.</summary>
 /// <param name="NgayGhe">Theo mùa: những ngày thuyền ghé trong mùa, đếm từ 1.</param>
 /// <param name="ThuMua">Hàng thuyền mua của làng.</param>
-/// <param name="Ban">Đồ nhẹ thuyền bán cho người chơi.</param>
+/// <param name="Ban">Hàng thuyền bán cho người chơi: đồ nhẹ vào túi, vật liệu vào kho làng.</param>
 /// <param name="BanVatNuoi">Con giống thuyền bán.</param>
 /// <param name="LoThuMua">Mỗi lần bấm thì làng bán chừng này đơn vị, kho còn ít hơn thì bán hết.</param>
-/// <param name="LoBan">Mỗi lần bấm thì người chơi mua chừng này đơn vị.</param>
+/// <param name="LoBan">Mỗi lần bấm thì người chơi mua chừng này đơn vị đồ nhẹ.</param>
+/// <param name="LoBanVatLieu">Như trên, cho món phải cất vào kho.</param>
 public sealed record Thuyen(
     IReadOnlyDictionary<string, IReadOnlyList<int>> NgayGhe,
     IReadOnlyDictionary<string, int> ThuMua,
     IReadOnlyDictionary<string, int> Ban,
     IReadOnlyDictionary<string, int> BanVatNuoi,
     int LoThuMua,
-    int LoBan);
+    int LoBan,
+    int LoBanVatLieu);
 
 /// <summary>Một cấp của làng. Cấp đứng thứ mấy trong tệp thì là cấp mấy, đếm từ 1.</summary>
 /// <param name="HoMoi">Số hộ đã dọn về, không tính người ở sẵn từ đầu.</param>
@@ -88,9 +90,11 @@ public sealed record CapLang(string Id, int HoMoi, IReadOnlyDictionary<string, i
 /// Hành vi suy từ khóa có mặt: <c>Nguoi</c> là nhà đón hộ, <c>ChoNgu</c> là chỗ ngủ, <c>Nuoi</c> là chuồng,
 /// <c>Kho</c> là kho, <c>Phoi</c> là sân phơi, <c>Nuoc</c> là giếng.
 /// </summary>
-/// <param name="Cua">Cột cửa đếm từ 0. Chỉ công trình đi qua được mới không cần cửa.</param>
+/// <param name="Cua">Cột cửa đếm từ 0. Chỉ công trình đi qua được hoặc có cột đi qua mới không cần cửa.</param>
 /// <param name="CapLang">Làng phải tới cấp này mới dựng được.</param>
 /// <param name="DiQua">Người đi được lên nền, như sân phơi.</param>
+/// <param name="CotDiQua">Cột đi xuyên qua được, đếm từ 0, hai bên vẫn chặn, như lòng cổng.</param>
+/// <param name="TrenDuong">Đặt được cả lên đường đi, như cổng làng.</param>
 /// <param name="Phoi">Món còn ướt trải lên đây, qua một ngày nắng thì thành món gì.</param>
 public sealed record CongTrinh(
     string Id,
@@ -102,6 +106,8 @@ public sealed record CongTrinh(
     IReadOnlyList<string> Hinh,
     int? Cua = null,
     bool DiQua = false,
+    int? CotDiQua = null,
+    bool TrenDuong = false,
     int? Nguoi = null,
     bool ChoNgu = false,
     IReadOnlyDictionary<string, int>? Nuoi = null,
@@ -112,14 +118,20 @@ public sealed record CongTrinh(
     /// <summary>Ô cửa, nằm ngay dưới nền, khi ô trên trái của nền là <paramref name="origin"/>. Chỉ gọi khi có cửa.</summary>
     public Tile DoorAt(Tile origin) => new(origin.X + Cua!.Value, origin.Y + KichThuoc.Rows);
 
-    /// <summary>Ô lúc nào cũng phải đi tới được: ô cửa, hoặc một ô của nền nếu không có cửa.</summary>
-    public Tile AccessAt(Tile origin) => Cua == null ? origin : DoorAt(origin);
+    /// <summary>Ô lúc nào cũng phải đi tới được: ô cửa, hoặc một ô đi được của nền nếu không có cửa.</summary>
+    public Tile AccessAt(Tile origin) => Cua == null ? origin with { X = origin.X + (CotDiQua ?? 0) } : DoorAt(origin);
 
     /// <summary>Dựng xong chưa, sau chừng đó đêm. Chưa xong thì chưa dùng được vào việc gì.</summary>
     public bool IsFinished(int nights) => nights >= SoDem;
 
     /// <summary>Mọi ô nền, khi ô trên trái là <paramref name="origin"/>.</summary>
     public IEnumerable<Tile> FootprintAt(Tile origin) => KichThuoc.TilesFrom(origin);
+
+    /// <summary>Các ô nền không đi qua được.</summary>
+    public IEnumerable<Tile> BlockedAt(Tile origin) => DiQua ? [] : FootprintAt(origin).Where(t => t.X - origin.X != CotDiQua);
+
+    /// <summary>Nền đất này có đặt lên được không.</summary>
+    public bool FitsOn(ODat ground) => ground.Xay || TrenDuong && ground is { Di: true, Gieo: false };
 
     /// <summary>Ô có trong tầm của công trình này không: tính từ tâm nền tới điểm gần nhất của ô.</summary>
     public bool Reaches(Tile origin, Tile t, double range)

@@ -5,7 +5,7 @@
   "lop": [
     {"id": "co_dai", "nhat": 6, "ra": {"rom": 4}},
     {"id": "mai_sap", "nhat": 8, "ra": {"rom": 8}},
-    {"id": "xa_go", "nhat": 10, "ra": {"go": 20}},
+    {"id": "xa_go", "nhat": 10, "ra": {"go": 30}},
     {"id": "da_vun", "nhat": 10, "ra": {"da": 20}},
     {"id": "gach_vo", "nhat": 8, "ra": {"da": 10}}
   ]

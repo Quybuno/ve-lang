@@ -3,6 +3,8 @@
   {"id": "rom", "loai": "do_kho"},
   {"id": "da", "loai": "vat_lieu"},
   {"id": "dat_set", "loai": "vat_lieu"},
+  {"id": "gach", "loai": "vat_lieu"},
+  {"id": "ngoi", "loai": "vat_lieu"},
   {"id": "ngo", "loai": "do_kho"},
   {"id": "dau_nanh", "loai": "do_kho"},
   {"id": "thoc", "loai": "do_kho"},

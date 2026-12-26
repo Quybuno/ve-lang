@@ -13,6 +13,7 @@
   "loi": [
     {"id": "dang_dung", "khi": {"dang_dung": true}},
     {"id": "mua", "khi": {"mua": true}},
+    {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},
     {"id": "quang_ganh"},
     {"id": "ganh_hang"},
     {"id": "ve_lang"}
