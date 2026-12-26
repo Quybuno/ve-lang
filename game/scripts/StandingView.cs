@@ -50,7 +50,10 @@ public partial class StandingView : Node2D
     private const int RowsBetweenLandmarks = 2;
 
     // Người: ô màu, rồi khung hình thật và phần có vẽ trong khung, mục 1 của ART_UI_SPEC.md.
-    private const int PersonPx = 10, FrameWidth = 24, FrameHeight = 32, FrameBodyPx = 26;
+    private const int PersonPx = 10, FrameBodyPx = 26;
+
+    /// <summary>Một khung trong tệp hình người.</summary>
+    public const int FrameWidth = 24, FrameHeight = 32;
     private const double SecondsPerFrame = 0.2, SecondsPerSwing = 0.8, HitFrom = 0.45, HitUntil = 0.7;
 
     /// <summary>Người chơi máy bước lệch nhau chừng này bước, để cả đám không giậm chân cùng nhịp.</summary>
@@ -473,7 +476,7 @@ public partial class StandingView : Node2D
     private int StrideOf(TrangThaiDanLang v) => _sim!.Region.DanLang.Index().First(p => p.Item == v).Index * StrideOffset;
 
     /// <summary>Mỗi hướng một hàng trong tệp hình người, công cụ và cần câu.</summary>
-    private static int RowOf(Huong facing) => facing switch { Huong.Xuong => 0, Huong.Len => 1, Huong.Trai => 2, _ => 3 };
+    public static int RowOf(Huong facing) => facing switch { Huong.Xuong => 0, Huong.Len => 1, Huong.Trai => 2, _ => 3 };
 
     /// <summary>Tệp hình người: mỗi hàng một hướng theo thứ tự xuống, lên, trái, phải; mỗi cột một hình của dáng đi. Chỉ có một hàng thì hướng nào cũng dùng hàng đó.</summary>
     private Rect2 FrameOf(Texture2D picture, Huong facing, bool walking, int stride)

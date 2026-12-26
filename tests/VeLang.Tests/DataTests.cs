@@ -15,7 +15,7 @@ public class DataTests
     public void Loads_every_file()
     {
         Dictionary<string, string> files = TestWorld.Files();
-        Assert.Equal(20, files.Count);
+        Assert.Equal(21, files.Count);
 
         GameData data = GameData.Load(files);
         DisplayData display = DisplayData.Load(files, data);
@@ -150,7 +150,7 @@ public class DataTests
     public void Breaking_any_single_id_is_caught()
     {
         // Những chuỗi không trỏ tới đâu nên không có gì để kiểm.
-        string[] free = ["nhom", "lang_id", "vung_id", "nen", "gio_day", "gio_dung", "gio_len_den", "tu", "ky_hieu"];
+        string[] free = ["nhom", "lang_id", "vung_id", "nen", "gio_day", "gio_dung", "gio_len_den", "tu", "ky_hieu", "ten"];
         List<string> missed = [];
         int tried = 0;
         foreach ((string file, string text) in TestWorld.Files())

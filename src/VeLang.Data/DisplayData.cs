@@ -14,6 +14,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
     [
         "tin.mo_dau", "tin.cung_choi", "tin.ban_dat_nha", "tin.ban_co_nha", "hud.phim_bot", "tin.da_ghi", "ban_choi_noi.ban", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.cong_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "hud.ngay", "ngay.mua_sau", "viec.gieo_moc_lai", "hud.ngay_mua", "hud.phim", "hud.phim_tay", "hud.phim_dung",
         "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi", "nut.nghe_tiep", "nut.dua", "nut.tang", "nut.de_sau", "hoi.dat_ten", "tin.dat_ten", "tin.than_hon", "nut.xong",
+        "nhan_vat.tieu_de", "nhan_vat.ten", "nhan_vat.guong_mat", "nhan_vat.kieu_toc", "nhan_vat.mau_toc", "nhan_vat.mau_ao", "nhan_vat.non", "nhan_vat.non_khong", "nhan_vat.non_co",
+        "nut.ngau_nhien", "nut.ve_lang", "nut.doi_dang",
         "am.tieu_de", "am.nhac", "am.nen", "am.dong",
         "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi",
         "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha", "muc_tieu.len_cap", "muc_tieu.ho",
@@ -50,6 +52,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.DanLang.Values.Where(d => d.Loi != null).SelectMany(d => (string[])[$"qua.{d.Id}.thich", $"qua.{d.Id}.khac", $"chao.{d.Id}"]),
             .. data.DanLang.Values.Where(d => d.VeKhi != null && data.DanLang.Values.Any(host => host.DonNguoiMoi)).SelectMany(d => (string[])[$"don.{d.Id}", $"dap.{d.Id}"]),
             .. data.ThoiTiet.CacMua.SelectMany(season => (string[])[$"mua.{season}", $"tin.sang_mua.{season}"]),
+            .. data.DangNguoi.GuongMat.Select(id => $"guong_mat.{id}"), .. data.DangNguoi.KieuToc.Select(id => $"kieu_toc.{id}"),
+            .. data.DangNguoi.MauToc.Select(id => $"mau_toc.{id}"), .. data.DangNguoi.MauAo.Select(id => $"mau_ao.{id}"),
             .. data.CapLang.Select(level => $"cap_lang.{level.Id}"),
             .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Concat(RuleIds.FishingActions).Append(RuleIds.VuotVe).Select(id => $"viec.{id}"),
             .. data.CongCu.Keys.Select(id => $"cong_cu.{id}"),
@@ -71,6 +75,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
             .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
             .. data.BanChoi.Nguoi.SelectMany(n => (string[])[$"ban_choi.{n.Id}", $"ban_choi.{n.Id}.toc"]),
+            .. data.DangNguoi.MauToc.Select(id => $"mau_toc.{id}"), .. data.DangNguoi.MauAo.Select(id => $"mau_ao.{id}"),
             .. OtherColors,
         ];
         foreach (string key in colorKeys)

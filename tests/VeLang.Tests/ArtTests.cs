@@ -17,6 +17,14 @@ public class ArtTests
     private static readonly HashSet<string> Actions =
         [.. Data.CanBang.GiayLam.Keys, .. RuleIds.SideWork, RuleIds.DungNha, .. Data.DanLang.Values.SelectMany(d => d.ViecVat ?? []).Select(c => c.Dang)];
 
+    /// <summary>Mọi dáng vẻ người chơi chọn được. Màu tóc, màu áo thì game tự đổi.</summary>
+    private static readonly HashSet<string> Looks =
+        [.. from hair in Data.DangNguoi.KieuToc from face in Data.DangNguoi.GuongMat from hat in (string[])["", ".non"] select $"nguoi_choi.{hair}.{face}{hat}"];
+
+    [Fact]
+    public void Every_look_the_player_can_choose_has_a_picture() =>
+        Assert.All(Looks, name => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", name + ".png")), name));
+
     [Fact]
     public void Every_picture_has_a_known_name_and_the_right_size()
     {
@@ -128,6 +136,7 @@ public class ArtTests
         if (name == "thuyen") return width == 5 * TilePx && height >= 2 * TilePx && height <= 4 * TilePx ? null : "thuyền rộng 80, cao 32 tới 64";
         if (Data.DanLang.ContainsKey(name) || name == "nguoi_choi")
             return width is 24 or 96 && height is 32 or 128 ? null : "mỗi hình người 24 × 32, xếp 1 hoặc 4 cột, 1 hoặc 4 hàng";
+        if (Looks.Contains(name)) return (width, height) == (96, 128) ? null : "dáng người chơi đủ 4 cột, 4 hàng khung 24 × 32";
         if (width % 2 != 0) return "bề ngang phải chẵn, để gốc hình rơi đúng giữa";
         if (name.Split('.') is [var id, var stage] && Data.CongTrinh.TryGetValue(id, out CongTrinh? building) && building.Hinh.Contains(stage))
         {

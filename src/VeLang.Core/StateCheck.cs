@@ -21,6 +21,7 @@ public static class StateCheck
         int[] ids = [.. state.Vung.SelectMany(v => (int[])[.. v.CongTrinh.Select(c => c.Id), .. v.Dong.Select(d => d.Id), .. v.VatNuoi.Select(a => a.Id)])];
         Require(ids.Distinct().Count() == ids.Length && ids.All(id => id > 0 && id < state.IdKe), "id, id_ke");
         Require(state.Vung.SelectMany(v => v.DanLang).CountBy(v => v.Loai).All(n => n.Value == 1), "dan_lang: một người hai lần");
+        Require(state.NhanVat.FitsIn(data.DangNguoi), "nhan_vat");
         Require(state.DoCuDaTrao.All(data.Mon.ContainsKey) && state.DoCuDaTrao.Distinct().Count() == state.DoCuDaTrao.Count, "do_cu_da_trao");
         Require(state.CongCu.All(data.CongCu.ContainsKey) && state.CongCu.Distinct().Count() == state.CongCu.Count, "cong_cu");
         Require(state.GiuLai.All(k => data.Mon.ContainsKey(k.Mon) && k.So >= 0) && state.GiuLai.DistinctBy(k => (k.LangId, k.Mon)).Count() == state.GiuLai.Count, "giu_lai");

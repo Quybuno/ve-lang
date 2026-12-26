@@ -10,7 +10,7 @@ namespace VeLang.Core;
 /// và trùng tên với một thuộc tính. Thêm trạng thái mới thì phải thêm cả hai, và nâng <c>phien_ban</c>.
 /// </remarks>
 public sealed class GameState(
-    int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, IReadOnlyList<string> congCu, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
+    int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, IReadOnlyList<string> congCu, NhanVat nhanVat, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
     IReadOnlyList<MucGiu> giuLai, IReadOnlyList<ThanThiet> thanThiet, IReadOnlyList<TrangThaiBanChoi>? banChoi = null)
 {
     internal readonly List<string> DoCuDaTraoList = [.. doCuDaTrao];
@@ -44,6 +44,9 @@ public sealed class GameState(
     /// <summary>Những người đã từng được tặng quà.</summary>
     public IReadOnlyList<ThanThiet> ThanThiet => ThanThietList;
 
+    /// <summary>Tên và dáng vẻ người chơi đã chọn.</summary>
+    public NhanVat NhanVat { get; internal set; } = nhanVat;
+
     public TrangThaiNguoiChoi NguoiChoi { get; } = nguoiChoi;
 
     /// <summary>Mọi vùng của mọi làng đã có trong ván này.</summary>
@@ -53,8 +56,20 @@ public sealed class GameState(
     public IReadOnlyList<TrangThaiBanChoi>? BanChoi => BanChoiList.Count == 0 ? null : BanChoiList;
 
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
-    internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList, CongCuList,
+    internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList, CongCuList, NhanVat,
         NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())]);
+}
+
+/// <summary>Người chơi là ai, chọn từ các danh sách trong <c>dang_nguoi.json</c>. Chỉ để nhìn và để gọi tên, không đổi luật chơi.</summary>
+public sealed record NhanVat(string Ten, string GuongMat, string KieuToc, string MauToc, string MauAo, bool DoiNon)
+{
+    public static NhanVat DefaultOf(GameData data) =>
+        new(data.DangNguoi.Ten, data.DangNguoi.GuongMat[0], data.DangNguoi.KieuToc[0], data.DangNguoi.MauToc[0], data.DangNguoi.MauAo[0], DoiNon: false);
+
+    /// <summary>Mọi lựa chọn đều có trong dữ liệu, tên có chữ, không quá dài và không có ký tự điều khiển.</summary>
+    public bool FitsIn(DangNguoi options) =>
+        !string.IsNullOrWhiteSpace(Ten) && Ten == Ten.Trim() && Ten.Length <= options.TenDaiNhat && !Ten.Any(char.IsControl)
+        && options.GuongMat.Contains(GuongMat) && options.KieuToc.Contains(KieuToc) && options.MauToc.Contains(MauToc) && options.MauAo.Contains(MauAo);
 }
 
 /// <summary>Kho của làng này lúc nào cũng để dành chừng này đơn vị, không đem bán.</summary>

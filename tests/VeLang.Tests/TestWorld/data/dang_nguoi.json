@@ -1,0 +1,8 @@
+{
+  "ten": "Mai",
+  "ten_dai_nhat": 14,
+  "guong_mat": ["mem_mai", "goc_canh"],
+  "kieu_toc": ["buoc_hai_ben", "cat_ngan", "xoa_dai", "bui_cao"],
+  "mau_toc": ["den", "nau", "hung"],
+  "mau_ao": ["cham", "xanh_la", "do", "nghe", "nau_song"]
+}

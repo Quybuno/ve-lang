@@ -16,6 +16,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckCa();
         CheckCapLang();
         CheckBanChoi();
+        CheckDangNguoi();
         CheckSymbols();
         foreach (Source<TaiNguyen> s in sources.TaiNguyen)
         {
@@ -93,6 +94,15 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 Positive(weight, file, $"{key}.thich.{activity}");
             }
         }
+    }
+
+    private void CheckDangNguoi()
+    {
+        const string file = GameData.DangNguoiFile;
+        DangNguoi d = data.DangNguoi;
+        Check(!string.IsNullOrWhiteSpace(d.Ten) && d.Ten.Length <= d.TenDaiNhat, file, "ten", "Phải có, và không dài hơn ten_dai_nhat.");
+        foreach ((string key, IReadOnlyList<string> options) in ((string, IReadOnlyList<string>)[])[("guong_mat", d.GuongMat), ("kieu_toc", d.KieuToc), ("mau_toc", d.MauToc), ("mau_ao", d.MauAo)])
+            Check(options.Count > 0 && options.Distinct().Count() == options.Count, file, key, "Phải có ít nhất một lựa chọn, không trùng nhau.");
     }
 
     private void CheckCanBang()
