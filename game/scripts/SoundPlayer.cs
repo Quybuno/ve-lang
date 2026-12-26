@@ -55,7 +55,11 @@ public partial class SoundPlayer : Node
         if (sim.State.BuocTrongNgay == 0) Play(SoundData.Sang);
     }
 
-    public override void _ExitTree() => GetTree().NodeAdded -= OnNodeAdded;
+    public override void _ExitTree()
+    {
+        // Bản lưu bị từ chối thì game đóng trước khi Setup chạy, lúc đó chưa có gì để gỡ.
+        if (_sim != null) GetTree().NodeAdded -= OnNodeAdded;
+    }
 
     /// <summary>Nút nào cũng kêu khi bấm, kể cả nút của bảng mở sau này.</summary>
     private void OnNodeAdded(Node node)
