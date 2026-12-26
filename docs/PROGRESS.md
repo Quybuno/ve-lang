@@ -25,6 +25,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và m�
 | M2-T8. Hình thật | Đang làm: chỗ cắm hình và lô thử nét xong 26/12/2026; cả hai vùng đã có hình, đã sửa tay các hình yếu, còn 15 hình tạm để sau, xem mục "Hình tạm"; chờ người chơi thử góp ý | `Pictures` tìm hình trong `res://art`, `StandingView` vẽ nhà, cây, người theo thứ tự chân để mái che người đứng sau, `WorldView` ghép mép nền, `Landmark` gom cụm ô thành một cây đa, `Icons` cho các bảng dùng chung hình món hàng (`ArtTests`). Đã chạy game thật trên Windows với đủ hình |
 | M2-T9. Tiếng | Đã vào `dev` 26/12/2026, chờ người chơi thử nghe | `SoundPlayer` phát theo `data/tieng.json`, tệp ở `game/audio`, nguồn và giấy phép từng tệp ở `game/audio/NGUON.md`; Esc mở bảng âm lượng (`SoundTests`). Tiếng động CC0, nhạc tự soạn bằng `tools/tieng`. Đã chạy game thật trên Linux và Windows, đo được tiếng khi mua bán, lên cấp, tìm được đồ cũ; âm lượng chỉnh bằng Esc và giữ sau khi mở lại |
 | M2-T10. Cân số và bản chơi thử | Máy đã xong 26/12/2026, chờ người chơi thử | `AutoPlayer` chơi trọn 14 ngày trên dữ liệu thật trong vài giây, `PlaythroughTests` giữ nhịp: ngày nào cũng có điều mới, Cô Mây về ngày 6, hết ngày 14 dư 140 xu (đo trên bố cục A). Nhờ đó sửa được: kho nhỏ 300, phím Q đặt hàng xuống, nền hoang sâu dần, bà Tơ đáp lễ, giá đậu. Bản có hình và tiếng đã xuất, giải nén và mở thử trên Windows từ ván mới; sửa được lỗi dân làng nháy mặt mỗi khi qua một ô |
+| Bản cùng chơi thử | Đã vào `dev` 26/12/2026, chờ chủ dự án chơi | 20 người chơi máy luôn có mặt, `CompanionSystem` nghĩ việc, đi lại và phím E dùng chung lớp `Hands` với người chơi (`CompanionTests`); `CompanionLook`, `CompanionTags`, `CompanionLog` lo màu áo, tên, nhật ký. Máy chơi 14 ngày cùng họ: Chú Kha về ngày 3 như cũ, làng cấp 2 ngày 7 thay vì ngày 10, hết ngày 14 dư 500 xu. Đã chạy bản xuất trên Linux, chưa mở trên Windows |
 
 ## Hình tạm
 
@@ -65,8 +66,15 @@ Xuất bản Windows vào `xuat/VeLang` (thư mục không đưa lên GitHub). C
 godot --headless --path game --export-release Windows
 ```
 
+Bản cùng chơi thử có 20 người chơi máy, lưu ở tệp riêng `cung_choi.json`. Chạy thẳng từ Godot thì thêm `-- --cung-choi`, xuất ra Windows thì dùng khuôn riêng:
+
+```bash
+godot --headless --path game --export-release "Windows cung choi"
+```
+
 ## Làm tiếp từ đâu
 
+- Người chơi máy chỉ có trong bản cùng chơi thử, không phải dân làng và không thuộc nội dung game trong `GDD.md`. Chỉnh họ ở `data/ban_choi.json`: `chua_lai` là phần để lại cho người chơi, `giu_toi_da` là lượng trong kho thì thôi kiếm thêm, `so_viec` là số việc mỗi người một ngày. Nhật ký nằm ở `user://nhat_ky`, F8 mở thư mục, F9 chụp chỗ lỗi.
 - Mốc 1 và Mốc 2 đã vào `main` ngày 26/12/2026, chờ chủ dự án nghiệm thu. Bản Windows xuất từ `2f060f9` trên Linux; đã chạy bản xuất trên Linux, chưa mở `VeLang.exe` của lần này trên Windows. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.
 - Kế hoạch Mốc 2: `MILESTONE_2_PLAN.md`. Việc kế tiếp là người thật chơi thử rồi sửa theo góp ý, chưa thêm nội dung Mốc 3. Vẽ bằng PixelLab vẫn chờ chủ dự án duyệt lượt vẽ.
 - Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
