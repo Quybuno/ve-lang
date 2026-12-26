@@ -50,6 +50,7 @@ public static class StateCheck
         foreach (TrangThaiDanLang v in state.DanLang)
         {
             Require(data.DanLang.ContainsKey(v.Loai) && Building(v.Nha)?.Nguoi != null && InMap(v.O) && v.BuocDi >= 0
+                && v.NoiChuyen is null or > 0 && (v.NoiChuyen == null || v.O == v.OToi)
                 && (v.O == v.OToi ? v.BuocDi == 0 : InMap(v.OToi) && Paths.Neighbors(v.O).Contains(v.OToi)), $"dan_lang {v.Loai}");
             if (v.Viec is { } job)
                 Require(IsAmount(data, job.Mon, job.So) && Building(job.Kho)?.Kho != null

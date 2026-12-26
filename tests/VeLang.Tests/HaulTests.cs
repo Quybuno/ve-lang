@@ -56,6 +56,23 @@ public class HaulTests
         Assert.Null(sim.State.DanLang[0].Viec);
     }
 
+    /// <summary>Đống mà dân sẽ không bao giờ gánh thì phải nói cho người chơi biết. Kho đầy là chuyện khác, vơi rồi dân lại gánh.</summary>
+    [Theory]
+    [InlineData(5, 8, "rom", true, 5, true)]
+    [InlineData(6, 8, "rom", true, 5, false)]
+    [InlineData(6, 8, "rom", true, 500, false)]
+    [InlineData(5, 8, "rom", false, 5, false)]        // chưa có ai gánh hàng
+    [InlineData(5, 8, "hat_ngo", true, 5, false)]     // đồ bỏ túi, kho không nhận
+    public void Pile_nobody_will_carry_is_told_apart(int x, int y, string item, bool withKha, int inStock, bool tooFar)
+    {
+        Simulation sim = WithKha();
+        if (!withKha) sim.State.DanLangList.Clear();
+        sim.State.CongTrinh[1].TonKho!["ngo"] = inStock;
+        AddPile(sim, x, y, item, 25);
+        Assert.Equal(tooFar, sim.IsTooFarToHaul(new Tile(x, y)));
+        Assert.False(sim.IsTooFarToHaul(new Tile(x, y + 1)));
+    }
+
     /// <summary>Hàng khô tự tìm kho thóc, để kho nhỏ còn chỗ cho gỗ đá. Kho thóc đầy hoặc ở xa thì về kho nhỏ như cũ.</summary>
     [Theory]
     [InlineData("rom", 100, 12, 50)]

@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/WorldView.cs" id="2"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/WeatherView.cs" id="11"]
 [ext_resource type="Script" path="res://scripts/SoundPlayer.cs" id="12"]
 [ext_resource type="Script" path="res://scripts/VolumePanel.cs" id="13"]
+[ext_resource type="Script" path="res://scripts/SpeechView.cs" id="14"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -47,6 +48,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("11")
+
+[node name="Speech" type="Node2D" parent="Sky"]
+script = ExtResource("14")
 
 [node name="Sound" type="Node" parent="."]
 script = ExtResource("12")
@@ -150,6 +154,7 @@ visible = false
 
 [node name="Label" type="Label" parent="Hud/Action"]
 layout_mode = 2
+horizontal_alignment = 1
 
 [node name="Message" type="Label" parent="Hud/Action"]
 visible = false

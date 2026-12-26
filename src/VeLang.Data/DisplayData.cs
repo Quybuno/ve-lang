@@ -12,14 +12,14 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         ["KHO_DAY", "KHO_KHONG_NHAN", "CON_UOT", "CHUA_DU_CAP", "THIEU_THUC_AN", "HET_HAT", "TUI_DAY", "DE_QUA_DEM", "THIEU_XU", "HET_CHO_NUOI", "HET_CHO_KHO", "VUNG_KHONG_DUNG_NHA", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
     private static readonly string[] OtherTexts =
     [
-        "tin.mo_dau", "tin.cung_choi", "tin.ban_dat_nha", "tin.ban_co_nha", "hud.phim_bot", "tin.da_ghi", "ban_choi_noi.ban", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "hud.ngay", "hud.ngay_mua", "hud.phim", "hud.phim_tay", "hud.phim_dung",
+        "tin.mo_dau", "tin.cung_choi", "tin.ban_dat_nha", "tin.ban_co_nha", "hud.phim_bot", "tin.da_ghi", "ban_choi_noi.ban", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "hud.ngay", "hud.ngay_mua", "hud.phim", "hud.phim_tay", "hud.phim_dung", "hud.xa_kho",
         "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi", "nut.nghe_tiep", "nut.dua", "nut.xong",
         "am.tieu_de", "am.nhac", "am.nen", "am.dong",
         "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi",
         "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha", "muc_tieu.len_cap", "muc_tieu.ho",
     ];
     private static readonly string[] OtherColors =
-        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho"];
+        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "khoi_bep"];
 
     /// <summary>Màu của một công trình: tìm theo <c>id.hinh</c> trước, không có thì theo <c>id</c>.</summary>
     public string? BuildingColor(string id, string stage) =>
@@ -43,6 +43,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.DanLang.Keys.Select(id => $"dan_lang.{id}"),
             .. data.DanLang.Values.SelectMany(d => (d.Loi ?? []).Select(line => $"noi.{d.Id}.{line.Id}")),
             .. data.DanLang.Values.SelectMany(d => d.NhanDoCu ?? []).Select(item => $"chuyen.{item}"),
+            .. data.DanLang.Values.Where(d => d.VeKhi != null && data.DanLang.Values.Any(host => host.DonNguoiMoi)).SelectMany(d => (string[])[$"chao.{d.Id}", $"dap.{d.Id}"]),
             .. data.VatNuoi.Keys.Select(id => $"vat_nuoi.{id}"),
             .. data.CapLang.Select(level => $"cap_lang.{level.Id}"),
             .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Select(id => $"viec.{id}"),

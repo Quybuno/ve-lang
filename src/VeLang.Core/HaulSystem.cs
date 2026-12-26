@@ -27,8 +27,7 @@ internal sealed class HaulSystem(GameData data, TrangThaiVung state, VillageMap 
         [
             .. from pile in state.DongList
                from s in storage.Accepting(pile.Mon)
-               let def = data.CongTrinh[s.Loai]
-               where only?.Contains(pile.Mon) ?? def.Reaches(s.O, pile.O, def.Kho!.Tam)
+               where only?.Contains(pile.Mon) ?? Reaches(s, pile)
                let amount = Math.Min(data.CanBang.DanLang.SucGanh, Math.Min(pile.So - Reserved(pile.Id), storage.RoomToPromise(s)))
                where amount > 0
                select (pile, s, amount),
@@ -55,6 +54,11 @@ internal sealed class HaulSystem(GameData data, TrangThaiVung state, VillageMap 
             if (over > 0) v.Viec = over < job.So ? job with { So = job.So - over } : null;
         }
     }
+
+    /// <summary>Đống này nằm trong tầm một kho nhận món đó, dù lúc này kho có còn chỗ hay không.</summary>
+    public bool IsWithinReach(TrangThaiDong pile) => storage.Accepting(pile.Mon).Any(s => Reaches(s, pile));
+
+    private bool Reaches(TrangThaiCongTrinh s, TrangThaiDong pile) => data.CongTrinh[s.Loai] is var def && def.Reaches(s.O, pile.O, def.Kho!.Tam);
 
     private int Reserved(int pileId) =>
         state.DanLangList.Sum(v => v.Viec is { TrangThai: TrangThaiViec.DiLay } job && job.Dong == pileId ? job.So : 0);

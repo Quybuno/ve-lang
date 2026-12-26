@@ -95,6 +95,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Positive(c.BuocMoiPhutGame, file, "buoc_moi_phut_game");
         Check(c.GioDay < c.GioDung, file, "gio_dung", "Phải sau gio_day.");
         Check(c.GioDay <= c.GioLenDen && c.GioLenDen <= c.GioDung, file, "gio_len_den", "Phải nằm giữa gio_day và gio_dung.");
+        Check(c.GioDay <= c.GioKhoiBep.From && c.GioKhoiBep.From < c.GioKhoiBep.To && c.GioKhoiBep.To <= c.GioDung, file, "gio_khoi_bep", "Giờ sau phải muộn hơn giờ trước, và cả hai nằm giữa gio_day và gio_dung.");
         Positive(c.NguoiChoi.TocDo, file, "nguoi_choi.toc_do");
         Positive(c.NguoiChoi.SucGanh, file, "nguoi_choi.suc_ganh");
         Box box = c.NguoiChoi.HopChan;
@@ -103,6 +104,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Positive(c.DanLang.TocDo, file, "dan_lang.toc_do");
         Positive(c.DanLang.SucGanh, file, "dan_lang.suc_ganh");
         Positive(c.DanLang.BuocTimViec, file, "dan_lang.buoc_tim_viec");
+        Positive(c.DanLang.GiayDonNguoi, file, "dan_lang.giay_don_nguoi");
         Check(c.BanKinhGopDong >= 0, file, "ban_kinh_gop_dong", "Không được âm.");
         Check(c.BacDong.Count > 0 && c.BacDong[0] > 0 && c.BacDong.Zip(c.BacDong.Skip(1)).All(p => p.First < p.Second),
             file, "bac_dong", "Phải là các số dương tăng dần.");
@@ -283,6 +285,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Amounts(gifts, s.File, $"dap_le.{relic}");
             Check(gifts.Keys.All(IsLight), s.File, $"dap_le.{relic}", $"Chỉ cho được món \"{RuleIds.DoNhe}\", vì đồ cho thì vào túi.");
         }
+        Check(!s.Def.DonNguoiMoi || data.DanLang.Values.Count(d => d.DonNguoiMoi) == 1, s.File, "don_nguoi_moi", "Cả làng chỉ một người ra đón.");
         CheckLoi(s, relics);
 
         IReadOnlyList<MucLich> schedule = s.Def.Lich;

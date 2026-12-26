@@ -1,5 +1,6 @@
 {
   "id": "ba_to",
+  "don_nguoi_moi": true,
   "nhan_do_cu": ["gach_hoa", "chum_sanh", "noi_dong"],
   "dap_le": {"gach_hoa": {"ma_lua": 12}, "chum_sanh": {"hat_dau_nanh": 12}},
   "lich": [

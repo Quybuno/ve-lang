@@ -50,6 +50,12 @@ public interface ISimulation
     /// <summary>Người này đang ở trong nhà mình, nên không thấy trên đường.</summary>
     bool IsHome(TrangThaiDanLang villager);
 
+    /// <summary>
+    /// Trên ô này có hàng mà dân làng không bao giờ gánh giúp, vì nằm ngoài tầm mọi kho. Làng chưa có ai gánh hàng, hoặc chưa kho nào
+    /// nhận món đó, thì không tính.
+    /// </summary>
+    bool IsTooFarToHaul(Tile t);
+
     /// <summary>Lượng một món trong mọi kho của làng.</summary>
     int InStock(string item);
 
@@ -203,6 +209,13 @@ public sealed class Simulation : ISimulation
 
     public bool IsHome(TrangThaiDanLang villager) =>
         _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.IsHome(villager);
+
+    public bool IsTooFarToHaul(Tile t)
+    {
+        Region[] village = [.. _regions.Where(r => r.State.LangId == Region.LangId)];
+        bool hasHauler = village.SelectMany(r => r.State.DanLangList).Any(v => _data.DanLang[v.Loai].Lich.Any(l => l.Lam is RuleIds.LamViec or RuleIds.DungNha));
+        return hasHauler && Region.DongList.Exists(d => d.O == t && village.Any(r => r.Storage.Accepting(d.Mon).Any()) && !_here.Villagers.WillCollect(d));
+    }
 
     public int InStock(string item) => _here.Stock.InStock(item);
 
