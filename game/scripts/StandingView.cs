@@ -98,6 +98,9 @@ public partial class StandingView : Node2D
     public Vector2 PositionOf(TrangThaiBanChoi b) =>
         _player.Snap(_companions.TryGetValue(b.Id, out (Vector2 Before, Vector2 Now) at) ? at.Before.Lerp(at.Now, _part) : CenterOf(b));
 
+    /// <summary>Ngay trên đầu một người dân đang đứng yên, trên bản đồ.</summary>
+    public Vector2 HeadOf(TrangThaiDanLang v) => new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f) * WorldView.TilePx - new Vector2(0, HeightAbove(v.Loai, load: null));
+
     /// <summary>Từ tâm hộp va chạm tới ngay trên đầu, hoặc trên món đang ôm.</summary>
     public float HeightOf(TrangThaiBanChoi b) => HeightAbove(CompanionLook.Key(b.Id), load: null) + (b.Than.Tay == null ? 0 : LoadTagPx);
 
@@ -224,13 +227,17 @@ public partial class StandingView : Node2D
 
     private void AddVillager(List<(float, Action)> standing, TrangThaiDanLang v)
     {
-        Vector2 way = WayOf(v);
+        Vector2 way = WayOf(v), facingWay = way;
+        Pose? pose = way == Vector2.Zero ? _sim!.PoseOf(v) : null;
+        if (pose is { } doing) facingWay = new Vector2(doing.Toward.X - v.O.X, doing.Toward.Y - v.O.Y);
         // Vừa tới một ô thì BuocDi về 0, phần này âm: hình còn đi nốt bước cuối vào tâm ô đó.
         float walked = (v.BuocDi - 1 + _part) / _data.CanBang.BuocMoiO;
         Vector2 center = _player.Snap((new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f) + way * walked) * WorldView.TilePx);
         if (v.MoiVe) AddThing(standing, center - way * WorldView.TilePx + new Vector2(0, CartPx / 2f), "xe_trau", CartPx);
-        Huong facing = way.X > 0 ? Huong.Phai : way.X < 0 ? Huong.Trai : way.Y < 0 ? Huong.Len : Huong.Xuong;
-        AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, v.Viec is { TrangThai: TrangThaiViec.DangGanh } job ? job.Mon : null);
+        Huong facing = facingWay.X > 0 ? Huong.Phai : facingWay.X < 0 ? Huong.Trai : facingWay.Y < 0 ? Huong.Len : Huong.Xuong;
+        int stride = _sim!.Region.DanLang.Index().First(p => p.Item == v).Index * StrideOffset;
+        AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, v.Viec is { TrangThai: TrangThaiViec.DangGanh } job ? job.Mon : null,
+            lean: pose is { Kind: not RuleIds.TanGau } ? LeanOf(facing, stride) : Vector2.Zero);
     }
 
     /// <summary>

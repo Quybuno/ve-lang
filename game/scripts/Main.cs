@@ -28,6 +28,7 @@ public partial class Main : Node2D
     private SoundPlayer _sound = null!;
     private VolumePanel _volume = null!;
     private CompanionTags? _tags;
+    private VillagerTalk _chat = null!;
     private CompanionLog? _log;
     private Replay? _replay;
 
@@ -92,6 +93,9 @@ public partial class Main : Node2D
         _sound.Setup(data, sounds, _sim);
         _volume = GetNode<VolumePanel>("Hud/Volume");
         _volume.Setup(_display, () => _sound.Play(SoundData.Nut));
+        _chat = new VillagerTalk();
+        GetNode("Sky").AddChild(_chat);
+        _chat.Setup(_display, _sim, _standing);
         if (Together) SetUpCompanions(pictures);
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         if (news != null) _hud.ShowNews(_display.Chu[news]);
@@ -147,6 +151,7 @@ public partial class Main : Node2D
         _standing.OnStepped();
         _motion.OnStepped();
         _sound.OnStepped();
+        _chat.OnStepped(1.0 / _data.CanBang.BuocMoiGiay);
         _tags?.OnStepped();
         _log?.OnStepped();
         HandleEvents();

@@ -12,7 +12,7 @@ namespace VeLang.Game;
 /// </summary>
 public partial class CompanionTags : Node2D
 {
-    private const int NameSize = 24, TalkSize = 24, Gap = 4, Outline = 8, Padding = 8, MostTalking = 3, HudHeight = 104;
+    private const int NameSize = 24, Gap = 4, Outline = 8, MostTalking = 3, HudHeight = 104;
     private const double TalkSeconds = 3.5;
 
     /// <summary>Nghe được người cách chừng này ô.</summary>
@@ -59,7 +59,7 @@ public partial class CompanionTags : Node2D
     public override void _Draw()
     {
         if (_sim == null) return;
-        Color paper = new("#F5DFB0"), edge = new("#96633A"), ink = new("#4A2C1A"), light = new("#FFF8E8"), dark = new("#2B1E15"), own = new("#FFD65A");
+        Color light = new("#FFF8E8"), dark = new("#2B1E15"), own = new("#FFD65A");
         Transform2D toScreen = GetViewport().GetCanvasTransform();
         // Dải trên cùng đã có giờ, ngày và việc trước mắt, nên không vẽ tên ở đó.
         List<Rect2> taken = [new(0, 0, GetViewportRect().Size.X, HudHeight)];
@@ -71,13 +71,10 @@ public partial class CompanionTags : Node2D
             if (DrawName(_display.Chu[CompanionLook.Key(b.Id)], head, light, dark, taken) is not { } place) continue;
 
             if (!_talking.TryGetValue(b.Id, out (string Text, double) talk)) continue;
-            Vector2 words = _font.GetStringSize(talk.Text, fontSize: TalkSize);
-            Rect2 bubble = new(new Vector2(head.X - words.X / 2 - Padding, place.Position.Y - words.Y - 3 * Padding).Round(), words + new Vector2(2, 1) * 2 * Padding / 2);
+            Rect2 bubble = SpeechBubble.PlaceOf(_font, talk.Text, new Vector2(head.X, place.Position.Y));
             if (taken.Any(t => t.Intersects(bubble))) continue;
             taken.Add(bubble);
-            DrawRect(bubble, paper);
-            DrawRect(bubble, edge, filled: false, width: 3);
-            DrawString(_font, bubble.Position + new Vector2(Padding, Padding / 2f + _font.GetAscent(TalkSize)), talk.Text, fontSize: TalkSize, modulate: ink);
+            SpeechBubble.Draw(this, _font, talk.Text, bubble);
         }
     }
 

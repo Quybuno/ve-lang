@@ -4,7 +4,7 @@ namespace VeLang.Core;
 
 /// <summary>Dân làng: hộ mới dọn về, đi từng ô một theo lịch và theo việc đang chở, theo mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class VillagerSystem(
-    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, StorageSystem storage, AnimalSystem animals, HaulSystem hauls, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, CalendarSystem calendar, StorageSystem storage, AnimalSystem animals, HaulSystem hauls, ChoreSystem chores, List<IGameEvent> events)
 {
     public void Step()
     {
@@ -22,6 +22,15 @@ internal sealed class VillagerSystem(
     /// <summary>Đang ở trong nhà: tới giờ <c>o_nha</c> và đã về tới cửa nhà mình.</summary>
     public bool IsHome(TrangThaiDanLang v) =>
         !v.MoiVe && v.Viec == null && v.BuocDi == 0 && Doing(v) == RuleIds.ONha && v.O == HomeDoor(v);
+
+    public Pose? PoseOf(TrangThaiDanLang v)
+    {
+        if (v.MoiVe || v.Viec != null || v.BuocDi != 0 || v.OToi != v.O) return null;
+        string doing = Doing(v);
+        if (doing == RuleIds.TuHop) return v.O == chores.GatheringSeat(v) ? chores.Chatting(v) : null;
+        if (doing == RuleIds.DungNha) return v.O == Goal(v) ? new Pose(RuleIds.DungNha, v.O with { Y = v.O.Y - 1 }) : null;   // công trình luôn ở phía trên ô ra vào
+        return FreeTimeChore(v, doing) is { } chore && chore.Place == v.O ? chore.Pose : null;
+    }
 
     /// <summary>Hết ngày: hàng còn trên vai vào kho, việc chưa lấy hàng thì bỏ.</summary>
     public void Night()
@@ -94,16 +103,21 @@ internal sealed class VillagerSystem(
         : v.MoiVe ? HomeDoor(v)
         : Doing(v) switch
         {
-            RuleIds.LamViec => storage.FirstDoor() ?? v.O, // rảnh thì đứng chờ việc ở cửa kho
+            RuleIds.LamViec => FreeTimeChore(v, RuleIds.LamViec)?.Place ?? storage.FirstDoor() ?? v.O, // không có việc vặt thì đứng chờ ở cửa kho
             RuleIds.DungNha => data.CongTrinh[Site()!.Loai].AccessAt(Site()!.O),
-            RuleIds.ChamVatNuoi => CoopToVisit(v.O) ?? v.O,
+            RuleIds.ChamVatNuoi => FreeTimeChore(v, RuleIds.ChamVatNuoi)?.Place ?? CoopToVisit(v.O) ?? v.O,
+            RuleIds.TuHop => chores.GatheringSeat(v),
             RuleIds.Nghi => data.BanDo[state.BanDo].ChoNghi.TryGetValue(v.Loai, out Tile seat) ? seat : data.BanDo[state.BanDo].DiemNghi,
             _ => HomeDoor(v),
         };
 
+    /// <summary>Đang giờ làm mà không có việc thật thì làm việc vặt. Còn con đói cho ăn được thì chưa rảnh.</summary>
+    private (Tile Place, Pose Pose)? FreeTimeChore(TrangThaiDanLang v, string doing) =>
+        doing == RuleIds.LamViec || doing == RuleIds.ChamVatNuoi && !animals.CoopDoors().Any(animals.CanFeed) ? chores.ChoreFor(v) : null;
+
     /// <summary>Việc lúc này theo lịch. Không có gì đang dựng thì buổi dựng nhà thành buổi gánh hàng.</summary>
     private string Doing(TrangThaiDanLang v) =>
-        data.DanLang[v.Loai].DoingAt(time.Now) is var doing && doing == RuleIds.DungNha && Site() == null ? RuleIds.LamViec : doing;
+        data.DanLang[v.Loai].DoingAt(time.Now, calendar.IsRaining) is var doing && doing == RuleIds.DungNha && Site() == null ? RuleIds.LamViec : doing;
 
     /// <summary>Công trình đang dựng, đặt trước thì làm trước.</summary>
     private TrangThaiCongTrinh? Site() => state.CongTrinhList.Find(c => !data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));

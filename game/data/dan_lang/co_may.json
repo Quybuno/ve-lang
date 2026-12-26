@@ -5,9 +5,16 @@
     {"tu": "06:00", "lam": "cham_vat_nuoi"},
     {"tu": "11:00", "lam": "nghi"},
     {"tu": "13:00", "lam": "cham_vat_nuoi"},
-    {"tu": "17:00", "lam": "nghi"},
+    {"tu": "17:00", "lam": "tu_hop"},
     {"tu": "20:00", "lam": "o_nha"}
   ],
+  "lich_mua": [
+    {"tu": "06:00", "lam": "cham_vat_nuoi"},
+    {"tu": "11:00", "lam": "nghi"},
+    {"tu": "13:00", "lam": "cham_vat_nuoi"},
+    {"tu": "17:00", "lam": "o_nha"}
+  ],
+  "viec_vat": [{"dang": "rai_thoc", "gan": "chuong"}, {"dang": "noi_chuyen", "gan": "nguoi"}, {"dang": "quet_san", "gan": "chuong"}],
   "tang": [{"cong_cu": "gio", "sau_ngay": 2}],
   "loi": [
     {"id": "mua", "khi": {"mua": true}},

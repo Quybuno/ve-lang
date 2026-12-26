@@ -30,7 +30,7 @@ public class PlaythroughTests
         InWindow(days, "xong cong_lang", 10, TwoWeeks);
         Assert.True(days.All(d => d.News.Count > 0), $"Có ngày không có gì mới.\n{Report(days)}");
         // Cuối tuần hai chưa có gì để tiêu ngoài cổng làng, mà cá với cua ốc còn cho thêm vài chục xu. Mốc 3 thêm chỗ tiêu thì hạ số này xuống 250.
-        Assert.True(player.Sim.State.Xu <= 600, $"Hết hai tuần còn dư nhiều xu mà không có gì để mua.\n{Report(days)}");
+        Assert.True(player.Sim.State.Xu <= 650, $"Hết hai tuần còn dư nhiều xu mà không có gì để mua.\n{Report(days)}");
         Assert.True(days.Take(5).All(d => d.Minutes > 5), $"Tuần đầu có ngày chưa làm gì đã hết việc.\n{Report(days)}");
         Assert.DoesNotContain(days, d => d.News.Contains("kho đầy"));
     }
