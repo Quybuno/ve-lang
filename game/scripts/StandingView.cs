@@ -13,7 +13,7 @@ namespace VeLang.Game;
 /// </summary>
 public partial class StandingView : Node2D
 {
-    private const int DoorWidth = 8, DoorHeight = 10, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
+    private const int DoorWidth = 8, DoorHeight = 10, DoorwayHeight = 17, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
 
     /// <summary>Thuyền đậu bên phải bến, tính bằng ô.</summary>
     private const int BoatWidth = 5, BoatHeight = 2;
@@ -197,7 +197,7 @@ public partial class StandingView : Node2D
         if (PictureOf(c) is { } picture)
         {
             Pictures.DrawStanding(this, picture, new Vector2(ground.GetCenter().X, ground.End.Y), new Color(1, 1, 1, alpha));
-            if (lit) DrawRect(DoorRect(def, c.O), new Color(Color("cua_so_sang"), alpha));
+            if (lit) DrawRect(DoorwayRect(def, c.O), new Color(Color("cua_so_sang"), alpha));
         }
         else
         {
@@ -226,6 +226,13 @@ public partial class StandingView : Node2D
     {
         Tile door = def.DoorAt(origin);
         return new Rect2(door.X * WorldView.TilePx + (WorldView.TilePx - DoorWidth) / 2, door.Y * WorldView.TilePx - DoorHeight, DoorWidth, DoorHeight);
+    }
+
+    /// <summary>Lòng cửa trong hình thật: cùng cột với ô cửa, cao hơn, chừa 1 px ngưỡng cửa ở dưới. Hình nhà phải vẽ cửa khớp chỗ này để đèn tối nằm đúng trong cửa.</summary>
+    private static Rect2 DoorwayRect(CongTrinh def, Tile origin)
+    {
+        Rect2 door = DoorRect(def, origin);
+        return new Rect2(door.Position.X, door.End.Y - 1 - DoorwayHeight, DoorWidth, DoorwayHeight);
     }
 
     /// <summary>Mỗi món kho này nhận được một cột trên nền kho, theo thứ tự trong <c>mon.json</c>, cao theo lượng tồn.</summary>
