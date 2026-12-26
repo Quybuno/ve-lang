@@ -6,7 +6,7 @@ using VeLang.Data;
 
 namespace VeLang.Game;
 
-/// <summary>Các dòng của bảng mua bán với thuyền buôn: hàng trong kho bán được trước, rồi tới hạt giống, vật liệu và con giống.</summary>
+/// <summary>Các dòng của bảng mua bán với thuyền buôn: hàng thuyền bán trước, để mới mở ra đã thấy có gì mà tiêu xu, rồi tới hàng trong kho đem bán.</summary>
 public sealed class TradeMenu(GameData data, DisplayData display, ISimulation sim, Func<ICommand, Result> execute)
 {
     /// <summary>Có bao nhiêu xu, và lần sau thuyền ghé ngày nào.</summary>
@@ -18,12 +18,12 @@ public sealed class TradeMenu(GameData data, DisplayData display, ISimulation si
 
     public IReadOnlyList<Choice> Choices() =>
     [
-        .. data.Thuyen.ThuMua.Select(g => SellRow(g.Key, g.Value)),
         .. from g in data.Thuyen.Ban
-           let amount = data.Mon[g.Key].Loai == RuleIds.DoNhe ? data.Thuyen.LoBan : data.Thuyen.LoBanVatLieu
+           let amount = data.Thuyen.LotOf(data.Mon[g.Key])
            select Row(new BuyItem(g.Key, amount), Named("thuyen.ban", amount, display.Item(g.Key)), Price(g.Value * amount), $"mon.{g.Key}"),
         .. from a in data.Thuyen.BanVatNuoi
            select Row(new BuyAnimal(a.Key), Named("thuyen.ban", 1, display.Chu[$"vat_nuoi.{a.Key}"].ToLowerInvariant()), Price(a.Value), a.Key),
+        .. data.Thuyen.ThuMua.Select(g => SellRow(g.Key, g.Value)),
     ];
 
     /// <summary>Món kho không có vẫn giữ một dòng: để biết thuyền mua gì, và để các dòng không dồn lên khi vừa bán hết.</summary>

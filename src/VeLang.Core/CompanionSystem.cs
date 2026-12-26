@@ -378,8 +378,8 @@ internal sealed class CompanionSystem(
             if (boat.Ban.TryGetValue(crop.Hat, out int price) && CanPay(price * boat.LoBan, 0) && Body.TuiList.Where(s => s.Mon == crop.Hat).Sum(s => s.So) < 2 * boat.LoBan && NeedsSeeds(crop))
                 yield return new BuyItem(crop.Hat, boat.LoBan);
         foreach (string item in plans.Next().SelectMany(p => p.Def.ChiPhi.Keys).Distinct())
-            if (boat.Ban.TryGetValue(item, out int price) && plans.Wants(item) && CanPay(price * boat.LoBanVatLieu, data.BanChoi.ChuaXu) && Here.Stock.RoomFor(item) >= boat.LoBanVatLieu)
-                yield return new BuyItem(item, boat.LoBanVatLieu);
+            if (boat.Ban.TryGetValue(item, out int price) && plans.Wants(item) && CanPay(price * boat.LotOf(data.Mon[item]), data.BanChoi.ChuaXu) && Here.Stock.RoomFor(item) >= boat.LotOf(data.Mon[item]))
+                yield return new BuyItem(item, boat.LotOf(data.Mon[item]));
         foreach ((string animal, int price) in boat.BanVatNuoi)
             if (CanPay(price, data.BanChoi.ChuaXu)) yield return new BuyAnimal(animal);
     }

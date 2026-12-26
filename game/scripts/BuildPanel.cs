@@ -51,8 +51,8 @@ public partial class BuildPanel : Control
             int index = i;
             slot.Pressed += () => Picked?.Invoke(index);
             slot.AddChild(SlotContent(data.CongTrinh[buildable[i]]));
-            // Phím số để chọn, ở góc trên trái của ô.
-            Label number = SlotLabel($"{i + 1}");
+            // Phím số để chọn, ở góc trên trái của ô. Ô thứ mười là phím 0.
+            Label number = SlotLabel($"{(i + 1) % 10}");
             number.Position = new Vector2(12, 4);
             slot.AddChild(number);
             _slots.Add(slot);

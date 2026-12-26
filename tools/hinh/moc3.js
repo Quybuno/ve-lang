@@ -73,3 +73,24 @@ for (const [action, p] of Object.entries(USES)) save(p, 'dang.' + action);
 // Cần câu, mỗi khung 24 × 48, tay cầm ở (12, 24): quay xuống, lên, trái, phải. Ngọn cần ở đúng chỗ mã buộc dây, StandingView.RodTip.
 { const s = new P(24, 192); [[4, 4], [3, -19], [-10, -11], [10, -11]].forEach(([x, y], r) => { const f = new P(24, 48), n = Math.max(Math.abs(x), Math.abs(y)) * 2;
   for (let i = -4; i <= n; i++) { const k = i / n; f.set(Math.round(12 + x * k), Math.round(24 + y * k), M.treKho[i < n / 3 ? 2 : 4]); } s.put(outline(f), 0, r * 48); }); save(s, 'can_cau'); }
+
+// Cây bưởi đang mùa hoa: tán là mấy cụm lá tròn sáng ở trên bên trái, chấm hoa trắng. Nền 32 × 32, tán đua 8 px mỗi bên và 16 px phía trên.
+{ const p = new P(48, 48), L = M.la, blobs = [[12, 21, 11], [36, 21, 11], [24, 12, 11], [32, 28, 9], [17, 28, 9], [24, 22, 10]];
+  p.rect(20, 32, 8, 14, G[2]).rect(20, 32, 3, 14, G[3]).rect(26, 32, 2, 14, G[1]).rect(17, 44, 4, 3, G[2]).rect(27, 44, 4, 3, G[1]);
+  for (const [cx, cy, r] of blobs) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { if (x * x + y * y > r * r) continue; const s = Math.hypot(x + r * 0.35, y + r * 0.45) / r + ((x * 7 + y * 13 + x * y) & 3) * 0.05; p.set(cx + x, cy + y, L[s < 0.35 ? 5 : s < 0.72 ? 4 : s < 1.12 ? 3 : s < 1.42 ? 2 : 1]); }
+  for (const [x, y] of [[15, 9], [27, 6], [9, 17], [21, 15], [34, 13], [40, 20], [14, 26], [29, 23], [24, 31], [36, 29], [5, 23]]) p.rect(x, y, 2, 2, M.vua[4]).set(x + 1, y + 1, M.vua[3]);
+  const o = outline(p); for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (o.get(x, y) === O && y < 37) o.set(x, y, L[0]); save(o, 'cay_buoi.xong'); }
+
+// Hàng rào tre: cọc đứng, hai thanh ngang buộc lạt. Rộng đúng ba ô để hai đoạn đặt cạnh nhau thì liền.
+{ const p = new P(48, 20), T = M.treKho; for (const y of [6, 12]) p.rect(0, y, 48, 4, O).rect(0, y + 1, 48, 1, T[4]).rect(0, y + 2, 48, 1, T[2]);
+  for (let x = 1; x < 48; x += 8) { const top = x % 16 === 1 ? 1 : 2; p.rect(x, top, 6, 19 - top, O).rect(x + 1, top + 1, 4, 18 - top, T[3]).rect(x + 1, top + 1, 1, 18 - top, T[5]).rect(x + 4, top + 1, 1, 18 - top, T[2]).rect(x + 1, 10, 4, 1, T[1]).rect(x, 19, 6, 1, O); } save(p, 'hang_rao_tre.xong'); }
+
+const pole = from(['.##############.', '#cbbabbbabbbabb#', '.##############.'], { a: M.tre[1], b: M.tre[3], c: M.tre[5] });
+save(levels(pole, [[[0, 13]], [[0, 13], [0, 11]], [[0, 13], [0, 11], [0, 9]], [[0, 13], [0, 11], [0, 9], [0, 7], [0, 5]]]), 'mon.tre');
+save(new P(16, 16).put(outline(from(['..........', '....cc.bb.', '.cc.bbbba.', '.bbbbbba..', '..bba.a...', '...ggaa...', '....g.....', '..eeeeee..', '..edddde..', '...eddd...', '...eddd...', '..........'], { a: M.la[1], b: M.la[3], c: M.la[4], g: G[3], d: M.gach[2], e: M.gach[4] })), 3, 4), 'mon.cay_giong_buoi');
+save(new P(16, 16).put(outline(from(['..........', '.bbbbbbbb.', '.bcccccca.', '.rrrrrrrr.', '.bccggcca.', '.bcggGgca.', '.bccggcca.', '.baaaaaaa.', '..........'], { a: M.voi[2], b: M.voi[4], c: M.voi[3], r: M.ngoi[2], g: M.la[2], G: M.la[4] })), 3, 7), 'mon.che');
+
+// Chum nước sành, miệng đầy nước; đem về kho thì là cái chum không.
+const jar = water => from(['...######...', '..#ghhhhg#..', water ? '.#gwwWwwwg#.' : '.#gddddddg#.', '.##gggggg##.', '.#ccbbbbaa#.', '#cccbbbbbaa#', '#ccbbbbbbaa#', '#cbbbbbbbaa#', '#bggggggggg#', '#bbbbbbbaaa#', '.#bbbbbaaa#.', '.#abbbaaaa#.', '..#aaaaaa#..', '...######...'],
+  { a: M.goToi[1], b: M.goToi[2], c: M.goToi[4], g: M.goToi[3], h: M.goToi[4], w: M.nuoc[2], W: M.nuoc[4], d: M.goToi[0] });
+save(new P(16, 16).put(jar(true), 2, 2), 'chum_nuoc.xong'); save(new P(16, 16).put(jar(false), 2, 2), 'mon.chum');

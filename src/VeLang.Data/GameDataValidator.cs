@@ -159,6 +159,9 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Positive(boat.LoBanVatLieu, file, "lo_ban_vat_lieu");
         Amounts(boat.ThuMua, file, "thu_mua");
         Amounts(boat.Ban, file, "ban");
+        Amounts(boat.LoRieng ?? new Dictionary<string, int>(), file, "lo_rieng");
+        foreach (string item in boat.LoRieng?.Keys ?? [])
+            Check(boat.Ban.ContainsKey(item), file, $"lo_rieng.{item}", "Thuyền không bán món này.");
         foreach (string item in boat.ThuMua.Keys.Where(data.Mon.ContainsKey))
             Check(data.CongTrinh.Values.Any(c => c.Kho?.Loai.Contains(data.Mon[item].Loai) == true), file, $"thu_mua.{item}", "Hàng bán lấy từ kho, mà không kho nào nhận món này.");
         foreach (string item in boat.Ban.Keys.Where(data.Mon.ContainsKey))

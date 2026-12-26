@@ -1,0 +1,10 @@
+{
+  "id": "hang_rao_tre",
+  "nhom": "doi_song",
+  "kich_thuoc": [3, 1],
+  "cua": 1,
+  "chi_phi": {"tre": 10},
+  "so_dem": 0,
+  "cap_lang": 1,
+  "hinh": ["xong"]
+}
