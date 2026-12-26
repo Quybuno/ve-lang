@@ -19,6 +19,7 @@ public partial class Main : Node2D
     private WorldView _world = null!;
     private PlayerView _player = null!;
     private StandingView _standing = null!;
+    private WorkMotion _motion = null!;
     private Hud _hud = null!;
     private BuildView _build = null!;
     private BagBar _bag = null!;
@@ -73,7 +74,8 @@ public partial class Main : Node2D
         GetNode<TargetView>("Target").Setup(data, _sim);
         _player.Setup(data, pictures, _sim);
         _standing = GetNode<StandingView>("Standing");
-        _standing.Setup(data, _display, pictures, _sim, _player);
+        _motion = new WorkMotion(data, sounds, _sim);
+        _standing.Setup(data, _display, pictures, _sim, _player, _motion);
         _choice = GetNode<ChoicePanel>("Hud/Choice");
         _choice.Setup(icons);
         _bag = GetNode<BagBar>("Hud/Bag");
@@ -143,6 +145,7 @@ public partial class Main : Node2D
         _sim!.Step(move);
         _player.OnStepped();
         _standing.OnStepped();
+        _motion.OnStepped();
         _sound.OnStepped();
         _tags?.OnStepped();
         _log?.OnStepped();
@@ -243,6 +246,7 @@ public partial class Main : Node2D
         if (morning || events.Any(e => e is RegionEntered)) _player.OnMovedAway();
         if (morning && _replay == null && _save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
         _sound.OnEvents(events);
+        _motion.OnEvents(events);
         _log?.OnEvents(events);
         // Đồ trên đất và người thì StandingView vẽ lại từng khung hình, nên nền chỉ cần vẽ lại khi một việc ở ngay vùng này vừa xong.
         if (events.Any(e => e is not (CompanionStuck or CompanionDid) || e is CompanionDid { What: ActionDone } did && did.RegionId == _sim.Region.VungId)) _world.QueueRedraw();

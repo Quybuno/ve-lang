@@ -47,6 +47,18 @@ public partial class SoundTests
     public void Night_sound_goes_on_when_the_clock_stops_at_midnight() =>
         Assert.True(new KhiPhat(Time("19:00"), Time("24:00")).Fits(Time("24:00"), raining: false, "lang_cu"));
 
+    /// <summary>Tiếng và dáng bổ tới của người chơi cùng lấy nhịp ở đây.</summary>
+    [Fact]
+    public void Only_work_with_a_beat_strikes_again()
+    {
+        SoundData sounds = SoundData.Load(RealData.Files(), Data);
+        Assert.Equal(30, sounds.StepsBetween("chat_cay", stepsPerSecond: 60));
+        Assert.Null(sounds.StepsBetween("cat_co", stepsPerSecond: 60));
+        Assert.Null(sounds.StepsBetween("viec_khong_co", stepsPerSecond: 60));
+        // Nhịp ngắn hơn một bước thì vẫn phải là một bước, không được là 0.
+        Assert.Equal(1, sounds.StepsBetween("chat_cay", stepsPerSecond: 1));
+    }
+
     [Theory]
     [InlineData("\"lam.chat_cay\"", "\"lam.chat_da\"", "tieng.lam.chat_da")]
     [InlineData("\"buoc.co\"", "\"buoc.song\"", "tieng.buoc.song")]
