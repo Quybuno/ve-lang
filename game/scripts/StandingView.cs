@@ -47,6 +47,12 @@ public partial class StandingView : Node2D
     /// <summary>Người chơi máy bước lệch nhau chừng này bước, để cả đám không giậm chân cùng nhịp.</summary>
     private const int StrideOffset = 7;
 
+    /// <summary>Vật nuôi đi mấy ô một giây; vuốt ve thì nảy cao chừng này trong chừng này giây.</summary>
+    private const float AnimalSpeed = 2, HopPx = 5, HopSeconds = 0.4f;
+
+    /// <summary>Chậu hoa đứng cách giữa cửa chừng này.</summary>
+    private const int FlowerPx = 13;
+
     /// <summary>Khóa của người chơi trong <c>mau_tam.json</c> và <c>res://art</c>.</summary>
     public const string PlayerKey = "nguoi_choi";
 
@@ -67,6 +73,13 @@ public partial class StandingView : Node2D
 
     /// <summary>Chỗ đứng của người chơi máy ở bước trước và bước này.</summary>
     private readonly Dictionary<string, (Vector2 Before, Vector2 Now)> _companions = [];
+
+    /// <summary>Chỗ đứng đang vẽ của mỗi con vật trong ngày, để con nào đổi chỗ thì đi tới chứ không hiện ra ở đó.</summary>
+    private readonly Dictionary<int, Vector2> _animals = [];
+    private int _animalDay;
+
+    /// <summary>Con vừa được vuốt ve và bước lúc đó.</summary>
+    private (int Id, int Step)? _hop;
 
     /// <summary>Công trình đang được nhấc lên để dời thì vẽ mờ ở chỗ cũ.</summary>
     public int? LiftedId { get; set; }
@@ -95,6 +108,7 @@ public partial class StandingView : Node2D
         _steps++;
         foreach (TrangThaiDanLang v in _sim!.Region.DanLang)
             if (v.OToi != v.O) _lastWays[v.Loai] = (WayOf(v), _steps);
+        MoveAnimals();
         foreach (TrangThaiBanChoi b in _sim.State.BanChoi ?? [])
         {
             Vector2 now = CenterOf(b), before = _companions.TryGetValue(b.Id, out (Vector2, Vector2 Now) last) ? last.Now : now;
@@ -143,7 +157,8 @@ public partial class StandingView : Node2D
         AddCrops(standing);
         AddLandmarks(standing);
         AddBoat(standing);
-        foreach (IGrouping<int, TrangThaiVatNuoi> animals in _sim.Region.VatNuoi.GroupBy(a => a.Chuong)) AddAnimals(standing, animals.Key, [.. animals]);
+        AddAnimals(standing);
+        AddFlowers(standing);
         foreach (TrangThaiDanLang v in _sim.Region.DanLang)
             if (!_sim.IsHome(v)) AddVillager(standing, v);
         foreach ((int i, TrangThaiBanChoi b) in (_sim.State.BanChoi ?? []).Index())
@@ -218,20 +233,86 @@ public partial class StandingView : Node2D
         }));
     }
 
-    /// <summary>Con chưa ăn ra đứng trước chuồng chờ, con ăn rồi ở trong chuồng. Nhìn từ xa là biết đã cho ăn chưa.</summary>
-    private void AddAnimals(List<(float, Action)> standing, int coopId, IReadOnlyList<TrangThaiVatNuoi> animals)
+    /// <summary>Con chưa ăn xếp hàng trước chuồng chờ, con ăn rồi thì kiếm ăn quanh sân hoặc ở trong chuồng. Nhìn từ xa là biết đã cho ăn chưa.</summary>
+    private void AddAnimals(List<(float, Action)> standing)
     {
-        TrangThaiCongTrinh coop = _sim!.Region.CongTrinh.First(c => c.Id == coopId);
-        Rect2 ground = GroundOf(coop);
-        float width = ground.Size.X / _data.CongTrinh[coop.Loai].Nuoi!.Values.Sum();
-        for (int i = 0; i < animals.Count; i++)
+        foreach (TrangThaiVatNuoi animal in _sim!.Region.VatNuoi)
         {
-            string id = animals[i].Loai;
-            float x = ground.Position.X + (i + 0.5f) * width;
-            if (!animals[i].DaAn) AddThing(standing, new Vector2(x, ground.End.Y + (WorldView.TilePx + AnimalPx) / 2f), id, AnimalPx);
-            else if (PictureOf(coop) == null)
-                standing.Add((ground.End.Y, () => DrawSquare(new Vector2(x, ground.Position.Y + WorldView.TilePx / 2f), AnimalPx, Color(id))));
+            if (!_animals.TryGetValue(animal.Id, out Vector2 foot))
+            {
+                if (_sim.PlaceOf(animal) == null) continue;
+                foot = FootOf(animal);   // giờ đang dừng mà vừa mở bản lưu hoặc sang vùng
+            }
+            float since = _hop is { } hop && hop.Id == animal.Id ? (float)(_steps - hop.Step) / _data.CanBang.BuocMoiGiay : 1;
+            Vector2 jump = since < HopSeconds ? new Vector2(0, -HopPx * Mathf.Sin(since / HopSeconds * Mathf.Pi)) : Vector2.Zero;
+            string id = animal.Loai;
+            standing.Add((foot.Y, () =>
+            {
+                Vector2 at = (foot + jump).Round();
+                if (_pictures.Find(id) is { } picture) Pictures.DrawStanding(this, picture, at, Colors.White);
+                else DrawSquare(at - new Vector2(0, AnimalPx / 2f), AnimalPx, Color(id));
+            }));
         }
+    }
+
+    /// <summary>Con vật vừa được vuốt ve thì nảy lên một cái.</summary>
+    public void Hop(int animalId) => _hop = (animalId, _steps);
+
+    private void MoveAnimals()
+    {
+        // Sáng ra con nào cũng đã ở chỗ mới, không chạy từ chỗ tối qua tới.
+        if (_animalDay != _sim!.State.Ngay) _animals.Clear();
+        _animalDay = _sim.State.Ngay;
+        foreach (TrangThaiVatNuoi animal in _sim.Region.VatNuoi)
+        {
+            bool outside = _sim.PlaceOf(animal) != null;
+            Vector2 goal = FootOf(animal);
+            if (_animals.TryGetValue(animal.Id, out Vector2 now)) now = now.MoveToward(goal, AnimalSpeed * WorldView.TilePx / _data.CanBang.BuocMoiGiay);
+            else if (outside) now = goal;
+            else continue;
+            if (!outside && now == goal) _animals.Remove(animal.Id);
+            else _animals[animal.Id] = now;
+        }
+    }
+
+    /// <summary>Chân con vật ở chỗ nó đang đứng hoặc đang muốn tới; ở trong chuồng thì là cửa chuồng.</summary>
+    private Vector2 FootOf(TrangThaiVatNuoi animal)
+    {
+        TrangThaiCongTrinh coop = _sim!.Region.CongTrinh.First(c => c.Id == animal.Chuong);
+        CongTrinh def = _data.CongTrinh[coop.Loai];
+        Vector2 ofTile = new(WorldView.TilePx / 2f, (WorldView.TilePx + AnimalPx) / 2f);
+        if (animal.DaAn) return (_sim.PlaceOf(animal) ?? def.DoorAt(coop.O)) is var t ? new Vector2(t.X, t.Y) * WorldView.TilePx + ofTile : default;
+        int index = _sim.Region.VatNuoi.Where(a => a.Chuong == coop.Id).ToList().IndexOf(animal);
+        Rect2 ground = GroundOf(coop);
+        return new Vector2(ground.Position.X + (index + 0.5f) * ground.Size.X / def.Nuoi!.Values.Sum(), ground.End.Y + ofTile.Y);
+    }
+
+    /// <summary>Ai đã thân với người chơi hết mức thì trồng hoa hai bên cửa nhà.</summary>
+    private void AddFlowers(List<(float, Action)> standing)
+    {
+        foreach (TrangThaiDanLang v in _sim!.Region.DanLang)
+        {
+            if (_sim.FriendshipWith(v.Loai) < _data.CanBang.ThanThiet.Muc.Count) continue;
+            TrangThaiCongTrinh house = _sim.Region.CongTrinh.First(c => c.Id == v.Nha);
+            Tile door = _data.CongTrinh[house.Loai].DoorAt(house.O);
+            foreach (int side in (int[])[-1, 1])
+            {
+                Vector2 foot = new Vector2(door.X + 0.5f, door.Y) * WorldView.TilePx + new Vector2(side * FlowerPx, 3);
+                standing.Add((foot.Y, () => DrawFlowers(foot)));
+            }
+        }
+    }
+
+    private void DrawFlowers(Vector2 foot)
+    {
+        if (_pictures.Find("chau_hoa") is { } picture)
+        {
+            Pictures.DrawStanding(this, picture, foot, Colors.White);
+            return;
+        }
+        DrawRect(new Rect2(foot + new Vector2(-3, -4), 6, 4), Color("chau_hoa"));
+        DrawRect(new Rect2(foot + new Vector2(-4, -8), 8, 4), Color("cay_non"));
+        foreach (Vector2 bloom in (Vector2[])[new(-4, -9), new(-1, -11), new(2, -8)]) DrawRect(new Rect2(foot + bloom, 2, 2), Color("hoa"));
     }
 
     private void AddVillager(List<(float, Action)> standing, TrangThaiDanLang v)

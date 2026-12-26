@@ -62,6 +62,12 @@ public interface ISimulation
     /// <summary>Người này đang đứng làm gì, null khi đang đi, đang gánh hay chỉ đứng nghỉ.</summary>
     Pose? PoseOf(TrangThaiDanLang villager);
 
+    /// <summary>Ô con vật của vùng này đang đứng, null khi ở trong chuồng.</summary>
+    Tile? PlaceOf(TrangThaiVatNuoi animal);
+
+    /// <summary>Đã thân với người này tới mức nào, 0 là chưa.</summary>
+    int FriendshipWith(string villagerId);
+
     /// <summary>Lượng một món trong mọi kho của làng.</summary>
     int InStock(string item);
 
@@ -92,6 +98,7 @@ public sealed class Simulation : ISimulation
     private readonly CalendarSystem _calendar;
     private readonly LevelSystem _levels;
     private readonly HelpSystem _help;
+    private readonly FriendshipSystem _friends;
     private readonly CompanionPlans _plans;
     private readonly List<Region> _regions = [];
     private readonly List<CompanionSystem> _companions = [];
@@ -111,6 +118,7 @@ public sealed class Simulation : ISimulation
         _calendar = new CalendarSystem(data, state);
         _levels = new LevelSystem(data, state);
         _help = new HelpSystem(data, state);
+        _friends = new FriendshipSystem(data, state, _events);
         _plans = new CompanionPlans(data, state, _levels, _calendar, _regions);
         AddNewRegions();
         foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _calendar, _levels, _help, _bag, _regions, _events));
@@ -133,7 +141,7 @@ public sealed class Simulation : ISimulation
     {
         BanDo map = data.BanDo.Values.First(data.HasBed);
         TrangThaiNguoiChoi player = new(map.LangId, map.VungId, x: 0, y: 0, Huong.Xuong, tay: null, dangLam: null, tui: [.. data.CanBang.BanDau.Select(g => new SoHang(g.Key, g.Value))], dangChon: null, cauCa: null, soLanCau: 0);
-        Simulation sim = new(data, new GameState(ngay: 1, buocTrongNgay: 0, idKe: 1, xu: 0, doCuDaTrao: [], congCu: [], player, vung: [], giuLai: []));
+        Simulation sim = new(data, new GameState(ngay: 1, buocTrongNgay: 0, idKe: 1, xu: 0, doCuDaTrao: [], congCu: [], player, vung: [], giuLai: [], thanThiet: []));
         sim.PutPlayerAtHome();
         sim.AddCompanions(withCompanions);
         return sim;
@@ -178,6 +186,8 @@ public sealed class Simulation : ISimulation
         SetKeep c => StockHere() is { } stock && stock.ContainsKey(c.ItemId) && c.Amount >= 0 ? Result.OK : Result.KHONG_CO_GI,
         SellGoods or BuyItem or BuyAnimal => _here.Actions.CheckTrade(command),
         GiveRelic c => _here.Actions.CheckGive(c.ItemId),
+        GiveGift c => _here.Actions.CheckGift(c.ItemId),
+        NameAnimal c => _here.Animals.CheckName(c.AnimalId, c.Name),
         TakeTool c => _here.Actions.CheckTakeTool(c.ToolId),
         PutDown => _here.Actions.CheckPutDown(),
         SelectItem c => _bag.Has(c.ItemId) ? Result.OK : Result.KHONG_CO_GI,
@@ -199,6 +209,8 @@ public sealed class Simulation : ISimulation
             case SetKeep c: _here.Stock.SetKeep(c.ItemId, c.Amount); break;
             case SellGoods or BuyItem or BuyAnimal: _here.Actions.Trade(command); break;
             case GiveRelic c: _here.Actions.Give(c.ItemId); break;
+            case GiveGift c: _here.Actions.Gift(c.ItemId); break;
+            case NameAnimal c: _here.Animals.Name(c.AnimalId, c.Name); break;
             case TakeTool c: _here.Actions.TakeTool(c.ToolId); break;
             case PutDown: _here.Actions.PutDown(); break;
             case SelectItem c: _bag.Select(c.ItemId); break;
@@ -232,6 +244,10 @@ public sealed class Simulation : ISimulation
 
     public Pose? PoseOf(TrangThaiDanLang villager) =>
         _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.PoseOf(villager);
+
+    public Tile? PlaceOf(TrangThaiVatNuoi animal) => _here.Animals.PlaceOf(animal);
+
+    public int FriendshipWith(string villagerId) => _friends.LevelOf(villagerId);
 
     public int InStock(string item) => _here.Stock.InStock(item);
 

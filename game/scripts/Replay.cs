@@ -74,6 +74,8 @@ public sealed class Replay
         nameof(Sleep) => new Sleep(),
         nameof(SelectItem) => new SelectItem(line[2]),
         nameof(GiveRelic) => new GiveRelic(line[2]),
+        nameof(GiveGift) => new GiveGift(line[2]),
+        nameof(NameAnimal) => new NameAnimal(Number(line[2]), string.Join(' ', line[3..])),
         nameof(TakeTool) => new TakeTool(line[2]),
         nameof(BuyAnimal) => new BuyAnimal(line[2]),
         nameof(BuyItem) => new BuyItem(line[2], Number(line[3])),

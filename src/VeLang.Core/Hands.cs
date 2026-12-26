@@ -20,7 +20,7 @@ internal sealed class Hands
         Drying = new DryingSystem(player, state, map, Storage, calendar);
         Resources = new ResourceSystem(data, game, state, map, region.Access, Storage, calendar);
         Actions = new ActionSystem(data, player, map, Movement, Storage, Resources, new RuinSystem(game, state, map, Movement, Storage, events), Fields, Drying,
-            region.Animals, region.Hauls, new TradeSystem(data, game, state, calendar, region.Stock, Bag, all, events), new TalkSystem(data, game, state, calendar, Bag, region.Villagers, events),
+            region.Animals, region.Hauls, new TradeSystem(data, game, state, calendar, region.Stock, Bag, all, events), new TalkSystem(data, game, state, calendar, Bag, region.Villagers, new FriendshipSystem(data, game, events), events),
             new FishingSystem(data, game, player, state, map, Movement, Storage, calendar, events), new ToolBox(data, game, companions?.CongCu), events, companions?.GiayLam);
     }
 

@@ -6,5 +6,6 @@
   "thuyen": "#835330", "xe_trau": "#46424A", "ga": "#C24B28", "cay_non": "#74B43A", "cay_chin": "#E8963A", "mon.go": "#AB733F",
   "mon.rom": "#FBE49C", "mon.ngo": "#F5C645", "mon.trung": "#FFFBEA", "mon.hat_ngo": "#BC8428", "bong_duoc": "#5FD98A", "bong_hong": "#E2452E",
   "tam_kho": "#FFDF66",
-  "ban_choi.an": "#B9373A", "ban_choi.an.toc": "#2C222F", "ban_choi.binh": "#4A8A58", "ban_choi.binh.toc": "#2C222F", "ban_choi.cuc": "#CC8D38", "ban_choi.cuc.toc": "#2C222F"
+  "ban_choi.an": "#B9373A", "ban_choi.an.toc": "#2C222F", "ban_choi.binh": "#4A8A58", "ban_choi.binh.toc": "#2C222F", "ban_choi.cuc": "#CC8D38", "ban_choi.cuc.toc": "#2C222F",
+  "chau_hoa": "#A5553A", "hoa": "#B9373A"
 }

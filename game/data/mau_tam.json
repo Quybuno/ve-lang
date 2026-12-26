@@ -33,5 +33,6 @@
   "ban_choi.quan": "#6B4336", "ban_choi.quan.toc": "#6F463C",
   "ban_choi.son": "#6B4336", "ban_choi.son.toc": "#A35A36",
   "ban_choi.thao": "#4A8A58", "ban_choi.thao.toc": "#2C222F", "ban_choi.thao.non": "#E2B765",
-  "ban_choi.tu": "#3F5A8C", "ban_choi.tu.toc": "#A35A36", "ban_choi.tu.non": "#E2B765"
+  "ban_choi.tu": "#3F5A8C", "ban_choi.tu.toc": "#A35A36", "ban_choi.tu.non": "#E2B765",
+  "chau_hoa": "#A5553A", "hoa": "#B9373A"
 }

@@ -134,7 +134,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         Read();
         if (_sim.TalkHere()?.Tool is { } tool && _sim.Execute(new TakeTool(tool)) == Result.OK) See($"được {tool}");
         // Chuyện chỉ kể ngày mưa là chuyện mới; các câu khác nhắc việc nên không tính.
-        if (_sim.TalkHere()?.Lines[0] is { } line && _data.DanLang[person.Loai].Loi!.First(l => l.Id == line).Khi is { TuNgay: not null, DenNgay: not null } or { TuNgay: not null, Mua: true }) See($"nghe {line}");
+        if (_sim.TalkHere()?.Lines[0] is { } line && _data.DanLang[person.Loai].Loi!.First(l => l.Id == line).Khi is { TuNgay: not null, DenNgay: not null } or { TuNgay: not null, Mua: true } or { ThanThiet: not null }) See($"nghe {line}");
         return true;
     }
 

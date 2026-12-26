@@ -2,6 +2,7 @@
   "id": "ba_to",
   "nhan_do_cu": ["gach_hoa", "chum_sanh", "noi_dong"],
   "dap_le": {"gach_hoa": {"ma_lua": 24}, "chum_sanh": {"hat_dau_nanh": 24}},
+  "thich": ["oc", "cua"],
   "lich": [
     {"tu": "06:00", "lam": "nghi"},
     {"tu": "17:00", "lam": "tu_hop"},
@@ -20,6 +21,8 @@
     {"id": "ke_khoi_bep", "khi": {"tu_ngay": 14, "den_ngay": 14}},
     {"id": "mua", "khi": {"mua": true}},
     {"id": "cho_nha_xong", "khi": {"dang_dung": true, "chua_co_nguoi": "chu_kha"}},
+    {"id": "than_hon", "khi": {"than_thiet": 1}},
+    {"id": "than_ngay_cuoi", "khi": {"than_thiet": 2}},
     {"id": "co_may", "khi": {"co_nguoi": "chu_kha", "chua_co_nguoi": "co_may"}},
     {"id": "gieng", "khi": {"co_nguoi": "chu_kha", "chua_co_cong_trinh": "gieng"}},
     {"id": "kho_thoc", "khi": {"co_nguoi": "co_may", "chua_co_cong_trinh": "kho_thoc"}},
@@ -30,6 +33,7 @@
     {"id": "gach_hoa", "khi": {"da_trao": "gach_hoa"}},
     {"id": "chum_sanh", "khi": {"da_trao": "chum_sanh"}},
     {"id": "noi_dong", "khi": {"da_trao": "noi_dong"}},
+    {"id": "thich_oc"},
     {"id": "nuoc_che"},
     {"id": "cay_da"}
   ]

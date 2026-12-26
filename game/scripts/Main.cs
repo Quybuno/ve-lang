@@ -15,6 +15,9 @@ public partial class Main : Node2D
     /// <summary>Mỗi lần bấm nút thêm bớt ở cửa kho thì mức để dành đổi chừng này.</summary>
     private const int KeepStep = 5;
 
+    /// <summary>Đặt tên cho con vật thì đưa ra chừng này tên.</summary>
+    private const int NamesOffered = 7;
+
     private Simulation? _sim;
     private GameData _data = null!;
     private DisplayData _display = null!;
@@ -143,8 +146,8 @@ public partial class Main : Node2D
             if (!_replay.Advance(_data, Execute, Step)) GetTree().Quit();
             return;
         }
-        // Giữ E thì làm tiếp việc kế, trừ việc phải hỏi trước, và câu cá vì phải bấm đúng lúc. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
-        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { } hint && !RuleIds.AskingActions.Contains(hint.ActionId) && !RuleIds.FishingActions.Contains(hint.ActionId)) Work();
+        // Giữ E thì làm tiếp việc kế, trừ việc phải hỏi trước, vuốt ve, và câu cá vì phải bấm đúng lúc. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
+        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { } hint && !RuleIds.AskingActions.Contains(hint.ActionId) && !RuleIds.FishingActions.Contains(hint.ActionId) && hint.ActionId != RuleIds.VuotVe) Work();
         Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
     }
 
@@ -220,6 +223,19 @@ public partial class Main : Node2D
         _choice.Open(_display.Chu["hoi.mua_ban"], _display.Chu["nut.thoi"], menu.Choices, stays: true, menu.Note);
     }
 
+    /// <summary>Con vật chưa có tên thì hỏi tên, vài tên chưa con nào dùng.</summary>
+    private void ChooseName(TrangThaiVatNuoi animal)
+    {
+        HashSet<string?> used = [.. _sim!.State.Vung.SelectMany(v => v.VatNuoi).Select(a => a.Ten)];
+        _choice.Open(_display.Chu["hoi.dat_ten"], _display.Chu["nut.de_sau"], () =>
+        [
+            .. _display.Chu[$"ten_goi.{animal.Loai}"].Split('|').Where(name => !used.Contains(name)).Take(NamesOffered).Select(name => new Choice(name, "", () =>
+            {
+                if (Execute(new NameAnimal(animal.Id, name)) == Result.OK) _hud.ShowNews(_display.Text("tin.dat_ten", ("ten", name)));
+            })),
+        ]);
+    }
+
     /// <summary>Chỉ có trong Mốc 1, để chơi thử lại từ đầu.</summary>
     private void StartOver()
     {
@@ -254,6 +270,13 @@ public partial class Main : Node2D
         if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
             if (cleared.Relic is { } relic) _hud.ShowRelic(relic);
+        foreach (FriendshipRaised raised in events.OfType<FriendshipRaised>())
+            _hud.ShowNews(_display.Text("tin.than_hon", ("ten", _display.Chu[$"dan_lang.{raised.VillagerId}"])));
+        foreach (AnimalPetted petted in events.OfType<AnimalPetted>())
+        {
+            _standing.Hop(petted.Id);
+            if (_replay == null && _sim.Region.VatNuoi.First(a => a.Id == petted.Id) is { Ten: null } unnamed) ChooseName(unnamed);
+        }
         foreach (ToolGiven gift in events.OfType<ToolGiven>())
             _hud.ShowNews(_display.Text("tin.cong_cu", ("ten", _display.Chu[$"dan_lang.{gift.VillagerId}"]), ("cong_cu", _display.Chu[$"cong_cu.{gift.ToolId}"].ToLowerInvariant())));
         if (morning || events.Any(e => e is RegionEntered)) _player.OnMovedAway();

@@ -25,6 +25,7 @@ public sealed record CanBang(
     ChiSoTui Tui,
     IReadOnlyDictionary<string, int> BanDau,
     IReadOnlyDictionary<string, int> GiuLai,
+    ChiSoThanThiet ThanThiet,
     IReadOnlyList<string> DungDuoc)
 {
     /// <summary>Số bước từ <c>gio_day</c> tới <c>gio_dung</c>.</summary>
@@ -49,6 +50,15 @@ public sealed record ChiSoNguoiChoi(double TocDo, int SucGanh, Box HopChan);
 /// <param name="GiayCho">Thả câu rồi chờ từ mấy tới mấy giây thì phao chìm.</param>
 /// <param name="GiayCan">Phao chìm trong chừng này giây, bấm lúc đó mới được cá.</param>
 public sealed record ChiSoCauCa(IReadOnlyList<double> GiayCho, double GiayCan);
+
+/// <param name="DiemThich">Điểm khi tặng đúng món người đó thích.</param>
+/// <param name="DiemKhac">Điểm của mọi món khác. Không món nào bị trừ.</param>
+/// <param name="Muc">Tổng điểm để lên từng mức, tăng dần.</param>
+/// <param name="TamThichGan">Nhà cách thứ mình thích nhiều nhất chừng này ô thì coi là ở gần, đo từ cửa tới cửa.</param>
+public sealed record ChiSoThanThiet(int DiemThich, int DiemKhac, IReadOnlyList<int> Muc, int TamThichGan)
+{
+    public int LevelAt(int points) => Muc.Count(needed => points >= needed);
+}
 
 /// <param name="SoLoai">Số món khác nhau đựng được.</param>
 /// <param name="MoiLoai">Số đơn vị tối đa của mỗi món.</param>
@@ -206,6 +216,8 @@ public sealed record VatNuoi(
 /// <param name="Tang">Công cụ người này cho, khi đã ở làng đủ lâu.</param>
 /// <param name="ViecVat">Việc làm cho có lúc rảnh trong giờ làm, lần lượt từng dòng. Null thì đứng chờ việc.</param>
 /// <param name="LichMua">Lịch của ngày mưa. Null thì như ngày thường.</param>
+/// <param name="Thich">Những món người này thích được tặng.</param>
+/// <param name="ThichGan">Loại công trình mà người này thích ở gần.</param>
 /// <param name="Loi">Những điều người này hay nói, xếp từ đáng nói nhất. Null thì không bắt chuyện được.</param>
 public sealed record DanLang(
     string Id,
@@ -218,7 +230,9 @@ public sealed record DanLang(
     IReadOnlyList<LoiThoai>? Loi = null,
     IReadOnlyList<QuaCongCu>? Tang = null,
     IReadOnlyList<ViecVat>? ViecVat = null,
-    IReadOnlyList<MucLich>? LichMua = null) : IDefinition
+    IReadOnlyList<MucLich>? LichMua = null,
+    IReadOnlyList<string>? Thich = null,
+    string? ThichGan = null) : IDefinition
 {
     /// <summary>Việc trong lịch lúc này: dòng cuối cùng đã tới giờ.</summary>
     public string DoingAt(ClockTime time, bool raining) => (raining && LichMua != null ? LichMua : Lich).Last(l => l.Tu <= time).Lam;
@@ -248,6 +262,8 @@ public sealed record LoiThoai(string Id, KhiNao? Khi = null);
 /// <param name="CoNguoi">Người này đã ở làng.</param>
 /// <param name="ChuaCoNguoi">Người này chưa về.</param>
 /// <param name="DaTrao">Món đồ cũ này đã trao rồi.</param>
+/// <param name="ThanThiet">Đã thân với người này từ mức này trở lên.</param>
+/// <param name="GanThuThich">Nhà người này ở gần thứ ghi trong <c>thich_gan</c>.</param>
 public sealed record KhiNao(
     int? TuNgay = null,
     int? DenNgay = null,
@@ -258,7 +274,9 @@ public sealed record KhiNao(
     string? ChuaCoCongTrinh = null,
     string? CoNguoi = null,
     string? ChuaCoNguoi = null,
-    string? DaTrao = null);
+    string? DaTrao = null,
+    int? ThanThiet = null,
+    bool GanThuThich = false);
 
 public sealed record MucLich(ClockTime Tu, string Lam);
 
@@ -346,6 +364,12 @@ public static class RuleIds
     /// Câu cá, mỗi lần bấm là một việc xong ngay: thả câu, đang chờ phao chìm mà bấm thì thả lại, phao chìm mà bấm thì được cá.
     /// </summary>
     public const string CauCa = "cau_ca", ChoCa = "cho_ca", GiatCan = "giat_can";
+
+    /// <summary>Vuốt ve con vật đang ở ngoài chuồng: xong ngay, chỉ để vui.</summary>
+    public const string VuotVe = "vuot_ve";
+
+    /// <summary>Tên đặt cho con vật dài nhất chừng này chữ.</summary>
+    public const int LongestName = 14;
 
     /// <summary>Phải bấm từng lần, giữ phím E không làm thay được.</summary>
     public static IReadOnlyList<string> FishingActions { get; } = [CauCa, ChoCa, GiatCan];

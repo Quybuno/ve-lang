@@ -20,9 +20,13 @@ public static class Texts
         map.RuinOn(hint.Tile) is { } ruin
             ? display.Text($"viec.{hint.ActionId}", ("lop", display.Chu[$"lop.{ruin.Layer.Id}"]), ("nhat", ruin.HitsLeft))
         : hint.VillagerId is { } person ? display.Text($"viec.{hint.ActionId}", ("ten", display.Chu[$"dan_lang.{person}"]))
+        : hint.Animal is { } animal ? display.Text($"viec.{hint.ActionId}", ("ten", display.NameOf(animal)))
         : hint.ItemId is { } seed && data.CropFrom(seed) is { } crop
             ? display.Text($"viec.{hint.ActionId}", ("mon", display.Item(seed)), ("dem", crop.SoDemChin), ("ra", display.Goods(crop.Ra)))
             : display.Chu[$"viec.{hint.ActionId}"];
+
+    /// <summary>Tên người chơi đặt, chưa đặt thì gọi theo loài.</summary>
+    public static string NameOf(this DisplayData display, TrangThaiVatNuoi animal) => animal.Ten ?? display.Chu[$"vat_nuoi.{animal.Loai}"].ToLowerInvariant();
 
     /// <summary>Một câu về thứ đang nhìn. Công trình dựng được thì dùng lại câu mô tả ở màn dựng nhà.</summary>
     public static string Sight(this DisplayData display, string id, int? nextBoatDay) =>

@@ -29,5 +29,6 @@
   "hud.phim_bot": "F9: Chụp chỗ lỗi", "tin.ban_dat_nha": "{ten} vừa đặt móng {nha}", "tin.ban_co_nha": "{ten} đã có nhà riêng", "ban_choi_noi.ban": "Bạn", "tin.da_ghi": "Đã ghi",
   "xem.nha_nguoi_choi": "Nhà mình", "xem.kho_moc1": "Kho", "xem.chuong_ga": "Chuồng gà", "xem.luy_tre": "Lũy tre", "xem.song": "Sông", "xem.cay_da": "Cây đa",
   "xem.dang_dung": "Đang dựng", "xem.cay_dang_lon": "Cây đang lớn", "xem.ben_do": "Thuyền ghé ngày {ngay}", "nguon.go": "Gỗ: chặt cây", "nguon.rom": "Rơm: cắt cỏ",
+  "nut.tang": "Tặng {mon}", "tin.than_hon": "{ten} quý bạn hơn", "viec.vuot_ve": "Vuốt ve {ten}", "hoi.dat_ten": "Đặt tên?", "nut.de_sau": "Để sau", "tin.dat_ten": "Tên là {ten}", "ten_goi.ga": "Mơ|Mận",
   "chieu_lai.nhan": "{ten}: {viec} x{lan}"
 }
