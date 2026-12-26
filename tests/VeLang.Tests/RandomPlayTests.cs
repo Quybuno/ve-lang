@@ -123,7 +123,11 @@ public class RandomPlayTests
         Step(Toward(target));
         for (int i = _random.Next(1, 4); i > 0; i--)
         {
-            if (_played.PeekInteract()?.ActionId == RuleIds.LayHang) Execute(new TakeGoods(_data.Mon.Keys.ElementAt(_random.Next(_data.Mon.Count))));
+            if (_played.PeekInteract()?.ActionId == RuleIds.LayHang)
+            {
+                Execute(new SetKeep(_data.Mon.Keys.ElementAt(_random.Next(_data.Mon.Count)), _random.Next(-1, 6)));
+                Execute(new TakeGoods(_data.Mon.Keys.ElementAt(_random.Next(_data.Mon.Count))));
+            }
             else if (_played.PeekInteract()?.ActionId == RuleIds.MuaBan) Trade();
             else if (_played.State.NguoiChoi.CauCa != null)
             {

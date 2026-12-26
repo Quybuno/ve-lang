@@ -10,7 +10,7 @@ public class SaveTests
 {
     private const string NewGameSave =
         """
-        {"phien_ban":4,"ngay":1,"buoc_trong_ngay":0,"id_ke":5,"xu":0,"do_cu_da_trao":[],"cong_cu":[],
+        {"phien_ban":5,"ngay":1,"buoc_trong_ngay":0,"id_ke":5,"xu":0,"do_cu_da_trao":[],"cong_cu":[],"giu_lai":[],
         "nguoi_choi":{"lang_id":"lang_chinh","vung_id":"lang_cu","x":10.5,"y":10.5,"huong":"xuong","tay":null,"dang_lam":null,"tui":[{"mon":"hat_ngo","so":99}],"dang_chon":null,"cau_ca":null,"so_lan_cau":0},
         "vung":[{"lang_id":"lang_chinh","vung_id":"lang_cu","ban_do":"lang_cu_m1",
         "cong_trinh":[
@@ -93,7 +93,7 @@ public class SaveTests
         Simulation sim = Simulation.NewGame(Data, withCompanions: true);
         sim.State.DanLangList.Add(new TrangThaiDanLang("chu_kha", 1, new Tile(10, 10), new Tile(10, 10), 0, moiVe: false, viec: null, ngayVe: 1));
         string now = GameStateJson.ToJson(sim.State);
-        string old = now.Replace("\"phien_ban\":4", "\"phien_ban\":2").Replace(",\"cong_cu\":[]", "").Replace(",\"cau_ca\":null,\"so_lan_cau\":0", "").Replace(",\"ngay_ve\":1", "");
+        string old = now.Replace("\"phien_ban\":5", "\"phien_ban\":2").Replace(",\"giu_lai\":[]", "").Replace(",\"cong_cu\":[]", "").Replace(",\"cau_ca\":null,\"so_lan_cau\":0", "").Replace(",\"ngay_ve\":1", "");
         Assert.DoesNotContain("cau_ca", old);
         Assert.DoesNotContain("ngay_ve", old);
         GameState upgraded = GameStateJson.FromJson(old);
@@ -126,10 +126,10 @@ public class SaveTests
     [InlineData("\"huong\":\"xuong\"", "\"huong\":2")]
     [InlineData("\"o\":[9,7]", "\"o\":[9]")]
     [InlineData("\"dong\":[]", "\"dong\":null")]
-    [InlineData("\"phien_ban\":4,", "")]                         // không rõ phiên bản
-    [InlineData("\"phien_ban\":4,", "\"phien_ban\":0,")]
-    [InlineData("\"phien_ban\":4,", "\"phien_ban\":\"4\",")]
-    [InlineData("\"phien_ban\":4,", "\"phien_ban\":1,")]         // nội dung không phải của phiên bản ấy
+    [InlineData("\"phien_ban\":5,", "")]                         // không rõ phiên bản
+    [InlineData("\"phien_ban\":5,", "\"phien_ban\":0,")]
+    [InlineData("\"phien_ban\":5,", "\"phien_ban\":\"5\",")]
+    [InlineData("\"phien_ban\":5,", "\"phien_ban\":1,")]         // nội dung không phải của phiên bản ấy
     [InlineData("\"dan_lang\":[]}]}", "\"dan_lang\":[]}]")]      // tệp bị cắt cụt
     public void Damaged_save_is_refused(string find, string replace)
     {

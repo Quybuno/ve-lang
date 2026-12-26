@@ -28,6 +28,12 @@ public partial class StandingView : Node2D
     private const int FrameFloor = 11;
     private static readonly Color FrameColor = new("#3A2217");
 
+    /// <summary>Biển gỗ trước kho: mỗi món một khoảng bằng hình của nó, cạnh trên cao hơn mép trên của nền kho.</summary>
+    private const int BoardStep = 16, BoardHeight = 18, BoardAbove = 10;
+
+    /// <summary>Hình đống hàng cỡ này thì đủ to để nhận ra từ xa.</summary>
+    private const int BoardStack = 3;
+
     /// <summary>Thuyền đậu bên phải bến, tính bằng ô.</summary>
     private const int BoatWidth = 5, BoatHeight = 2;
 
@@ -64,6 +70,9 @@ public partial class StandingView : Node2D
 
     /// <summary>Công trình đang được nhấc lên để dời thì vẽ mờ ở chỗ cũ.</summary>
     public int? LiftedId { get; set; }
+
+    /// <summary>Món treo trên biển gỗ của kho.</summary>
+    public WantedGoods? Wanted { get; set; }
 
     public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, PlayerView player, WorkMotion motion)
     {
@@ -338,6 +347,24 @@ public partial class StandingView : Node2D
         if (PictureOf(c) is not { } front) DrawStock(new Rect2(ground.Position.X, ground.Position.Y + 1, ground.Size.X, ground.Size.Y - DoorHeight - 2), def.Kho!, c.Ton);
         else if (_pictures.IsFilled(front, new Rect2(frame.Position - Pictures.CornerOf(front, FootOf(ground)), frame.Size), FrameColor)) DrawStock(frame, def.Kho!, c.Ton);
         else DrawStockInside(ground, c.Ton);
+        if (def.IsFinished(c.DemDaQua) && c == _sim.Region.CongTrinh.First(b => b.Ton != null)) DrawWantedBoard(ground);
+    }
+
+    /// <summary>Biển gỗ treo ngang mái kho đầu tiên, để đứng xa cũng biết cần gom gì. Đủ hàng rồi thì cất biển đi.</summary>
+    private void DrawWantedBoard(Rect2 ground)
+    {
+        IReadOnlyList<string> items = Wanted?.Items() ?? [];
+        if (items.Count == 0) return;
+        Vector2 size = new(items.Count * BoardStep + 2, BoardHeight);
+        Rect2 board = new(new Vector2(ground.GetCenter().X - size.X / 2, ground.Position.Y - BoardAbove).Round(), size);
+        DrawRect(board, new Color("#2A1A12"));
+        DrawRect(board.Grow(-1), new Color("#CF9756"));
+        for (int i = 0; i < items.Count; i++)
+        {
+            Vector2 foot = new(board.Position.X + 1 + (i + 0.5f) * BoardStep, board.End.Y - 1);
+            if (_pictures.Find($"mon.{items[i]}") is { } picture) Pictures.DrawItem(this, picture, foot, BoardStack);
+            else DrawLoad(items[i], foot);
+        }
     }
 
     /// <summary>

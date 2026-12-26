@@ -12,6 +12,9 @@ namespace VeLang.Game;
 /// </summary>
 public partial class Main : Node2D
 {
+    /// <summary>Mỗi lần bấm nút thêm bớt ở cửa kho thì mức để dành đổi chừng này.</summary>
+    private const int KeepStep = 5;
+
     private Simulation? _sim;
     private GameData _data = null!;
     private DisplayData _display = null!;
@@ -87,6 +90,7 @@ public partial class Main : Node2D
         _build = GetNode<BuildView>("Build");
         BuildPanel panel = GetNode<BuildPanel>("Hud/Build");
         panel.Setup(data, _display, icons);
+        _standing.Wanted = new WantedGoods(data, _sim);
         _build.Setup(data, _display, pictures, _sim, _standing, _player, panel, Execute);
         Volumes.Load();
         _sound = GetNode<SoundPlayer>("Sound");
@@ -202,10 +206,12 @@ public partial class Main : Node2D
         IReadOnlyDictionary<string, int> stock = _sim!.StockHere()!;
         _choice.Open(_display.Chu["hoi.lay_hang"], _display.Chu["nut.thoi"], () =>
         [
-            .. _data.Mon.Keys.Where(item => stock.GetValueOrDefault(item) > 0).Select(item => new Choice(_display.Chu[$"mon.{item}"], stock[item].ToString(),
-                () => Execute(new TakeGoods(item)), $"mon.{item}")),
-        ]);
+            .. _data.Mon.Keys.Where(item => stock.GetValueOrDefault(item) > 0).Select(item => new Choice(_display.Chu[$"mon.{item}"], KeepText(stock[item], _sim.KeepOf(item)),
+                () => Execute(new TakeGoods(item)), $"mon.{item}", Adjust: change => Execute(new SetKeep(item, Mathf.Max(0, _sim.KeepOf(item) + change * KeepStep))))),
+        ], note: () => _display.Chu["kho.ghi_chu"]);
     }
+
+    private string KeepText(int left, int keep) => keep == 0 ? left.ToString() : _display.Text("kho.de_danh", ("con", left), ("so", keep));
 
     private void Trade()
     {

@@ -7,12 +7,13 @@ namespace VeLang.Game;
 
 /// <summary>Một dòng để chọn: biểu tượng, tên, và một chi tiết ngắn ở bên phải như số lượng hoặc giá.</summary>
 /// <param name="Icon">Khóa trong <c>mau_tam.json</c> của thứ được nói tới.</param>
-public sealed record Choice(string Name, string Detail, Action Pick, string? Icon = null, bool Enabled = true);
+/// <param name="Adjust">Hai nút bớt, thêm ở cuối dòng, phím mũi tên trái phải cũng được; nhận -1 hoặc 1. Null là dòng thường.</param>
+public sealed record Choice(string Name, string Detail, Action Pick, string? Icon = null, bool Enabled = true, Action<int>? Adjust = null);
 
 /// <summary>Bảng giữa màn hình để chọn một dòng bằng chuột, mũi tên hoặc phím số. Đang mở thì giờ trong game dừng.</summary>
 public partial class ChoicePanel : CenterContainer
 {
-    private const int SwatchPx = 28, Width = 700, RowHeight = 60;
+    private const int SwatchPx = 28, Width = 700, RowHeight = 60, AdjustPx = 44;
 
     /// <summary>Dài hơn thế này thì cuộn. Không chia hết cho một dòng, để dòng cuối hở một nửa và nhìn là biết còn nữa.</summary>
     private const int MostHeight = 750;
@@ -86,11 +87,35 @@ public partial class ChoicePanel : CenterContainer
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         content.AddChild(name);
         content.AddChild(Text(choice.Detail));
+        if (choice.Adjust != null) AddAdjusting(row, content, choice.Adjust, index);
         row.AddChild(content);
         if (!choice.Enabled)
             foreach (Label label in content.GetChildren().OfType<Label>()) label.AddThemeColorOverride("font_color", DisabledText);
         row.Pressed += () => Pick(choice, index);
         return row;
+    }
+
+    /// <summary>Chỉnh xong thì bảng vẫn mở, kể cả khi chọn dòng là đóng bảng.</summary>
+    private void AddAdjusting(Button row, HBoxContainer content, Action<int> adjust, int index)
+    {
+        void By(int change)
+        {
+            adjust(change);
+            Fill(index);
+        }
+        foreach ((string sign, int change) in ((string, int)[])[("−", -1), ("+", 1)])
+        {
+            Button button = new() { Text = sign, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(AdjustPx, AdjustPx), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            button.Pressed += () => By(change);
+            content.AddChild(button);
+        }
+        row.GuiInput += input =>
+        {
+            int change = input.IsActionPressed("ui_left", allowEcho: true) ? -1 : input.IsActionPressed("ui_right", allowEcho: true) ? 1 : 0;
+            if (change == 0) return;
+            row.AcceptEvent();
+            By(change);
+        };
     }
 
     private void Pick(Choice choice, int index)

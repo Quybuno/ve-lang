@@ -17,6 +17,7 @@
   "dung.doi": "Dời miễn phí, giữ nguyên tiến độ",
   "muc_tieu.gom_hang": "Gom hàng về kho để dựng {ten}, còn thiếu {mon}", "muc_tieu.dat_nha": "Đủ hàng rồi, bấm B để đặt {ten}",
   "muc_tieu.cho_nha": "{ten} đang dựng, ngủ qua đêm để nhà cao thêm",
+  "kho.de_danh": "{con}, để dành {so}", "kho.ghi_chu": "Bấm trừ, cộng để dành một phần, thuyền buôn không mua phần đó", "thuyen.de_danh": "còn {so}, đang để dành",
   "nut.xong": "Xong", "am.tieu_de": "Âm lượng", "am.nhac": "Nhạc", "am.nen": "Tiếng nền", "am.dong": "Tiếng động",
   "hoi.choi_lai": "Xóa bản lưu, chơi lại từ đầu?", "nut.choi_lai": "Chơi lại",
   "tin.luu_hong": "Bản lưu bị hỏng, đã cất riêng và mở ván mới",

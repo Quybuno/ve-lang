@@ -60,7 +60,7 @@ public partial class BuildView : Node2D
         Visible = _panel.Visible = true;
         _panel.ShowLevel(_sim.Level);
         _view = _camera.GetScreenCenterPosition();
-        Pick(0);
+        Pick(Math.Max(0, _data.CanBang.DungDuoc.ToList().IndexOf(_standing.Wanted!.Viewed ?? "")));
         // Bóng bắt đầu với cửa ở ngay chân người chơi, để người dùng phím không phải tìm.
         Tile corner = _data.CongTrinh[_defId].AccessAt(new Tile(0, 0));
         PointAt(new Tile(feet.X - corner.X + _grab.X, feet.Y - corner.Y + _grab.Y));
@@ -115,6 +115,7 @@ public partial class BuildView : Node2D
     {
         _defId = _data.CanBang.DungDuoc[index];
         _panel.Select(index);
+        _standing.Wanted!.Viewed = _defId;
         PutDown();
     }
 
@@ -152,6 +153,7 @@ public partial class BuildView : Node2D
         }
         else if (_execute(GhostCommand()) == Result.OK)
         {
+            if (_moving == null) _standing.Wanted!.Viewed = null;
             PutDown();
             _justPlaced = true;
             Refresh();

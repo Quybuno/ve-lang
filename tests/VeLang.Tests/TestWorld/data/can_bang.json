@@ -13,5 +13,6 @@
   "cau_ca": {"giay_cho": [3, 8], "giay_can": 1},
   "tui": {"so_loai": 12, "moi_loai": 99},
   "ban_dau": {"hat_ngo": 99},
+  "giu_lai": {},
   "dung_duoc": ["nha_tranh"]
 }
