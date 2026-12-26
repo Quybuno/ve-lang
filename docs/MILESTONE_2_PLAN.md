@@ -6,7 +6,7 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 
 ## 1. Phạm vi
 
-**Làm:** một mùa xuân 14 ngày, làng từ cấp 1 lên cấp 2, hai vùng `lang_cu` và `bai_song`, ba nền nhà hoang, thuyền buôn, ba loại cây, năm công trình cấp 1, bà Tơ, Chú Kha, Cô Mây, hình và tiếng thật.
+**Làm:** một mùa xuân 14 ngày, làng từ cấp 1 lên cấp 2, hai vùng `lang_cu` và `bai_song`, ba nền nhà hoang, thuyền buôn, ba loại cây, năm công trình cấp 1, kho chung và cổng làng ở cấp 2, bà Tơ, Chú Kha, Cô Mây, hình và tiếng thật.
 
 **Không làm trong Mốc 2:** thân thiết, lời nhờ, tặng quà, câu cá, vịt, sen, lễ hội, thể lực, mùa khác, tạo nhân vật, sổ làng, thu hồi, xoay, chọn mái tường, vùng `doi_tre` và `dong_ben_song`, làng khác, bản tiếng Anh, trang Steam.
 
@@ -27,7 +27,10 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 | Tầm của giếng | 8 ô từ tâm giếng | Một giếng phủ một xóm nhỏ |
 | Giếng giúp gì khi tưới | Ruộng trong tầm giếng: tưới một lần ướt ba ô, ô trước mặt và hai ô hai bên | Giếng phải đỡ việc thấy ngay, mà vẫn còn việc tưới cho người làm ruộng về sau |
 | Kho chuyên và kho nhỏ cùng nhận một món | Dân gánh vào kho nhận ít loại hơn, tức kho thóc trước kho nhỏ | Hàng khô tự tìm kho thóc, không phải cài đặt gì |
-| Kho chung ở cấp 2 | Đưa luôn vào Mốc 2: 120 gỗ, 40 đá, 3 đêm, chứa 200 | Lên cấp phải mở ra một thứ dùng được, không chỉ đổi tên làng |
+| Kho chung ở cấp 2 | Đưa luôn vào Mốc 2: 100 gỗ, 40 đá, 3 đêm, chứa 200 | Lên cấp phải mở ra một thứ dùng được, không chỉ đổi tên làng. Cần 120 gỗ thì tuần hai phải chờ cây mọc lại mới dựng được |
+| Cuối tuần hai tiêu xu vào đâu | Cổng làng ở cấp 2: 60 gạch, 20 ngói, 2 đêm; thuyền bán gạch 3 xu, ngói 5 xu, mỗi lần 20, vào thẳng kho | Thiếu nó thì cuối tuần hai dư hơn 400 xu và ngày 14 trống. Lần thuyền ghé ngày 13 mua đủ thì sáng ngày 14 cổng xong, khép lại hai tuần |
+| Cổng làng đặt ở đâu | Trên cỏ hoặc ngang đường đi; ô giữa đi qua được, hai trụ hai bên chặn | Cổng phải bắc qua đường thì mới ra cổng |
+| Ngày mưa có gì | Mỗi ngày mưa từ tuần đầu, bà Tơ kể một chuyện mưa ngày xưa | Ngày mưa khỏi tưới nên ít việc, có thì giờ nghe chuyện |
 | Cây gỗ, cỏ tranh mọc lại | Sau 4 ngày | Đủ gỗ cho bốn công trình trong hai tuần |
 | Đất sét có lại | Sáng sau ngày mưa | Theo GDD mục 8 |
 | Mưa | Viết sẵn theo ngày trong JSON: ngày 2, 6, 9, 12 | Không dùng số ngẫu nhiên trong lõi; ngày mưa khỏi tưới nên có giờ làm việc khác |
@@ -60,17 +63,17 @@ Bảng dưới là số đo thật ngày 26/12/2026: `AutoPlayer` chơi kiểu n
 | 3 | Nắng | Chú Kha về, có quang gánh; thuyền ghé lần đầu; viên gạch hoa, bà Tơ cho mạ, cấy lúa | 7 |
 | 4 | Nắng | Đào giếng | 13 |
 | 5 | Nắng | Ngô chín; cái chum, bà Tơ cho hạt đậu; đặt nhà tranh thứ hai | 14 |
-| 6 | Mưa | Cô Mây về | 13 |
+| 6 | Mưa | Cô Mây về; bà Tơ kể chuyện mưa | 14 |
 | 7 | Nắng | Cái nồi đồng | 14 |
 | 8 | Nắng | Thuyền lần hai: bán hàng lần đầu, mua gà | 13 |
 | 9 | Mưa | Lúa chín; đặt kho thóc | 14 |
 | 10 | Nắng | Làng lên cấp 2: Xóm có khói bếp; đậu chín; phơi lúa | 13 |
-| 11 | Nắng | Mẻ thóc đầu tiên; đặt kho chung | 9 |
-| 12 | Mưa | Chưa có gì mới | 2 |
-| 13 | Nắng | Kho chung xong; thuyền lần ba, bán thóc | 6 |
-| 14 | Nắng | Chưa có gì mới | 10 |
+| 11 | Nắng | Mẻ thóc đầu tiên; đặt kho chung | 5 |
+| 12 | Mưa | Bà Tơ kể chuyện mưa; kho chung cao thêm | 2 |
+| 13 | Nắng | Kho chung xong; thuyền lần ba, bán thóc, mua gạch ngói; đặt cổng làng | 6 |
+| 14 | Nắng | Cổng làng xong | 8 |
 
-Cả hai tuần mất khoảng hai tiếng rưỡi. Người chơi hoàn hảo mất 68 phút và lên cấp 2 ở ngày 6. Còn hai chỗ chưa ổn, để người thật chơi rồi mới sửa: ngày 12 và 14 trống, và cuối tuần hai dư hơn 400 xu mà chưa có gì đáng mua.
+Cả hai tuần mất khoảng hai tiếng rưỡi. Người chơi hoàn hảo mất 65 phút và lên cấp 2 ở ngày 6. Hết ngày 14 người mới còn 140 xu, người hoàn hảo còn 605. Hai chỗ chờ người thật chơi rồi mới sửa: ngày 11 tới 13 ngắn, và sau ngày 14 thì chưa có gì mới để dựng.
 
 Hộ đầu tiên về ở sáng ngày 3, sau khoảng 26 phút, trong hạn 45 phút. Muốn vậy, rơm của căn nhà đầu phải có đủ từ cỏ tranh: 20 bụi, mỗi bụi 2 rơm.
 
@@ -101,7 +104,7 @@ Hộ đầu tiên về ở sáng ngày 3, sau khoảng 26 phút, trong hạn 45 
 | Nền | Các lớp, từ trên xuống | Món đồ cũ |
 |---|---|---|
 | `nen_nha_cu` | cỏ dại 4 rơm; đá vụn 20 đá; gạch vỡ 10 đá | viên gạch hoa |
-| `nen_nha_sap` | cỏ dại 4 rơm; mái rơm sập 8 rơm; xà gỗ mục 20 gỗ; đá vụn 20 đá; gạch vỡ 10 đá | cái chum sành |
+| `nen_nha_sap` | cỏ dại 4 rơm; mái rơm sập 8 rơm; xà gỗ mục 30 gỗ; đá vụn 20 đá; gạch vỡ 10 đá | cái chum sành |
 | `nen_nha_lon` | cỏ dại 4 rơm; mái rơm sập 8 rơm; xà gỗ mục 20 gỗ; đá vụn 15 đá; gạch vỡ 15 đá; tro bếp 8 hạt đậu nành; nền đất nện 10 đất sét | cái nồi đồng |
 
 Mỗi lớp 6 tới 10 nhát. Mang đồ cũ cho bà Tơ thì nghe một chuyện, và có khi được quà; quà vào túi, túi đầy thì rơi dưới chân. Ba nền cho 90 đá, vừa đủ một cái giếng và một kho chung.
@@ -112,7 +115,8 @@ Mỗi lớp 6 tới 10 nhát. Mang đồ cũ cho bà Tơ thì nghe một chuyệ
 |---|---|---|---|
 | ngô, trứng | 3, 4 | hạt ngô | 1 |
 | thóc, đậu nành | 5, 4 | mạ, hạt đậu | 2, 3 |
-| gỗ, rơm | 2, 1 | gà | 40 |
+| gỗ, rơm | 2, 1 | gạch, ngói | 3, 5 |
+| | | gà | 40 |
 
 **Cấp làng.** Đọc điều kiện từ `data/cap_lang.json`: 2 hộ mới và `kho_thoc`. Công trình có `cap_lang` cao hơn cấp hiện tại thì hiện mờ, kèm điều kiện mở. Cấp tính lại từ số hộ và số công trình đã xong, không ghi trong bản lưu; sáng ra đủ điều kiện thì có tin báo. Bà Tơ không tính là hộ mới.
 
@@ -159,7 +163,7 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
   - Xong khi: dọn dở, ngủ, mai làm tiếp đúng chỗ; dọn xong dựng nhà lên được.
 - [x] **M2-T5. Thuyền buôn.**
   - Xong khi: mua bán không tạo ra hay làm mất hàng và xu; ngày thuyền không ghé thì bến trống.
-- [x] **M2-T6. Công trình cấp 1 và cấp làng.** `san_phoi`, `kho_thoc`, `chuong_ga`, `gieng`, và `kho_chung` của cấp 2.
+- [x] **M2-T6. Công trình cấp 1 và cấp làng.** `san_phoi`, `kho_thoc`, `chuong_ga`, `gieng`, và `kho_chung`, `cong_lang` của cấp 2.
   - Xong khi: hàng khô tự tìm kho thóc; đủ điều kiện thì sáng hôm sau làng lên cấp.
 - [x] **M2-T7. Người làng.** Bà Tơ, Cô Mây, Chú Kha dựng nhà buổi sáng, khung trò chuyện.
   - Xong khi: Cô Mây về rồi thì cả ngày không cần tới chuồng mà gà vẫn được ăn, trứng vẫn về kho.

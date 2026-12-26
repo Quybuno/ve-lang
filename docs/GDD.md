@@ -105,7 +105,7 @@ Người chơi chỉnh được tốc độ thời gian. Giờ dừng khi đang 
 | Cấp | Tên | Điều kiện | Mở công trình |
 |---|---|---|---|
 | 1 | Xóm hoang | Bắt đầu game | `nha_tranh`, `san_phoi`, `kho_thoc`, `chuong_ga`, `gieng` |
-| 2 | Xóm có khói bếp | 2 hộ mới, kho thóc | `kho_chung`, `ao_ca`, `chuong_heo`, `xuong_moc`, `quan_nuoc` |
+| 2 | Xóm có khói bếp | 2 hộ mới, kho thóc | `kho_chung`, `cong_lang` `[đề xuất]`, `ao_ca`, `chuong_heo`, `xuong_moc`, `quan_nuoc` |
 | 3 | Làng nhỏ | 4 hộ mới, kho chung, quán nước | `chuong_trau`, `lo_gach`, `coi_xay`, `muong_nuoc`, `cau_go`, `duong_gach` |
 | 4 | Làng nghề | 6 hộ mới, đủ xưởng mộc, lò gạch, cối xay | `nha_ngoi_ba_gian`, `bep_lang`, `cho_lang` |
 | 5 | Làng có hội | 8 hộ mới, chợ, hai nhà ngói | `dinh_lang` |
@@ -132,7 +132,7 @@ Chi phí và số đêm là `[tạm]`. Kích thước ô: `ART_UI_SPEC.md` mục
 | `nha_ngoi_ba_gian` | Nhà ngói ba gian | `nha_o` | 4 | 120 gỗ, 80 gạch, 60 ngói | 4 | Đón một hộ, tối đa 4 người, có sân riêng |
 | `san_phoi` | Sân phơi | `kho_bai` | 1 | 30 đất sét | 1 | Phơi thóc và rơm trước khi nhập kho |
 | `kho_thoc` | Kho thóc | `kho_bai` | 1 | 80 gỗ, 30 rơm | 2 | Chứa nông sản khô |
-| `kho_chung` | Kho chung | `kho_bai` | 2 | 120 gỗ, 40 đá | 3 | Chứa vật liệu, đồ tươi, hàng làm ra |
+| `kho_chung` | Kho chung | `kho_bai` | 2 | 100 gỗ, 40 đá | 3 | Chứa vật liệu, đồ tươi, hàng làm ra |
 | `chuong_ga` | Chuồng gà | `chan_nuoi` | 1 | 50 gỗ, 20 rơm | 1 | Nuôi tối đa 6 gà |
 | `ao_ca` | Ao cá | `chan_nuoi` | 2 | 40 đá | 2 | Nuôi cá, thả vịt, trồng sen |
 | `chuong_heo` | Chuồng heo | `chan_nuoi` | 2 | 70 gỗ, 30 đá | 2 | Nuôi tối đa 4 heo, cho phân bón |
@@ -155,7 +155,7 @@ Chi phí và số đêm là `[tạm]`. Kích thước ô: `ART_UI_SPEC.md` mục
 |---|---|---|---|
 | `hang_rao_tre` | Hàng rào tre | 10 tre | 0 |
 | `cay_buoi` | Cây bưởi | 1 cây giống | 0 |
-| `cong_lang` | Cổng làng | 60 gạch, 20 ngói | 3 |
+| `cong_lang` | Cổng làng | 60 gạch, 20 ngói | 2 |
 
 ### 5.3 Luật dựng
 
@@ -197,6 +197,7 @@ Hàng làm ra (đồ mộc, bánh, tương) vào `kho_chung`. Loại của từn
 ### 5.5 Thuyền buôn
 
 - Ghé bến đò ở `bai_song` từ làng cấp 1, mua hàng dư và bán hạt giống. Có chợ thì bán ở chợ được giá hơn.
+- Trước khi làng có lò gạch, gạch và ngói mua của thuyền, hàng vào thẳng kho `[đề xuất]`.
 - `[mở]` Mấy ngày ghé một lần, giá mua, giá bán.
 
 ## 6. Cây trồng
@@ -306,7 +307,7 @@ Chưa qua cổng thì không thêm nội dung. Muốn thêm một tính năng th
 3. (Đã chốt 26/12/2026) Làm để chủ dự án và mọi người cùng chơi cho vui, nên phải làm thật tốt.
 4. (Đã chốt 26/12/2026) Chủ dự án, Claude Code, Antigravity và Gemini làm hết. Claude Code làm engine; đồ họa, bố cục, nhân vật do Gemini, Antigravity và Claude cùng làm, xem `ART_WORKFLOW.md`. Hình dựng bằng ba MCP đã cài: PixelLab, SpriteAI, Godot.
 5. Tên chính thức. "Về Làng" chưa được kiểm tra trùng tên.
-6. Cấp 1 chưa có chỗ cất gỗ và đá: chỉ `kho_chung` nhận, mà nó mở ở cấp 2 và cần 120 gỗ lấy từ kho. Cho sẵn một kho nhỏ nhận mọi thứ từ đầu game `[đề xuất]`. Cần chốt trước Mốc 2.
+6. Cấp 1 chưa có chỗ cất gỗ và đá: chỉ `kho_chung` nhận, mà nó mở ở cấp 2 và cần 100 gỗ lấy từ kho. Cho sẵn một kho nhỏ nhận mọi thứ từ đầu game `[đề xuất]`. Cần chốt trước Mốc 2.
 7. Nhà tranh nào cũng cần 40 rơm, mà lúa chỉ có vụ xuân. Cho lúa hai vụ, xuân và thu, như vụ chiêm và vụ mùa `[đề xuất]`. Cần chốt trước Mốc 3.
 8. Mang hạt giống, quà, cần câu bằng gì. Có túi nhỏ cho đồ nhẹ; gỗ, rơm, thóc, gạch vẫn phải gánh `[đề xuất]`. Cần chốt trước Mốc 2.
 9. Sang mùa mới thì cây còn trên ruộng ra sao. Cây chín chờ gặt, cây non trả lại hạt `[đề xuất]`. Cần chốt trước Mốc 3.
