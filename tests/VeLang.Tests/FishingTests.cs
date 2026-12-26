@@ -257,7 +257,7 @@ public class FishingTests
     [Theory]
     [InlineData("data/dan_lang/chu_kha.json", "{\"cong_cu\": \"can_cau\", \"sau_ngay\": 2}", "", "co_san")]               // không ai tặng
     [InlineData("data/ca.json", "\"he_so\": 5}", "\"he_so\": 5, \"mua_roi\": true}", "Không loài nào")]                // trưa nắng không có con nào
-    [InlineData("data/ca.json", "\"nuoc\": [\"song\"], \"mua\": [\"xuan\"], \"he_so\": 5", "\"nuoc\": [\"co\"], \"mua\": [\"xuan\"], \"he_so\": 5", "nuoc")]
+    [InlineData("data/ca.json", "\"nuoc\": [\"song\"], \"mua\": [\"xuan\", \"ha\"], \"he_so\": 5", "\"nuoc\": [\"co\"], \"mua\": [\"xuan\", \"ha\"], \"he_so\": 5", "nuoc")]
     [InlineData("data/tai_nguyen.json", "\"nen\": \"ruong_nuoc\", \"viec\": \"bat\", \"ra\": {\"cua\": 1}, \"moc_lai\": {\"so_dem\": 1, \"phan\": 0.4}", "\"nen\": \"ruong_nuoc\", \"viec\": \"bat\", \"ra\": {\"cua\": 1}, \"moc_lai\": {\"so_dem\": 1, \"phan\": 4}", "phan")]
     public void Bad_data_is_caught(string file, string find, string replace, string expected)
     {

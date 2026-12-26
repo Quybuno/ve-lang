@@ -329,7 +329,7 @@ internal sealed class CompanionSystem(
 
     private IEnumerable<Tile> FieldsToSow(Region region)
     {
-        bool[] kinds = [.. Body.TuiList.Select(s => data.CropFrom(s.Mon)).OfType<Cay>().Select(c => c.Ngap).Distinct()];
+        bool[] kinds = [.. Body.TuiList.Select(s => data.CropFrom(s.Mon)).OfType<Cay>().Where(calendar.IsInSeason).Select(c => c.Ngap).Distinct()];
         bool IsFree(Tile t) => !region.State.RuongList.Exists(c => c.O == t) && !region.State.DongList.Exists(d => d.O == t);
         Tile[] fields = [.. Tiles(region).Where(t => region.Map.GroundAt(t) is { Gieo: true } g && kinds.Contains(g.Ngap))];
         Tile[] own = [.. fields.Where(t => Group.Ruong.Contains(t) && IsFree(t))];
@@ -375,7 +375,7 @@ internal sealed class CompanionSystem(
         Thuyen boat = data.Thuyen;
         foreach (string item in boat.ThuMua.Keys)
             if (game.Xu < data.BanChoi.DuXu && plans.Surplus(item) / boat.LoThuMua * boat.LoThuMua is > 0 and var amount) yield return new SellGoods(item, amount);
-        foreach (Cay crop in data.Cay.Values)
+        foreach (Cay crop in data.Cay.Values.Where(calendar.IsSeedOnSale))
             if (boat.Ban.TryGetValue(crop.Hat, out int price) && CanPay(price * boat.LoBan, 0) && Body.TuiList.Where(s => s.Mon == crop.Hat).Sum(s => s.So) < 2 * boat.LoBan && NeedsSeeds(crop))
                 yield return new BuyItem(crop.Hat, boat.LoBan);
         foreach (string item in plans.Next().SelectMany(p => p.Def.ChiPhi.Keys).Distinct())
@@ -390,7 +390,7 @@ internal sealed class CompanionSystem(
     /// <summary>Hạt mọi người đang có chưa đủ gieo kín ruộng loại này.</summary>
     private bool NeedsSeeds(Cay crop)
     {
-        int seeds = game.BanChoiList.Append(null).Sum(b => (b?.Than ?? game.NguoiChoi).TuiList.Where(s => data.CropFrom(s.Mon)?.Ngap == crop.Ngap).Sum(s => s.So));
+        int seeds = game.BanChoiList.Append(null).Sum(b => (b?.Than ?? game.NguoiChoi).TuiList.Where(s => data.CropFrom(s.Mon) is { } other && other.Ngap == crop.Ngap && other.Mua.Intersect(crop.Mua).Any()).Sum(s => s.So));
         return regions.Sum(r => Tiles(r).Count(t => r.Map.GroundAt(t) is { Gieo: true } g && g.Ngap == crop.Ngap)) > seeds;
     }
 

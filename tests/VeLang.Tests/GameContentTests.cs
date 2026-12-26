@@ -40,6 +40,11 @@ public class GameContentTests
         Assert.NotNull(Riverside.BenDo);
     }
 
+    /// <summary>Mùa nào ruộng cạn và ruộng nước cũng phải có cây để gieo, không thì đất bỏ không cả mùa.</summary>
+    [Fact]
+    public void Every_season_has_something_to_sow_in_every_field() =>
+        Assert.All(Data.ThoiTiet.CacMua, season => Assert.All(new[] { false, true }, flooded => Assert.Contains(Data.Cay.Values, c => c.Ngap == flooded && c.Mua.Contains(season))));
+
     /// <summary>Mua của thuyền rồi bán lại cho thuyền thì không được lời, nếu không ai cũng chỉ đứng ở bến.</summary>
     [Fact]
     public void Nothing_can_be_resold_to_the_boat_for_profit() =>
@@ -50,9 +55,10 @@ public class GameContentTests
     public void Fishing_pays_less_than_farming()
     {
         double seconds = Data.CanBang.CauCa.GiayCho.Average();
-        double best = new[] { false, true }.SelectMany(rain => Enumerable.Range(6, 18), (rain, hour) =>
+        double best = Data.ThoiTiet.CacMua.SelectMany(season => new[] { false, true }, (season, rain) => (season, rain)).SelectMany(_ => Enumerable.Range(6, 18), (day, hour) =>
         {
-            Ca[] biting = [.. Data.Ca.Where(f => f.Bites("song", "xuan", new ClockTime(hour * 60), rain))];
+            (string season, bool rain) = day;
+            Ca[] biting = [.. Data.Ca.Where(f => f.Bites("song", season, new ClockTime(hour * 60), rain))];
             return biting.Sum(f => (double)f.HeSo * Data.Thuyen.ThuMua[f.Mon]) / biting.Sum(f => f.HeSo) / seconds;
         }).Max();
         Cay corn = Data.Cay["ngo"];

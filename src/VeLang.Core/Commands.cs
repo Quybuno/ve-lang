@@ -67,7 +67,7 @@ public enum Result
 
     /// <summary>Phải hỏi người chơi chọn món trước, rồi gửi lệnh riêng của việc đó.</summary>
     CHON_MON,
-    HET_HAT, TUI_DAY,
+    HET_HAT, SAI_MUA, TUI_DAY,
 
     /// <summary>Việc này cần một công cụ chưa có, xem <see cref="ISimulation.MissingTool"/>.</summary>
     THIEU_CONG_CU,
@@ -85,6 +85,9 @@ public enum Result
 public interface IGameEvent;
 
 public sealed record DayStarted(int Day) : IGameEvent;
+
+/// <summary>Sáng nay sang mùa mới.</summary>
+public sealed record SeasonStarted(string Season) : IGameEvent;
 
 /// <summary>Người chơi vừa bước sang vùng khác.</summary>
 public sealed record RegionEntered(string VillageId, string RegionId) : IGameEvent;

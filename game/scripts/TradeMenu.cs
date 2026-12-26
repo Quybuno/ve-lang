@@ -13,12 +13,13 @@ public sealed class TradeMenu(GameData data, DisplayData display, ISimulation si
     public string Note()
     {
         string money = display.Text("thuyen.ghi_chu", ("xu", sim.State.Xu));
-        return sim.NextBoatDay is { } day ? $"{money} {display.Text("thuyen.ngay_toi", ("ngay", day))}" : money;
+        return sim.NextBoatDay != null ? $"{money} {display.Text("thuyen.ngay_toi", ("ngay", display.NextBoat(data, sim)))}" : money;
     }
 
     public IReadOnlyList<Choice> Choices() =>
     [
         .. from g in data.Thuyen.Ban
+           where sim.Check(new BuyItem(g.Key, 1)) != Result.KHONG_CO_GI   // hạt trái mùa thì thuyền không chở tới
            let amount = data.Thuyen.LotOf(data.Mon[g.Key])
            select Row(new BuyItem(g.Key, amount), Named("thuyen.ban", amount, display.Item(g.Key)), Price(g.Value * amount), $"mon.{g.Key}"),
         .. from a in data.Thuyen.BanVatNuoi

@@ -34,6 +34,7 @@ public partial class Main : Node2D
     private SoundPlayer _sound = null!;
     private VolumePanel _volume = null!;
     private CompanionTags? _tags;
+    private readonly Pictures _pictures = new();
     private VillagerTalk _chat = null!;
     private CompanionLog? _log;
     private Replay? _replay;
@@ -73,16 +74,16 @@ public partial class Main : Node2D
         }
         // Chiếu lại thì chơi trên ván mới, và không ghi đè bản lưu của người chơi.
         if ((_replay = Replay.FromCommandLine(_display, _hud)) != null) _sim = Simulation.NewGame(data);
-        Pictures pictures = new();
-        Icons icons = new(_display, pictures);
+        _pictures.SetSeason(_sim.Season);
+        Icons icons = new(_display, _pictures);
         _world = GetNode<WorldView>("World");
         _player = GetNode<PlayerView>("Player");
-        _world.Setup(data, _display, pictures, _sim);
+        _world.Setup(data, _display, _pictures, _sim);
         GetNode<TargetView>("Target").Setup(data, _sim);
-        _player.Setup(data, pictures, _sim);
+        _player.Setup(data, _pictures, _sim);
         _standing = GetNode<StandingView>("Standing");
         _motion = new WorkMotion(data, sounds, _sim);
-        _standing.Setup(data, _display, pictures, _sim, _player, _motion);
+        _standing.Setup(data, _display, _pictures, _sim, _player, _motion);
         GetNode<SpeechView>("Sky/Speech").Setup(data, _display, _sim, _standing);
         _choice = GetNode<ChoicePanel>("Hud/Choice");
         _choice.Setup(icons);
@@ -95,7 +96,7 @@ public partial class Main : Node2D
         BuildPanel panel = GetNode<BuildPanel>("Hud/Build");
         panel.Setup(data, _display, icons);
         _standing.Wanted = new WantedGoods(data, _sim);
-        _build.Setup(data, _display, pictures, _sim, _standing, _player, panel, Execute);
+        _build.Setup(data, _display, _pictures, _sim, _standing, _player, panel, Execute);
         Volumes.Load();
         _sound = GetNode<SoundPlayer>("Sound");
         _sound.Setup(data, sounds, _sim);
@@ -105,7 +106,7 @@ public partial class Main : Node2D
         _chat = new VillagerTalk();
         GetNode("Sky").AddChild(_chat);
         _chat.Setup(_display, _sim, _standing);
-        if (Together) SetUpCompanions(pictures);
+        if (Together) SetUpCompanions();
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         if (news != null) _hud.ShowNews(_display.Chu[news]);
         if (_sim.State is { Ngay: 1, BuocTrongNgay: 0 }) _hud.ShowNews(_display.Chu["tin.mo_dau"]);
@@ -118,9 +119,9 @@ public partial class Main : Node2D
 
     public override void _ExitTree() => _log?.Dispose();
 
-    private void SetUpCompanions(Pictures pictures)
+    private void SetUpCompanions()
     {
-        CompanionLook.AddTo(pictures, _data, _display);
+        CompanionLook.AddTo(_pictures, _data, _display);
         _tags = new CompanionTags();
         GetNode("Sky").AddChild(_tags);
         _tags.Setup(_display, _sim!, _standing, _player);
@@ -268,6 +269,11 @@ public partial class Main : Node2D
             _hud.ShowNews(_display.Text("tin.ban_co_nha", ("ten", string.Join(", ", _sim.State.BanChoi!.Where(b => b.Nha == ready.BuildingId).Select(b => _display.Chu[CompanionLook.Key(b.Id)])))));
         foreach (CompanionBuilt built in events.OfType<CompanionBuilt>())
             _hud.ShowNews(_display.Text("tin.ban_dat_nha", ("ten", _display.Chu[CompanionLook.Key(built.CompanionId)]), ("nha", _display.Chu[$"cong_trinh.{built.DefId}"].ToLowerInvariant())));
+        foreach (SeasonStarted season in events.OfType<SeasonStarted>())
+        {
+            _pictures.SetSeason(season.Season);
+            _hud.ShowNews(_display.Chu[$"tin.sang_mua.{season.Season}"]);
+        }
         if (morning && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
         if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())

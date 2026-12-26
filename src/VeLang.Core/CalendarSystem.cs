@@ -5,8 +5,10 @@ namespace VeLang.Core;
 /// <summary>Hôm nay là ngày gì: mùa nào, mưa hay nắng, thuyền có ghé không. Mọi thứ viết sẵn trong JSON nên không cần số ngẫu nhiên.</summary>
 internal sealed class CalendarSystem(GameData data, GameState state)
 {
-    /// <summary>Chưa làm đổi mùa, nên năm nào cũng chỉ có mùa đầu tiên.</summary>
-    public string Season => RuleIds.Seasons[0];
+    public string Season => data.ThoiTiet.SeasonOf(state.Ngay);
+
+    /// <summary>Hôm nay là ngày đầu của một mùa mới.</summary>
+    public bool SeasonJustChanged => state.Ngay > 1 && data.ThoiTiet.SeasonOf(state.Ngay - 1) != Season;
 
     public bool IsRaining => IsListed(data.ThoiTiet.NgayMua, state.Ngay);
 
@@ -17,7 +19,7 @@ internal sealed class CalendarSystem(GameData data, GameState state)
     {
         get
         {
-            for (int day = state.Ngay + 1; day <= state.Ngay + data.ThoiTiet.SoNgayMotMua; day++)
+            for (int day = state.Ngay + 1; day <= state.Ngay + data.ThoiTiet.SoNgayMotMua * data.ThoiTiet.CacMua.Count; day++)
                 if (IsListed(data.Thuyen.NgayGhe, day)) return day;
             return null;
         }
@@ -34,7 +36,22 @@ internal sealed class CalendarSystem(GameData data, GameState state)
         }
     }
 
+    public bool IsInSeason(Cay crop) => crop.Mua.Contains(Season);
+
+    /// <summary>
+    /// Thuyền đang bán hạt này không: gieo hôm nay còn kịp chín, hoặc là hạt của mùa sau mà từ nay tới lúc sang mùa không còn chuyến
+    /// nào. Nhờ vậy không ai mua nhầm hạt sắp bị nhổ, và sáng đầu mùa đã có cái mà gieo.
+    /// </summary>
+    public bool IsSeedOnSale(Cay crop)
+    {
+        int nextSeason = state.Ngay - data.ThoiTiet.DayOfSeason(state.Ngay) + 1 + data.ThoiTiet.SoNgayMotMua;
+        return CanRipen(crop, state.Ngay) || !(NextBoatDay <= nextSeason) && CanRipen(crop, nextSeason);
+    }
+
+    /// <summary>Gieo ngày này, đêm nào cũng đủ nước thì chín trước khi hết mùa của nó.</summary>
+    private bool CanRipen(Cay crop, int day) => Enumerable.Range(day, crop.SoDemChin).All(d => crop.Mua.Contains(data.ThoiTiet.SeasonOf(d)));
+
     /// <summary>Ngày trong mùa đếm từ 1. Hết mùa thì đếm lại.</summary>
     private bool IsListed(IReadOnlyDictionary<string, IReadOnlyList<int>> daysOfSeasons, int day) =>
-        daysOfSeasons.TryGetValue(Season, out IReadOnlyList<int>? days) && days.Contains((day - 1) % data.ThoiTiet.SoNgayMotMua + 1);
+        daysOfSeasons.TryGetValue(data.ThoiTiet.SeasonOf(day), out IReadOnlyList<int>? days) && days.Contains(data.ThoiTiet.DayOfSeason(day));
 }

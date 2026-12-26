@@ -31,7 +31,10 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         {
             Check(s.Def.Mua.Count > 0, s.File, "mua", "Phải có ít nhất một mùa.");
             for (int i = 0; i < s.Def.Mua.Count; i++) OneOf(RuleIds.Seasons, s.Def.Mua[i], s.File, $"mua[{i}]", "mùa");
+            Check(s.Def.Mua.Any(data.ThoiTiet.CacMua.Contains), s.File, "mua", "Phải có ít nhất một mùa đã có trong game.");
             Positive(s.Def.SoDemChin, s.File, "so_dem_chin");
+            Check(s.Def.SoDemChin <= data.ThoiTiet.SoNgayMotMua, s.File, "so_dem_chin", "Dài hơn cả một mùa thì gieo không bao giờ kịp chín.");
+            Check(s.Def.MocLaiSau is null || s.Def.MocLaiSau >= 1 && s.Def.MocLaiSau <= s.Def.SoDemChin, s.File, "moc_lai_sau", "Phải từ 1 tới so_dem_chin.");
             if (Exists(data.Mon, s.Def.Hat, s.File, "hat", "món")) Check(IsLight(s.Def.Hat), s.File, "hat", $"Hạt giống phải là món \"{RuleIds.DoNhe}\".");
             Check(data.ODat.Values.Any(o => o.Gieo && o.Ngap == s.Def.Ngap), s.File, "ngap", "Không có ô ruộng nào gieo được cây này.");
             Check(sources.Cay.Count(other => other.Def.Hat == s.Def.Hat) == 1, s.File, "hat", "Hai cây không được dùng chung một loại hạt.");
@@ -148,6 +151,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         const string file = GameData.ThoiTietFile;
         ThoiTiet w = data.ThoiTiet;
         Positive(w.SoNgayMotMua, file, "so_ngay_mot_mua");
+        Check(w.CacMua.Count > 0 && w.CacMua.Distinct().Count() == w.CacMua.Count, file, "cac_mua", "Phải có ít nhất một mùa, không mùa nào trùng.");
+        for (int i = 0; i < w.CacMua.Count; i++) OneOf(RuleIds.Seasons, w.CacMua[i], file, $"cac_mua[{i}]", "mùa");
         CheckDays(w.NgayMua, file, "ngay_mua");
     }
 
@@ -219,11 +224,11 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         if (errors.Count > 0) return;
 
         // Nắng hay mưa, giờ nào cũng phải có con cắn, không thì người chơi đứng chờ mãi. Ngày nắng là lúc ít loài nhất.
-        string[] seasons = [.. data.Ca.SelectMany(f => f.Mua).Distinct()];
+        IReadOnlyList<string> seasons = data.ThoiTiet.CacMua;
         foreach (Source<ODat> s in sources.ODat.Where(s => s.Def.Cau))
         {
             Check(!s.Def.Di, s.File, s.Key("cau"), "Chỗ câu thì phải là nước, không đi lên được.");
-            Check(seasons.Length > 0, GameData.CaFile, "", $"\"{s.Def.Id}\" câu được mà chưa có loài cá nào.");
+            Check(data.Ca.Count > 0, GameData.CaFile, "", $"\"{s.Def.Id}\" câu được mà chưa có loài cá nào.");
             foreach (string season in seasons)
                 for (int minute = data.CanBang.GioDay.Minutes; minute <= data.CanBang.GioDung.Minutes; minute++)
                 {
@@ -386,6 +391,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             string key = $"loi[{i}].khi";
             Check(when != new KhiNao(), s.File, key, "Không có điều kiện nào thì bỏ hẳn khóa khi.");
             Check(when.TuNgay is null or > 0 && when.DenNgay is null or > 0 && !(when.TuNgay > when.DenNgay), s.File, key, "Ngày phải từ 1, và tu_ngay không sau den_ngay.");
+            if (when.TrongMua is { } season) OneOf(data.ThoiTiet.CacMua, season, s.File, $"{key}.trong_mua", "mùa đã có trong game");
             if (when.CoCongTrinh is { } has) Exists(data.CongTrinh, has, s.File, $"{key}.co_cong_trinh", "công trình");
             if (when.ChuaCoCongTrinh is { } lacks) Exists(data.CongTrinh, lacks, s.File, $"{key}.chua_co_cong_trinh", "công trình");
             if (when.CoNguoi is { } here) Exists(data.DanLang, here, s.File, $"{key}.co_nguoi", "dân làng");

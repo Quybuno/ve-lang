@@ -67,6 +67,7 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
         void CheckTime(string key, KhiPhat? when)
         {
             if (when?.Vung is { } region && !regions.Contains(region)) Add($"{key}.khi.vung", $"Không có vùng \"{region}\".");
+            if (when?.TrongMua is { } season && !data.ThoiTiet.CacMua.Contains(season)) Add($"{key}.khi.trong_mua", $"Mùa \"{season}\" chưa có trong game.");
             if (when is { Tu: { } from, Den: { } to } && from >= to) Add($"{key}.khi.den", "Phải sau giờ bắt đầu.");
         }
     }
@@ -105,11 +106,11 @@ public sealed record NhacNen(IReadOnlyList<double> Nghi, IReadOnlyList<TiengNen>
 
 /// <summary>Điều kiện để phát. Không ghi mục nào thì mục đó thế nào cũng được.</summary>
 /// <param name="Den">Không tính đúng giờ này, trừ 24:00 vì đồng hồ dừng ở đó.</param>
-public sealed record KhiPhat(ClockTime? Tu = null, ClockTime? Den = null, bool? Mua = null, string? Vung = null)
+public sealed record KhiPhat(ClockTime? Tu = null, ClockTime? Den = null, bool? Mua = null, string? Vung = null, string? TrongMua = null)
 {
     private static readonly ClockTime Midnight = new(24 * 60);
 
-    public bool Fits(ClockTime now, bool raining, string region) =>
+    public bool Fits(ClockTime now, bool raining, string region, string season) =>
         (Tu is not { } from || now >= from) && (Den is not { } to || now < to || to == Midnight)
-        && (Mua is not { } rain || rain == raining) && (Vung == null || Vung == region);
+        && (Mua is not { } rain || rain == raining) && (Vung == null || Vung == region) && (TrongMua == null || TrongMua == season);
 }

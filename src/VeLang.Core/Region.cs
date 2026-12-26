@@ -40,6 +40,9 @@ internal sealed class Region
 
     public Tile? GrowOldest(Func<Tile, bool> isBusy) => _player.Resources.GrowOldest(isBusy);
 
+    /// <summary>Sáng đầu của mùa mới.</summary>
+    public void ChangeSeason() => _player.Fields.ChangeSeason();
+
     /// <summary>Các việc 2 tới 5 của một đêm, mục 2.5 của MILESTONE_1_PLAN.md, rồi cây cỏ mọc lại ở chỗ còn trống.</summary>
     public void Night()
     {

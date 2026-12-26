@@ -30,7 +30,7 @@ public partial class SoundTests
     {
         SoundData sounds = SoundData.Load(RealData.Files(), Data);
         for (int minute = Data.CanBang.GioDay.Minutes; minute <= Data.CanBang.GioDung.Minutes; minute++)
-            Assert.Contains(sounds.Nhac.Bai, song => song.Khi?.Fits(new ClockTime(minute), raining: false, "lang_cu") ?? true);
+            Assert.Contains(sounds.Nhac.Bai, song => song.Khi?.Fits(new ClockTime(minute), raining: false, "lang_cu", "xuan") ?? true);
     }
 
     [Theory]
@@ -41,11 +41,11 @@ public partial class SoundTests
     [InlineData("19:00", true, "lang_cu", false)]
     [InlineData("19:00", false, "bai_song", false)]
     public void Condition_checks_time_rain_and_region(string now, bool raining, string region, bool fits) =>
-        Assert.Equal(fits, new KhiPhat(Time("18:00"), Time("20:00"), Mua: false, Vung: "lang_cu").Fits(Time(now), raining, region));
+        Assert.Equal(fits, new KhiPhat(Time("18:00"), Time("20:00"), Mua: false, Vung: "lang_cu").Fits(Time(now), raining, region, "xuan"));
 
     [Fact]
     public void Night_sound_goes_on_when_the_clock_stops_at_midnight() =>
-        Assert.True(new KhiPhat(Time("19:00"), Time("24:00")).Fits(Time("24:00"), raining: false, "lang_cu"));
+        Assert.True(new KhiPhat(Time("19:00"), Time("24:00")).Fits(Time("24:00"), raining: false, "lang_cu", "ha"));
 
     /// <summary>Tiếng và dáng bổ tới của người chơi cùng lấy nhịp ở đây.</summary>
     [Fact]
@@ -63,6 +63,7 @@ public partial class SoundTests
     [InlineData("\"lam.chat_cay\"", "\"lam.chat_da\"", "tieng.lam.chat_da")]
     [InlineData("\"buoc.co\"", "\"buoc.song\"", "tieng.buoc.song")]
     [InlineData("\"vung\": \"bai_song\"", "\"vung\": \"bai_bien\"", "nen[3].khi.vung")]
+    [InlineData("\"trong_mua\": \"ha\"", "\"trong_mua\": \"dong\"", "diem[6].khi.trong_mua")]   // mùa chưa có trong game
     [InlineData("\"vat_nuoi\": \"ga\"", "\"vat_nuoi\": \"bo\"", "diem[3].gan.vat_nuoi")]
     [InlineData("\"cach\": [7, 20]", "\"cach\": [20, 7]", "diem[0].cach")]
     [InlineData("\"nghi\": [60, 150]", "\"nghi\": [60]", "nhac.nghi")]

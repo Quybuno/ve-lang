@@ -15,6 +15,8 @@ const FISH = {
   ca_ro: [['...####....', '..#dddf#.##', '.#emddmm#f#', '.#mmmmmmff#', '..#lllm#.##', '...####....'], { d: M.tre[1], m: '#6B7434', l: M.thoc[2], f: M.tre[2], e: M.vua[4] }],
   ca_diec: [['...#####...', '..#ddddd#.#', '.#emmmmmm#f', '.#mlmlmmmff', '..#lllll#.#', '...#####...'], { d: S[1], m: S[3], l: S[5], f: S[2], e: M.vien[0] }],
   ca_chep: [['...#####....', '..#ddfdd#.##', '.#emmmmmm#f#', '#lmmdmdmmff#', '.#llmmmmm#f#', '..#######.##'], { d: M.ngoi[2], m: M.ngoi[4], l: M.ngoi[5], f: M.ngoi[3], e: M.vien[0] }],
+  ca_me: [['....#####...', '..##ddddd#.#', '.#emmmmmmm#f', '#lmlmlmmmmff', '.#llllllm#.#', '..#######...'], { d: S[2], m: S[4], l: S[5], f: S[3], e: M.vien[0] }],
+  ca_qua: [['..#########..#', '##ddfddfdddd#f', '#emmdmmdmmmmff', '#llllmlllmmm#f', '.##########..#'], { d: M.vien[0], m: M.vua[0], l: M.vua[2], f: M.vua[1], e: M.vua[4] }],
   ca_tre: [['#..#######...', '.##dddddddd##', '#.#emmmmmmmf#', '.#lllllmmmm##', '#..########..'], { d: M.goToi[1], m: M.goToi[2], l: M.vua[1], f: M.goToi[3], e: M.vua[4] }],
 };
 for (const [id, [rows, colors]] of Object.entries(FISH)) {
@@ -94,3 +96,42 @@ save(new P(16, 16).put(outline(from(['..........', '.bbbbbbbb.', '.bcccccca.', '
 const jar = water => from(['...######...', '..#ghhhhg#..', water ? '.#gwwWwwwg#.' : '.#gddddddg#.', '.##gggggg##.', '.#ccbbbbaa#.', '#cccbbbbbaa#', '#ccbbbbbbaa#', '#cbbbbbbbaa#', '#bggggggggg#', '#bbbbbbbaaa#', '.#bbbbbaaa#.', '.#abbbaaaa#.', '..#aaaaaa#..', '...######...'],
   { a: M.goToi[1], b: M.goToi[2], c: M.goToi[4], g: M.goToi[3], h: M.goToi[4], w: M.nuoc[2], W: M.nuoc[4], d: M.goToi[0] });
 save(new P(16, 16).put(jar(true), 2, 2), 'chum_nuoc.xong'); save(new P(16, 16).put(jar(false), 2, 2), 'mon.chum');
+
+// Mùa hạ. Cây vẽ bằng dải lá mùa hạ, vì Pictures chỉ đổi màu cây cỏ có sẵn từ xuân.
+const H = M.laHa;
+// Tôm: thân cong, râu dài. Mỗi mức thêm mấy con.
+const shrimp = from(['#......##.', '.#.####bb#', '..#abab#c#', '.#abab##..', '#ea##.....', '.##.......'], { a: M.ngoi[4], b: M.ngoi[5], c: M.ngoi[3], e: M.vien[0] });
+save(levels(shrimp, [[[3, 10]], [[0, 10], [6, 9]], [[0, 10], [6, 10], [3, 6]], [[0, 10], [6, 10], [0, 6], [6, 5], [3, 2]]]), 'mon.tom');
+
+// Cây ngoài ruộng: mỗi hình một khung 16 px, lá viền bằng bậc tối của dải lá như các cây khác.
+const sheet = (columns, h, draw) => { const s = new P(columns * 16, h); for (let c = 0; c < columns; c++) { const f = new P(16, h); draw(c, f); s.put(f, c * 16, 0); } return s; };
+const LEAVES = { a: H[1], b: H[2], c: H[3], d: H[4], e: H[5] };
+
+// Rau muống trên ruộng nước, bốn hình: mới cấy, gốc vừa cắt, đang lên, cắt được. Lá hình mũi tên, có gợn nước dưới gốc.
+{ const small = from(['.d.', 'dca', 'b.a'], LEAVES), big = from(['..e..', '.edc.', 'eddcb', 'dc.ba', 'b...a'], LEAVES);
+  const plants = [[[3, 13, 0], [10, 14, 0]], [[1, 14, 0], [6, 13, 0], [11, 14, 0]], [[6, 5, 1], [1, 8, 1], [10, 8, 1], [4, 12, 0], [9, 12, 0]], [[6, 0, 1], [1, 3, 1], [11, 3, 1], [4, 6, 1], [8, 7, 1], [0, 10, 1], [11, 10, 1], [6, 12, 0]]];
+  save(sheet(4, 20, (c, f) => { f.rect(1, 18, 5, 1, '#D8EBD0').rect(9, 19, 5, 1, '#D8EBD0');
+    for (const [x, y, k] of plants[c]) { for (let i = y + 2; i < 19; i++) f.set(x + (k ? 2 : 1), i, H[i % 3 ? 3 : 1]); }
+    for (const [x, y, k] of plants[c]) f.put(k ? big : small, x, y); }), 'rau_muong'); }
+
+// Dưa hấu bò sát đất, năm hình: nảy mầm, bò dây, ra hoa, đậu quả non, quả chín.
+const melon = from(['...####...', '.##cbcb##.', '#cbabcabc#', '#babcbabb#', '#bacbbabb#', '#babbcaba#', '.##abab##.', '...####...'], { a: H[1], b: H[3], c: H[5] });
+{ const leaf = from(['.ed..', 'eddc.', 'dcdcb', '.cb.b', '..a..'], LEAVES), young = from(['.aa.', 'aeca', 'acba', '.aa.'], LEAVES);
+  save(sheet(5, 16, (c, f) => {
+    if (c === 0) { f.put(from(['ed.de', '.dcd.', '..c..', '..b..'], LEAVES), 5, 11); return; }
+    for (const [x, y] of [[3, 14], [4, 13], [5, 12], [6, 12], [7, 11], [8, 10], [9, 10], [10, 9], [11, 8]]) f.set(x, y, H[2]);
+    f.put(leaf, 1, 10).put(leaf, 6, 7); if (c === 1) return;
+    f.put(leaf, 10, 4).put(leaf, 2, 5).put(leaf, 11, 11);
+    if (c < 4) for (const [x, y] of c === 2 ? [[7, 5], [8, 13], [14, 9]] : [[14, 9]]) f.rect(x, y, 2, 2, '#F2CB58').set(x, y, '#FBE48C');
+    if (c === 3) f.put(young, 6, 11); if (c === 4) f.put(melon, 3, 8); }), 'dua_hau'); }
+save(levels(melon, [[[3, 8]], [[0, 8], [6, 8]], [[0, 8], [6, 8], [3, 3]], [[0, 8], [6, 8], [0, 3], [6, 3], [3, 0]]]), 'mon.dua_hau');
+
+// Mớ rau muống buộc lạt.
+const bunch = from(['.##.##.##.', '#cb#bc#cb#', '#bcbcbbcb#', '.#bbabbb#.', '..#tttt#..', '..#dede#..', '.#dedede#.', '..######..'], { a: H[1], b: H[3], c: H[4], t: M.treKho[4], d: H[2], e: H[5] });
+save(levels(bunch, [[[3, 8]], [[0, 8], [6, 8]], [[0, 8], [6, 8], [3, 4]], [[0, 8], [6, 8], [0, 3], [6, 3], [3, 0]]]), 'mon.rau_muong');
+// Túi hạt: dùng lại túi hạt đậu, đổi màu miếng vải dán.
+for (const [id, patch, seed] of [['hat_rau_muong', H[3], H[4]], ['hat_dua_hau', M.ngoi[3], M.vien[0]]]) {
+  const p = P.load(path.join(__dirname, '../../game/art/mon.hat_dau_nanh.png')), green = ['#96C480', '#639A64'];
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const i = green.indexOf(p.get(x, y)); if (i >= 0) p.set(x, y, [patch, seed][i]); }
+  save(p, 'mon.' + id);
+}

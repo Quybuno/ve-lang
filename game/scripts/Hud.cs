@@ -180,7 +180,7 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>Phím E không có việc gì thì nói một câu về thứ trước mặt, để không ai tưởng game bị đơ.</summary>
-    public void ShowSight(string id) => ShowMessage(_display.Sight(id, _sim!.NextBoatDay));
+    public void ShowSight(string id) => ShowMessage(_display.Sight(id, _display.NextBoat(_data, _sim!)));
 
     private void ShowMessage(string text) => (_message.Text, _messageLeft) = (text, MessageSeconds);
 
@@ -239,7 +239,7 @@ public partial class Hud : CanvasLayer
     {
         if (_sim == null) return;
         _clock.Text = _data.CanBang.TimeAt(_sim.State.BuocTrongNgay).ToString();
-        _day.Text = _display.Text(_sim.IsRaining ? "hud.ngay_mua" : "hud.ngay", ("ngay", _sim.State.Ngay));
+        _day.Text = _display.Text(_sim.IsRaining ? "hud.ngay_mua" : "hud.ngay", ("mua", _display.Chu[$"mua.{_sim.Season}"]), ("ngay", _data.ThoiTiet.DayOfSeason(_sim.State.Ngay)));
 
         _newsLeft -= delta;
         if (_newsLeft <= 0 && _waitingNews.TryDequeue(out string? news)) (_news.Text, _newsLeft) = (news, NewsSeconds);
