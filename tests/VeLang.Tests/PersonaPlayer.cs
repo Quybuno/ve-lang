@@ -366,7 +366,7 @@ internal sealed class PersonaPlayer : RobotPlayer
             if (lots > 0 && Execute(new SellGoods(item, lots * _data.Thuyen.LoThuMua)) == Result.OK) See("bán hàng");
         }
         foreach (string item in cost.Keys)
-            while (_data.Thuyen.Ban.ContainsKey(item) && _sim.InStock(item) < cost[item] && Execute(new BuyItem(item, _data.Thuyen.LoBanVatLieu)) == Result.OK) See($"mua {item}");
+            while (_data.Thuyen.Ban.ContainsKey(item) && _sim.InStock(item) < cost[item] && Execute(new BuyItem(item, _data.Thuyen.LotOf(_data.Mon[item]))) == Result.OK) See($"mua {item}");
         foreach (Cay crop in _data.Cay.Values.OrderByDescending(c => c.Ngap))
             while (InBag(crop.Hat) + SeedLot <= FreeFields(crop.Ngap).Count() && _random.NextDouble() < 0.5 + _who.Farm && Execute(new BuyItem(crop.Hat, _data.Thuyen.LoBan)) == Result.OK) See($"mua {crop.Hat}");
         foreach (string animal in _data.Thuyen.BanVatNuoi.Keys)

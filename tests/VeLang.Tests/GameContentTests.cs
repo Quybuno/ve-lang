@@ -88,6 +88,7 @@ public class GameContentTests
     public void Level_two_opens_the_common_storage_and_the_gate()
     {
         Assert.Equal(("xom_co_khoi_bep", 2), (Data.CapLang[1].Id, Data.CapLang[1].HoMoi));
+        Assert.Equal((1, 10, 20, 5), (Data.Thuyen.LotOf(Data.Mon["cay_giong_buoi"]), Data.Thuyen.LotOf(Data.Mon["tre"]), Data.Thuyen.LotOf(Data.Mon["gach"]), Data.Thuyen.LotOf(Data.Mon["ma_lua"])));
         Assert.Equal(["kho_chung", "cong_lang"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
     }
 

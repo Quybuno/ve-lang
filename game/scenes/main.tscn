@@ -167,9 +167,9 @@ script = ExtResource("7")
 
 [node name="Bar" type="PanelContainer" parent="Hud/Build"]
 layout_mode = 0
-offset_left = 332.0
+offset_left = 132.0
 offset_top = 908.0
-offset_right = 1588.0
+offset_right = 1788.0
 offset_bottom = 1064.0
 
 [node name="Slots" type="HBoxContainer" parent="Hud/Build/Bar"]

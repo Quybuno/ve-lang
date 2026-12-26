@@ -29,9 +29,10 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     /// <summary>Câu được chừng này con là nghỉ. Cá không bao giờ hết, câu tới tối thì ngày nào cũng dài như nhau và không đo được gì.</summary>
     private const int FishPerDay = 10;
+    private const int TreatsPerTrip = 3;
     private const double ReactSeconds = 0.4;
 
-    private readonly HashSet<string> _seen = [], _toldToday = [];
+    private readonly HashSet<string> _seen = [], _toldToday = [], _giftedToday = [];
     private readonly List<string> _news = [];
     private readonly List<string> _toBuild = [.. buildOrder];
     private bool _tradedToday;
@@ -55,6 +56,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     {
         (_seconds, _tradedToday, _fishToday) = (0, false, 0);
         _toldToday.Clear();
+        _giftedToday.Clear();
         if (_sim.IsRaining) See("mưa");
         if (_sim.BoatIsHere) News($"thuyền ghé");
         if (_sim.State.Total("thoc") > 0) See("mẻ thóc đầu tiên");
@@ -73,7 +75,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     /// <summary>Việc gấp nhất lúc này. False là hôm nay hết việc.</summary>
     private bool DoSomething() =>
-        FillHand() || PutAway() || LayDown() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Feed() || Place() || Trade() || Dig() || Haul() || Gather() || Catch() || Fish() || WaitForHelper() || Place();
+        FillHand() || PutAway() || LayDown() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Feed() || Place() || Trade() || Gift() || Dig() || Haul() || Gather() || Catch() || Fish() || WaitForHelper() || Place();
 
     // ---- Từng việc ----
 
@@ -138,6 +140,23 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         return true;
     }
 
+    /// <summary>Mỗi ngày mang cho mỗi người một món họ thích đang có trong kho, nhiều nhất thì lấy trước. Không có thì thôi.</summary>
+    private bool Gift()
+    {
+        if (Hand != null || Village.DanLang.FirstOrDefault(p => !_giftedToday.Contains(p.Loai) && !_sim.IsHome(p) && LikedInStock(p.Loai) != null) is not { } person) return false;
+        _giftedToday.Add(person.Loai);
+        string item = LikedInStock(person.Loai)!;
+        TrangThaiCongTrinh stock = Finished(Village).First(c => c.Ton?.GetValueOrDefault(item) > 0);
+        if (!FaceTile(Main, _data.CongTrinh[stock.Loai].DoorAt(stock.O))) return true;
+        Read();
+        if (_sim.Execute(new TakeGoods(item)) != Result.OK || !MeetPerson(person.Loai)) return true;   // không gặp thì cất lại vào kho
+        Read();
+        if (_sim.Execute(new GiveGift(item)) == Result.OK) See($"tặng {person.Loai} {item}");
+        return true;
+    }
+
+    private string? LikedInStock(string person) => _data.DanLang[person].Thich?.Where(m => _sim.InStock(m) > 0).MaxBy(_sim.InStock);
+
     private bool Place()
     {
         if (NextToBuild is not { } next || _sim.Missing(next).Count > 0) return false;
@@ -177,7 +196,26 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
                 while (_sim.Missing(next).ContainsKey(item) && _sim.Execute(new BuyItem(item, _data.Thuyen.LoBanVatLieu)) == Result.OK) See($"mua {item}");
         foreach (string animal in _data.Thuyen.BanVatNuoi.Keys)
             while (_sim.Execute(new BuyAnimal(animal)) == Result.OK) See($"mua {animal}");
+        BuyTreats();
         return true;
+    }
+
+    /// <summary>
+    /// Còn xu sau khi để dành cho công trình kế tiếp thì mua thứ làm đẹp làng, mỗi loại vài món một chuyến: thứ gì làng chưa có thì trước.
+    /// Mua xong là đặt ngay, không chờ công trình đang gom.
+    /// </summary>
+    private void BuyTreats()
+    {
+        Dictionary<string, int> boat = _data.Thuyen.Ban.ToDictionary();
+        int saving = _toBuild.Take(KeepForBuildings).Sum(id => _data.CongTrinh[id].ChiPhi.Sum(c => boat.GetValueOrDefault(c.Key) * Math.Max(0, c.Value - Owned(c.Key))));
+        bool Buy(string item) => _sim.State.Xu - saving >= boat[item] * _data.Thuyen.LotOf(_data.Mon[item])
+            && _sim.Execute(new BuyItem(item, _data.Thuyen.LotOf(_data.Mon[item]))) == Result.OK && See($"mua {item}");
+
+        foreach (string liked in _data.DanLang.Values.SelectMany(d => d.Thich ?? []).Where(boat.ContainsKey).Distinct())
+            for (int i = 0; i < TreatsPerTrip; i++) Buy(liked);
+        for (int i = 0; i < TreatsPerTrip; i++)
+            foreach (string id in _data.CanBang.DungDuoc.Where(id => _data.CongTrinh[id] is { SoDem: 0 } def && def.ChiPhi.Keys.All(boat.ContainsKey)))
+                if (_data.CongTrinh[id].ChiPhi.Keys.All(Buy)) _toBuild.Insert(0, id);
     }
 
     /// <summary>Gom món còn thiếu cho công trình kế tiếp, rồi các công trình sau nữa tùy người chơi tính xa tới đâu.</summary>

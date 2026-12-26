@@ -114,6 +114,7 @@ public sealed record ThoiTiet(int SoNgayMotMua, IReadOnlyDictionary<string, IRea
 /// <param name="LoThuMua">Mỗi lần bấm thì làng bán chừng này đơn vị, kho còn ít hơn thì bán hết.</param>
 /// <param name="LoBan">Mỗi lần bấm thì người chơi mua chừng này đơn vị đồ nhẹ.</param>
 /// <param name="LoBanVatLieu">Như trên, cho món phải cất vào kho.</param>
+/// <param name="LoRieng">Món nào mua theo lô khác hai số trên thì ghi ở đây, ví dụ cây giống mua từng cây.</param>
 public sealed record Thuyen(
     IReadOnlyDictionary<string, IReadOnlyList<int>> NgayGhe,
     IReadOnlyDictionary<string, int> ThuMua,
@@ -121,7 +122,12 @@ public sealed record Thuyen(
     IReadOnlyDictionary<string, int> BanVatNuoi,
     int LoThuMua,
     int LoBan,
-    int LoBanVatLieu);
+    int LoBanVatLieu,
+    IReadOnlyDictionary<string, int>? LoRieng = null)
+{
+    /// <summary>Mỗi lần bấm thì mua mấy đơn vị món này.</summary>
+    public int LotOf(Mon item) => LoRieng?.GetValueOrDefault(item.Id) is > 0 and var own ? own : item.Loai == RuleIds.DoNhe ? LoBan : LoBanVatLieu;
+}
 
 /// <summary>Một cấp của làng. Cấp đứng thứ mấy trong tệp thì là cấp mấy, đếm từ 1.</summary>
 /// <param name="HoMoi">Số hộ đã dọn về, không tính người ở sẵn từ đầu.</param>
