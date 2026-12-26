@@ -228,6 +228,11 @@ public sealed record NenHoang(string Id, TileSize KichThuoc, IReadOnlyList<LopNe
     public IEnumerable<Tile> FootprintAt(Tile origin) => KichThuoc.TilesFrom(origin);
 }
 
+/// <summary>Người chơi được chọn dáng vẻ nào, mục 6.3 của ART_UI_SPEC.md. Lựa chọn đầu tiên của mỗi danh sách là mặc định.</summary>
+/// <param name="Ten">Tên mặc định.</param>
+/// <param name="TenDaiNhat">Tên dài nhất chừng này chữ.</param>
+public sealed record DangNguoi(string Ten, int TenDaiNhat, IReadOnlyList<string> GuongMat, IReadOnlyList<string> KieuToc, IReadOnlyList<string> MauToc, IReadOnlyList<string> MauAo);
+
 /// <param name="Nhat">Số nhát để dọn xong lớp này.</param>
 public sealed record LopNen(string Id, int Nhat, IReadOnlyDictionary<string, int> Ra);
 

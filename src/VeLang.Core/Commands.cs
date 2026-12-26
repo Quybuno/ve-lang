@@ -52,6 +52,9 @@ public sealed record TakeTool(string ToolId) : ICommand;
 /// <summary>Đặt hết hàng trên tay xuống ô đang đứng, để tay không bao giờ kẹt khi kho đầy.</summary>
 public sealed record PutDown : ICommand;
 
+/// <summary>Đổi tên và dáng vẻ của người chơi, lúc nào cũng được.</summary>
+public sealed record ChangeLook(NhanVat Look) : ICommand;
+
 /// <param name="Origin">Ô trên trái của nền.</param>
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;
 

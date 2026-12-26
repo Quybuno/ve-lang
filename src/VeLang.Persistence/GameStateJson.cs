@@ -21,7 +21,7 @@ public static class GameStateJson
     /// Các bậc nâng bản lưu cũ: phần tử đầu nâng từ phiên bản 1 lên 2, phần tử sau từ 2 lên 3. Đổi cấu trúc bản lưu
     /// thì thêm một bậc ở cuối, không sửa bậc cũ.
     /// </summary>
-    private static readonly IReadOnlyList<Action<JsonObject>> Upgrades = [MoveIntoRegions, AddTools, AllowSeveralStops, AddKeepLevels, AddFriendship, AllowWelcome];
+    private static readonly IReadOnlyList<Action<JsonObject>> Upgrades = [MoveIntoRegions, AddTools, AllowSeveralStops, AddKeepLevels, AddFriendship, AllowWelcome, AddLook];
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerOptions.Strict)
     {
@@ -100,6 +100,12 @@ public static class GameStateJson
 
     /// <summary>6 lên 7: người ra đón đứng nói chuyện với hộ mới. Khóa mới bỏ trống được, chỉ để bản game cũ biết mà từ chối.</summary>
     private static void AllowWelcome(JsonObject save) { }
+
+    /// <summary>7 lên 8: tên và dáng vẻ người chơi. Bản cũ ai cũng như nhau, nên giữ đúng dáng ấy.</summary>
+    private static void AddLook(JsonObject save) => save["nhan_vat"] = new JsonObject
+    {
+        ["ten"] = "Mai", ["guong_mat"] = "mem_mai", ["kieu_toc"] = "buoc_hai_ben", ["mau_toc"] = "den", ["mau_ao"] = "cham", ["doi_non"] = false,
+    };
 
     /// <summary>Khóa không bắt buộc, như <c>ton</c> của công trình không phải kho, thì không ghi ra khi là null.</summary>
     private static void SkipNullOptionals(JsonTypeInfo type)

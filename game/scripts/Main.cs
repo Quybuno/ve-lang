@@ -33,6 +33,7 @@ public partial class Main : Node2D
     private TalkMenu _talk = null!;
     private SoundPlayer _sound = null!;
     private VolumePanel _volume = null!;
+    private LookPanel _look = null!;
     private CompanionTags? _tags;
     private readonly Pictures _pictures = new();
     private VillagerTalk _chat = null!;
@@ -75,6 +76,7 @@ public partial class Main : Node2D
         // Chiếu lại thì chơi trên ván mới, và không ghi đè bản lưu của người chơi.
         if ((_replay = Replay.FromCommandLine(_display, _hud)) != null) _sim = Simulation.NewGame(data);
         _pictures.SetSeason(_sim.Season);
+        PlayerLook.Apply(_pictures, _display, _sim.State.NhanVat);
         Icons icons = new(_display, _pictures);
         _world = GetNode<WorldView>("World");
         _player = GetNode<PlayerView>("Player");
@@ -103,13 +105,29 @@ public partial class Main : Node2D
         _standing.Struck += _sound.PlayWork;
         _volume = GetNode<VolumePanel>("Hud/Volume");
         _volume.Setup(_display, () => _sound.Play(SoundData.Nut));
+        _look = new LookPanel();
+        _hud.AddChild(_look);
+        _look.Setup(data, _display, _pictures);
+        _volume.AddButton(_display.Chu["nut.doi_dang"], () => _look.Open(_sim.State.NhanVat, _display.Chu["nut.xong"], canCancel: true, ChangeLook));
         _chat = new VillagerTalk();
         GetNode("Sky").AddChild(_chat);
         _chat.Setup(_display, _sim, _standing);
         if (Together) SetUpCompanions();
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         if (news != null) _hud.ShowNews(_display.Chu[news]);
-        if (_sim.State is { Ngay: 1, BuocTrongNgay: 0 }) _hud.ShowNews(_display.Chu["tin.mo_dau"]);
+        if (_sim.State is not { Ngay: 1, BuocTrongNgay: 0 }) return;
+        if (_replay != null) _hud.ShowNews(_display.Chu["tin.mo_dau"]);
+        else
+            _look.Open(_sim.State.NhanVat, _display.Chu["nut.ve_lang"], canCancel: false, look =>
+            {
+                ChangeLook(look);
+                _hud.ShowNews(_display.Chu["tin.mo_dau"]);
+            });
+    }
+
+    private void ChangeLook(NhanVat look)
+    {
+        if (Execute(new ChangeLook(look)) == Result.OK) PlayerLook.Apply(_pictures, _display, look);
     }
 
     public override void _Notification(int what)
@@ -131,7 +149,7 @@ public partial class Main : Node2D
     }
 
     /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
-    private bool Paused => _hud.Asking || _build.Active || _choice.Visible || _volume.Visible;
+    private bool Paused => _hud.Asking || _build.Active || _choice.Visible || _volume.Visible || _look.Visible;
 
     public override void _Process(double delta)
     {

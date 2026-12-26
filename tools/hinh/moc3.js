@@ -136,21 +136,65 @@ for (const [id, patch, seed] of [['hat_rau_muong', H[3], H[4]], ['hat_dua_hau', 
   save(p, 'mon.' + id);
 }
 
-// Bác Điền: dáng chú Kha, áo nghệ bạc màu, tóc muối tiêu, đội nón của cô Mây. Hai hình gốc cùng khung và cùng nhịp nhún.
-{
-  const art = n => P.load(path.join(__dirname, '../../game/art', n + '.png')), kha = art('chu_kha'), may = art('co_may'), W = 24, H = 32;
-  const shirt = { '#51261E': M.tranh[1], '#7E3B2A': M.tranh[2], '#A5553A': M.tranh[3] }, hair = { '#2C222F': S[0], '#3B2F42': S[1], '#51465C': S[2] };
-  const s = new P(kha.w, kha.h), isHat = c => ['#865A2B', '#BD8A45', '#E2B765', '#F7DC97', '#FFF3CB'].includes(c);
-  for (let cy = 0; cy < 4; cy++) for (let cx = 0; cx < 4; cx++) {
-    const head = kha.crop(cx * W, cy * H, W, H), top = head.box().y;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = head.get(x, y); if (c) s.set(cx * W + x, cy * H + y, (y < top + 11 ? hair[c] : shirt[c]) || (y >= top + 9 && shirt[c]) || c); }
-    const from = may.crop(cx * W, cy * H, W, H);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const c = from.get(x, y), edge = c === O && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => isHat(from.get(x + a, y + b)));
-      // Đầu chú Kha cao hơn đầu cô Mây nên nâng nón lên cho hở mặt, và bỏ bớt hai hàng giữa nón để người không cao thêm.
-      const row = y - from.box().y;
-      if ((isHat(c) || edge) && row !== 3 && row !== 5) s.set(cx * W + x, cy * H + y - 3 + (row < 3 ? 2 : row < 5 ? 1 : 0), c);
-    }
+const art = n => P.load(path.join(__dirname, '../../game/art', n + '.png')), may = art('co_may'), FW = 24, FH = 32;
+// Đội nón của cô Mây lên một khung hình người. Nâng nón lên cho hở mặt, và bỏ bớt hai hàng giữa nón để người không cao thêm.
+const wearHat = (s, cx, cy) => {
+  const from = may.crop(cx * FW, cy * FH, FW, FH), top = from.box().y, isHat = c => ['#865A2B', '#BD8A45', '#E2B765', '#F7DC97', '#FFF3CB'].includes(c);
+  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+    const c = from.get(x, y), row = y - top, edge = c === O && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => isHat(from.get(x + a, y + b)));
+    if ((isHat(c) || edge) && row !== 3 && row !== 5) s.set(cx * FW + x, cy * FH + y - 3 + (row < 3 ? 2 : row < 5 ? 1 : 0), c);
   }
+};
+const frames = f => { for (let cy = 0; cy < 4; cy++) for (let cx = 0; cx < 4; cx++) f(cx, cy); };
+
+// Bác Điền: dáng chú Kha, áo nghệ bạc màu, tóc muối tiêu, đội nón.
+{
+  const kha = art('chu_kha'), s = new P(kha.w, kha.h);
+  const shirt = { '#51261E': M.tranh[1], '#7E3B2A': M.tranh[2], '#A5553A': M.tranh[3] }, hair = { '#2C222F': S[0], '#3B2F42': S[1], '#51465C': S[2] };
+  frames((cx, cy) => {
+    const head = kha.crop(cx * FW, cy * FH, FW, FH), top = head.box().y;
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const c = head.get(x, y); if (c) s.set(cx * FW + x, cy * FH + y, (y < top + 11 ? hair[c] : shirt[c]) || (y >= top + 9 && shirt[c]) || c); }
+    wearHat(s, cx, cy);
+  });
   save(s, 'bac_dien');
+}
+
+// Người chơi: mọi kiểu tóc × gương mặt × nón, sửa từng điểm trên hình gốc nguoi_choi.png (tóc buộc hai bên, mặt mềm mại).
+// Màu tóc và màu áo thì game tự đổi. Mỗi hàng ghi đủ 24 điểm của khung đứng yên; khung nhấc chân thì cả đầu dời lên theo.
+// O viền, a b c tóc vừa sáng tối, d e f da, g tròng mắt, h i áo sáng tối.
+{
+  const base = art('nguoi_choi'), K = { O, a: '#3B2F42', b: '#51465C', c: '#2C222F', d: '#FFD3A6', e: '#EBAC7C', f: '#C67C52', g: '#FFFBEA', h: '#3F5A8C', i: '#2D4167' }, TOP = 6;
+  const short = {
+    front: { 14: '......OeeeddddeeeO......', 15: '.......OOedeedeOO.......', 16: '.........OOffOO.........' },
+    back: { 13: '......OfccccccccfO......', 14: '.......OccccccccO.......', 15: '........OOeeeeOO........', 16: '.........OOffOO.........' },
+    side: { 13: '.......OdOgeefccO.......', 14: '.......OddeeeecO........', 15: '........OdeeeeO.........', 16: '.........OOffOO.........' },
+  };
+  const HAIR = {
+    buoc_hai_ben: { front: {}, back: {}, side: {} },
+    cat_ngan: { ...short, front: { ...short.front, 10: '......OcaccccddecO......', 11: '......OccdccddddcO......' } },
+    xoa_dai: {
+      front: { 14: '.....OcaeeddddeeacO.....', 15: '.....OcaOedeedeOacO.....', 16: '.....OcacOOffOOcacO.....', 17: '.....OcaOiieeiiOacO.....', 18: '.....OcaOhhihhhOacO.....', 19: '.....OcchhhihhhhccO.....', 20: '.....OhOihhihhhiOhO.....' },
+      back: { 14: '.....OcaccccccccacO.....', 15: '.....OcaccccccccacO.....', 16: '.....OccaccccccaccO.....', 17: '.....OccccccccccccO.....', 18: '.....OccaccccccaccO.....', 19: '.....OccccccccccccO.....', 20: '.....OOccccccccccOO.....', 21: '.....OhOccccccccOhO.....', 22: '.....OiiOOccccOOiiO.....' },
+      side: { 14: '.......OddeeeccccO......', 15: '........OdeeecaccO......', 16: '.........OOffcaccO......', 17: '.........OeeicaccO......', 18: '........OOhhicaccO......', 19: '........OhhihcaccO......', 20: '.......OihiihcccO.......', 21: '.......OhhhihhOOO.......' },
+    },
+    bui_cao: { ...short, front: { ...short.front, 10: '......OcaeddddeacO......', 11: '......OceddddddecO......' } },
+  };
+  const bun = { 2: '..........OOOO..........', 3: '.........OabbaO.........', 4: '.........OaaaaO.........', 5: '.........OccccO.........', 6: '.........OhhhhO.........' };
+  const bunSide = Object.fromEntries(Object.entries(bun).map(([y, r]) => [y, '.' + r.slice(0, 23)]));
+  for (const [style, hair] of Object.entries(HAIR)) for (const face of ['mem_mai', 'goc_canh']) for (const hat of [false, true]) {
+    const s = new P(base.w, base.h).put(base, 0, 0);
+    frames((cx, cy) => {
+      const up = base.crop(cx * FW, cy * FH, FW, FH).box().y - TOP, side = cy > 1, at = (x, y) => [cx * FW + (cy === 3 ? FW - 1 - x : x), cy * FH + y + up];
+      const draw = rows => { for (const [y, row] of Object.entries(rows)) { if (row.length !== FW) throw new Error(`${style} hàng ${y} dài ${row.length}`); [...row].forEach((c, x) => s.set(...at(x, +y), c === '.' ? null : K[c])); } };
+      const dot = (x, y, c, onlyEmpty) => { if (!onlyEmpty || !s.get(...at(x, y))) s.set(...at(x, y), K[c]); };
+      draw(side ? hair.side : cy ? hair.back : hair.front);
+      if (style === 'bui_cao' && !hat) draw(side ? bunSide : bun);
+      if (face === 'goc_canh' && cy !== 1) {                                    // cằm vuông, lông mày đậm
+        if (side) { dot(8, 15, 'd'); dot(7, 15, 'O'); dot(8, 16, 'O', true); dot(11, 12, 'c'); }
+        else { for (const x of [8, 15]) { dot(x, 15, 'e'); dot(x, 16, 'O', true); dot(x, 12, 'c'); } for (const x of [7, 16]) dot(x, 15, 'O', true); }
+      }
+      if (hat) wearHat(s, cx, cy);
+    });
+    save(s, `nguoi_choi.${style}.${face}${hat ? '.non' : ''}`);
+  }
 }

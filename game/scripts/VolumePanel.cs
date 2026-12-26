@@ -4,9 +4,11 @@ using VeLang.Data;
 
 namespace VeLang.Game;
 
-/// <summary>Bảng chỉnh nhạc, tiếng nền, tiếng động. Đang mở thì giờ trong game dừng.</summary>
+/// <summary>Bảng cài đặt: chỉnh nhạc, tiếng nền, tiếng động, và các nút mở việc khác. Đang mở thì giờ trong game dừng.</summary>
 public partial class VolumePanel : CenterContainer
 {
+    private const int ButtonWidth = 420;
+
     private Control _rows = null!;
     private Button _close = null!;
 
@@ -25,6 +27,19 @@ public partial class VolumePanel : CenterContainer
         AddRow(display.Chu["am.nhac"], Volumes.Music);
         AddRow(display.Chu["am.nen"], Volumes.Ambience);
         AddRow(display.Chu["am.dong"], Volumes.Effects, onEffects);
+    }
+
+    /// <summary>Thêm một nút ở cuối bảng. Bấm thì bảng này đóng lại rồi mới làm việc ấy.</summary>
+    public void AddButton(string text, Action onPressed)
+    {
+        Button button = new() { Text = text, CustomMinimumSize = new Vector2(ButtonWidth, 0), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        button.Pressed += () =>
+        {
+            Hide();
+            onPressed();
+        };
+        _close.AddSibling(button);
+        _close.GetParent().MoveChild(_close, -1);
     }
 
     public void Open()

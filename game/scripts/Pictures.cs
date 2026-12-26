@@ -44,7 +44,9 @@ public sealed class Pictures
     /// <summary>Thêm một hình bằng cách đổi vài màu của hình có sẵn. Chưa có hình gốc thì thôi, nơi gọi vẽ ô màu.</summary>
     public void AddRecolored(string key, string original, IReadOnlyDictionary<uint, Color> colors)
     {
-        if (Original(original) is { } picture) _found[key] = Recolored(picture, colors);
+        if (Original(original) is not { } picture) return;
+        _found[key] = Recolored(picture, colors);
+        _ofSeason.Remove(key);
     }
 
     /// <summary>Hình không có màu nào cần đổi thì trả lại chính nó.</summary>
