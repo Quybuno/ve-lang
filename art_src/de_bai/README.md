@@ -21,7 +21,7 @@ Bản 26/12/2026. Mười bốn hình để gần kín vùng Làng cũ. Mọi đ
 | 1 | Nhà mình | [nha_nguoi_choi.xong](nha_nguoi_choi.xong.md) | 80 × 64 | 1 |
 | 2 | Nhà bà Tơ | [nha_ba_to.xong](nha_ba_to.xong.md) | 80 × 64 | 1 |
 | 3 | Cây đa | [cay_da](cay_da.md) | 96 × 96 | 1 |
-| 4 | Lũy tre | [luy_tre](luy_tre.md) | 96 × 32 | 1 |
+| 4 | Lũy tre | [luy_tre](luy_tre.md) | 48 × 48 | 1 |
 | 5 | Ruộng | [ruong](ruong.md) | 64 × 64 | 1 |
 | 6 | Sông | [song](song.md) | 64 × 64 | 1 |
 | 7 | Bà Tơ | [ba_to](ba_to.md) | 96 × 128 | 2 |
