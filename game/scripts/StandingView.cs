@@ -15,8 +15,18 @@ public partial class StandingView : Node2D
 {
     private const int DoorWidth = 8, DoorHeight = 10, DoorwayHeight = 17, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
 
+    /// <summary>Hình kho thật để trống mặt trước: bệ gỗ cao 5 px, cột ngoài cùng rộng 4 px. Mỗi món cần ít nhất 11 px bề ngang.</summary>
+    private const int SillHeight = 5, PostWidth = 4, StockStep = 11;
+
+    /// <summary>Hình kho vẽ theo đề bài thì sàn kê cao 11 px, trên sàn là khung để hàng tô đặc một màu này.</summary>
+    private const int FrameFloor = 11;
+    private static readonly Color FrameColor = new("#3A2217");
+
     /// <summary>Thuyền đậu bên phải bến, tính bằng ô.</summary>
     private const int BoatWidth = 5, BoatHeight = 2;
+
+    /// <summary>Trong một cụm sâu, như lũy tre chạy dọc mép làng, hàng sau cách hàng trước mấy ô.</summary>
+    private const int RowsBetweenLandmarks = 2;
 
     // Người: ô màu, rồi khung hình thật và phần có vẽ trong khung, mục 1 của ART_UI_SPEC.md.
     private const int PersonPx = 10, FrameWidth = 24, FrameHeight = 32, FrameBodyPx = 26;
@@ -32,6 +42,9 @@ public partial class StandingView : Node2D
     private ISimulation? _sim;
     private float _part, _feetPx;
     private int _steps;
+
+    /// <summary>Hướng đi gần nhất của mỗi người dân, và bước mà họ đi hướng đó.</summary>
+    private readonly Dictionary<string, (Vector2 Way, int Step)> _lastWays = [];
 
     /// <summary>Công trình đang được nhấc lên để dời thì vẽ mờ ở chỗ cũ.</summary>
     public int? LiftedId { get; set; }
@@ -52,7 +65,12 @@ public partial class StandingView : Node2D
     private static int BodyHeight(Texture2D? person) => person == null ? PersonPx : FrameBodyPx;
 
     /// <summary>Gọi sau mỗi bước của lõi. Giờ dừng thì dáng đi cũng dừng.</summary>
-    public void OnStepped() => _steps++;
+    public void OnStepped()
+    {
+        _steps++;
+        foreach (TrangThaiDanLang v in _sim!.Region.DanLang)
+            if (v.OToi != v.O) _lastWays[v.Loai] = (WayOf(v), _steps);
+    }
 
     /// <param name="part">Đã qua mấy phần của bước hiện tại, từ 0 tới 1, để hình đi mượt giữa hai bước.</param>
     public void ShowAt(float part)
@@ -106,15 +124,25 @@ public partial class StandingView : Node2D
         }
     }
 
-    /// <summary>Cụm rộng hơn hình thì xếp nhiều hình cạnh nhau cho kín, như lũy tre. Hẹp hơn thì một hình đứng giữa, như cây đa.</summary>
+    /// <summary>
+    /// Cụm hẹp hơn hình thì một hình đứng giữa, như cây đa. Cụm rộng hơn thì chia thành các cột rộng bằng một hình, như lũy tre: mỗi cột
+    /// đứng trên cạnh dưới của riêng nó nên mép lũy lượn vào ra được, và cột sâu thì xếp thêm hàng phía sau cho kín.
+    /// Bản đồ vẽ mép lượn theo bậc rộng bằng một hình, kẻo ô đi được lại nằm dưới hình tre.
+    /// </summary>
     private void AddLandmarks(List<(float, Action)> standing)
     {
         foreach (Landmark l in _pictures.LandmarksOn(_sim!.Map))
         {
-            float width = (l.Right - l.Left) * WorldView.TilePx;
-            int copies = Math.Max(1, (int)width / _pictures.Find(l.Id)!.GetWidth());
+            int cols = l.Right - l.Left, fitting = cols * WorldView.TilePx / _pictures.Find(l.Id)!.GetWidth(), copies = Math.Max(1, fitting);
             for (int i = 0; i < copies; i++)
-                AddThing(standing, new Vector2(Mathf.Round(l.Left * WorldView.TilePx + (i + 0.5f) * width / copies), l.Bottom * WorldView.TilePx), l.Id, WorldView.TilePx);
+            {
+                int left = l.Left + i * cols / copies, right = l.Left + (i + 1) * cols / copies;
+                HashSet<int> rows = [.. l.Tiles.Where(t => t.X >= left && t.X < right).Select(t => t.Y)];
+                if (rows.Count == 0) continue;
+                int bottom = rows.Max(), top = fitting > 0 ? rows.Min() : bottom;
+                for (int y = bottom; y >= top; y -= RowsBetweenLandmarks)
+                    if (rows.Contains(y)) AddThing(standing, new Vector2(Mathf.Round((left + right) * WorldView.TilePx / 2f), (y + 1) * WorldView.TilePx), l.Id, WorldView.TilePx);
+            }
         }
     }
 
@@ -148,13 +176,23 @@ public partial class StandingView : Node2D
 
     private void AddVillager(List<(float, Action)> standing, TrangThaiDanLang v)
     {
-        Vector2 way = new(v.OToi.X - v.O.X, v.OToi.Y - v.O.Y);
-        float walked = v.BuocDi == 0 ? 0 : (v.BuocDi - 1 + _part) / _data.CanBang.BuocMoiO;
+        Vector2 way = WayOf(v);
+        // Vừa tới một ô thì BuocDi về 0, phần này âm: hình còn đi nốt bước cuối vào tâm ô đó.
+        float walked = (v.BuocDi - 1 + _part) / _data.CanBang.BuocMoiO;
         Vector2 center = _player.Snap((new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f) + way * walked) * WorldView.TilePx);
         if (v.MoiVe) AddThing(standing, center - way * WorldView.TilePx + new Vector2(0, CartPx / 2f), "xe_trau", CartPx);
         Huong facing = way.X > 0 ? Huong.Phai : way.X < 0 ? Huong.Trai : way.Y < 0 ? Huong.Len : Huong.Xuong;
         AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, v.Viec is { TrangThai: TrangThaiViec.DangGanh } job ? job.Mon : null);
     }
+
+    /// <summary>
+    /// Hướng đang đi, bằng không khi đứng yên. Tới tâm một ô thì lõi cho đứng một bước rồi mới chọn ô kế;
+    /// bước đó vẫn vẽ như đang đi, không thì cứ qua mỗi ô người lại quay mặt ra trước một cái.
+    /// </summary>
+    private Vector2 WayOf(TrangThaiDanLang v) =>
+        v.OToi != v.O ? new Vector2(v.OToi.X - v.O.X, v.OToi.Y - v.O.Y)
+        : _lastWays.TryGetValue(v.Loai, out (Vector2 Way, int Step) last) && last.Step == _steps - 1 ? last.Way
+        : Vector2.Zero;
 
     /// <param name="center">Tâm hộp va chạm ở chân.</param>
     /// <param name="load">Món đang cầm hoặc đang gánh, vẽ trên đầu.</param>
@@ -196,17 +234,36 @@ public partial class StandingView : Node2D
         bool lit = _data.CanBang.TimeAt(_sim!.State.BuocTrongNgay) >= _data.CanBang.GioLenDen && IsLivedIn(c, def);
         if (PictureOf(c) is { } picture)
         {
-            Pictures.DrawStanding(this, picture, new Vector2(ground.GetCenter().X, ground.End.Y), new Color(1, 1, 1, alpha));
+            Pictures.DrawStanding(this, picture, FootOf(ground), new Color(1, 1, 1, alpha));
             if (lit) DrawRect(DoorwayRect(def, c.O), new Color(Color("cua_so_sang"), alpha));
         }
         else
         {
-            DrawRect(ground, new Color(new Color(_display.BuildingColor(c.Loai, def.Hinh[c.DemDaQua])!), alpha));
+            Color color = new(new Color(_display.BuildingColor(c.Loai, def.Hinh[c.DemDaQua])!), alpha);
+            if (def.CotDiQua == null) DrawRect(ground, color);
+            else foreach (Tile t in def.BlockedAt(c.O)) DrawRect(WorldView.TileRect(t), color);
             if (def.Cua != null) DrawRect(DoorRect(def, c.O), new Color(Color("cua"), alpha));
             if (lit) DrawRect(WindowRect(def, ground), new Color(Color("cua_so_sang"), alpha));
         }
-        if (c.Ton != null) DrawStock(ground, def.Kho!, c.Ton);
+        if (c.Ton == null) return;
+        Rect2 frame = StockFrame(ground);
+        // Ô màu: cột hàng đứng ngay trên cửa, chừa 1 px ở trên và ở dưới, để cột cao nhất vẫn nằm gọn trong nền.
+        if (PictureOf(c) is not { } front) DrawStock(new Rect2(ground.Position.X, ground.Position.Y + 1, ground.Size.X, ground.Size.Y - DoorHeight - 2), def.Kho!, c.Ton);
+        else if (_pictures.IsFilled(front, new Rect2(frame.Position - Pictures.CornerOf(front, FootOf(ground)), frame.Size), FrameColor)) DrawStock(frame, def.Kho!, c.Ton);
+        else DrawStockInside(ground, c.Ton);
     }
+
+    /// <summary>
+    /// Khung để hàng trong <c>art_src/de_bai/kho_*.md</c>: lọt giữa hai cột chống, cao bằng nửa bề sâu của nền.
+    /// Hình tạm không có khung này, nên hàng vẫn xếp như cũ cho tới khi hình mới về.
+    /// </summary>
+    private static Rect2 StockFrame(Rect2 ground)
+    {
+        Vector2 size = new(ground.Size.X - 2 * PostWidth, ground.Size.Y / 2);
+        return new Rect2(ground.Position.X + PostWidth, ground.End.Y - FrameFloor - size.Y, size);
+    }
+
+    private static Vector2 FootOf(Rect2 ground) => new(ground.GetCenter().X, ground.End.Y);
 
     private Rect2 GroundOf(TrangThaiCongTrinh c) => WorldView.GroundRect(_data.CongTrinh[c.Loai], c.O);
 
@@ -235,19 +292,35 @@ public partial class StandingView : Node2D
         return new Rect2(door.Position.X, door.End.Y - 1 - DoorwayHeight, DoorWidth, DoorwayHeight);
     }
 
-    /// <summary>Mỗi món kho này nhận được một cột trên nền kho, theo thứ tự trong <c>mon.json</c>, cao theo lượng tồn.</summary>
-    private void DrawStock(Rect2 ground, Kho def, IReadOnlyDictionary<string, int> stock)
+    /// <summary>Mỗi món kho này nhận được một cột trong khung, theo thứ tự trong <c>mon.json</c>, cao theo lượng tồn.</summary>
+    private void DrawStock(Rect2 frame, Kho def, IReadOnlyDictionary<string, int> stock)
     {
-        // Cột đứng ngay trên cửa, chừa 1 px ở trên và ở dưới, để cột cao nhất vẫn nằm gọn trong nền.
         string[] items = [.. _data.Mon.Values.Where(m => def.Loai.Contains(m.Loai)).Select(m => m.Id)];
-        float columnWidth = ground.Size.X / items.Length;
-        float blockHeight = (ground.Size.Y - DoorHeight - 2) / _data.CanBang.BacDong.Count;
-        Vector2 foot = new(ground.Position.X, ground.End.Y - DoorHeight - 1);
+        float columnWidth = frame.Size.X / items.Length;
+        float blockHeight = frame.Size.Y / _data.CanBang.BacDong.Count;
+        Vector2 foot = new(frame.Position.X, frame.End.Y);
         foreach (string item in items)
         {
             for (int i = _data.CanBang.StackHeight(stock.GetValueOrDefault(item)); i > 0; i--)
                 DrawRect(new Rect2(foot.X + 1, foot.Y - i * blockHeight, columnWidth - 2, blockHeight - 1), ItemColor(item));
             foot.X += columnWidth;
+        }
+    }
+
+    /// <summary>
+    /// Kho có hình thật thì hàng xếp trong lòng kho, sau mặt trước để trống. Chỉ bày món đang có, theo thứ tự trong <c>mon.json</c>.
+    /// Không đủ chỗ thì bày những món nhiều nhất; đủ mọi món đã có ở bảng kho.
+    /// </summary>
+    private void DrawStockInside(Rect2 ground, IReadOnlyDictionary<string, int> stock)
+    {
+        float width = ground.Size.X - 2 * PostWidth;
+        HashSet<string> shown = [.. stock.Where(s => s.Value > 0).OrderByDescending(s => s.Value).ThenBy(s => s.Key, StringComparer.Ordinal).Take((int)width / StockStep).Select(s => s.Key)];
+        string[] items = [.. _data.Mon.Keys.Where(shown.Contains)];
+        for (int i = 0; i < items.Length; i++)
+        {
+            Vector2 foot = new(Mathf.Round(ground.Position.X + PostWidth + (i + 0.5f) * width / items.Length), ground.End.Y - SillHeight);
+            if (_pictures.Find($"mon.{items[i]}") is { } picture) Pictures.DrawItem(this, picture, foot, _data.CanBang.StackHeight(stock[items[i]]));
+            else DrawSquare(foot - new Vector2(0, LoadPx / 2f), LoadPx, ItemColor(items[i]));
         }
     }
 

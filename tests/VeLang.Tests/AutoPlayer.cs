@@ -62,7 +62,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     /// <summary>Việc gấp nhất lúc này. False là hôm nay hết việc.</summary>
     private bool DoSomething() =>
-        FillHand() || PutAway() || LayDown() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Feed() || Place() || Trade() || Dig() || Haul() || Gather();
+        FillHand() || PutAway() || LayDown() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Feed() || Place() || Trade() || Dig() || Haul() || Gather() || WaitForHelper() || Place();
 
     // ---- Từng việc ----
 
@@ -118,13 +118,16 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     {
         if (Village.DanLang.FirstOrDefault(p => data.DanLang[p.Loai].Loi != null && !_toldToday.Contains(p.Loai)) is not { } person) return false;
         _toldToday.Add(person.Loai);
-        if (MeetPerson(person.Loai)) Read();
+        if (!MeetPerson(person.Loai)) return true;
+        Read();
+        // Chuyện chỉ kể ngày mưa là chuyện mới; các câu khác nhắc việc nên không tính.
+        if (_sim.TalkHere()?.Lines[0] is { } line && data.DanLang[person.Loai].Loi!.First(l => l.Id == line).Khi is { Mua: true, TuNgay: not null }) See($"nghe {line}");
         return true;
     }
 
     private bool Place()
     {
-        if (_toBuild.FirstOrDefault(id => data.CongTrinh[id].CapLang <= _sim.Level) is not { } next || _sim.Missing(next).Count > 0) return false;
+        if (NextToBuild is not { } next || _sim.Missing(next).Count > 0) return false;
         Go(Main, HomeDoor());
         BanDo map = data.BanDo[Village.BanDo];
         TrangThaiCongTrinh storage = Village.CongTrinh.First(c => c.Ton != null);
@@ -137,7 +140,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         return true;
     }
 
-    /// <summary>Mỗi chuyến thuyền ra bến một lần: bán phần dư, rồi mua mạ, hạt đậu, gà theo số tiền có.</summary>
+    /// <summary>Mỗi chuyến thuyền ra bến một lần: bán phần dư, rồi mua mạ, hạt đậu, vật liệu cho công trình kế tiếp, gà theo số tiền có.</summary>
     private bool Trade()
     {
         if (!_sim.BoatIsHere || _tradedToday) return false;
@@ -156,6 +159,9 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
             while (InBag(crop.Hat) + Crops().Count(c => c.Cay == crop.Id) + data.Thuyen.LoBan <= fields && crop.Hat != CornSeed
                 && _sim.Execute(new BuyItem(crop.Hat, data.Thuyen.LoBan)) == Result.OK) See($"mua {crop.Hat}");
         }
+        if (NextToBuild is { } next)
+            foreach (string item in _sim.Missing(next).Keys)
+                while (_sim.Missing(next).ContainsKey(item) && _sim.Execute(new BuyItem(item, data.Thuyen.LoBanVatLieu)) == Result.OK) See($"mua {item}");
         foreach (string animal in data.Thuyen.BanVatNuoi.Keys)
             while (_sim.Execute(new BuyAnimal(animal)) == Result.OK) See($"mua {animal}");
         return true;
@@ -172,6 +178,16 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         return false;
     }
 
+    /// <summary>Chỉ còn thiếu đúng món dân làng đang gánh về thì đứng chờ, không ai đi ngủ lúc đó.</summary>
+    private bool WaitForHelper()
+    {
+        if (NextToBuild is not { } next || Village.DanLang.All(p => p.Viec == null)) return false;
+        IReadOnlyDictionary<string, int> missing = _sim.Missing(next);
+        if (missing.Count == 0 || missing.Any(m => Village.DanLang.Where(p => p.Viec?.Mon == m.Key).Sum(p => p.Viec!.So) < m.Value)) return false;
+        for (int i = 0; i < data.CanBang.BuocMoiGiay; i++) Step(default);
+        return true;
+    }
+
     // ---- Nhìn quanh ----
 
     private string Main => data.BanDo.Values.First(data.HasBed).VungId;
@@ -182,6 +198,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private Tile Standing => new((int)Math.Floor(_sim.State.NguoiChoi.X), (int)Math.Floor(_sim.State.NguoiChoi.Y));
 
     private int Distance(Tile t) => Math.Abs(t.X - Standing.X) + Math.Abs(t.Y - Standing.Y);
+    private string? NextToBuild => _toBuild.FirstOrDefault(id => data.CongTrinh[id].CapLang <= _sim.Level);
     private IEnumerable<TrangThaiCongTrinh> Finished(TrangThaiVung region) => region.CongTrinh.Where(c => data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
     private IEnumerable<TrangThaiCongTrinh> Yards() => Finished(Village).Where(c => data.CongTrinh[c.Loai].Phoi != null);
     private IEnumerable<TrangThaiCongTrinh> Storages(string item) => Finished(Village).Where(c => c.Ton is { } stock

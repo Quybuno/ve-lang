@@ -7,7 +7,8 @@ public sealed class InvalidStateException(string message) : Exception(message);
 
 /// <summary>
 /// Kiểm một trạng thái vừa đọc từ bản lưu trước khi chơi tiếp: mọi id đều còn trong dữ liệu, mọi ô nằm trong bản đồ,
-/// mọi chỗ nhắc tới nhau đều khớp. Số lượng vượt mức vì dữ liệu vừa chỉnh lại thì cho qua.
+/// mọi chỗ nhắc tới nhau đều khớp, nhà cửa và ruộng còn hợp với bản đồ. Bố cục bản đồ đổi rồi mà cứ nạp bản lưu cũ thì
+/// nhà nằm giữa đường hoặc dưới sông, dân đứng kẹt mà game không báo gì. Số lượng vượt mức vì dữ liệu vừa chỉnh lại thì cho qua.
 /// </summary>
 public static class StateCheck
 {
@@ -53,7 +54,26 @@ public static class StateCheck
                     $"dan_lang {v.Loai}: viec");
         }
 
+        CheckLayout(data, state, map!);
+
         CongTrinh? Building(int id) => state.CongTrinh.FirstOrDefault(c => c.Id == id) is { } c ? data.CongTrinh[c.Loai] : null;
+    }
+
+    /// <summary>Mọi thứ trong vùng còn nằm đúng loại đất và còn đường đi tới. Chỉ gọi khi mọi id và ô của vùng đã đúng.</summary>
+    private static void CheckLayout(GameData data, TrangThaiVung state, BanDo def)
+    {
+        VillageMap map = new(data, state);
+        // Công trình có sẵn mà người chơi không dời được thì phải ở đúng chỗ của nó trong bản đồ.
+        foreach (CongTrinhCoSan placed in def.CongTrinh.Where(c => !data.CanBang.DungDuoc.Contains(c.Loai)))
+            Require(state.CongTrinh.Any(c => c.Loai == placed.Loai && c.O == placed.O), $"cong_trinh: {placed.Loai} không còn ở chỗ của bản đồ");
+
+        HashSet<Tile> built = [];
+        foreach (TrangThaiCongTrinh c in state.CongTrinh)
+            Require(data.CongTrinh[c.Loai].FootprintAt(c.O).All(t => built.Add(t) && data.CongTrinh[c.Loai].FitsOn(map.GroundAt(t)) && map.ResourceAt(t) == null && map.RuinOn(t) == null), $"cong_trinh {c.Id}: nằm chỗ không dựng được");
+        foreach (TrangThaiRuong r in state.Ruong)
+            Require(map.GroundAt(r.O) is { Gieo: true } soil && soil.Ngap == data.Cay[r.Cay].Ngap && !built.Contains(r.O), $"ruong {r.O}: không phải ruộng của cây này");
+        foreach (TrangThaiDong d in state.Dong) Require(map.IsWalkable(d.O), $"dong {d.Id}: nằm chỗ không đi được");
+        Require(new AccessSystem(data, state, map).StaysOpen([], state.DanLang.SelectMany(v => (Tile[])[v.O, v.OToi])), "ban_do: có nơi không còn đường tới");
     }
 
     /// <summary>Kiểm sau cùng, vì muốn biết chỗ nào đi được thì phải dựng bản đồ từ một vùng đã đúng.</summary>

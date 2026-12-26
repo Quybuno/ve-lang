@@ -86,8 +86,39 @@ public class TradeTests
         Assert.Equal((1, before - 6), (sim.State.Xu, sim.State.NguoiChoi.Tui[0].So));
         Assert.Equal(Result.THIEU_XU, sim.Execute(new BuyItem("hat_ngo", 1)));
         Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new BuyItem("hat_ngo", -4)));  // không mua âm để moi tiền
-        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new BuyItem("go", 1)));
+        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new BuyItem("rom", 1)));
         Assert.Equal((1, before - 6), (sim.State.Xu, sim.State.NguoiChoi.Tui[0].So));
+    }
+
+    [Fact]
+    public void Materials_go_straight_into_the_storage()
+    {
+        Simulation sim = AtThePier(money: 100);
+        OrderedDictionary<string, int> stock = sim.State.CongTrinhList[1].TonKho!;
+        int room = Data.CongTrinh["kho_moc1"].Kho!.SucChua - stock.Values.Sum();
+        Assert.Equal(Result.OK, sim.Execute(new BuyItem("go", 20)));
+        Assert.Equal((40, 20), (sim.State.Xu, sim.InStock("go")));
+        Assert.Null(sim.State.NguoiChoi.Tay);
+        Assert.DoesNotContain(sim.State.NguoiChoi.Tui, s => s.Mon == "go");
+        Assert.Contains(new StorageChanged(2, "go", 20), sim.DrainEvents());
+        Assert.Equal(Result.THIEU_XU, sim.Execute(new BuyItem("go", 20)));
+
+        stock["ngo"] = stock.GetValueOrDefault("ngo") + room - 30;                  // chỉ còn 10 chỗ
+        Assert.Equal(Result.HET_CHO_KHO, sim.Execute(new BuyItem("go", 11)));
+        Assert.Equal((40, 20), (sim.State.Xu, sim.InStock("go")));
+        Assert.Equal(Result.OK, sim.Execute(new BuyItem("go", 10)));
+        StateCheck.Run(Data, sim.State);
+    }
+
+    [Fact]
+    public void Materials_leave_room_for_what_villagers_are_bringing()
+    {
+        Simulation sim = AtThePier(money: 100);
+        TrangThaiCongTrinh storage = sim.State.CongTrinhList[1];
+        storage.TonKho!["ngo"] = Data.CongTrinh["kho_moc1"].Kho!.SucChua - 10;
+        sim.State.DanLangList.Add(new TrangThaiDanLang("chu_kha", storage.Id, new Tile(18, 11), new Tile(18, 11), 0, false, new ViecCho(0, "rom", 4, storage.Id, TrangThaiViec.DangGanh)));
+        Assert.Equal(Result.HET_CHO_KHO, sim.Check(new BuyItem("go", 7)));
+        Assert.Equal(Result.OK, sim.Check(new BuyItem("go", 6)));
     }
 
     [Fact]
@@ -123,11 +154,11 @@ public class TradeTests
     [InlineData("\"xuan\": [2, 5]", "\"x\": [2]", "ngay_ghe.x")]
     [InlineData("\"ngo\": 3", "\"ngo\": 0", "thu_mua.ngo")]
     [InlineData("\"ngo\": 3", "\"hat_ngo\": 3", "thu_mua.hat_ngo")]     // hạt không vào kho nên không có gì để bán
-    [InlineData("\"hat_ngo\": 2", "\"ngo\": 2", "ban.ngo")]             // ngô không bỏ túi được
     [InlineData("\"hat_ngo\": 2", "\"x\": 2", "ban.x")]
     [InlineData("\"ga\": 7", "\"ga\": -7", "ban_vat_nuoi.ga")]
     [InlineData("\"ga\": 7", "\"x\": 7", "ban_vat_nuoi.x")]
     [InlineData("\"lo_ban\": 5", "\"lo_ban\": 0", "lo_ban")]
+    [InlineData("\"lo_ban_vat_lieu\": 20", "\"lo_ban_vat_lieu\": 0", "lo_ban_vat_lieu")]
     [InlineData("\"lo_thu_mua\": 10", "\"lo_thu_mua\": 0", "lo_thu_mua")]
     public void Bad_boat_is_reported(string find, string replace, string key)
     {
@@ -167,10 +198,11 @@ public class TradeTests
             {
               "ngay_ghe": {"xuan": [{{days}}]},
               "thu_mua": {"ngo": 3, "go": 1},
-              "ban": {"hat_ngo": 2},
+              "ban": {"hat_ngo": 2, "go": 3},
               "ban_vat_nuoi": {"ga": 7},
               "lo_thu_mua": 10,
-              "lo_ban": 5
+              "lo_ban": 5,
+              "lo_ban_vat_lieu": 20
             }
             """;
         return files;

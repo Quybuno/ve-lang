@@ -26,4 +26,4 @@ Vẽ sẵn bao, thúng, đống hàng. Cánh cửa, tường kín phía trước
 
 ## Engine
 
-Chờ Claude Code dời cột hàng vào đúng khung trên: mỗi cột 5 px, mỗi nấc 4 px.
+Đã sẵn sàng: mỗi cột 5 px, mỗi nấc 4 px. Game tự bật khi thấy khung trên tô màu `#3A2217` từ chín phần mười trở lên. Chưa đủ thì hàng vẫn xếp theo hình tạm, sẽ lệch chỗ.

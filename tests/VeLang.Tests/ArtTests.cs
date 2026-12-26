@@ -31,6 +31,7 @@ public class ArtTests
     [InlineData("cay_go", 32, 48)]
     [InlineData("nha_tranh.xong", 80, 64)]
     [InlineData("nha_tranh.nen", 64, 48)]
+    [InlineData("cong_lang.xong", 64, 48)]
     [InlineData("nguoi_choi", 96, 128)]
     [InlineData("chu_kha", 24, 32)]
     [InlineData("ga", 16, 16)]
@@ -56,6 +57,8 @@ public class ArtTests
     [InlineData("nha_tranh.xong", 80, 65)]
     [InlineData("nha_tranh.xong", 62, 48)]
     [InlineData("nha_tranh.xong", 79, 64)]
+    [InlineData("nha_tranh.xong", 80, 80)]
+    [InlineData("cong_lang.xong", 64, 49)]
     [InlineData("nguoi_choi", 48, 64)]
     [InlineData("nguoi_choi", 32, 32)]
     [InlineData("cay_thong", 16, 16)]
@@ -108,8 +111,9 @@ public class ArtTests
         if (name.Split('.') is [var id, var stage] && Data.CongTrinh.TryGetValue(id, out CongTrinh? building) && building.Hinh.Contains(stage))
         {
             int ground = building.KichThuoc.Cols * TilePx, depth = building.KichThuoc.Rows * TilePx;
-            return width >= ground && width <= ground + 16 && height >= depth && height <= depth + 16
-                ? null : $"nền {ground} × {depth}, mái được đua ra tối đa 8 px mỗi bên và 16 px phía trên";
+            int roof = building.CotDiQua == null ? TilePx : 2 * TilePx;   // cổng phải cao cho người đi lọt
+            return width >= ground && width <= ground + 16 && height >= depth && height <= depth + roof
+                ? null : $"nền {ground} × {depth}, mái được đua ra tối đa 8 px mỗi bên và {roof} px phía trên";
         }
         if (Data.TaiNguyen.ContainsKey(name)) return width <= 3 * TilePx && height <= 4 * TilePx ? null : "cây không quá 48 × 64";
         if (Data.VatNuoi.ContainsKey(name) || name == "xe_trau") return width <= 32 && height <= 24 ? null : "vật nuôi không quá 32 × 24";

@@ -21,7 +21,7 @@ Bản 26/12/2026. Mười bốn hình để gần kín vùng Làng cũ. Mọi đ
 | 1 | Nhà mình | [nha_nguoi_choi.xong](nha_nguoi_choi.xong.md) | 80 × 64 | 1 |
 | 2 | Nhà bà Tơ | [nha_ba_to.xong](nha_ba_to.xong.md) | 80 × 64 | 1 |
 | 3 | Cây đa | [cay_da](cay_da.md) | 96 × 96 | 1 |
-| 4 | Lũy tre | [luy_tre](luy_tre.md) | 96 × 32 | 1 |
+| 4 | Lũy tre | [luy_tre](luy_tre.md) | 48 × 48 | 1 |
 | 5 | Ruộng | [ruong](ruong.md) | 64 × 64 | 1 |
 | 6 | Sông | [song](song.md) | 64 × 64 | 1 |
 | 7 | Bà Tơ | [ba_to](ba_to.md) | 96 × 128 | 2 |
@@ -37,7 +37,7 @@ Cộng 17 lượt nếu không phải vẽ lại. Số lượt lấy từ ước
 
 ## Việc của engine đi kèm
 
-Hình 13 và 14 chỉ gộp sau khi Claude Code sửa chỗ vẽ cột hàng: hiện `StandingView.DrawStock` trải cột hàng kín bề ngang nền kho, nên sẽ đè lên mái và cột. Hai đề bài đó ghi sẵn khung để hàng mới.
+Hình 13 và 14: chỗ vẽ cột hàng đã xong, game tự bật khi hình có khung để hàng đúng như đề bài. Hình đang có trong `game/art/` là hình tạm, cứ ghi đè.
 
 ## Cách giao qua Antigravity CLI
 

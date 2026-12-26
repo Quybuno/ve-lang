@@ -182,6 +182,59 @@ public class BuildingTests
         Assert.Equal(["xong"], sim.DrainEvents().OfType<BuildingChanged>().Where(e => e.BuildingId == 5).Select(e => e.Stage).Except(["nen"]));
     }
 
+    [Fact]
+    public void Gate_stands_on_the_road_and_lets_people_through_the_middle()
+    {
+        GameData data = GameData.Load(AddGate(TestWorld.Files()));
+        Simulation sim = WithMaterials(10, 0, data);
+        Tile left = new(4, 11), middle = new(5, 11), right = new(6, 11);        // hàng 11 là đường đất
+        Assert.Equal(Result.O_KHONG_XAY_DUOC, sim.Check(new PlaceBuilding(House, left)));
+        Assert.Equal(Result.O_KHONG_XAY_DUOC, sim.Check(new PlaceBuilding("cong", new Tile(13, 14))));   // ruộng
+        Assert.Equal(Result.O_KHONG_XAY_DUOC, sim.Check(new PlaceBuilding("cong", new Tile(36, 11))));   // sông
+        Assert.Equal(Result.CHAN_DUONG, sim.Check(new PlaceBuilding("cong", new Tile(18, 10))));         // trụ chắn cửa kho
+        Assert.Equal(Result.CHAN_DUONG, sim.Check(new PlaceBuilding("cong", new Tile(0, 11))));          // trụ chắn lối vào làng
+        Assert.Equal(Result.OK, sim.Check(new PlaceBuilding("cong", new Tile(17, 10))));                 // lòng cổng ngay cửa kho
+
+        Assert.Equal(Result.OK, sim.Execute(new PlaceBuilding("cong", left)));
+        Assert.Equal((false, true, false), (sim.Map.IsWalkable(left), sim.Map.IsWalkable(middle), sim.Map.IsWalkable(right)));
+        Assert.Equal(Result.VUONG, sim.Check(new PlaceBuilding("cong", new Tile(5, 11))));
+        sim.PutPlayer(middle.X, middle.Y - 1, Huong.Xuong);
+        for (int i = 0; i < 40; i++) sim.Step(new MoveInput(0, 1));
+        Assert.True(sim.State.NguoiChoi.Y > middle.Y + 1);
+        StateCheck.Run(data, sim.State);
+
+        sim.PutPlayer(20, 19, Huong.Xuong);
+        Assert.Equal(Result.OK, sim.Execute(new MoveBuilding(sim.State.CongTrinh[^1].Id, new Tile(4, 12))));
+        Assert.True(sim.Map.IsWalkable(left));
+        Assert.False(sim.Map.IsWalkable(new Tile(4, 12)));
+    }
+
+    [Theory]
+    [InlineData("\"cot_di_qua\": 1", "\"cot_di_qua\": 3", "cot_di_qua")]
+    [InlineData("\"cot_di_qua\": 1", "\"cot_di_qua\": 1, \"di_qua\": true", "cot_di_qua")]
+    [InlineData("\"cot_di_qua\": 1", "\"cot_di_qua\": 1, \"cua\": 1", "cot_di_qua")]
+    [InlineData("\"cot_di_qua\": 1", "\"cot_di_qua\": 1, \"nguoi\": 2", "cua")]
+    [InlineData("\"cot_di_qua\": 1, ", "", "cua")]
+    public void Bad_gate_is_reported(string find, string replace, string key)
+    {
+        Dictionary<string, string> files = AddGate(TestWorld.Files());
+        files[Gate] = files[Gate].Replace(find, replace);
+        DataException e = Assert.Throws<DataException>(() => GameData.Load(files));
+        Assert.Contains((Gate, key), e.Errors.Select(x => (x.File, x.Key)));
+    }
+
+    private const string Gate = "data/cong_trinh/cong.json";
+
+    private static Dictionary<string, string> AddGate(Dictionary<string, string> files)
+    {
+        files[Gate] =
+            """
+            {"id": "cong", "nhom": "doi_song", "kich_thuoc": [3, 1], "cot_di_qua": 1, "tren_duong": true, "chi_phi": {"go": 10}, "so_dem": 1, "cap_lang": 1, "hinh": ["nen", "xong"]}
+            """;
+        files["data/can_bang.json"] = files["data/can_bang.json"].Replace("[\"nha_tranh\"]", "[\"nha_tranh\", \"cong\"]");
+        return files;
+    }
+
     private static Simulation WithMaterials(int go, int rom, GameData? data = null)
     {
         Simulation sim = Simulation.NewGame(data ?? Data);

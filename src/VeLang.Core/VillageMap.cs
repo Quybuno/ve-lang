@@ -86,8 +86,8 @@ public sealed class VillageMap
         for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Cols; x++)
                 _walkable[x, y] = IsOpen(new Tile(x, y));
-        foreach (TrangThaiCongTrinh c in _state.CongTrinh.Where(c => !_data.CongTrinh[c.Loai].DiQua))
-            foreach (Tile t in _data.CongTrinh[c.Loai].FootprintAt(c.O))
+        foreach (TrangThaiCongTrinh c in _state.CongTrinh)
+            foreach (Tile t in _data.CongTrinh[c.Loai].BlockedAt(c.O))
                 _walkable[t.X, t.Y] = false;
     }
 }

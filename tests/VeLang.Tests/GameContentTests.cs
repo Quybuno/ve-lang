@@ -67,12 +67,35 @@ public class GameContentTests
     public void First_storage_can_hold_the_cost_of_every_building() =>
         Assert.All(Data.CanBang.DungDuoc, id => Assert.True(Data.CongTrinh[id].ChiPhi.Values.Sum() <= Data.CongTrinh["kho_nho"].Kho!.SucChua, id));
 
-    /// <summary>Mục 3 của kế hoạch: hai hộ và kho thóc thì thành Xóm có khói bếp, và khi đó mới dựng được kho chung.</summary>
+    /// <summary>Mục 3 của kế hoạch: hai hộ và kho thóc thì thành Xóm có khói bếp, và khi đó mới dựng được kho chung và cổng làng.</summary>
     [Fact]
-    public void Level_two_opens_the_common_storage()
+    public void Level_two_opens_the_common_storage_and_the_gate()
     {
         Assert.Equal(("xom_co_khoi_bep", 2), (Data.CapLang[1].Id, Data.CapLang[1].HoMoi));
-        Assert.Equal(["kho_chung"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
+        Assert.Equal(["kho_chung", "cong_lang"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
+    }
+
+    /// <summary>Vật liệu nào của làng không tự làm ra được thì thuyền phải bán, không thì công trình ấy mãi không dựng được.</summary>
+    [Fact]
+    public void Every_material_can_be_found_or_bought()
+    {
+        HashSet<string> found =
+        [
+            .. Data.TaiNguyen.Values.SelectMany(r => r.Ra.Keys), .. Data.Cay.Values.SelectMany(c => c.Ra.Keys), .. Data.NenHoang.Values.SelectMany(n => n.Lop).SelectMany(l => l.Ra.Keys),
+            .. Data.Thuyen.Ban.Keys,
+        ];
+        Assert.All(Data.CanBang.DungDuoc.SelectMany(id => Data.CongTrinh[id].ChiPhi.Keys), item => Assert.Contains(item, found));
+    }
+
+    /// <summary>Cổng đặt được ngang lối xuống bến sông, chỗ thuyền buôn đi lên.</summary>
+    [Fact]
+    public void Gate_fits_over_the_way_to_the_river()
+    {
+        Simulation sim = Simulation.NewGame(Data);
+        LoiDi way = Village.LoiDi[0];
+        Assert.Equal(Result.CHUA_DU_CAP, sim.Check(new PlaceBuilding("cong_lang", new Tile(way.O.X - 1, way.O.Y - 2))));
+        CongTrinh gate = Data.CongTrinh["cong_lang"];
+        Assert.All(gate.FootprintAt(new Tile(way.O.X - 1, way.O.Y - 2)), t => Assert.True(gate.FitsOn(sim.Map.GroundAt(t)) && sim.Map.ResourceAt(t) == null));
     }
 
     /// <summary>Có người ở sẵn để chỉ việc từ sáng đầu tiên, và người đó nhận mọi món đồ cũ dưới các nền hoang.</summary>
@@ -92,8 +115,8 @@ public class GameContentTests
     {
         Simulation sim = Simulation.NewGame(Data);
         (sim.State.CongTrinh[1].TonKho!["go"], sim.State.CongTrinh[1].TonKho!["rom"], sim.State.CongTrinh[1].TonKho!["ngo"]) = (170, 100, 30);
-        foreach (PlaceBuilding order in (PlaceBuilding[])[new("nha_tranh", new Tile(19, 9)), new("nha_tranh", new Tile(6, 15)), new("chuong_ga", new Tile(27, 19))])
-            Assert.Equal(Result.OK, sim.Execute(order));
+        foreach (string id in (string[])["nha_tranh", "nha_tranh", "chuong_ga"])
+            Assert.Contains(Village.KichThuoc.TilesFrom(new Tile(0, 0)), t => sim.Execute(new PlaceBuilding(id, t)) == Result.OK);   // chỗ đầu tiên dựng được, để đổi bố cục không phải sửa kiểm thử
         while (sim.State.DanLang.Count < 3)
         {
             Assert.True(sim.State.Ngay <= 4, "Hai nhà và chuồng đã xong mà chưa đủ người về.");
@@ -106,6 +129,20 @@ public class GameContentTests
         for (int i = 0; i < 3; i++) sim.State.VatNuoiList.Add(new TrangThaiVatNuoi(sim.State.IdKe++, "ga", coop, daAn: false));
         for (int day = 0; day < 4; day++) sim.Execute(new Sleep());
         Assert.Equal((30 - 12, 9), (sim.InStock("ngo"), sim.InStock("trung")));   // bốn lần ăn, ba lứa trứng đã về kho, lứa sáng nay còn ở cửa chuồng
+    }
+
+    /// <summary>Xếp lại bản đồ thì không được để ruộng, cây hay bụi cỏ nằm ở chỗ chẳng bao giờ tới được. Cây phía trong thì chặt dần từ ngoài vào.</summary>
+    [Fact]
+    public void Every_field_and_resource_can_be_reached()
+    {
+        Simulation sim = Simulation.NewGame(Data);
+        foreach (TrangThaiVung region in sim.State.Vung)
+        {
+            BanDo def = Data.BanDo[region.BanDo];
+            VillageMap map = new(Data, region);
+            IReadOnlyDictionary<Tile, int> reached = Paths.DistancesFrom(def.LoiVao, t => map.IsWalkable(t) || (map.Contains(t) && map.ResourceAt(t) != null));
+            Assert.All(def.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => map.GroundAt(t).Gieo || map.ResourceAt(t) != null), t => Assert.Contains(t, reached.Keys));
+        }
     }
 
     /// <summary>Tổng mọi thứ lấy được từ tài nguyên của một vùng.</summary>

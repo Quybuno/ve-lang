@@ -15,6 +15,7 @@ public sealed class Pictures
     public const int SheetSide = 4;
 
     private readonly Dictionary<string, Texture2D?> _found = [];
+    private readonly Dictionary<Texture2D, bool> _filled = [];
     private VillageMap? _map;
     private IReadOnlyList<Landmark> _landmarks = [];
 
@@ -30,6 +31,22 @@ public sealed class Pictures
     {
         if (_map != map) (_map, _landmarks) = (map, Landmark.Find(map, id => Find(id) is { } picture && !IsFlat(picture) && !IsSheet(picture)));
         return _landmarks;
+    }
+
+    /// <summary>
+    /// Vùng này trong hình có tô một màu hay không, để biết hình có chừa chỗ cho game vẽ thêm vào. Lệch dưới một phần mười thì vẫn tính là có.
+    /// Mỗi hình chỉ hỏi một vùng, nên chỉ đọc điểm ảnh một lần.
+    /// </summary>
+    public bool IsFilled(Texture2D picture, Rect2 area, Color color)
+    {
+        if (_filled.TryGetValue(picture, out bool filled)) return filled;
+        using Image pixels = picture.GetImage();
+        Rect2I inside = ((Rect2I)area).Intersection(new Rect2I(Vector2I.Zero, pixels.GetSize()));
+        int same = 0;
+        for (int y = inside.Position.Y; y < inside.End.Y; y++)
+            for (int x = inside.Position.X; x < inside.End.X; x++)
+                if (pixels.GetPixel(x, y).ToRgba32() == color.ToRgba32()) same++;
+        return _filled[picture] = same >= 0.9f * area.Area;
     }
 
     /// <summary>Hình nằm sát đất: một hàng gồm các ô 16 × 16. Cao hơn thế là thứ đứng.</summary>
@@ -55,6 +72,8 @@ public sealed class Pictures
 
     /// <summary>Vẽ hình có gốc là điểm giữa cạnh dưới, mục 1 của ART_UI_SPEC.md.</summary>
     /// <param name="foot">Chỗ đặt gốc hình.</param>
-    public static void DrawStanding(CanvasItem on, Texture2D picture, Vector2 foot, Color tint) =>
-        on.DrawTexture(picture, foot - new Vector2(picture.GetWidth() / 2f, picture.GetHeight()), tint);
+    public static void DrawStanding(CanvasItem on, Texture2D picture, Vector2 foot, Color tint) => on.DrawTexture(picture, CornerOf(picture, foot), tint);
+
+    /// <summary>Góc trên trái của hình khi gốc hình đặt ở <paramref name="foot"/>.</summary>
+    public static Vector2 CornerOf(Texture2D picture, Vector2 foot) => foot - new Vector2(picture.GetWidth() / 2f, picture.GetHeight());
 }
