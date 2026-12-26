@@ -40,6 +40,9 @@ public partial class StandingView : Node2D
     private float _part, _feetPx;
     private int _steps;
 
+    /// <summary>Hướng đi gần nhất của mỗi người dân, và bước mà họ đi hướng đó.</summary>
+    private readonly Dictionary<string, (Vector2 Way, int Step)> _lastWays = [];
+
     /// <summary>Công trình đang được nhấc lên để dời thì vẽ mờ ở chỗ cũ.</summary>
     public int? LiftedId { get; set; }
 
@@ -59,7 +62,12 @@ public partial class StandingView : Node2D
     private static int BodyHeight(Texture2D? person) => person == null ? PersonPx : FrameBodyPx;
 
     /// <summary>Gọi sau mỗi bước của lõi. Giờ dừng thì dáng đi cũng dừng.</summary>
-    public void OnStepped() => _steps++;
+    public void OnStepped()
+    {
+        _steps++;
+        foreach (TrangThaiDanLang v in _sim!.Region.DanLang)
+            if (v.OToi != v.O) _lastWays[v.Loai] = (WayOf(v), _steps);
+    }
 
     /// <param name="part">Đã qua mấy phần của bước hiện tại, từ 0 tới 1, để hình đi mượt giữa hai bước.</param>
     public void ShowAt(float part)
@@ -155,13 +163,23 @@ public partial class StandingView : Node2D
 
     private void AddVillager(List<(float, Action)> standing, TrangThaiDanLang v)
     {
-        Vector2 way = new(v.OToi.X - v.O.X, v.OToi.Y - v.O.Y);
-        float walked = v.BuocDi == 0 ? 0 : (v.BuocDi - 1 + _part) / _data.CanBang.BuocMoiO;
+        Vector2 way = WayOf(v);
+        // Vừa tới một ô thì BuocDi về 0, phần này âm: hình còn đi nốt bước cuối vào tâm ô đó.
+        float walked = (v.BuocDi - 1 + _part) / _data.CanBang.BuocMoiO;
         Vector2 center = _player.Snap((new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f) + way * walked) * WorldView.TilePx);
         if (v.MoiVe) AddThing(standing, center - way * WorldView.TilePx + new Vector2(0, CartPx / 2f), "xe_trau", CartPx);
         Huong facing = way.X > 0 ? Huong.Phai : way.X < 0 ? Huong.Trai : way.Y < 0 ? Huong.Len : Huong.Xuong;
         AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, v.Viec is { TrangThai: TrangThaiViec.DangGanh } job ? job.Mon : null);
     }
+
+    /// <summary>
+    /// Hướng đang đi, bằng không khi đứng yên. Tới tâm một ô thì lõi cho đứng một bước rồi mới chọn ô kế;
+    /// bước đó vẫn vẽ như đang đi, không thì cứ qua mỗi ô người lại quay mặt ra trước một cái.
+    /// </summary>
+    private Vector2 WayOf(TrangThaiDanLang v) =>
+        v.OToi != v.O ? new Vector2(v.OToi.X - v.O.X, v.OToi.Y - v.O.Y)
+        : _lastWays.TryGetValue(v.Loai, out (Vector2 Way, int Step) last) && last.Step == _steps - 1 ? last.Way
+        : Vector2.Zero;
 
     /// <param name="center">Tâm hộp va chạm ở chân.</param>
     /// <param name="load">Món đang cầm hoặc đang gánh, vẽ trên đầu.</param>
