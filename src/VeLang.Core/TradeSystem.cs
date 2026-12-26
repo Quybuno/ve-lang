@@ -8,13 +8,15 @@ internal sealed class TradeSystem(
     GameData data, GameState game, TrangThaiVung here, CalendarSystem calendar, VillageStock stock, BagSystem bag, IReadOnlyList<Region> regions, List<IGameEvent> events)
 {
     /// <summary>Ô này là bến và hôm nay có thuyền.</summary>
-    public bool CanTrade(Tile t) => data.BanDo[here.BanDo].BenDo == t && calendar.BoatIsHere;
+    public bool IsPier(Tile t) => data.BanDo[here.BanDo].BenDo == t;
+
+    public bool CanTrade(Tile t) => IsPier(t) && calendar.BoatIsHere;
 
     /// <summary>Chỉ gọi khi người chơi đang ở bến có thuyền.</summary>
     public Result Check(ICommand command) => command switch
     {
-        SellGoods c => c.Amount > 0 && data.Thuyen.ThuMua.ContainsKey(c.ItemId) && stock.InStock(c.ItemId) >= c.Amount ? Result.OK : Result.KHONG_CO_GI,
-        BuyItem c => c.Amount <= 0 || !data.Thuyen.Ban.TryGetValue(c.ItemId, out int price) ? Result.KHONG_CO_GI
+        SellGoods c => c.Amount > 0 && data.Thuyen.ThuMua.ContainsKey(c.ItemId) && stock.Spare(c.ItemId) >= c.Amount ? Result.OK : Result.KHONG_CO_GI,
+        BuyItem c => c.Amount <= 0 || !data.Thuyen.Ban.TryGetValue(c.ItemId, out int price) || data.CropFrom(c.ItemId) is { } crop && !calendar.IsSeedOnSale(crop) ? Result.KHONG_CO_GI
             : bag.Holds(c.ItemId) && bag.RoomFor(c.ItemId) < c.Amount ? Result.TUI_DAY
             : !bag.Holds(c.ItemId) && stock.RoomFor(c.ItemId) < c.Amount ? Result.HET_CHO_KHO
             : game.Xu < price * c.Amount ? Result.THIEU_XU

@@ -79,6 +79,7 @@ public class FarmTests
     public void Fed_hen_lays_one_egg_by_morning()
     {
         Simulation sim = AtCoop();
+        sim.State.VatNuoi[0].DaVuotVe = true;
         Assert.Equal(new Hint("cho_an", new Tile(25, 10)), sim.PeekInteract());
         sim.PressE();
         Assert.Equal((true, 4), (sim.State.VatNuoi[0].DaAn, Corn(sim)));

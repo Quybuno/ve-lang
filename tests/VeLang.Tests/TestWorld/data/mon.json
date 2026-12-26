@@ -3,5 +3,6 @@
   {"id": "rom", "loai": "do_kho"},
   {"id": "ngo", "loai": "do_kho"},
   {"id": "trung", "loai": "do_tuoi"},
+  {"id": "ca_ro", "loai": "do_tuoi"},
   {"id": "hat_ngo", "loai": "do_nhe"}
 ]

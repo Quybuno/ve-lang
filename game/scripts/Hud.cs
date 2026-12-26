@@ -16,6 +16,9 @@ public partial class Hud : CanvasLayer
     private const double MessageSeconds = 2, NewsSeconds = 6;
     private const int HelpGap = 12;
 
+    /// <summary>Đứng cách kho chừng này ô thì bảng kho mở ra đủ từng món.</summary>
+    private const int StorageTiles = 4;
+
     private readonly Dictionary<string, Label> _amounts = [];
     private readonly Queue<string> _waitingNews = [];
     private GameData _data = null!;
@@ -23,7 +26,7 @@ public partial class Hud : CanvasLayer
     private ISimulation? _sim;
     private PlayerView _player = null!;
     private Label _clock = null!, _day = null!, _money = null!, _hand = null!, _actionName = null!, _message = null!, _goal = null!, _news = null!, _question = null!;
-    private Control _storage = null!, _action = null!, _ask = null!, _goalPanel = null!, _newsPanel = null!, _storageTitle = null!;
+    private Control _storage = null!, _action = null!, _ask = null!, _goalPanel = null!, _newsPanel = null!, _storageTitle = null!, _storageItems = null!;
     private BuildPanel _build = null!;
     private BagBar _bag = null!;
     private ChoicePanel _choice = null!;
@@ -31,6 +34,9 @@ public partial class Hud : CanvasLayer
     private Button _yes = null!, _no = null!;
     private Action? _onYes;
     private double _messageLeft, _newsLeft;
+
+    /// <summary>Nhắc thêm sau các phím thường dùng, rỗng nếu không có gì.</summary>
+    public string ExtraHelp { get; set; } = "";
 
     /// <summary>Đang chờ trả lời. Trong lúc này giờ trong game dừng.</summary>
     public bool Asking => _ask.Visible;
@@ -42,6 +48,7 @@ public partial class Hud : CanvasLayer
         _money = GetNode<Label>("Top/Money/Label");
         _storage = GetNode<Control>("Storage");
         _storageTitle = GetNode<Control>("Storage/Rows/Titles/Title");
+        _storageItems = GetNode<Control>("Storage/Rows/Items");
         _hand = GetNode<Label>("Hand");
         _action = GetNode<Control>("Action");
         _actionName = GetNode<Label>("Action/Label");
@@ -70,7 +77,7 @@ public partial class Hud : CanvasLayer
     {
         (_data, _display, _sim, _player) = (data, display, sim, player);
         _no.Text = display.Chu["nut.thoi"];
-        AddStorageRows(GetNode<Control>("Storage/Rows/Items"), icons);
+        AddStorageRows(_storageItems, icons);
         OnChanged();
         Show();
     }
@@ -110,6 +117,17 @@ public partial class Hud : CanvasLayer
         }
     }
 
+    /// <summary>Ở xa kho thì bảng chỉ còn tên kho và chỗ đã dùng, cần gì thì nhìn biển gỗ và đống hàng.</summary>
+    private void ShowGoods(bool all)
+    {
+        if (_storageItems.Visible == all) return;
+        _storageItems.Visible = all;
+        _storage.ResetSize();
+    }
+
+    private bool IsNearStorage() => _sim!.Region.CongTrinh.Any(c => c.Ton != null && _data.CongTrinh[c.Loai] is var def && def.IsFinished(c.DemDaQua)
+        && new Rect2(c.O.X, c.O.Y, def.KichThuoc.Cols, def.KichThuoc.Rows).Grow(StorageTiles).HasPoint(new Vector2((float)_sim.State.NguoiChoi.X, (float)_sim.State.NguoiChoi.Y)));
+
     /// <summary>Nhà cửa của cả làng, vì đứng ở vùng nào cũng cần biết kho còn gì.</summary>
     private IEnumerable<TrangThaiCongTrinh> Buildings() =>
         _sim!.State.Vung.Where(v => v.LangId == _sim.Region.LangId).SelectMany(v => v.CongTrinh);
@@ -117,6 +135,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Nhắc cách đón hộ đầu tiên: gom hàng, đặt nhà, chờ nhà cao dần. Có nhà rồi thì nhắc còn thiếu gì để làng lên cấp.</summary>
     private string GoalText()
     {
+        if (_sim!.Visiting is { } visit) return _display.Text("tham.dang_tham", ("ten", visit.Host.Ten));
         string? house = _data.CanBang.DungDuoc.FirstOrDefault(id => _data.CongTrinh[id].Nguoi != null);
         return house == null ? "" : BuildGoalText(house) ?? LevelGoalText();
     }
@@ -149,13 +168,22 @@ public partial class Hud : CanvasLayer
     /// <returns>Có hiện lời báo hay không.</returns>
     public bool ShowResult(Result result)
     {
+        if (result == Result.THIEU_CONG_CU)
+        {
+            ShowMessage(_display.Chu[$"thieu.{_sim!.MissingTool()}"]);
+            return true;
+        }
         string item = _sim!.State.NguoiChoi.Tay?.Mon ?? "";
         bool wet = result == Result.KHO_KHONG_NHAN && _data.Mon[item].Loai == RuleIds.DoUot;
         if (!_display.Chu.ContainsKey($"loi.{result}")) return false;
-        _message.Text = _display.Text(wet ? "loi.CON_UOT" : $"loi.{result}", ("mon", item == "" ? "" : _display.Item(item)));
-        _messageLeft = MessageSeconds;
+        ShowMessage(_display.Text(wet ? "loi.CON_UOT" : $"loi.{result}", ("mon", item == "" ? "" : _display.Item(item))));
         return true;
     }
+
+    /// <summary>Phím E không có việc gì thì nói một câu về thứ trước mặt, để không ai tưởng game bị đơ.</summary>
+    public void ShowSight(string id) => ShowMessage(_display.Sight(id, _display.NextBoat(_data, _sim!)));
+
+    private void ShowMessage(string text) => (_message.Text, _messageLeft) = (text, MessageSeconds);
 
     /// <summary>Hỏi một câu, đồng ý mới làm. Nút Thôi hoặc Esc là không làm gì.</summary>
     /// <param name="careful">Việc không lấy lại được: để sẵn nút Thôi, lỡ tay bấm Enter cũng không sao.</param>
@@ -212,7 +240,7 @@ public partial class Hud : CanvasLayer
     {
         if (_sim == null) return;
         _clock.Text = _data.CanBang.TimeAt(_sim.State.BuocTrongNgay).ToString();
-        _day.Text = _display.Text(_sim.IsRaining ? "hud.ngay_mua" : "hud.ngay", ("ngay", _sim.State.Ngay));
+        _day.Text = _display.Text(_sim.IsRaining ? "hud.ngay_mua" : "hud.ngay", ("mua", _display.Chu[$"mua.{_sim.Season}"]), ("ngay", _data.ThoiTiet.DayOfSeason(_sim.State.Ngay)));
 
         _newsLeft -= delta;
         if (_newsLeft <= 0 && _waitingNews.TryDequeue(out string? news)) (_news.Text, _newsLeft) = (news, NewsSeconds);
@@ -222,7 +250,7 @@ public partial class Hud : CanvasLayer
 
         // Nhắc phím nằm sát đáy màn hình, hoặc ngay trên thanh công trình khi đang dựng nhà.
         bool building = _build.Visible;
-        _help.Text = _display.Chu[building ? "hud.phim_dung" : _sim.State.NguoiChoi.Tay != null ? "hud.phim_tay" : "hud.phim"];
+        _help.Text = _display.Chu[building ? "hud.phim_dung" : _sim.Visiting != null ? "hud.phim_tham" : _sim.State.NguoiChoi.Tay != null ? "hud.phim_tay" : "hud.phim"] + (building ? "" : ExtraHelp);
         _help.OffsetTop = _help.OffsetBottom = building ? -_build.CoveredHeight - HelpGap : -HelpGap;
 
         _hand.Visible = _sim.State.NguoiChoi.Tay != null && !building;
@@ -231,13 +259,15 @@ public partial class Hud : CanvasLayer
         // Lời báo chỉ hiện khi phím E không làm được gì, nên dùng chung một khung với tên việc.
         _messageLeft -= delta;
         _bag.Visible = !building;
+        ShowGoods(building || _choice.Visible || IsNearStorage());
         bool canWork = !Asking && !building && !_choice.Visible;
         Hint? hint = canWork ? _sim.PeekInteract() : null;
         _action.Visible = hint != null || (_messageLeft > 0 && canWork);
         if (!_action.Visible) return;
         _actionName.Visible = hint != null;
         _message.Visible = hint == null;
-        if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data, _sim.Map)}";
+        // Dân sẽ không gánh giúp thì phải nói ngay lúc nhặt, không thì người chơi cứ để đó mà chờ.
+        if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data, _sim.Map)}" + (h.ActionId == RuleIds.Nhat && _sim.IsTooFarToHaul(h.Tile) ? $"\n{_display.Chu["hud.xa_kho"]}" : "");
 
         // Ngay dưới ô được tác động, và không bao giờ che người chơi hay công trình phía trên.
         Tile player = new(Mathf.FloorToInt(_sim.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));

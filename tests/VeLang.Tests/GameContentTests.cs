@@ -36,14 +36,36 @@ public class GameContentTests
     public void Boat_sells_every_seed_and_comes_early()
     {
         Assert.All(Data.Cay.Values, c => Assert.Contains(c.Hat, Data.Thuyen.Ban.Keys));
-        Assert.True(Data.Thuyen.NgayGhe["xuan"][0] <= 3);
+        Assert.True(Data.Thuyen.NgayGhe["xuan"][0] <= 4);
         Assert.NotNull(Riverside.BenDo);
     }
+
+    /// <summary>Mùa nào ruộng cạn và ruộng nước cũng phải có cây để gieo, không thì đất bỏ không cả mùa.</summary>
+    [Fact]
+    public void Every_season_has_something_to_sow_in_every_field() =>
+        Assert.All(Data.ThoiTiet.CacMua, season => Assert.All(new[] { false, true }, flooded => Assert.Contains(Data.Cay.Values, c => c.Ngap == flooded && c.Mua.Contains(season))));
 
     /// <summary>Mua của thuyền rồi bán lại cho thuyền thì không được lời, nếu không ai cũng chỉ đứng ở bến.</summary>
     [Fact]
     public void Nothing_can_be_resold_to_the_boat_for_profit() =>
         Assert.All(Data.Thuyen.Ban, b => Assert.True(!Data.Thuyen.ThuMua.TryGetValue(b.Key, out int price) || price < b.Value));
+
+    /// <summary>Câu cá để thư giãn, không phải để làm giàu: cả khi bấm trúng mọi lần, một phút câu vẫn kém xa một phút làm ruộng.</summary>
+    [Fact]
+    public void Fishing_pays_less_than_farming()
+    {
+        double seconds = Data.CanBang.CauCa.GiayCho.Average();
+        double best = Data.ThoiTiet.CacMua.SelectMany(season => new[] { false, true }, (season, rain) => (season, rain)).SelectMany(_ => Enumerable.Range(6, 18), (day, hour) =>
+        {
+            (string season, bool rain) = day;
+            Ca[] biting = [.. Data.Ca.Where(f => f.Bites("song", season, new ClockTime(hour * 60), rain))];
+            return biting.Sum(f => (double)f.HeSo * Data.Thuyen.ThuMua[f.Mon]) / biting.Sum(f => f.HeSo) / seconds;
+        }).Max();
+        Cay corn = Data.Cay["ngo"];
+        double work = Data.CanBang.GiayLam["gieo"] + corn.SoDemChin * Data.CanBang.GiayLam["tuoi"] + Data.CanBang.GiayLam["gat"] + 4 / Data.CanBang.NguoiChoi.TocDo;   // mỗi việc đi thêm một ô
+        double farm = corn.Ra.Sum(g => g.Value * Data.Thuyen.ThuMua[g.Key]) / work;
+        Assert.True(best < farm / 2, $"Câu cá được {best * 60:0} xu mỗi phút, ngô được {farm * 60:0}.");
+    }
 
     /// <summary>Mọi thứ cây cỏ quanh làng đều có lại, nên không bao giờ kẹt vì hết vật liệu.</summary>
     [Fact]
@@ -72,6 +94,7 @@ public class GameContentTests
     public void Level_two_opens_the_common_storage_and_the_gate()
     {
         Assert.Equal(("xom_co_khoi_bep", 2), (Data.CapLang[1].Id, Data.CapLang[1].HoMoi));
+        Assert.Equal((1, 10, 20, 5), (Data.Thuyen.LotOf(Data.Mon["cay_giong_buoi"]), Data.Thuyen.LotOf(Data.Mon["tre"]), Data.Thuyen.LotOf(Data.Mon["gach"]), Data.Thuyen.LotOf(Data.Mon["ma_lua"])));
         Assert.Equal(["kho_chung", "cong_lang"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
     }
 

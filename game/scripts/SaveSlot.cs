@@ -7,10 +7,11 @@ using VeLang.Persistence;
 
 namespace VeLang.Game;
 
-/// <summary>Ô lưu duy nhất của Mốc 1.</summary>
-public sealed class SaveSlot(GameData data)
+/// <summary>Ô lưu của ván một mình, hoặc của bản cùng chơi thử. Hai ván nằm ở hai tệp nên không đụng tới nhau.</summary>
+/// <param name="together">Đang ở bản cùng chơi thử, có người chơi máy trong làng.</param>
+public sealed class SaveSlot(GameData data, bool together)
 {
-    private readonly string _path = ProjectSettings.GlobalizePath("user://luu/o_1.json");
+    private readonly string _path = ProjectSettings.GlobalizePath(together ? "user://luu/cung_choi.json" : "user://luu/o_1.json");
 
     /// <summary>
     /// Chơi tiếp bản lưu, không có thì mở ván mới. <c>Game</c> là null khi không được chơi, vì chơi là sẽ ghi đè mất bản lưu.
@@ -21,12 +22,12 @@ public sealed class SaveSlot(GameData data)
         try
         {
             GameState? saved = SaveFile.Load(_path, state => StateCheck.Run(data, state));
-            return (saved == null ? Simulation.NewGame(data) : new Simulation(data, saved), null);
+            return (saved == null ? Simulation.NewGame(data, together) : new Simulation(data, saved, together), null);
         }
         catch (DamagedSaveException e)
         {
             GD.PrintErr(e.InnerException?.Message);
-            return (Simulation.NewGame(data), "tin.luu_hong");
+            return (Simulation.NewGame(data, together), "tin.luu_hong");
         }
         catch (NewerSaveException)
         {

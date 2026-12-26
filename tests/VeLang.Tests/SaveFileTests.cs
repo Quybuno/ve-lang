@@ -76,7 +76,7 @@ public sealed class SaveFileTests : IDisposable
     public void Newer_save_is_refused_and_left_alone()
     {
         foreach (int d in (int[])[1, 2]) SaveFile.Save(Main, OnDay(d));
-        string newer = File.ReadAllText(Main).Replace("\"phien_ban\":2", "\"phien_ban\":99");
+        string newer = File.ReadAllText(Main).Replace("\"phien_ban\":9", "\"phien_ban\":99");
         File.WriteAllText(Main, newer);
         Assert.Throws<NewerSaveException>(() => SaveFile.Load(Main)); // không lặng lẽ quay về bản cũ
         Assert.Equal(newer, File.ReadAllText(Main));
@@ -87,7 +87,7 @@ public sealed class SaveFileTests : IDisposable
     public void Old_save_is_upgraded_one_version_at_a_time()
     {
         string current = GameStateJson.ToJson(OnDay(4)).Replace("\"ngay\":4", "\"hom\":3");
-        string old = current.Replace("\"phien_ban\":2", "\"phien_ban\":1");
+        string old = current.Replace("\"phien_ban\":9", "\"phien_ban\":1");
         Action<JsonObject>[] upgrades =
         [
             save => { save["ngay"] = save["hom"]!.GetValue<int>(); save.Remove("hom"); },
@@ -107,8 +107,12 @@ public sealed class SaveFileTests : IDisposable
         StateCheck.Run(Data, state);
         JsonNode old = JsonNode.Parse(Sample)!, now = JsonNode.Parse(GameStateJson.ToJson(state))!;
         foreach (string key in (string[])["ngay", "buoc_trong_ngay", "id_ke"]) Assert.Equal(old[key]!.ToJsonString(), now[key]!.ToJsonString());
-        foreach (string key in (string[])["lang_id", "vung_id", "ban_do", "cong_trinh", "dong", "ruong", "vat_nuoi", "dan_lang"])
+        old["vat_nuoi"]![0]!["da_vuot_ve"] = false;
+        foreach (string key in (string[])["lang_id", "vung_id", "ban_do", "cong_trinh", "dong", "ruong", "vat_nuoi"])
             Assert.Equal(old[key]!.ToJsonString(), now["vung"]![0]![key]!.ToJsonString());
+        old["dan_lang"]![0]!["ngay_ve"] = 1;   // bản cũ không ghi ngày về
+        old["dan_lang"]![0]!["viec"]!["da_gom"] = 0;
+        Assert.Equal(old["dan_lang"]!.ToJsonString(), now["vung"]![0]!["dan_lang"]!.ToJsonString());
         Assert.Equal(old["da_lay"]!.AsArray().Select(t => $"{{\"o\":{t!.ToJsonString()},\"ngay\":5}}"), now["vung"]![0]!["da_lay"]!.AsArray().Select(t => t!.ToJsonString()));
         // Số hàng khớp luật bảo toàn như phần giải thích ở mục 7.
         Assert.Equal((20, 32, 76, 1), (state.Total("go"), state.Total("rom"), state.Total("ngo"), state.Total("trung")));
@@ -143,7 +147,7 @@ public sealed class SaveFileTests : IDisposable
     [InlineData("\"loai\":\"nha_tranh\"", "\"loai\":\"chuong_ga\"")]       // Chú Kha ở chuồng gà
     [InlineData("\"loai\":\"nha_nguoi_choi\"", "\"loai\":\"nha_tranh\"")]  // không còn chỗ ngủ
     [InlineData("\"o\":[3,6]", "\"o\":[3,22]")]
-    [InlineData("\"dem_da_qua\":2", "\"dem_da_qua\":3")]
+    [InlineData("\"dem_da_qua\":2", "\"dem_da_qua\":-1")]
     [InlineData(",\"ton\":{\"go\":0,\"rom\":32,\"ngo\":76,\"trung\":1}", "")]
     [InlineData("\"rom\":32", "\"rom\":-1")]
     [InlineData("\"rom\":32", "\"vang\":32")]
@@ -203,6 +207,29 @@ public sealed class SaveFileTests : IDisposable
         GameState state = GameStateJson.FromJson(Sample.Replace("\"buoc_trong_ngay\": 1482", "\"buoc_trong_ngay\": 50000"));
         StateCheck.Run(shorter, state);
         Assert.Equal(shorter.CanBang.BuocMoiNgay, new Simulation(shorter, state).State.BuocTrongNgay);
+    }
+
+    /// <summary>Nhà tranh từng cần hai đêm, giờ chỉ một. Căn đã xong và căn đang dựng dở đều thành nhà đã xong, hộ mới vẫn về được.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(1)]
+    [InlineData(0)]
+    public void House_from_the_time_it_took_longer_still_works(int nights)
+    {
+        Dictionary<string, string> files = TestWorld.Files();
+        const string house = "data/cong_trinh/nha_tranh.json";
+        files[house] = files[house].Replace("\"so_dem\": 2", "\"so_dem\": 1").Replace("\"khung\", ", "");
+        GameData faster = GameData.Load(files);
+        GameState state = Simulation.NewGame(Data).State;
+        state.CongTrinhList.Add(new TrangThaiCongTrinh(state.IdKe++, "nha_tranh", new Tile(3, 6), nights));
+        state = GameStateJson.FromJson(GameStateJson.ToJson(state));
+        StateCheck.Run(faster, state);
+
+        Simulation sim = new(faster, state);
+        Assert.Equal(Math.Min(nights, 1), sim.State.CongTrinh[^1].DemDaQua);
+        sim.Execute(new Sleep());
+        Assert.Equal("chu_kha", Assert.Single(sim.State.DanLang).Loai);
+        StateCheck.Run(faster, sim.State);
     }
 
     /// <summary>Khối JSON ở mục 7 của kế hoạch, đọc thẳng từ tài liệu để hai bên không bao giờ lệch nhau.</summary>

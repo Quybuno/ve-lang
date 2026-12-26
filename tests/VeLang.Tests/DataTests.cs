@@ -15,7 +15,7 @@ public class DataTests
     public void Loads_every_file()
     {
         Dictionary<string, string> files = TestWorld.Files();
-        Assert.Equal(17, files.Count);
+        Assert.Equal(21, files.Count);
 
         GameData data = GameData.Load(files);
         DisplayData display = DisplayData.Load(files, data);
@@ -23,7 +23,7 @@ public class DataTests
         Assert.Equal(new ClockTime(6 * 60), data.CanBang.GioDay);
         Assert.Equal(new ClockTime(24 * 60), data.CanBang.GioDung);
         Assert.Equal(new Box(0.6, 0.4), data.CanBang.NguoiChoi.HopChan);
-        Assert.Equal(["go", "rom", "ngo", "trung", "hat_ngo"], data.Mon.Keys);
+        Assert.Equal(["go", "rom", "ngo", "trung", "ca_ro", "hat_ngo"], data.Mon.Keys);
         Assert.Equal('~', data.ODat["song"].KyHieu);
         Assert.Equal(10, data.TaiNguyen["cay_go"].Ra["go"]);
         Assert.Equal(new TileSize(4, 3), data.CongTrinh["nha_tranh"].KichThuoc);
@@ -150,7 +150,7 @@ public class DataTests
     public void Breaking_any_single_id_is_caught()
     {
         // Những chuỗi không trỏ tới đâu nên không có gì để kiểm.
-        string[] free = ["nhom", "lang_id", "vung_id", "nen", "gio_day", "gio_dung", "gio_len_den", "tu", "ky_hieu"];
+        string[] free = ["nhom", "lang_id", "vung_id", "nen", "gio_day", "gio_dung", "gio_len_den", "tu", "ky_hieu", "ten"];
         List<string> missed = [];
         int tried = 0;
         foreach ((string file, string text) in TestWorld.Files())

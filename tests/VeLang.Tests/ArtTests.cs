@@ -13,6 +13,18 @@ public class ArtTests
 
     private static readonly GameData Data = GameData.Load(RealData.Files());
 
+    /// <summary>Việc nào làm bằng tay thì được có hình công cụ.</summary>
+    private static readonly HashSet<string> Actions =
+        [.. Data.CanBang.GiayLam.Keys, .. RuleIds.SideWork, RuleIds.DungNha, .. Data.DanLang.Values.SelectMany(d => d.ViecVat ?? []).Select(c => c.Dang)];
+
+    /// <summary>Mọi dáng vẻ người chơi chọn được. Màu tóc, màu áo thì game tự đổi.</summary>
+    private static readonly HashSet<string> Looks =
+        [.. from hair in Data.DangNguoi.KieuToc from face in Data.DangNguoi.GuongMat from hat in (string[])["", ".non"] select $"nguoi_choi.{hair}.{face}{hat}"];
+
+    [Fact]
+    public void Every_look_the_player_can_choose_has_a_picture() =>
+        Assert.All(Looks, name => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", name + ".png")), name));
+
     [Fact]
     public void Every_picture_has_a_known_name_and_the_right_size()
     {
@@ -47,6 +59,11 @@ public class ArtTests
     [InlineData("lop.mai_sap", 32, 16)]
     [InlineData("ngo", 80, 32)]
     [InlineData("thuyen", 80, 48)]
+    [InlineData("dang.tuoi", 48, 96)]
+    [InlineData("dang.quet_san", 48, 96)]
+    [InlineData("can_cau", 24, 192)]
+    [InlineData("ghe", 10, 5)]
+    [InlineData("khoi_bep", 64, 24)]
     public void Right_picture_passes(string name, int width, int height) => Assert.Null(Problem(name, width, height));
 
     [Theory]
@@ -77,6 +94,11 @@ public class ArtTests
     [InlineData("ngo", 96, 32)]
     [InlineData("ngo", 80, 40)]
     [InlineData("thuyen", 96, 48)]
+    [InlineData("dang.tuoi", 48, 72)]
+    [InlineData("dang.nhay_mua", 48, 96)]
+    [InlineData("can_cau", 24, 48)]
+    [InlineData("khoi_bep", 16, 24)]
+    [InlineData("khoi_bep", 64, 32)]
     public void Wrong_picture_is_reported(string name, int width, int height) => Assert.NotNull(Problem(name, width, height));
 
     /// <summary>Null là hình dùng được. Tên phải là khóa mà phần hình có tìm tới.</summary>
@@ -104,9 +126,17 @@ public class ArtTests
         if (Data.Cay.TryGetValue(name, out Cay? crop))
             return width % TilePx == 0 && width >= 2 * TilePx && width <= (crop.SoDemChin + 1) * TilePx && height >= TilePx && height <= 2 * TilePx
                 ? null : $"mỗi hình rộng 16, cao tới 32, xếp từ 2 tới {crop.SoDemChin + 1} hình từ mới gieo tới chín";
+        if (name.StartsWith("dang."))
+            return !Actions.Contains(name["dang.".Length..]) ? "không có việc nào tên này" : (width, height) == (48, 96) ? null : "công cụ 24 × 24, hai cột giơ lên và bổ xuống, bốn hàng như hình người";
+        if (name == "can_cau") return (width, height) == (24, 192) ? null : "cần câu 24 × 48, bốn hàng như hình người";
+        if (name == "phao") return (width, height) == (12, 6) ? null : "phao 6 × 6, hai hình: nổi và chìm";
+        if (name == "bien_go") return (width, height) == (24, 22) ? null : "biển gỗ 24 × 22: mép 4, giữa 16, mép 4";
+        if (name is "chau_hoa" or "ghe") return width <= 16 && height <= 16 && width % 2 == 0 ? null : "đồ nhỏ, bề ngang chẵn, không quá 16 × 16";
+        if (name == "khoi_bep") return width % TilePx == 0 && width >= 2 * TilePx && width <= 8 * TilePx && height == 24 ? null : "khói bếp xếp 2 tới 8 hình 16 × 24";
         if (name == "thuyen") return width == 5 * TilePx && height >= 2 * TilePx && height <= 4 * TilePx ? null : "thuyền rộng 80, cao 32 tới 64";
         if (Data.DanLang.ContainsKey(name) || name == "nguoi_choi")
             return width is 24 or 96 && height is 32 or 128 ? null : "mỗi hình người 24 × 32, xếp 1 hoặc 4 cột, 1 hoặc 4 hàng";
+        if (Looks.Contains(name)) return (width, height) == (96, 128) ? null : "dáng người chơi đủ 4 cột, 4 hàng khung 24 × 32";
         if (width % 2 != 0) return "bề ngang phải chẵn, để gốc hình rơi đúng giữa";
         if (name.Split('.') is [var id, var stage] && Data.CongTrinh.TryGetValue(id, out CongTrinh? building) && building.Hinh.Contains(stage))
         {

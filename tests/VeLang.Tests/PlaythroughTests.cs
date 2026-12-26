@@ -4,7 +4,7 @@ using VeLang.Data;
 namespace VeLang.Tests;
 
 /// <summary>
-/// Máy chơi trọn hai tuần trên dữ liệu thật để giữ nhịp ở mục 3 của MILESTONE_2_PLAN.md. Chỉnh số trong
+/// Máy chơi trọn hai tuần trên dữ liệu thật để giữ nhịp ở mục 3 của MILESTONE_2_PLAN.md và đích ở MILESTONE_3_PLAN.md. Chỉnh số trong
 /// <c>game/data</c> mà kiểm thử này báo sai thì nhịp đã lệch: xem lại số trước, đừng vội sửa kiểm thử.
 /// </summary>
 public class PlaythroughTests
@@ -23,22 +23,35 @@ public class PlaythroughTests
     {
         (List<PlayedDay> days, AutoPlayer player) = Play(Newcomer);
         double beforeFirstHousehold = days.TakeWhile(d => !d.News.Contains("chu_kha về")).Sum(d => d.Minutes);
-        Assert.True(beforeFirstHousehold <= 45, $"Hộ đầu tiên về sau {beforeFirstHousehold:0} phút.\n{Report(days)}");
+        InWindow(days, "chu_kha về", 2, 2);
+        Assert.True(beforeFirstHousehold <= 20, $"Hộ đầu tiên về sau {beforeFirstHousehold:0} phút.\n{Report(days)}");
         InWindow(days, "co_may về", 5, 8);
-        InWindow(days, "làng cấp 2", 8, TwoWeeks);
+        InWindow(days, "làng cấp 2", 6, TwoWeeks);
         InWindow(days, "gặt lua", 6, TwoWeeks);
-        InWindow(days, "xong cong_lang", 12, TwoWeeks);
+        InWindow(days, "xong cong_lang", 10, TwoWeeks);
         Assert.True(days.All(d => d.News.Count > 0), $"Có ngày không có gì mới.\n{Report(days)}");
         Assert.True(player.Sim.State.Xu <= 250, $"Hết hai tuần còn dư nhiều xu mà không có gì để mua.\n{Report(days)}");
-        Assert.True(days.Take(7).All(d => d.Minutes > 5), $"Tuần đầu có ngày chưa làm gì đã hết việc.\n{Report(days)}");
+        Assert.True(days.Take(5).All(d => d.Minutes > 5), $"Tuần đầu có ngày chưa làm gì đã hết việc.\n{Report(days)}");
+        Assert.True(days.Skip(5).All(d => d.Minutes > 7.5), $"Tuần hai có ngày trống việc.\n{Report(days)}");
         Assert.DoesNotContain(days, d => d.News.Contains("kho đầy"));
+    }
+
+    /// <summary>Gánh gom thì dân làng đỡ đi những chuyến gần như trống. Trứng mỗi sáng chỉ vài quả nên không tính.</summary>
+    [Fact]
+    public void Villagers_carry_nearly_full_loads()
+    {
+        (List<PlayedDay> days, AutoPlayer player) = Play(Newcomer);
+        HaulDelivered[] hauls = [.. player.Hauls.Where(h => !Data.VatNuoi.Values.Any(a => a.Ra.ContainsKey(h.ItemId)))];
+        string table = string.Join("; ", hauls.GroupBy(h => h.ItemId).Select(g => $"{g.Key} {g.Count()} chuyến, mỗi chuyến {g.Average(h => h.Amount):0.0}"));
+        Assert.True(hauls.Average(h => h.Amount) > 7, $"Trung bình {hauls.Average(h => h.Amount):0.0}: {table}\n{Report(days)}");
+        Assert.Contains(hauls, h => h.ItemId == "lua_tuoi");
     }
 
     [Fact]
     public void Even_a_perfect_player_cannot_use_everything_up_at_once()
     {
         (List<PlayedDay> days, _) = Play(Perfect);
-        InWindow(days, "chu_kha về", 3, 4);
+        InWindow(days, "chu_kha về", 2, 3);
         InWindow(days, "làng cấp 2", 6, 10);
         int[] relics = [.. Data.Mon.Keys.Select(item => days.FindIndex(d => d.News.Contains($"chuyện {item}"))).Where(day => day >= 0)];
         Assert.True(relics.Length == 3 && relics.Distinct().Count() == 3 && relics.Max() >= 6, $"Đồ cũ lộ ra quá sớm hoặc cùng một ngày.\n{Report(days)}");

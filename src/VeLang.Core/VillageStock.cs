@@ -4,9 +4,21 @@ namespace VeLang.Core;
 
 /// <summary>Mọi kho của một làng gộp lại, để dựng nhà ở vùng nào cũng dùng được vật liệu của làng. Kho trong chính vùng đó bị lấy trước.</summary>
 /// <param name="regions">Danh sách các vùng đang chạy, có thể chưa đủ lúc tạo ra đối tượng này.</param>
-internal sealed class VillageStock(GameData data, TrangThaiVung here, IReadOnlyList<Region> regions)
+internal sealed class VillageStock(GameData data, GameState game, TrangThaiVung here, IReadOnlyList<Region> regions)
 {
     public int InStock(string item) => Storages().Sum(s => s.InStock(item));
+
+    /// <summary>Mức để dành của một món.</summary>
+    public int KeepOf(string item) => game.GiuLaiList.Find(k => k.LangId == here.LangId && k.Mon == item)?.So ?? data.CanBang.GiuLai.GetValueOrDefault(item);
+
+    public void SetKeep(string item, int amount)
+    {
+        game.GiuLaiList.RemoveAll(k => k.LangId == here.LangId && k.Mon == item);
+        game.GiuLaiList.Add(new MucGiu(here.LangId, item, amount));
+    }
+
+    /// <summary>Phần đem bán được. Người chơi tự lấy, dựng nhà và cho vật nuôi ăn thì không bị mức này chặn.</summary>
+    public int Spare(string item) => Math.Max(0, InStock(item) - KeepOf(item));
 
     public bool Has(IReadOnlyDictionary<string, int> goods) => goods.All(g => InStock(g.Key) >= g.Value);
 

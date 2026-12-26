@@ -1,4 +1,5 @@
 {
   "so_ngay_mot_mua": 14,
-  "ngay_mua": {"xuan": [2, 6, 9, 12]}
+  "cac_mua": ["xuan", "ha"],
+  "ngay_mua": {"xuan": [2, 6, 9, 12], "ha": [3, 5, 8, 11]}
 }

@@ -4,12 +4,18 @@ namespace VeLang.Core;
 
 /// <summary>Dân làng: hộ mới dọn về, đi từng ô một theo lịch và theo việc đang chở, theo mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class VillagerSystem(
-    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, StorageSystem storage, AnimalSystem animals, HaulSystem hauls, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, CalendarSystem calendar, StorageSystem storage, AnimalSystem animals, HaulSystem hauls, FarmhandSystem farm, ChoreSystem chores, List<IGameEvent> events)
 {
     public void Step()
     {
         foreach (TrangThaiDanLang v in state.DanLangList)
         {
+            if (v.NoiChuyen is { } left)
+            {
+                v.NoiChuyen = left > 1 ? left - 1 : null;
+                if (v.NoiChuyen == null) v.MoiVe = false;   // chào xong thì thành người trong làng
+                continue;
+            }
             if (v.BuocDi == 0) Decide(v);
             if (v.OToi == v.O) continue;
             v.BuocDi++;
@@ -23,13 +29,31 @@ internal sealed class VillagerSystem(
     public bool IsHome(TrangThaiDanLang v) =>
         !v.MoiVe && v.Viec == null && v.BuocDi == 0 && Doing(v) == RuleIds.ONha && v.O == HomeDoor(v);
 
+    public Pose? PoseOf(TrangThaiDanLang v)
+    {
+        if (v.MoiVe || v.Viec != null || v.BuocDi != 0 || v.OToi != v.O || v.NoiChuyen != null || WelcomeSpot(v) != null) return null;
+        string doing = Doing(v);
+        if (doing is RuleIds.TuHop or RuleIds.Nghi)
+            return v.O != Goal(v) ? null : (doing == RuleIds.TuHop ? chores.Chatting(v) : null) ?? new Pose(RuleIds.Ngoi, v.O with { Y = v.O.Y + 1 }, Seated: true);
+        if (doing == RuleIds.DungNha) return v.O == Goal(v) ? new Pose(RuleIds.DungNha, v.O with { Y = v.O.Y - 1 }) : null;   // công trình luôn ở phía trên ô ra vào
+        if (doing == RuleIds.LamRuong && farm.WorkAt(v.O) is { } work) return new Pose(work, v.O with { Y = v.O.Y + 1 });
+        return FreeTimeChore(v, doing) is { } chore && chore.Place == v.O ? chore.Pose : null;
+    }
+
+    /// <summary>Có người mà lịch hằng ngày sẽ đưa tới gánh đống này về kho, hôm nay hoặc hôm sau.</summary>
+    public bool WillCollect(TrangThaiDong pile) => state.DanLangList.Exists(v => data.DanLang[v.Loai].Lich.Any(l => l.Lam switch
+    {
+        RuleIds.ChamVatNuoi => animals.Products.Contains(pile.Mon),
+        string shift => RuleIds.HaulingShifts.Contains(shift) && hauls.IsWithinReach(pile),
+    }));
+
     /// <summary>Hết ngày: hàng còn trên vai vào kho, việc chưa lấy hàng thì bỏ.</summary>
     public void Night()
     {
         foreach (TrangThaiDanLang v in state.DanLangList)
         {
-            if (v.Viec is { TrangThai: TrangThaiViec.DangGanh }) storage.Unload(v);
-            v.Viec = null;
+            HaulSystem.StopPickingUp(v);
+            if (v.Viec != null) storage.Unload(v);
         }
     }
 
@@ -42,19 +66,19 @@ internal sealed class VillagerSystem(
         foreach (TrangThaiDanLang v in state.DanLangList)
         {
             PutAt(v, HomeDoor(v));
-            v.MoiVe = false;
+            (v.MoiVe, v.NoiChuyen) = (false, null);
         }
 
         Tile entrance = data.BanDo[state.BanDo].LoiVao;
         foreach (TrangThaiCongTrinh house in state.CongTrinhList)
         {
             CongTrinh def = data.CongTrinh[house.Loai];
-            if (def.Nguoi == null || !def.IsFinished(house.DemDaQua) || state.DanLangList.Exists(v => v.Nha == house.Id)) continue;
+            if (def.Nguoi == null || !def.IsFinished(house.DemDaQua) || state.DanLangList.Exists(v => v.Nha == house.Id) || game.BanChoiList.Exists(b => b.Nha == house.Id)) continue;
             DanLang? newcomer = data.DanLang.Values
                 .Where(d => d.VeKhi is { } when && VillageHas(when.CongTrinh) && !game.VungList.Exists(r => r.DanLangList.Exists(v => v.Loai == d.Id)))
-                .MinBy(d => d.Id, StringComparer.Ordinal);
+                .OrderBy(d => d.VeKhi!.ThuTu).ThenBy(d => d.Id, StringComparer.Ordinal).FirstOrDefault();
             if (newcomer == null) continue;
-            state.DanLangList.Add(new TrangThaiDanLang(newcomer.Id, house.Id, entrance, entrance, buocDi: 0, moiVe: true, viec: null));
+            state.DanLangList.Add(new TrangThaiDanLang(newcomer.Id, house.Id, entrance, entrance, buocDi: 0, moiVe: true, viec: null, ngayVe: game.Ngay));
             events.Add(new VillagerArrived(newcomer.Id, house.Id));
         }
     }
@@ -68,42 +92,83 @@ internal sealed class VillagerSystem(
     /// </summary>
     private void Decide(TrangThaiDanLang v)
     {
-        if (v.MoiVe && v.O == HomeDoor(v)) v.MoiVe = false;
-        string doing = v.MoiVe ? RuleIds.ONha : Doing(v);
-        bool caring = doing == RuleIds.ChamVatNuoi, working = caring || doing == RuleIds.LamViec;
+        if (v.MoiVe && v.O == HomeDoor(v) && !WaitsForWelcome(v)) v.MoiVe = false;
+        string doing = v.MoiVe || WelcomeSpot(v) != null ? RuleIds.ONha : Doing(v);
+        bool caring = doing == RuleIds.ChamVatNuoi, farming = doing == RuleIds.LamRuong, working = caring || farming || doing == RuleIds.LamViec;
         if (caring && animals.CanFeed(v.O)) animals.Feed(v.O);
+        if (farming && v.Viec == null && game.BuocTrongNgay % data.CanBang.FieldWorkSteps == 0) farm.Work(v.O);
 
-        if (v.Viec is { TrangThai: TrangThaiViec.DiLay } && !working) v.Viec = null;
+        if (!working) HaulSystem.StopPickingUp(v);
         if (hauls.Goal(v) == v.O)
         {
             if (v.Viec!.TrangThai == TrangThaiViec.DiLay) storage.Load(v);
             else storage.Unload(v);
         }
-        // Cho ăn xong hết các chuồng rồi mới đi nhặt trứng.
-        if (working && v.Viec == null && game.BuocTrongNgay % data.CanBang.DanLang.BuocTimViec == 0 && !(caring && animals.CoopDoors().Any(animals.CanFeed)))
+        // Cho ăn xong hết các chuồng rồi mới đi nhặt trứng, xong ruộng rồi mới đi gánh hàng.
+        if (working && v.Viec == null && game.BuocTrongNgay % data.CanBang.DanLang.BuocTimViec == 0 && !(caring && animals.CoopDoors().Any(animals.CanFeed))
+            && !(farming && farm.NextTile(v.O) != null))
             hauls.Find(v, caring ? animals.Products : null);
 
         Tile goal = Goal(v);
         v.OToi = NextTile(v.O, goal);
         // Lối tới đống hàng vừa bị nhà chắn mất thì bỏ, để không đứng chờ mãi.
-        if (v.OToi == v.O && goal != v.O && v.Viec is { TrangThai: TrangThaiViec.DiLay }) v.Viec = null;
+        if (v.OToi == v.O && goal != v.O && v.Viec != null) HaulSystem.StopPickingUp(v);
     }
 
     private Tile Goal(TrangThaiDanLang v) =>
         hauls.Goal(v) is { } job ? job
         : v.MoiVe ? HomeDoor(v)
+        : WelcomeSpot(v) is { } spot ? spot
         : Doing(v) switch
         {
-            RuleIds.LamViec => storage.FirstDoor() ?? v.O, // rảnh thì đứng chờ việc ở cửa kho
+            RuleIds.LamViec => FreeTimeChore(v, RuleIds.LamViec)?.Place ?? storage.FirstDoor() ?? v.O, // không có việc vặt thì đứng chờ ở cửa kho
             RuleIds.DungNha => data.CongTrinh[Site()!.Loai].AccessAt(Site()!.O),
-            RuleIds.ChamVatNuoi => CoopToVisit(v.O) ?? v.O,
+            RuleIds.ChamVatNuoi => FreeTimeChore(v, RuleIds.ChamVatNuoi)?.Place ?? CoopToVisit(v.O) ?? v.O,
+            RuleIds.LamRuong => farm.NextTile(v.O) ?? FreeTimeChore(v, RuleIds.LamRuong)?.Place ?? storage.FirstDoor() ?? v.O,
+            RuleIds.TuHop => chores.GatheringSeat(v),
             RuleIds.Nghi => data.BanDo[state.BanDo].ChoNghi.TryGetValue(v.Loai, out Tile seat) ? seat : data.BanDo[state.BanDo].DiemNghi,
             _ => HomeDoor(v),
         };
 
+    /// <summary>Đang giờ làm mà không có việc thật thì làm việc vặt. Còn con đói cho ăn được, còn ruộng phải làm thì chưa rảnh.</summary>
+    private (Tile Place, Pose Pose)? FreeTimeChore(TrangThaiDanLang v, string doing) => doing switch
+    {
+        RuleIds.LamViec => chores.ChoreFor(v),
+        RuleIds.ChamVatNuoi => animals.CoopDoors().Any(animals.CanFeed) ? null : chores.ChoreFor(v),
+        RuleIds.LamRuong => farm.NextTile(v.O) != null ? null : chores.ChoreFor(v),
+        _ => null,
+    };
+
+    /// <summary>
+    /// Hộ mới về tới cửa thì đứng chờ người ra đón, gặp nhau rồi thì cả hai bắt đầu nói chuyện. Không ai ra đón được thì thôi,
+    /// không bắt người mới đứng mãi.
+    /// </summary>
+    /// <returns>False thì vào nhà luôn.</returns>
+    private bool WaitsForWelcome(TrangThaiDanLang guest)
+    {
+        if (state.DanLangList.Find(v => WelcomeSpot(v) != null) is not { } host) return false;
+        if (Newcomer() != guest) return true;   // đang đón nhà khác, lát nữa sang đây
+        Tile spot = WelcomeSpot(host)!.Value;
+        if (host.O == spot && host.BuocDi == 0) return (host.NoiChuyen = guest.NoiChuyen = data.CanBang.GreetingSteps) != null;
+        return game.BuocTrongNgay % data.CanBang.DanLang.BuocTimViec != 0 || Paths.DistancesFrom(host.O, map.IsWalkable).ContainsKey(spot);
+    }
+
+    /// <summary>Hộ mới đang cần người đón: ai đã đứng ở cửa thì trước.</summary>
+    private TrangThaiDanLang? Newcomer() => state.DanLangList.Where(v => v.MoiVe).MinBy(v => v.O != HomeDoor(v));
+
+    /// <summary>Chỗ người này đứng để đón hộ mới: cạnh ô cửa, không chắn cửa. Null nếu không phải người ra đón, không có ai để đón, hoặc hết chỗ.</summary>
+    private Tile? WelcomeSpot(TrangThaiDanLang host)
+    {
+        if (!data.DanLang[host.Loai].DonNguoiMoi || host.MoiVe || Newcomer() is not { } guest) return null;
+        Tile door = HomeDoor(guest);
+        foreach (Tile t in (Tile[])[door with { X = door.X + 1 }, door with { X = door.X - 1 }, door with { Y = door.Y + 1 }])
+            if (map.IsWalkable(t)) return t;
+        return null;
+    }
+
     /// <summary>Việc lúc này theo lịch. Không có gì đang dựng thì buổi dựng nhà thành buổi gánh hàng.</summary>
     private string Doing(TrangThaiDanLang v) =>
-        data.DanLang[v.Loai].DoingAt(time.Now) is var doing && doing == RuleIds.DungNha && Site() == null ? RuleIds.LamViec : doing;
+        data.DanLang[v.Loai].DoingAt(time.Now, calendar.IsRaining) is var doing && doing == RuleIds.DungNha && Site() == null ? RuleIds.LamViec : doing;
 
     /// <summary>Công trình đang dựng, đặt trước thì làm trước.</summary>
     private TrangThaiCongTrinh? Site() => state.CongTrinhList.Find(c => !data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));

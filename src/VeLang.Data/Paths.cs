@@ -24,4 +24,28 @@ public static class Paths
                 if (walkable(next) && steps.TryAdd(next, steps[t] + 1)) queue.Enqueue(next);
         return steps;
     }
+
+    /// <summary>
+    /// Số bước ngắn nhất từ mọi ô tới một ô đích, -1 là không tới được. Đích không cần đi được, như gốc cây phải đứng cạnh mới chặt.
+    /// Giống <see cref="DistancesFrom"/> nhưng dùng mảng, cho lúc nhiều người cùng tìm đường.
+    /// </summary>
+    public static int[,] StepsTo(Tile goal, int cols, int rows, Func<Tile, bool> walkable)
+    {
+        int[,] steps = new int[cols, rows];
+        for (int x = 0; x < cols; x++)
+            for (int y = 0; y < rows; y++)
+                steps[x, y] = -1;
+        steps[goal.X, goal.Y] = 0;
+        Queue<Tile> queue = new([goal]);
+        while (queue.TryDequeue(out Tile t))
+        {
+            foreach (Tile next in Neighbors(t))
+            {
+                if (!walkable(next) || steps[next.X, next.Y] >= 0) continue;
+                steps[next.X, next.Y] = steps[t.X, t.Y] + 1;
+                queue.Enqueue(next);
+            }
+        }
+        return steps;
+    }
 }

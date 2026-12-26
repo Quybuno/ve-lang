@@ -29,11 +29,14 @@ public sealed class VillageMap
             {
                 char symbol = map.Nen[y][x];
                 _original[x, y] = data.TaiNguyen.Values.FirstOrDefault(t => t.KyHieu == symbol);
-                _ground[x, y] = _original[x, y] is { } resource ? data.ODat[resource.Nen] : data.ODat.Values.First(o => o.KyHieu == symbol);
+                _ground[x, y] = data.GroundOf(symbol);
             }
         }
         Refresh();
     }
+
+    /// <summary>Tăng mỗi khi chỗ đi được hoặc tài nguyên có thể đã đổi, để biết đường đã tính còn đúng không.</summary>
+    internal int Version { get; private set; }
 
     public int Cols { get; }
     public int Rows { get; }
@@ -74,6 +77,7 @@ public sealed class VillageMap
     /// <summary>Gọi sau khi công trình, <c>da_lay</c> hoặc <c>nen_hoang</c> thay đổi.</summary>
     internal void Refresh()
     {
+        Version++;
         _ruins.Clear();
         foreach (NenCoSan placed in _data.BanDo[_state.BanDo].NenHoang)
         {

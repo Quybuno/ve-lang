@@ -14,8 +14,11 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
     /// <summary>Đang làm việc này, việc này vừa có kết quả, chân đang bước trên nền này.</summary>
     public const string Lam = "lam.", Xong = "xong.", Buoc = "buoc.";
 
+    /// <summary>Dân làng đang làm động tác này ở gần, như <c>deo_go</c>.</summary>
+    public const string Dang = "dang.";
+
     public const string DatXuong = "dat_xuong", DatNha = "dat_nha", Xu = "xu", Nut = "nut", MoBang = "mo_bang", KhongDuoc = "khong_duoc",
-        Sang = "sang", NhaXong = "nha_xong", DanVe = "dan_ve", LenCap = "len_cap", DoCu = "do_cu";
+        Sang = "sang", NhaXong = "nha_xong", DanVe = "dan_ve", LenCap = "len_cap", DoCu = "do_cu", ThaCau = "tha_cau", CaCan = "ca_can", CauDuoc = "cau_duoc", DuocTang = "duoc_tang", VuotVe = "vuot_ve", ThanHon = "than_hon";
 
     /// <summary>Mọi tên tệp được nhắc tới, mỗi tên một lần.</summary>
     public IEnumerable<string> Files =>
@@ -34,6 +37,7 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
             if (!known.Contains(key)) Add($"tieng.{key}", "Không có việc nào phát tiếng này.");
             if (sound.Tep.Count == 0) Add($"tieng.{key}.tep", "Phải có ít nhất một tệp.");
             if (sound.Nhip <= 0) Add($"tieng.{key}.nhip", "Phải lớn hơn 0.");
+            if (sound.Tam <= 0) Add($"tieng.{key}.tam", "Phải lớn hơn 0.");
             if (sound.Cho < 0) Add($"tieng.{key}.cho", "Không được âm.");
         }
         for (int i = 0; i < sounds.Nen.Count; i++) CheckTime($"nen[{i}]", sounds.Nen[i].Khi);
@@ -63,23 +67,30 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
         void CheckTime(string key, KhiPhat? when)
         {
             if (when?.Vung is { } region && !regions.Contains(region)) Add($"{key}.khi.vung", $"Không có vùng \"{region}\".");
+            if (when?.TrongMua is { } season && !data.ThoiTiet.CacMua.Contains(season)) Add($"{key}.khi.trong_mua", $"Mùa \"{season}\" chưa có trong game.");
             if (when is { Tu: { } from, Den: { } to } && from >= to) Add($"{key}.khi.den", "Phải sau giờ bắt đầu.");
         }
     }
+
+    /// <summary>Đang làm việc này thì cứ mấy bước của lõi lại kêu một nhát; null nếu chỉ kêu lúc bắt đầu.</summary>
+    public int? StepsBetween(string action, int stepsPerSecond) =>
+        Tieng.GetValueOrDefault(Lam + action)?.Nhip is { } seconds ? Math.Max(1, (int)Math.Round(seconds * stepsPerSecond)) : null;
 
     private static IEnumerable<string> KnownKeys(GameData data) =>
     [
         .. data.CanBang.GiayLam.Keys.Select(id => Lam + id),
         .. data.CanBang.GiayLam.Keys.Select(id => Xong + id),
         .. data.ODat.Values.Where(soil => soil.Di).Select(soil => Buoc + soil.Id),
-        DatXuong, DatNha, Xu, Nut, MoBang, KhongDuoc, Sang, NhaXong, DanVe, LenCap, DoCu,
+        Dang + RuleIds.DungNha, Dang + RuleIds.Tuoi, Dang + RuleIds.Gat, .. data.DanLang.Values.SelectMany(d => d.ViecVat ?? []).Where(c => c.Dang != null).Select(c => Dang + c.Dang),
+        DatXuong, DatNha, Xu, Nut, MoBang, KhongDuoc, Sang, NhaXong, DanVe, LenCap, DoCu, ThaCau, CaCan, CauDuoc, DuocTang, VuotVe, ThanHon,
     ];
 }
 
 /// <param name="Tep">Nhiều tệp thì mỗi lần lấy một, không lặp lại tệp vừa phát.</param>
 /// <param name="Nhip">Việc kéo dài thì cứ chừng này giây phát lại một lần; không ghi thì chỉ phát lúc bắt đầu.</param>
+/// <param name="Tam">Tiếng của người khác: xa chừng này ô thì hết nghe thấy.</param>
 /// <param name="Cho">Chờ chừng này giây rồi mới phát, để không đè lên tiếng đi trước.</param>
-public sealed record Tieng(IReadOnlyList<string> Tep, double Am, double? Nhip = null, double Cho = 0);
+public sealed record Tieng(IReadOnlyList<string> Tep, double Am, double? Nhip = null, double Cho = 0, double Tam = 8);
 
 public sealed record TiengNen(string Tep, double Am, KhiPhat? Khi = null);
 
@@ -95,11 +106,11 @@ public sealed record NhacNen(IReadOnlyList<double> Nghi, IReadOnlyList<TiengNen>
 
 /// <summary>Điều kiện để phát. Không ghi mục nào thì mục đó thế nào cũng được.</summary>
 /// <param name="Den">Không tính đúng giờ này, trừ 24:00 vì đồng hồ dừng ở đó.</param>
-public sealed record KhiPhat(ClockTime? Tu = null, ClockTime? Den = null, bool? Mua = null, string? Vung = null)
+public sealed record KhiPhat(ClockTime? Tu = null, ClockTime? Den = null, bool? Mua = null, string? Vung = null, string? TrongMua = null)
 {
     private static readonly ClockTime Midnight = new(24 * 60);
 
-    public bool Fits(ClockTime now, bool raining, string region) =>
+    public bool Fits(ClockTime now, bool raining, string region, string season) =>
         (Tu is not { } from || now >= from) && (Den is not { } to || now < to || to == Midnight)
-        && (Mua is not { } rain || rain == raining) && (Vung == null || Vung == region);
+        && (Mua is not { } rain || rain == raining) && (Vung == null || Vung == region) && (TrongMua == null || TrongMua == season);
 }

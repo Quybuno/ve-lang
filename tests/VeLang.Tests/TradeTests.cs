@@ -40,7 +40,7 @@ public class TradeTests
     public void Empty_pier_sells_nothing()
     {
         Simulation sim = AtThePier(day: 1);
-        Assert.Null(sim.PeekInteract());
+        Assert.Equal(RuleIds.CauCa, sim.PeekInteract()?.ActionId);   // không có thuyền thì đứng đây câu cá
         Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new SellGoods("ngo", 1)));
         Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new BuyAnimal("ga")));
     }
@@ -73,6 +73,38 @@ public class TradeTests
         Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new SellGoods("ngo", -5)));
         Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new SellGoods("trung", 1)));   // thuyền này không mua trứng
         Assert.Equal((30, 2), (sim.State.Xu, sim.InStock("ngo")));
+    }
+
+    /// <summary>Bán tới hết phần dư thì vẫn còn mức để dành, mà nuôi gà, lấy tay thì vẫn dùng được phần đó.</summary>
+    [Fact]
+    public void Kept_goods_are_never_sold()
+    {
+        Dictionary<string, string> files = AddBoat(TwoRegions.Files());
+        files["data/can_bang.json"] = files["data/can_bang.json"].Replace("\"giu_lai\": {}", "\"giu_lai\": {\"ngo\": 10}");
+        Simulation sim = AtThePier(data: GameData.Load(files));
+        TrangThaiCongTrinh storage = sim.State.CongTrinhList[1];
+        storage.TonKho!["ngo"] = 12;
+        Assert.Equal(Result.KHONG_CO_GI, sim.Check(new SellGoods("ngo", 3)));
+        Assert.Equal(Result.OK, sim.Execute(new SellGoods("ngo", 2)));
+        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new SellGoods("ngo", 1)));
+        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new SetKeep("ngo", 0)));   // chỉ chỉnh ở cửa kho
+        Assert.Equal(10, sim.KeepOf("ngo"));
+    }
+
+    [Fact]
+    public void Keep_level_is_set_at_the_storage_door_and_does_not_stop_the_player()
+    {
+        GameData data = GameData.Load(TestWorld.Files());
+        Simulation sim = Simulation.NewGame(data);
+        sim.PutPlayer(18, 11, Huong.Len);
+        Assert.Equal(Result.OK, sim.Execute(new SetKeep("ngo", 5)));
+        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new SetKeep("ngo", -1)));
+        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new SetKeep("ca_la", 5)));
+        Assert.Equal((5, 0), (sim.KeepOf("ngo"), sim.KeepOf("go")));
+        Simulation reloaded = new(data, GameStateJson.FromJson(GameStateJson.ToJson(sim.State)));
+        Assert.Equal(5, reloaded.KeepOf("ngo"));
+        Assert.Equal(Result.OK, sim.Execute(new TakeGoods("ngo")));
+        Assert.Equal(new SoHang("ngo", 5), sim.State.NguoiChoi.Tay);
     }
 
     [Fact]
@@ -116,7 +148,7 @@ public class TradeTests
         Simulation sim = AtThePier(money: 100);
         TrangThaiCongTrinh storage = sim.State.CongTrinhList[1];
         storage.TonKho!["ngo"] = Data.CongTrinh["kho_moc1"].Kho!.SucChua - 10;
-        sim.State.DanLangList.Add(new TrangThaiDanLang("chu_kha", storage.Id, new Tile(18, 11), new Tile(18, 11), 0, false, new ViecCho(0, "rom", 4, storage.Id, TrangThaiViec.DangGanh)));
+        sim.State.DanLangList.Add(new TrangThaiDanLang("chu_kha", storage.Id, new Tile(18, 11), new Tile(18, 11), 0, false, new ViecCho(0, "rom", 4, storage.Id, TrangThaiViec.DangGanh), 1));
         Assert.Equal(Result.HET_CHO_KHO, sim.Check(new BuyItem("go", 7)));
         Assert.Equal(Result.OK, sim.Check(new BuyItem("go", 6)));
     }
@@ -209,9 +241,9 @@ public class TradeTests
     }
 
     /// <summary>Đứng ở bến, quay mặt ra sông; ngày 2 là ngày thuyền ghé.</summary>
-    private static Simulation AtThePier(int day = 2, int money = 0)
+    internal static Simulation AtThePier(int day = 2, int money = 0, GameData? data = null)
     {
-        Simulation sim = Simulation.NewGame(Data);
+        Simulation sim = Simulation.NewGame(data ?? Data);
         while (sim.State.Ngay < day) sim.Execute(new Sleep());
         sim.State.Xu = money;
         sim.PutPlayer(TwoRegions.VillageExit.X, TwoRegions.VillageExit.Y - 1, Huong.Xuong);

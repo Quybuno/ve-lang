@@ -19,8 +19,9 @@ public class RandomPlayTests
     private readonly HashSet<Result> _results = [];
     private readonly Dictionary<string, int> _expected = [];
     private int _fed, _harvests, _eggs, _moves, _hauls;
-    private int _fedByPeople, _talks, _relics, _putDowns;
-    private int _reloads, _crossings, _takes, _gathers, _regrown, _layers, _money, _trades, _drying, _dried;
+    private int _gifts, _petted, _named, _fedByPeople, _talks, _relics, _putDowns;
+    private bool _sunny;
+    private int _reloads, _crossings, _takes, _gathers, _regrown, _layers, _money, _trades, _drying, _dried, _fish, _tools;
 
     [Theory]
     [InlineData(1, 500, false)]
@@ -45,7 +46,13 @@ public class RandomPlayTests
             files["data/cay/ngo.json"] = files["data/cay/ngo.json"].Replace("\"ngo\": 3", "\"ngo\": 3, \"lua_tuoi\": 4");   // để có thứ mà phơi
             files["data/thoi_tiet.json"] = files["data/thoi_tiet.json"].Replace("{}", "{\"xuan\": [2, 6, 9, 12]}");
             files["data/tai_nguyen.json"] = files["data/tai_nguyen.json"].Replace("{\"go\": 10}}", "{\"go\": 10}, \"moc_lai\": {\"so_dem\": 3}}")
-                .Replace("{\"rom\": 2}}", "{\"rom\": 2}, \"moc_lai\": {\"sau_mua\": true}}");
+                .Replace("{\"rom\": 2}}", "{\"rom\": 2}, \"moc_lai\": {\"sau_mua\": true}}")
+                .Replace("\n]", ",\n{\"ky_hieu\": \"o\", \"id\": \"cho_oc\", \"di\": true, \"nen\": \"co\", \"viec\": \"bat\", \"ra\": {\"trung\": 1}, \"moc_lai\": {\"so_dem\": 1, \"phan\": 0.4}, \"can_cong_cu\": \"gio\"}\n]");
+            files["data/can_bang.json"] = files["data/can_bang.json"].Replace("\"phoi\": 0.4}", "\"phoi\": 0.4, \"bat\": 0.6}");
+            files["data/ban_choi.json"] = files["data/ban_choi.json"].Replace("\"phoi\": 1,", "\"phoi\": 1, \"bat\": 1,");
+            files["data/cong_cu.json"] = files["data/cong_cu.json"].Replace("\n]", ",\n{\"id\": \"gio\", \"co_san\": false}\n]");
+            files["data/dan_lang/ba_to.json"] = files["data/dan_lang/ba_to.json"].Replace("\"lich\"", "\"tang\": [{\"cong_cu\": \"gio\", \"sau_ngay\": 2}], \"lich\"");
+            files[TwoRegions.Riverside] = files[TwoRegions.Riverside].Replace("\"r.r.r.r.......\"", "\"r.r.r.r.oooooo\"");
         }
         _data = GameData.Load(files);
         if (twoRegions) Assert.True(_data.TaiNguyen.Values.All(t => t.MocLai != null) && _data.ThoiTiet.NgayMua.Count == 1);
@@ -79,6 +86,8 @@ public class RandomPlayTests
         Assert.True(_gathers > 15, $"Chỉ chặt, cắt {_gathers} lần.");
         if (twoRegions) Assert.True(_crossings >= 15 && _regrown > 3 && _layers == 2 && _trades > 5 && _dried > 10, $"Sang vùng bên {_crossings} lần, {_regrown} đêm có cây mọc lại, dọn {_layers} lớp nền, mua bán {_trades} lần, phơi {_dried} thóc.");
         if (twoRegions) Assert.True(_talks > 3 && _relics == 1 && _fedByPeople > 5 && _played.CarryLimit == 20, $"Trò chuyện {_talks} lần, đưa {_relics} món đồ cũ, dân cho ăn {_fedByPeople} lần, sức gánh {_played.CarryLimit}.");
+        Assert.True(_fish > 1 && _tools == (twoRegions ? 1 : 0), $"Câu {_fish} con, được tặng {_tools} công cụ.");
+        Assert.True(_petted > 1 && _named > 0 && (!twoRegions || _gifts > 1), $"Vuốt ve {_petted} lần, đặt tên {_named} lần, tặng {_gifts} món.");
         Assert.True(_reloads > 100, $"Chỉ nạp lại {_reloads} lần.");
         Assert.Superset(new HashSet<Result> { Result.OK, Result.KHONG_CO_GI, Result.DANG_BAN }, _results);
         Assert.True(_takes > (capacity < 100 ? 1 : 5), $"Chỉ lấy hàng khỏi kho {_takes} lần.");
@@ -115,12 +124,31 @@ public class RandomPlayTests
         Step(Toward(target));
         for (int i = _random.Next(1, 4); i > 0; i--)
         {
-            if (_played.PeekInteract()?.ActionId == RuleIds.LayHang) Execute(new TakeGoods(_data.Mon.Keys.ElementAt(_random.Next(_data.Mon.Count))));
+            if (_played.PeekInteract()?.ActionId == RuleIds.LayHang)
+            {
+                Execute(new SetKeep(_data.Mon.Keys.ElementAt(_random.Next(_data.Mon.Count)), _random.Next(-1, 6)));
+                Execute(new TakeGoods(_data.Mon.Keys.ElementAt(_random.Next(_data.Mon.Count))));
+            }
             else if (_played.PeekInteract()?.ActionId == RuleIds.MuaBan) Trade();
+            else if (_played.State.NguoiChoi.CauCa != null)
+            {
+                if (_random.Next(4) > 0) while (_played.State.NguoiChoi.CauCa?.IsBiting() == false) Step(default);
+                SaveAndReload();   // có khi đúng lúc phao đang chìm
+                Execute(new Interact());
+                if (_random.Next(3) > 0) i++;   // đã ngồi câu thì thường câu thêm
+                continue;
+            }
             else if (_played.TalkHere() is { } talk)
             {
                 _talks++;
+                Execute(new TakeTool(talk.Tool ?? "gio"));
                 Execute(new GiveRelic(talk.Relic ?? "hat_ngo"));
+                Execute(new GiveGift(talk.Gift ?? "go"));
+            }
+            else if (_played.PeekInteract()?.Animal is { } animal)
+            {
+                Execute(new Interact());
+                Execute(new NameAnimal(animal.Id, _random.Next(3) == 0 ? "" : "Mơ"));
             }
             else if (_played.PeekInteract()?.ActionId != RuleIds.Ngu || _random.Next(10) == 0) Execute(new Interact());
             for (int wait = _random.Next(100); wait > 0; wait--) Step(default);
@@ -160,12 +188,16 @@ public class RandomPlayTests
         for (int y = 0; y < map.Rows; y++)
             for (int x = 0; x < map.Cols; x++)
                 if (map.ResourceAt(new Tile(x, y)) != null || map.GroundAt(new Tile(x, y)).Gieo) yield return new Tile(x, y);
+        foreach (Tile t in new TileSize(map.Cols, map.Rows).TilesFrom(new Tile(0, 0)))
+            if ((t.X + t.Y) % 3 == 0 && map.GroundAt(t).Cau && Paths.Neighbors(t).Any(map.IsWalkable)) yield return t;
         if (_played.BoatIsHere && _data.BanDo[_played.Region.BanDo].BenDo is { } pier)
-            for (int weight = 20; weight > 0; weight--) yield return pier with { Y = pier.Y + 1 };   // đứng ở bến, nhìn ra sông
+            for (int weight = 45; weight > 0; weight--) yield return pier with { Y = pier.Y + 1 };   // đứng ở bến, nhìn ra sông
         foreach (Tile t in map.Ruins.SelectMany(r => r.Def.FootprintAt(r.O))) yield return t;
         // Đường đi không tránh lối sang vùng khác, nên thỉnh thoảng còn bước nhầm qua đó.
         foreach (LoiDi way in _data.BanDo[_played.Region.BanDo].LoiDi)
-            for (int weight = 6; weight > 0; weight--) yield return way.O with { Y = way.O.Y == 0 ? -1 : way.O.Y + 1 };
+            for (int weight = 9; weight > 0; weight--) yield return way.O with { Y = way.O.Y == 0 ? -1 : way.O.Y + 1 };
+        foreach (Tile t in _played.Region.VatNuoi.Select(_played.PlaceOf).OfType<Tile>())
+            for (int weight = 3; weight > 0; weight--) yield return t;
         foreach (TrangThaiDong pile in _played.Region.Dong) yield return pile.O;
         foreach (TrangThaiDanLang v in _played.Region.DanLang)
             for (int weight = _data.DanLang[v.Loai].NhanDoCu?.Any(r => _played.State.NguoiChoi.Tui.Any(s => s.Mon == r)) == true ? 20 : 3; weight > 0; weight--) yield return v.O;
@@ -208,14 +240,22 @@ public class RandomPlayTests
                 _layers++;
                 break;
             case HaulDelivered: _hauls++; break;
+            case FishCaught(var fish, _):
+                _expected[fish]++;
+                _fish++;
+                break;
+            case ToolGiven: _tools++; break;
+            case AnimalPetted: _petted++; break;
             case RegionEntered: _crossings++; break;
             case DayStarted:
                 Add(_data.VatNuoi["ga"].Ra, _fed);
                 _eggs += _fed;
                 _fed = 0;
-                if (_drying == 0) break;
-                (_expected["lua_tuoi"], _expected["thoc"]) = (_expected["lua_tuoi"] - _drying, _expected["thoc"] + _drying);
-                _dried += _drying;
+                int dried = _expected.GetValueOrDefault("lua_tuoi") - _played.State.Total("lua_tuoi");
+                if (dried < _drying || (!_sunny && dried > 0)) Assert.Fail($"Khô {dried} lúa, trên sân có {_drying}, {(_sunny ? "nắng" : "mưa")}.");
+                if (dried == 0) break;
+                (_expected["lua_tuoi"], _expected["thoc"]) = (_expected["lua_tuoi"] - dried, _expected["thoc"] + dried);
+                _dried += dried;
                 break;
         }
 
@@ -246,10 +286,10 @@ public class RandomPlayTests
         ViecCho[] jobs = [.. state.DanLang.Where(v => v.Viec != null).Select(v => v.Viec!)];
         foreach (TrangThaiCongTrinh c in state.CongTrinh)
             if (c.Ton is { } stock && (stock.Values.Any(n => n < 0)
-                || stock.Values.Sum() + jobs.Where(j => j.Kho == c.Id).Sum(j => j.So) > _data.CongTrinh[c.Loai].Kho!.SucChua))
+                || stock.Values.Sum() + jobs.Where(j => j.Kho == c.Id).Sum(j => j.OnShoulder() + j.ToPickUp()) > _data.CongTrinh[c.Loai].Kho!.SucChua))
                 Assert.Fail($"Kho {c.Id} sai: {string.Join(", ", stock)}; đang chở {string.Join(", ", jobs)}.");
         foreach (ViecCho job in jobs)
-            if (job.So is < 1 or > 10 || (job.TrangThai == TrangThaiViec.DiLay && !(state.Dong.FirstOrDefault(d => d.Id == job.Dong)?.So >= job.So)))
+            if (job.OnShoulder() + job.ToPickUp() is < 1 or > 10 || job.Stops().Any(s => s.So < 1 || !(state.Dong.FirstOrDefault(d => d.Id == s.Dong)?.So >= jobs.SelectMany(j => j.Stops()).Where(o => o.Dong == s.Dong).Sum(o => o.So))))
                 Assert.Fail($"Việc chở sai: {job}.");
     }
 
@@ -262,7 +302,9 @@ public class RandomPlayTests
 
     private void Execute(ICommand command)
     {
-        // Lúa đang nằm trên sân phơi đã xong, và hôm nay nắng: nếu lệnh này là đi ngủ thì sáng ra thành thóc.
+        // Lúa đang nằm trên sân phơi đã xong, và hôm nay nắng: nếu lệnh này là đi ngủ thì sáng ra thành thóc,
+        // cùng phần dân làng kịp gánh ra sân trong lúc còn lại của ngày.
+        _sunny = !_played.IsRaining;
         _drying = _played.IsRaining ? 0 : _played.State.Vung.Sum(v => v.Dong.Where(d => d.Mon == "lua_tuoi" && Yards(v).Any(c => _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(d.O))).Sum(d => d.So));
         Result result = _played.Execute(command);
         Assert.Equal(result, _reloaded.Execute(command));
@@ -270,6 +312,12 @@ public class RandomPlayTests
         if (result == Result.OK && command is MoveBuilding) _moves++;
         if (result == Result.OK && command is TakeGoods) _takes++;
         if (result == Result.OK && command is PutDown) _putDowns++;
+        if (result == Result.OK && command is NameAnimal) _named++;
+        if (result == Result.OK && command is GiveGift given)
+        {
+            _gifts++;
+            _expected[given.ItemId]--;
+        }
         if (result == Result.OK && command is GiveRelic relic)
         {
             _relics++;

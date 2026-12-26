@@ -55,7 +55,11 @@ public partial class WorldView : Node2D
         foreach (Tile t in tiles)
             if (_pictures.Find(GroundKey(map, t)) == null) DrawTile(t, GroundKey(map, t));
         foreach (Tile t in tiles)
-            if (map.ResourceAt(t) is { Di: true } resource && !Stands(resource.Id)) DrawTile(t, resource.Id);
+            if (map.ResourceAt(t) is { Di: true } resource && !Stands(resource.Id))
+            {
+                if (_pictures.Find(resource.Id) != null) DrawTile(t, resource.Id);
+                else DrawSquare(new Vector2(t.X + 0.5f, t.Y + 0.5f) * TilePx, RipePx / 2f, Color(resource.Id)); // nhỏ thôi, để vẫn thấy nền bên dưới
+            }
         foreach (Ruin ruin in map.Ruins) DrawRuin(ruin);
         foreach (TrangThaiRuong crop in _sim.Region.Ruong) DrawCrop(crop);
         foreach ((string person, Tile seat) in _data.BanDo[_sim.Region.BanDo].ChoNghi) DrawRelics(person, seat);

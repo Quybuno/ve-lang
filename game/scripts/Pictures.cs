@@ -14,16 +14,55 @@ public sealed class Pictures
     /// <summary>Bộ ghép nền có 4 × 4 ô hình.</summary>
     public const int SheetSide = 4;
 
-    private readonly Dictionary<string, Texture2D?> _found = [];
+    private readonly Dictionary<string, Texture2D?> _found = [], _ofSeason = [];
     private readonly Dictionary<Texture2D, bool> _filled = [];
+    private IReadOnlyDictionary<uint, Color> _seasonColors = new Dictionary<uint, Color>();
     private VillageMap? _map;
     private IReadOnlyList<Landmark> _landmarks = [];
 
+    /// <summary>Từ giờ cỏ cây mang màu mùa này. Món hàng thì giữ nguyên màu.</summary>
+    public void SetSeason(string season)
+    {
+        _seasonColors = SeasonColors.For(season);
+        _ofSeason.Clear();
+    }
+
     public Texture2D? Find(string key)
+    {
+        if (_seasonColors.Count == 0 || key.StartsWith("mon.")) return Original(key);
+        if (!_ofSeason.TryGetValue(key, out Texture2D? picture)) _ofSeason[key] = picture = Original(key) is { } original ? Recolored(original, _seasonColors) : null;
+        return picture;
+    }
+
+    private Texture2D? Original(string key)
     {
         if (_found.TryGetValue(key, out Texture2D? picture)) return picture;
         string path = $"res://art/{key}.png";
         return _found[key] = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+    }
+
+    /// <summary>Thêm một hình bằng cách đổi vài màu của hình có sẵn. Chưa có hình gốc thì thôi, nơi gọi vẽ ô màu.</summary>
+    public void AddRecolored(string key, string original, IReadOnlyDictionary<uint, Color> colors)
+    {
+        if (Original(original) is not { } picture) return;
+        _found[key] = Recolored(picture, colors);
+        _ofSeason.Remove(key);
+    }
+
+    /// <summary>Hình không có màu nào cần đổi thì trả lại chính nó.</summary>
+    private static Texture2D Recolored(Texture2D picture, IReadOnlyDictionary<uint, Color> colors)
+    {
+        using Image pixels = picture.GetImage();
+        pixels.Convert(Image.Format.Rgba8);
+        bool changed = false;
+        for (int y = 0; y < pixels.GetHeight(); y++)
+            for (int x = 0; x < pixels.GetWidth(); x++)
+                if (colors.TryGetValue(pixels.GetPixel(x, y).ToRgba32(), out Color color))
+                {
+                    pixels.SetPixel(x, y, color);
+                    changed = true;
+                }
+        return changed ? ImageTexture.CreateFromImage(pixels) : picture;
     }
 
     /// <summary>Nền chặn đường có hình đứng, như cây đa, trên bản đồ đang hiện.</summary>

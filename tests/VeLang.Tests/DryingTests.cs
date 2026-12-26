@@ -37,6 +37,24 @@ public class DryingTests
         Assert.Equal([("thoc", 7, Spot)], Piles(sim));
     }
 
+    /// <summary>Lúa để ngoài ruộng: dân gánh ra sân, mỗi ô một gánh, sáng sau thành thóc.</summary>
+    [Theory]
+    [InlineData(33, 0)]
+    [InlineData(127, 7)]   // sân 12 ô, mỗi ô 10
+    public void Villagers_spread_the_rice(int harvested, int left)
+    {
+        Simulation sim = Simulation.NewGame(Data);
+        TrangThaiCongTrinh home = sim.State.CongTrinh[0];
+        Tile door = new(18, 10), field = new(10, 18);
+        sim.State.DanLangList.Add(new TrangThaiDanLang("chu_kha", home.Id, door, door, 0, moiVe: false, viec: null, ngayVe: 1));
+        sim.State.DongList.Add(new TrangThaiDong(sim.State.IdKe++, field, "lua_tuoi", harvested));
+        while (sim.State.BuocTrongNgay < Data.CanBang.BuocMoiNgay) sim.Step(default);
+        Assert.Equal(left, sim.State.Dong.Where(d => d.O == field).Sum(d => d.So));
+        Assert.All(Piles(sim).Where(p => p.Item3 != field), p => Assert.InRange(p.Item2, 1, 10));
+        sim.Execute(new Sleep());
+        Assert.Equal((harvested - left, left), (sim.State.Total("thoc"), sim.State.Total("lua_tuoi")));
+    }
+
     /// <summary>Giữ phím E thì trải xong phải thôi, không hốt lên lại.</summary>
     [Fact]
     public void Drying_goods_stay_on_the_yard()

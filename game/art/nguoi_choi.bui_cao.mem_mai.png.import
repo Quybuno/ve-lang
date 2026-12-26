@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://byjn0mfa4fn6t"
-path="res://.godot/imported/nha_tranh.khung.png-32dee7a3752b447dbeb2a1c73b8ccf04.ctex"
+uid="uid://b71n8hux7orxv"
+path="res://.godot/imported/nguoi_choi.bui_cao.mem_mai.png-5af16c32259267bc2fdd64d4223a2fc4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/nha_tranh.khung.png"
-dest_files=["res://.godot/imported/nha_tranh.khung.png-32dee7a3752b447dbeb2a1c73b8ccf04.ctex"]
+source_file="res://art/nguoi_choi.bui_cao.mem_mai.png"
+dest_files=["res://.godot/imported/nguoi_choi.bui_cao.mem_mai.png-5af16c32259267bc2fdd64d4223a2fc4.ctex"]
 
 [params]
 

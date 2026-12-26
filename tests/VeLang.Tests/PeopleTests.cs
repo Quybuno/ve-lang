@@ -58,6 +58,18 @@ public class PeopleTests
         StateCheck.Run(Data, sim.State);
     }
 
+    /// <summary>Người trông gà đi nhặt trứng ở xa mấy cũng tới, nhưng chỉ trứng thôi.</summary>
+    [Theory]
+    [InlineData("trung", false)]
+    [InlineData("go", true)]
+    public void Eggs_are_never_too_far(string item, bool tooFar)
+    {
+        Simulation sim = WithPerson(May);
+        sim.State.DanLangList.Add(new TrangThaiDanLang(Kha, sim.State.DanLang[^1].Nha, StorageDoor, StorageDoor, 0, moiVe: false, viec: null, ngayVe: 1));
+        AddPile(sim, 5, 8, item, 3);
+        Assert.Equal(tooFar, sim.IsTooFarToHaul(new Tile(5, 8)));
+    }
+
     [Fact]
     public void Newcomer_waits_until_the_building_is_done()
     {
@@ -315,7 +327,7 @@ public class PeopleTests
             case "ngay": sim.State.Ngay = 2; break;
             case "dang_dung": AddBuilding(sim, House, Corners[0], nights: 0); break;
             case "nha": AddBuilding(sim, House, Corners[0]); break;
-            case "nguoi": sim.State.DanLangList.Add(new TrangThaiDanLang(Kha, 1, StorageDoor, StorageDoor, 0, moiVe: false, viec: null)); break;
+            case "nguoi": sim.State.DanLangList.Add(new TrangThaiDanLang(Kha, 1, StorageDoor, StorageDoor, 0, moiVe: false, viec: null, ngayVe: 1)); break;
             case "trao": sim.State.DoCuDaTraoList.Add("gach_hoa"); break;
         }
         Assert.Equal(!atFirst, sim.TalkHere()!.Lines.Contains("thu"));
@@ -427,7 +439,7 @@ public class PeopleTests
     {
         Simulation sim = Simulation.NewGame(data ?? Data);
         int house = AddBuilding(sim, House, Corners[0]);
-        sim.State.DanLangList.Add(new TrangThaiDanLang(person, house, StorageDoor, StorageDoor, 0, moiVe: false, viec: null));
+        sim.State.DanLangList.Add(new TrangThaiDanLang(person, house, StorageDoor, StorageDoor, 0, moiVe: false, viec: null, ngayVe: 1));
         return sim;
     }
 

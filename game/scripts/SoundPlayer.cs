@@ -75,6 +75,15 @@ public partial class SoundPlayer : Node
         else PlayNow(sound);
     }
 
+    /// <summary>Tiếng việc của người khác, càng xa càng nhỏ.</summary>
+    /// <param name="place">Chỗ người đó đứng, tính bằng ô.</param>
+    public void PlayWork(string pose, Vector2 place)
+    {
+        if (_sounds?.Tieng.GetValueOrDefault(SoundData.Dang + pose) is not { } sound) return;
+        float near = 1 - Feet().DistanceTo(place) / (float)sound.Tam;
+        if (near > 0) PlayOne(_effects, sound.Tep, (float)sound.Am + Mathf.LinearToDb(near));
+    }
+
     private void PlayNow(Tieng sound) => PlayOne(_effects, sound.Tep, (float)sound.Am);
 
     /// <summary>Gọi sau mỗi bước của lõi: tiếng chân và tiếng của việc đang làm.</summary>
@@ -82,7 +91,7 @@ public partial class SoundPlayer : Node
     {
         if (_sim.State.NguoiChoi.DangLam is { } work && _sounds!.Tieng.GetValueOrDefault(SoundData.Lam + work.Viec) is { } sound)
         {
-            int every = sound.Nhip is { } seconds ? Mathf.Max(1, Mathf.RoundToInt(seconds * _data.CanBang.BuocMoiGiay)) : int.MaxValue;
+            int every = _sounds.StepsBetween(work.Viec, _data.CanBang.BuocMoiGiay) ?? int.MaxValue;
             // Bước đầu của việc đã tính là một bước làm, nên nhát đầu rơi vào số 1.
             if ((work.BuocLam - 1) % every == 0) PlayNow(sound);
         }
@@ -111,6 +120,12 @@ public partial class SoundPlayer : Node
             return;
         }
         foreach (ActionDone done in events.OfType<ActionDone>()) Play(SoundData.Xong + done.ActionId);
+        if (events.Any(e => e is FishCaught)) Play(SoundData.CauDuoc);
+        if (events.Any(e => e is LineCast)) Play(SoundData.ThaCau);
+        if (events.Any(e => e is FishBit)) Play(SoundData.CaCan);
+        if (events.Any(e => e is AnimalPetted)) Play(SoundData.VuotVe);
+        if (events.Any(e => e is FriendshipRaised)) Play(SoundData.ThanHon);
+        if (events.Any(e => e is ToolGiven)) Play(SoundData.DuocTang);
         if (events.Any(e => e is RuinLayerCleared { Relic: not null })) Play(SoundData.DoCu);
         if (events.Any(e => e is BuildingChanged)) Play(SoundData.DatNha);
         if (events.Any(e => e is MoneyChanged)) Play(SoundData.Xu);
@@ -166,7 +181,7 @@ public partial class SoundPlayer : Node
         _music.Play();
     }
 
-    private bool Fits(KhiPhat? when) => when == null || when.Fits(_data.CanBang.TimeAt(_sim.State.BuocTrongNgay), _sim.IsRaining, _sim.Region.VungId);
+    private bool Fits(KhiPhat? when) => when == null || when.Fits(_data.CanBang.TimeAt(_sim.State.BuocTrongNgay), _sim.IsRaining, _sim.Region.VungId, _sim.Season);
 
     /// <summary>1 là ngay bên cạnh, 0 là quá xa hoặc không có con nào ở vùng này.</summary>
     private float Nearness(GanVatNuoi? near)

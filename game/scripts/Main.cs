@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using VeLang.Core;
 using VeLang.Data;
+using VeLang.Persistence;
 
 namespace VeLang.Game;
 
@@ -12,13 +13,27 @@ namespace VeLang.Game;
 /// </summary>
 public partial class Main : Node2D
 {
+    /// <summary>Mỗi lần bấm nút thêm bớt ở cửa kho thì mức để dành đổi chừng này.</summary>
+    private const int KeepStep = 5;
+
+    /// <summary>Đặt tên cho con vật thì đưa ra chừng này tên.</summary>
+    private const int NamesOffered = 7;
+
+    /// <summary>Làng bạn sắp sang chơi, để lại đây cho cảnh nạp lại đọc. Null là ở làng mình.</summary>
+    private static GameState? _villageToVisit;
+
+    /// <summary>Làng đang hiện trên màn hình.</summary>
     private Simulation? _sim;
+
+    /// <summary>Làng của người chơi, thứ duy nhất được ghi ra bản lưu. Chính là <see cref="_sim"/>, trừ khi đang sang làng bạn.</summary>
+    private Simulation? _own;
     private GameData _data = null!;
     private DisplayData _display = null!;
     private SaveSlot _save = null!;
     private WorldView _world = null!;
     private PlayerView _player = null!;
     private StandingView _standing = null!;
+    private WorkMotion _motion = null!;
     private Hud _hud = null!;
     private BuildView _build = null!;
     private BagBar _bag = null!;
@@ -26,10 +41,23 @@ public partial class Main : Node2D
     private TalkMenu _talk = null!;
     private SoundPlayer _sound = null!;
     private VolumePanel _volume = null!;
+    private LookPanel _look = null!;
+    private FriendFiles _files = null!;
+    private CompanionTags? _tags;
+    private readonly Pictures _pictures = new();
+    private VillagerTalk _chat = null!;
+    private CompanionLog? _log;
+    private Replay? _replay;
+
+    /// <summary>
+    /// Bản cùng chơi thử: có người chơi máy, lưu ở ô riêng. Bật bằng thẻ <c>cung_choi</c> trong khuôn xuất bản,
+    /// hoặc bằng <c>-- --cung-choi</c> khi chạy từ Godot.
+    /// </summary>
+    private static bool Together => OS.HasFeature("cung_choi") || OS.GetCmdlineUserArgs().Contains("--cung-choi");
 
     public override void _Ready()
     {
-        Dictionary<string, string> files = DataFiles.ReadAll();
+        Dictionary<string, string> files = DataFiles.ReadAll(Together);
         GameData data;
         SoundData sounds;
         try
@@ -47,22 +75,30 @@ public partial class Main : Node2D
 
         Engine.PhysicsTicksPerSecond = data.CanBang.BuocMoiGiay;
         _hud = GetNode<Hud>("Hud");
-        _save = new SaveSlot(data);
+        _save = new SaveSlot(data, Together);
         (_sim, string? news) = _save.Open();
         if (_sim == null)
         {
             _hud.Block(_display.Chu[news!]);
             return;
         }
-        Pictures pictures = new();
-        Icons icons = new(_display, pictures);
+        // Chiếu lại thì chơi trên ván mới, và không ghi đè bản lưu của người chơi.
+        if ((_replay = Replay.FromCommandLine(_display, _hud)) != null) _sim = Simulation.NewGame(data);
+        _own = _sim;
+        if (_villageToVisit is { } village) _sim = Simulation.VisitTo(data, village, _own.State.NhanVat);
+        _pictures.SetSeason(_sim.Season);
+        if (_sim.Visiting is { } visit) PlayerLook.Apply(_pictures, _display, visit.Host, StandingView.HostKey);
+        PlayerLook.Apply(_pictures, _display, _sim.State.NhanVat);
+        Icons icons = new(_display, _pictures);
         _world = GetNode<WorldView>("World");
         _player = GetNode<PlayerView>("Player");
-        _world.Setup(data, _display, pictures, _sim);
+        _world.Setup(data, _display, _pictures, _sim);
         GetNode<TargetView>("Target").Setup(data, _sim);
-        _player.Setup(data, pictures, _sim);
+        _player.Setup(data, _pictures, _sim);
         _standing = GetNode<StandingView>("Standing");
-        _standing.Setup(data, _display, pictures, _sim, _player);
+        _motion = new WorkMotion(data, sounds, _sim);
+        _standing.Setup(data, _display, _pictures, _sim, _player, _motion);
+        GetNode<SpeechView>("Sky/Speech").Setup(data, _display, _sim, _standing);
         _choice = GetNode<ChoicePanel>("Hud/Choice");
         _choice.Setup(icons);
         _bag = GetNode<BagBar>("Hud/Bag");
@@ -73,24 +109,146 @@ public partial class Main : Node2D
         _build = GetNode<BuildView>("Build");
         BuildPanel panel = GetNode<BuildPanel>("Hud/Build");
         panel.Setup(data, _display, icons);
-        _build.Setup(data, _display, pictures, _sim, _standing, _player, panel, Execute);
+        _standing.Wanted = new WantedGoods(data, _sim);
+        _build.Setup(data, _display, _pictures, _sim, _standing, _player, panel, Execute);
         Volumes.Load();
         _sound = GetNode<SoundPlayer>("Sound");
         _sound.Setup(data, sounds, _sim);
+        _standing.Struck += _sound.PlayWork;
         _volume = GetNode<VolumePanel>("Hud/Volume");
         _volume.Setup(_display, () => _sound.Play(SoundData.Nut));
+        _look = new LookPanel();
+        _hud.AddChild(_look);
+        _look.Setup(data, _display, _pictures);
+        _files = new FriendFiles();
+        AddChild(_files);
+        AddSettingsButtons();
+        _chat = new VillagerTalk();
+        GetNode("Sky").AddChild(_chat);
+        _chat.Setup(_display, _sim, _standing);
+        if (Together) SetUpCompanions();
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         if (news != null) _hud.ShowNews(_display.Chu[news]);
-        if (_sim.State is { Ngay: 1, BuocTrongNgay: 0 }) _hud.ShowNews(_display.Chu["tin.mo_dau"]);
+        if (_sim.Visiting != null)
+        {
+            HostView host = new();
+            GetNode("Sky").AddChild(host);
+            host.Setup(_display, _sim, _standing);
+            return;
+        }
+        if (_sim.State is not { Ngay: 1, BuocTrongNgay: 0 }) return;
+        if (_replay != null) _hud.ShowNews(_display.Chu["tin.mo_dau"]);
+        else
+            _look.Open(_sim.State.NhanVat, _display.Chu["nut.ve_lang"], canCancel: false, look =>
+            {
+                ChangeLook(look);
+                _hud.ShowNews(_display.Chu["tin.mo_dau"]);
+            });
+    }
+
+    /// <summary>Ở làng mình thì đổi dáng, gửi làng, mở tệp bạn gửi; ở làng bạn thì chỉ có về. Bản cùng chơi thử không gửi làng cho ai.</summary>
+    private void AddSettingsButtons()
+    {
+        if (!Together && _replay == null) _files.Setup(_data, _display, _hud.ShowNews, OnOpened);
+        if (_sim!.Visiting != null)
+        {
+            _volume.AddButton(_display.Chu["tham.ve"], GoHome);
+            return;
+        }
+        _volume.AddButton(_display.Chu["nut.doi_dang"], () => _look.Open(_sim.State.NhanVat, _display.Chu["nut.xong"], canCancel: true, ChangeLook));
+        if (Together || _replay != null) return;
+        _volume.AddButton(_display.Chu["tham.gui_lang"], SendVillage);
+        _volume.AddButton(_display.Chu["tham.mo_tep"], _files.AskWhatToOpen);
+    }
+
+    private void SendVillage()
+    {
+        if (_own!.State.MaLang == null) _own.Execute(new SetVillageCode(NewCode()));
+        _files.AskWhereToSave("tham.ten_tep_lang", _own.State.NhanVat.Ten, path =>
+        {
+            VillageFile.SaveVillage(path, _own.Snapshot());
+            SaveOwn();   // mã làng phải nằm trong bản lưu, không thì quà bạn gửi về sẽ lạc
+        }, () => _display.Chu["tin.da_gui_lang"]);
+    }
+
+    private void OnOpened(OpenedFile file)
+    {
+        if (file is OpenedGift { Gift: var gift })
+        {
+            if (_hud.ShowResult(Execute(new OpenGift(gift)))) return;
+            SaveOwn();
+            _hud.ShowNews(_display.Text("tin.nhan_qua", ("ten", gift.NguoiGui.Ten), ("mon", $"{gift.So} {_display.Item(gift.Mon)}")));
+            return;
+        }
+        if (!SaveOwn()) return;
+        _villageToVisit = ((OpenedVillage)file).Village;
+        GetTree().ReloadCurrentScene();
+    }
+
+    private void GoHome()
+    {
+        _villageToVisit = null;
+        GetTree().ReloadCurrentScene();
+    }
+
+    /// <summary>Chọn một món trong kho làng mình, gói thành tệp để gửi lại cho bạn.</summary>
+    private void LeaveGift(Visit visit)
+    {
+        _sound.Play(SoundData.MoBang);
+        int most = _data.CanBang.SangTham.QuaNhieuNhat;
+        _choice.Open(_display.Text("tham.hoi_qua", ("ten", visit.Host.Ten)), _display.Chu["nut.thoi"], () =>
+        [
+            .. from item in _data.Mon.Keys
+               let amount = Mathf.Min(_own!.InStock(item), most)
+               where amount > 0
+               select new Choice(_display.Chu[$"mon.{item}"], $"{amount}", () => PackGift(visit, item, amount), $"mon.{item}"),
+        ], note: () => _data.Mon.Keys.Any(item => _own!.InStock(item) > 0) ? _display.Text("tham.ghi_chu_qua", ("so", most)) : _display.Chu["tham.kho_rong"]);
+    }
+
+    /// <summary>Ghi xong tệp quà rồi mới trừ kho, để bấm thôi hoặc ổ đĩa lỗi thì không mất gì.</summary>
+    private void PackGift(Visit visit, string item, int amount) =>
+        _files.AskWhereToSave("tham.ten_tep_qua", _own!.State.NhanVat.Ten, path =>
+        {
+            VillageFile.SaveGift(path, new QuaTham(NewCode(), visit.Code, _own.State.NhanVat, item, amount));
+            _own.Execute(new PackGift(item, amount));
+            SaveOwn();
+        }, () => _display.Text("tin.da_goi_qua", ("ten", visit.Host.Ten), ("mon", $"{amount} {_display.Item(item)}")));
+
+    private static string NewCode() => System.Guid.NewGuid().ToString("N");
+
+    /// <returns>Sai nếu không ghi được; đã báo cho người chơi.</returns>
+    private bool SaveOwn()
+    {
+        if (_save.Write(_own!) is not { } problem) return true;
+        _hud.ShowNews(_display.Chu[problem]);
+        return false;
+    }
+
+    private void ChangeLook(NhanVat look)
+    {
+        if (Execute(new ChangeLook(look)) == Result.OK) PlayerLook.Apply(_pictures, _display, look);
     }
 
     public override void _Notification(int what)
     {
-        if (what == NotificationWMCloseRequest && _sim != null) _save.Write(_sim);
+        if (what == NotificationWMCloseRequest && _own != null && _replay == null) _save.Write(_own);
+    }
+
+    public override void _ExitTree() => _log?.Dispose();
+
+    private void SetUpCompanions()
+    {
+        CompanionLook.AddTo(_pictures, _data, _display);
+        _tags = new CompanionTags();
+        GetNode("Sky").AddChild(_tags);
+        _tags.Setup(_display, _sim!, _standing, _player);
+        _log = new CompanionLog(_data, _display, _sim!);
+        _hud.ExtraHelp = "    " + _display.Chu["hud.phim_bot"];
+        _hud.ShowNews(_display.Text("tin.cung_choi", ("so", _sim!.State.BanChoi?.Count ?? 0)));
     }
 
     /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
-    private bool Paused => _hud.Asking || _build.Active || _choice.Visible || _volume.Visible;
+    private bool Paused => _hud.Asking || _build.Active || _choice.Visible || _volume.Visible || _look.Visible || _files.Asking;
 
     public override void _Process(double delta)
     {
@@ -103,27 +261,44 @@ public partial class Main : Node2D
     public override void _PhysicsProcess(double delta)
     {
         if (_sim == null || Paused) return;
-        // Giữ E thì làm tiếp việc kế, trừ việc phải hỏi trước. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
-        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { } hint && !RuleIds.AskingActions.Contains(hint.ActionId)) Work();
-        _sim.Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
+        if (_replay != null)
+        {
+            if (!_replay.Advance(_data, Execute, Step)) GetTree().Quit();
+            return;
+        }
+        // Giữ E thì làm tiếp việc kế, trừ việc phải hỏi trước, vuốt ve, và câu cá vì phải bấm đúng lúc. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
+        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { } hint && !RuleIds.AskingActions.Contains(hint.ActionId) && !RuleIds.FishingActions.Contains(hint.ActionId) && hint.ActionId != RuleIds.VuotVe) Work();
+        Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
+    }
+
+    private void Step(MoveInput move)
+    {
+        _sim!.Step(move);
         _player.OnStepped();
         _standing.OnStepped();
+        _motion.OnStepped();
         _sound.OnStepped();
+        _chat.OnStepped(1.0 / _data.CanBang.BuocMoiGiay);
+        _tags?.OnStepped();
+        _log?.OnStepped();
         HandleEvents();
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_sim == null || _hud.Asking || @event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (_sim == null || _hud.Asking || _files.Asking || @event is not InputEventKey { Pressed: true, Echo: false } key) return;
         switch (key.PhysicalKeycode)
         {
             case Key.B when _build.Active: _build.Close(); break;
+            case Key.B when _sim.Visiting != null: _hud.ShowResult(Result.LANG_BAN); break;
             case Key.B when !_data.BanDo[_sim.Region.BanDo].DungNha: _hud.ShowResult(Result.VUNG_KHONG_DUNG_NHA); break;
             case Key.B: _build.Open(); break;
             case Key.E when _build.Active: break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.Ngu: _hud.Ask("hoi.ngu", "nut.ngu", () => Work()); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.LayHang: ChooseGoods(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.MuaBan: Trade(); break;
+            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.VeLang: GoHome(); break;
+            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.GuiQua: LeaveGift(_sim.Visiting!); break;
             case Key.E when _sim.TalkHere() is { } talk:
                 _sound.Play(SoundData.MoBang);
                 _talk.Open(talk);
@@ -132,13 +307,23 @@ public partial class Main : Node2D
             case Key.Q when !_build.Active: if (Execute(new PutDown()) == Result.OK) _sound.Play(SoundData.DatXuong); break;
             case Key.Escape when !_build.Active: _volume.Open(); break;
             case >= Key.Key1 and <= Key.Key9 when !_build.Active: _bag.PickSlot((int)(key.PhysicalKeycode - Key.Key1)); break;
-            case Key.F10 when !_build.Active: _hud.Ask("hoi.choi_lai", "nut.choi_lai", StartOver, careful: true); break;
+            case Key.F9 when _log != null:
+                _log.Mark(GetViewport());
+                _hud.ShowNews(_display.Chu["tin.da_ghi"]);
+                break;
+            case Key.F8 when _log != null: _log.OpenFolder(); break;
+            case Key.F10 when !_build.Active && _sim.Visiting == null: _hud.Ask("hoi.choi_lai", "nut.choi_lai", StartOver, careful: true); break;
         }
     }
 
     /// <summary>Làm việc mà phím E đang báo, không được thì nói vì sao.</summary>
     /// <returns>Sai nếu có lời báo vì sao không được.</returns>
-    private bool Work() => !_hud.ShowResult(Execute(new Interact()));
+    private bool Work()
+    {
+        Result result = Execute(new Interact());
+        if (result == Result.KHONG_CO_GI && _sim!.LookingAt() is { } sight) _hud.ShowSight(sight);
+        return !_hud.ShowResult(result);
+    }
 
     /// <summary>Hỏi muốn lấy món nào trong kho đang đứng trước.</summary>
     private void ChooseGoods()
@@ -147,10 +332,12 @@ public partial class Main : Node2D
         IReadOnlyDictionary<string, int> stock = _sim!.StockHere()!;
         _choice.Open(_display.Chu["hoi.lay_hang"], _display.Chu["nut.thoi"], () =>
         [
-            .. _data.Mon.Keys.Where(item => stock.GetValueOrDefault(item) > 0).Select(item => new Choice(_display.Chu[$"mon.{item}"], stock[item].ToString(),
-                () => Execute(new TakeGoods(item)), $"mon.{item}")),
-        ]);
+            .. _data.Mon.Keys.Where(item => stock.GetValueOrDefault(item) > 0).Select(item => new Choice(_display.Chu[$"mon.{item}"], KeepText(stock[item], _sim.KeepOf(item)),
+                () => Execute(new TakeGoods(item)), $"mon.{item}", Adjust: change => Execute(new SetKeep(item, Mathf.Max(0, _sim.KeepOf(item) + change * KeepStep))))),
+        ], note: () => _display.Chu["kho.ghi_chu"]);
     }
+
+    private string KeepText(int left, int keep) => keep == 0 ? left.ToString() : _display.Text("kho.de_danh", ("con", left), ("so", keep));
 
     private void Trade()
     {
@@ -159,17 +346,32 @@ public partial class Main : Node2D
         _choice.Open(_display.Chu["hoi.mua_ban"], _display.Chu["nut.thoi"], menu.Choices, stays: true, menu.Note);
     }
 
+    /// <summary>Con vật chưa có tên thì hỏi tên, vài tên chưa con nào dùng.</summary>
+    private void ChooseName(TrangThaiVatNuoi animal)
+    {
+        HashSet<string?> used = [.. _sim!.State.Vung.SelectMany(v => v.VatNuoi).Select(a => a.Ten)];
+        _choice.Open(_display.Chu["hoi.dat_ten"], _display.Chu["nut.de_sau"], () =>
+        [
+            .. _display.Chu[$"ten_goi.{animal.Loai}"].Split('|').Where(name => !used.Contains(name)).Take(NamesOffered).Select(name => new Choice(name, "", () =>
+            {
+                if (Execute(new NameAnimal(animal.Id, name)) == Result.OK) _hud.ShowNews(_display.Text("tin.dat_ten", ("ten", name)));
+            })),
+        ]);
+    }
+
     /// <summary>Chỉ có trong Mốc 1, để chơi thử lại từ đầu.</summary>
     private void StartOver()
     {
-        _sim = null;
+        _sim = _own = null;
         _save.Delete();
         GetTree().ReloadCurrentScene();
     }
 
     private Result Execute(ICommand command)
     {
+        Hint? hint = _log == null ? null : _sim!.PeekInteract();
         Result result = _sim!.Execute(command);
+        if (result != Result.OK) _log?.OnRefused(command, hint, result);
         HandleEvents();
         return result;
     }
@@ -183,14 +385,35 @@ public partial class Main : Node2D
         // Tin vui lớn nhất hiện trước, cùng lúc với nhạc mừng của nó.
         foreach (VillageLevelUp up in events.OfType<VillageLevelUp>()) _hud.ShowLevelUp(up.Level);
         foreach (VillagerArrived arrived in events.OfType<VillagerArrived>()) _hud.ShowArrival(arrived.VillagerId);
+        foreach (CompanionHouseReady ready in events.OfType<CompanionHouseReady>())
+            _hud.ShowNews(_display.Text("tin.ban_co_nha", ("ten", string.Join(", ", _sim.State.BanChoi!.Where(b => b.Nha == ready.BuildingId).Select(b => _display.Chu[CompanionLook.Key(b.Id)])))));
+        foreach (CompanionBuilt built in events.OfType<CompanionBuilt>())
+            _hud.ShowNews(_display.Text("tin.ban_dat_nha", ("ten", _display.Chu[CompanionLook.Key(built.CompanionId)]), ("nha", _display.Chu[$"cong_trinh.{built.DefId}"].ToLowerInvariant())));
+        foreach (SeasonStarted season in events.OfType<SeasonStarted>())
+        {
+            _pictures.SetSeason(season.Season);
+            _hud.ShowNews(_display.Chu[$"tin.sang_mua.{season.Season}"]);
+        }
         if (morning && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
         if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
             if (cleared.Relic is { } relic) _hud.ShowRelic(relic);
+        foreach (FriendshipRaised raised in events.OfType<FriendshipRaised>())
+            _hud.ShowNews(_display.Text("tin.than_hon", ("ten", _display.Chu[$"dan_lang.{raised.VillagerId}"])));
+        foreach (AnimalPetted petted in events.OfType<AnimalPetted>())
+        {
+            _standing.Hop(petted.Id);
+            if (_replay == null && _sim.Region.VatNuoi.First(a => a.Id == petted.Id) is { Ten: null } unnamed) ChooseName(unnamed);
+        }
+        foreach (ToolGiven gift in events.OfType<ToolGiven>())
+            _hud.ShowNews(_display.Text("tin.cong_cu", ("ten", _display.Chu[$"dan_lang.{gift.VillagerId}"]), ("cong_cu", _display.Chu[$"cong_cu.{gift.ToolId}"].ToLowerInvariant())));
         if (morning || events.Any(e => e is RegionEntered)) _player.OnMovedAway();
-        if (morning && _save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
+        if (morning && _replay == null) SaveOwn();
         _sound.OnEvents(events);
-        _world.QueueRedraw();
+        _motion.OnEvents(events);
+        _log?.OnEvents(events);
+        // Đồ trên đất và người thì StandingView vẽ lại từng khung hình, nên nền chỉ cần vẽ lại khi một việc ở ngay vùng này vừa xong.
+        if (events.Any(e => e is not (CompanionStuck or CompanionDid) || e is CompanionDid { What: ActionDone } did && did.RegionId == _sim.Region.VungId)) _world.QueueRedraw();
         _hud.OnChanged();
     }
 

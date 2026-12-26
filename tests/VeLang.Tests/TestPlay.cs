@@ -28,12 +28,14 @@ internal static class TestPlay
         return action;
     }
 
-    /// <summary>Tổng một món ở mọi vùng: trên đất, trên tay, trong túi, trên vai và trong mọi kho.</summary>
+    /// <summary>Tổng một món ở mọi vùng: trên đất, trên tay, trong túi, trên vai và trong mọi kho, kể cả trên tay người chơi máy.</summary>
     public static int Total(this GameState state, string item) =>
         (state.NguoiChoi.Tay is { } hand && hand.Mon == item ? hand.So : 0)
         + state.NguoiChoi.Tui.Where(s => s.Mon == item).Sum(s => s.So)
+        + (state.BanChoi ?? []).Sum(b => b.Than.Tay is { } load && load.Mon == item ? load.So : 0)
+        + (state.BanChoi ?? []).Sum(b => b.Than.Tui.Where(s => s.Mon == item).Sum(s => s.So))
         + state.Vung.Sum(region => region.Dong.Where(d => d.Mon == item).Sum(d => d.So)
-            + region.DanLang.Sum(v => v.Viec is { TrangThai: TrangThaiViec.DangGanh } job && job.Mon == item ? job.So : 0)
+            + region.DanLang.Sum(v => v.Viec is { } job && job.Mon == item ? job.OnShoulder() : 0)
             + region.CongTrinh.Sum(c => c.Ton?.GetValueOrDefault(item) ?? 0));
 
     /// <summary>Phần lớn kiểm thử chỉ có một vùng, nên hỏi thẳng ván chơi là hỏi vùng đầu tiên.</summary>

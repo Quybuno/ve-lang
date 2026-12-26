@@ -9,17 +9,22 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
 
     // Mã lỗi có chữ. KHONG_CO_GI và DANG_BAN không hiện chữ nên không có ở đây.
     private static readonly string[] ErrorCodes =
-        ["KHO_DAY", "KHO_KHONG_NHAN", "CON_UOT", "CHUA_DU_CAP", "THIEU_THUC_AN", "HET_HAT", "TUI_DAY", "DE_QUA_DEM", "THIEU_XU", "HET_CHO_NUOI", "HET_CHO_KHO", "VUNG_KHONG_DUNG_NHA", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
+        ["KHO_DAY", "KHO_KHONG_NHAN", "CON_UOT", "CHUA_DU_CAP", "THIEU_THUC_AN", "HET_HAT", "SAI_MUA", "TAY_BAN", "TUI_DAY", "DE_QUA_DEM", "THIEU_XU", "HET_CHO_NUOI", "HET_CHO_KHO", "VUNG_KHONG_DUNG_NHA", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
     private static readonly string[] OtherTexts =
     [
-        "tin.mo_dau", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "hud.ngay", "hud.ngay_mua", "hud.phim", "hud.phim_tay", "hud.phim_dung",
-        "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi", "nut.nghe_tiep", "nut.dua", "nut.xong",
+        "tin.mo_dau", "tin.cung_choi", "tin.ban_dat_nha", "tin.ban_co_nha", "hud.phim_bot", "tin.da_ghi", "ban_choi_noi.ban", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.cong_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "hud.ngay", "ngay.mua_sau", "viec.gieo_moc_lai", "hud.ngay_mua", "hud.phim", "hud.phim_tay", "hud.phim_dung",
+        "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi", "nut.nghe_tiep", "nut.dua", "nut.tang", "nut.de_sau", "hoi.dat_ten", "tin.dat_ten", "tin.than_hon", "nut.xong",
+        "nhan_vat.tieu_de", "nhan_vat.ten", "nhan_vat.guong_mat", "nhan_vat.kieu_toc", "nhan_vat.mau_toc", "nhan_vat.mau_ao", "nhan_vat.non", "nhan_vat.non_khong", "nhan_vat.non_co",
+        "nut.ngau_nhien", "nut.ve_lang", "nut.doi_dang",
+        "tham.gui_lang", "tham.mo_tep", "tham.ve", "tham.hoi_qua", "tham.ghi_chu_qua", "tham.kho_rong", "tham.loai_tep", "tham.ten_tep_lang", "tham.ten_tep_qua", "tham.dang_tham", "tham.chao",
+        "tin.da_gui_lang", "tin.da_goi_qua", "tin.nhan_qua", "tin.tep_hong", "tin.tep_moi_hon", "tin.tep_loi", "hud.phim_tham",
         "am.tieu_de", "am.nhac", "am.nen", "am.dong",
         "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi",
         "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha", "muc_tieu.len_cap", "muc_tieu.ho",
+        "chieu_lai.nhan", "hud.xa_kho", "kho.de_danh", "kho.ghi_chu", "thuyen.de_danh",
     ];
     private static readonly string[] OtherColors =
-        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho"];
+        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao", "chau_hoa", "hoa", "khoi_bep"];
 
     /// <summary>Màu của một công trình: tìm theo <c>id.hinh</c> trước, không có thì theo <c>id</c>.</summary>
     public string? BuildingColor(string id, string stage) =>
@@ -39,15 +44,28 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         [
             .. data.CongTrinh.Keys.Select(id => $"cong_trinh.{id}"),
             .. data.CanBang.DungDuoc.Select(id => $"mo_ta.{id}"),
+            .. data.CongTrinh.Keys.Except(data.CanBang.DungDuoc).Concat(data.ODat.Values.Where(o => !o.Di).Select(o => o.Id)).Concat(RuleIds.Sights).Select(id => $"xem.{id}"),
+            .. data.CanBang.DungDuoc.SelectMany(id => data.CongTrinh[id].ChiPhi.Keys).Distinct().Select(item => $"nguon.{item}"),
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
             .. data.DanLang.Keys.Select(id => $"dan_lang.{id}"),
             .. data.DanLang.Values.SelectMany(d => (d.Loi ?? []).Select(line => $"noi.{d.Id}.{line.Id}")),
             .. data.DanLang.Values.SelectMany(d => d.NhanDoCu ?? []).Select(item => $"chuyen.{item}"),
-            .. data.VatNuoi.Keys.Select(id => $"vat_nuoi.{id}"),
+            .. data.VatNuoi.Keys.SelectMany(id => (string[])[$"vat_nuoi.{id}", $"ten_goi.{id}"]),
+            .. data.DanLang.Values.Where(d => d.Loi != null).SelectMany(d => (string[])[$"qua.{d.Id}.thich", $"qua.{d.Id}.khac", $"chao.{d.Id}", $"khach.{d.Id}"]),
+            .. data.DanLang.Values.Where(d => d.VeKhi != null && data.DanLang.Values.Any(host => host.DonNguoiMoi)).SelectMany(d => (string[])[$"don.{d.Id}", $"dap.{d.Id}"]),
+            .. data.ThoiTiet.CacMua.SelectMany(season => (string[])[$"mua.{season}", $"tin.sang_mua.{season}"]),
+            .. data.DangNguoi.GuongMat.Select(id => $"guong_mat.{id}"), .. data.DangNguoi.KieuToc.Select(id => $"kieu_toc.{id}"),
+            .. data.DangNguoi.MauToc.Select(id => $"mau_toc.{id}"), .. data.DangNguoi.MauAo.Select(id => $"mau_ao.{id}"),
             .. data.CapLang.Select(level => $"cap_lang.{level.Id}"),
-            .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Select(id => $"viec.{id}"),
+            .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Concat(RuleIds.FishingActions).Append(RuleIds.VuotVe).Select(id => $"viec.{id}"),
+            .. data.CongCu.Keys.Select(id => $"cong_cu.{id}"),
+            .. data.CongCu.Values.Where(t => !t.CoSan).Select(t => $"thieu.{t.Id}"),
+            .. data.DanLang.Values.SelectMany(d => (d.Tang ?? []).Select(g => $"tang.{d.Id}.{g.CongCu}")),
             .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
+            .. data.BanChoi.Nguoi.Select(n => $"ban_choi.{n.Id}"),
+            .. data.TaiNguyen.Values.Select(r => r.Viec).Concat(RuleIds.CompanionWork).Concat(RuleIds.CompanionPastimes).Concat([RuleIds.CatKho, RuleIds.Phoi]).Distinct().Select(id => $"ban_choi_noi.{id}"),
             .. ErrorCodes.Select(code => $"loi.{code}"),
+            .. data.DanLang.Values.Where(d => d.ViecVat?.Any(c => c.Gan == RuleIds.GanNguoi) == true || d.Lich.Any(l => l.Lam == RuleIds.TuHop)).Select(d => $"{RuleIds.TanGau}.{d.Id}"),
             .. OtherTexts,
         ];
         foreach (string key in textKeys)
@@ -58,6 +76,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.ODat.Keys, .. data.TaiNguyen.Keys, .. data.VatNuoi.Keys, .. data.DanLang.Keys,
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
             .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
+            .. data.BanChoi.Nguoi.SelectMany(n => (string[])[$"ban_choi.{n.Id}", $"ban_choi.{n.Id}.toc"]),
+            .. data.DangNguoi.MauToc.Select(id => $"mau_toc.{id}"), .. data.DangNguoi.MauAo.Select(id => $"mau_ao.{id}"),
             .. OtherColors,
         ];
         foreach (string key in colorKeys)
