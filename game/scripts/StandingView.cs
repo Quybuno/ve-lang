@@ -18,6 +18,10 @@ public partial class StandingView : Node2D
     /// <summary>Hình kho thật để trống mặt trước: bệ gỗ cao 5 px, cột ngoài cùng rộng 4 px. Mỗi món cần ít nhất 11 px bề ngang.</summary>
     private const int SillHeight = 5, PostWidth = 4, StockStep = 11;
 
+    /// <summary>Hình kho vẽ theo đề bài thì sàn kê cao 11 px, trên sàn là khung để hàng tô đặc một màu này.</summary>
+    private const int FrameFloor = 11;
+    private static readonly Color FrameColor = new("#3A2217");
+
     /// <summary>Thuyền đậu bên phải bến, tính bằng ô.</summary>
     private const int BoatWidth = 5, BoatHeight = 2;
 
@@ -199,7 +203,7 @@ public partial class StandingView : Node2D
         bool lit = _data.CanBang.TimeAt(_sim!.State.BuocTrongNgay) >= _data.CanBang.GioLenDen && IsLivedIn(c, def);
         if (PictureOf(c) is { } picture)
         {
-            Pictures.DrawStanding(this, picture, new Vector2(ground.GetCenter().X, ground.End.Y), new Color(1, 1, 1, alpha));
+            Pictures.DrawStanding(this, picture, FootOf(ground), new Color(1, 1, 1, alpha));
             if (lit) DrawRect(DoorwayRect(def, c.O), new Color(Color("cua_so_sang"), alpha));
         }
         else
@@ -209,9 +213,24 @@ public partial class StandingView : Node2D
             if (lit) DrawRect(WindowRect(def, ground), new Color(Color("cua_so_sang"), alpha));
         }
         if (c.Ton == null) return;
-        if (PictureOf(c) == null) DrawStock(ground, def.Kho!, c.Ton);
+        Rect2 frame = StockFrame(ground);
+        // Ô màu: cột hàng đứng ngay trên cửa, chừa 1 px ở trên và ở dưới, để cột cao nhất vẫn nằm gọn trong nền.
+        if (PictureOf(c) is not { } front) DrawStock(new Rect2(ground.Position.X, ground.Position.Y + 1, ground.Size.X, ground.Size.Y - DoorHeight - 2), def.Kho!, c.Ton);
+        else if (_pictures.IsFilled(front, new Rect2(frame.Position - Pictures.CornerOf(front, FootOf(ground)), frame.Size), FrameColor)) DrawStock(frame, def.Kho!, c.Ton);
         else DrawStockInside(ground, c.Ton);
     }
+
+    /// <summary>
+    /// Khung để hàng trong <c>art_src/de_bai/kho_*.md</c>: lọt giữa hai cột chống, cao bằng nửa bề sâu của nền.
+    /// Hình tạm không có khung này, nên hàng vẫn xếp như cũ cho tới khi hình mới về.
+    /// </summary>
+    private static Rect2 StockFrame(Rect2 ground)
+    {
+        Vector2 size = new(ground.Size.X - 2 * PostWidth, ground.Size.Y / 2);
+        return new Rect2(ground.Position.X + PostWidth, ground.End.Y - FrameFloor - size.Y, size);
+    }
+
+    private static Vector2 FootOf(Rect2 ground) => new(ground.GetCenter().X, ground.End.Y);
 
     private Rect2 GroundOf(TrangThaiCongTrinh c) => WorldView.GroundRect(_data.CongTrinh[c.Loai], c.O);
 
@@ -240,14 +259,13 @@ public partial class StandingView : Node2D
         return new Rect2(door.Position.X, door.End.Y - 1 - DoorwayHeight, DoorWidth, DoorwayHeight);
     }
 
-    /// <summary>Mỗi món kho này nhận được một cột trên nền kho, theo thứ tự trong <c>mon.json</c>, cao theo lượng tồn.</summary>
-    private void DrawStock(Rect2 ground, Kho def, IReadOnlyDictionary<string, int> stock)
+    /// <summary>Mỗi món kho này nhận được một cột trong khung, theo thứ tự trong <c>mon.json</c>, cao theo lượng tồn.</summary>
+    private void DrawStock(Rect2 frame, Kho def, IReadOnlyDictionary<string, int> stock)
     {
-        // Cột đứng ngay trên cửa, chừa 1 px ở trên và ở dưới, để cột cao nhất vẫn nằm gọn trong nền.
         string[] items = [.. _data.Mon.Values.Where(m => def.Loai.Contains(m.Loai)).Select(m => m.Id)];
-        float columnWidth = ground.Size.X / items.Length;
-        float blockHeight = (ground.Size.Y - DoorHeight - 2) / _data.CanBang.BacDong.Count;
-        Vector2 foot = new(ground.Position.X, ground.End.Y - DoorHeight - 1);
+        float columnWidth = frame.Size.X / items.Length;
+        float blockHeight = frame.Size.Y / _data.CanBang.BacDong.Count;
+        Vector2 foot = new(frame.Position.X, frame.End.Y);
         foreach (string item in items)
         {
             for (int i = _data.CanBang.StackHeight(stock.GetValueOrDefault(item)); i > 0; i--)

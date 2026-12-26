@@ -29,4 +29,4 @@ Vẽ sẵn thóc, ngô, rơm. Dáng kho tròn hoặc kho gỗ sơn đỏ kiểu 
 
 ## Engine
 
-Chờ Claude Code dời cột hàng vào đúng khung trên: mỗi cột 14 px, mỗi nấc 6 px.
+Đã sẵn sàng: mỗi cột 14 px, mỗi nấc 6 px. Game tự bật khi thấy khung trên tô màu `#3A2217` từ chín phần mười trở lên. Chưa đủ thì hàng vẫn xếp theo hình tạm, sẽ lệch chỗ.

@@ -37,7 +37,7 @@ Cộng 17 lượt nếu không phải vẽ lại. Số lượt lấy từ ước
 
 ## Việc của engine đi kèm
 
-Hình 13 và 14 chỉ gộp sau khi Claude Code sửa chỗ vẽ cột hàng: hiện `StandingView.DrawStock` trải cột hàng kín bề ngang nền kho, nên sẽ đè lên mái và cột. Hai đề bài đó ghi sẵn khung để hàng mới.
+Hình 13 và 14: chỗ vẽ cột hàng đã xong, game tự bật khi hình có khung để hàng đúng như đề bài. Hình đang có trong `game/art/` là hình tạm, cứ ghi đè.
 
 ## Cách giao qua Antigravity CLI
 
