@@ -36,7 +36,7 @@ Phần còn lại của file là `[đề xuất]`.
 
 **Không làm trong Mốc 3:** vùng `doi_tre` và `dong_ben_song`, lễ hội, cấp làng 3 trở lên, nâng cấp kho, mồi câu, cuộc thi câu, thể lực, bản tiếng Anh, trang Steam.
 
-Đợt hai chỉ viết chi tiết sau khi đo lại đợt một. Cần chốt trước đó: tên và lịch của người làm ruộng `[mở]`; câu 7 và câu 9 ở `GDD.md` mục 11.
+Chi tiết đợt hai ở mục 7, viết ngày 26/12/2026 sau khi chủ dự án chơi thử đợt một.
 
 ## 3. Luật mới
 
@@ -153,13 +153,18 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
 - [ ] **M3-T9. Đo lại đợt một.** `AutoPlayer` biết câu cá, bắt cua ốc, tặng quà.
   - Xong khi: ngày nào cũng có điều mới; ngày 6 tới 14 mỗi ngày ít nhất 8 phút việc; xu không dư quá 250 ở ngày 14.
 
-**Đợt hai** (viết chi tiết sau M3-T9)
+**Đợt hai** (luật ở mục 7)
 
-- [ ] **M3-T10.** Mùa hạ.
-- [ ] **M3-T11.** Hộ làm ruộng, nhận tưới và gặt.
-- [ ] **M3-T12.** Tạo nhân vật, theo `ART_UI_SPEC.md` mục 6.3.
-- [ ] **M3-T13.** Sang thăm làng nhau bằng tệp làng.
-- [ ] **M3-T14.** Bản demo gửi bạn bè.
+- [ ] **M3-T10. Mùa hạ.**
+  - Xong khi: ngày 15 là ngày 1 mùa hạ; cây xuân đã chín còn nguyên, cây non trả lại hạt, tổng hàng khớp; hạt trái mùa không gieo được và game nói rõ vì sao; bản lưu cũ mở chơi tiếp được; máy chơi thử 28 ngày, mùa hạ ngày nào cũng có ít nhất 8 phút việc và không có hai ngày liền không có gì mới.
+- [ ] **M3-T11. Hộ làm ruộng.**
+  - Xong khi: có bác Điền thì ngày nắng mọi cây cạn được tưới xong trước 11:00 mà người chơi không đụng tay; cây chín được gặt trong ngày; việc gieo vẫn của người chơi; người chơi làm cùng một ô thì không ai kẹt, hàng không sai; cô Mây vẫn về đúng lúc như trước.
+- [ ] **M3-T12. Tạo nhân vật**, theo `ART_UI_SPEC.md` mục 6.3.
+  - Xong khi: tên và dáng vẻ lưu được, bản lưu cũ có dáng mặc định; mọi lựa chọn đổi hình ngay cả lúc đi lại.
+- [ ] **M3-T13. Sang thăm làng nhau** bằng tệp làng.
+  - Xong khi: xuất tệp từ máy này, mở trên máy kia, dạo được mà không sửa được gì, để lại một món quà; tệp hỏng hoặc của bản game mới hơn thì báo rõ, làng mình không hề gì.
+- [ ] **M3-T14. Bản demo gửi bạn bè.**
+  - Xong khi: bản Windows chơi từ ván mới tới hết mùa hạ không lỗi chặn, có tờ giấy một trang nói cách chơi và cách gửi góp ý.
 
 ## 6. Rủi ro
 
@@ -169,3 +174,44 @@ Cách làm và các kiểm thử chung như Mốc 1. Mỗi đầu việc một n
 | Quá nhiều việc mới cùng lúc | Làm đúng thứ tự, đo lại sau M3-T3 rồi mới sang việc kế |
 | Thanh mua bán của thuyền đã đầy màn hình | Cho bảng cuộn khi thêm cá, cua, ốc |
 | Kho đầy vì cá | Cá bán được ở thuyền; kho đầy thì cá nằm lại thành đống, không hỏng |
+
+## 7. Luật của đợt hai
+
+Cả mục này là `[đề xuất]`, chủ dự án chưa duyệt từng điểm. Mọi số là `[tạm]`, nằm trong JSON.
+
+### 7.1 Mùa hạ
+
+**Đổi mùa.** `thoi_tiet.json` có thêm `cac_mua`, là các mùa đã làm xong nội dung, hiện là `["xuan", "ha"]`. Hết mùa cuối trong danh sách thì quay về mùa đầu. Thêm mùa thu là thêm một chữ ở đây, không sửa mã. Ngày hiện trên màn hình đếm lại từ 1 mỗi mùa; ngày trong bản lưu vẫn đếm liền.
+
+**Cây lúc sang mùa** (câu 9 ở `GDD.md` mục 11). Cây đã chín nằm yên chờ gặt, để bao lâu cũng được. Cây còn non mà trái mùa mới thì nhổ, mỗi cây trả một hạt vào túi; túi đầy thì hạt nằm tại ô.
+
+**Lúa** (câu 7). `mua` là `["xuan", "thu"]`. Mùa thu chưa làm nên hiện chỉ có vụ xuân.
+
+**Cây mới.**
+
+| Cây | Ruộng | Đêm chín | Cho | Riêng |
+|---|---|---|---|---|
+| `rau_muong` | nước | 3 | 2 rau muống | Cắt xong mọc lại, 2 đêm sau cắt tiếp, tới hết hạ |
+| `dua_hau` | cạn | 6 | 1 dưa hấu | Đắt nhất, tưới lâu nhất |
+
+- Khóa mới của cây: `moc_lai_sau`, số đêm từ lúc cắt tới lúc chín lại. Không ghi là gặt xong thì hết.
+- Rau muống trồng ở ruộng nước, để ruộng không bỏ trống khi hết lúa.
+- Sen cần `ao_ca`, là công trình chưa có. Để thành việc riêng sau M3-T11 nếu mùa hạ còn thiếu việc.
+
+**Thuyền buôn.** Chỉ bán hạt gieo hôm nay thì còn kịp chín, cộng với hạt của mùa sau nếu từ nay tới lúc sang mùa không còn chuyến nào. Bán thêm ngô hạt để gà không nhịn cả mùa hạ, vì ngô chỉ có vụ xuân.
+
+**Cá mùa hạ.** Cá rô vẫn còn. Thêm cá mè cả ngày, tôm từ 16:00, cá quả ngày mưa. Cá diếc, cá chép, cá trê chờ xuân sau.
+
+**Thấy và nghe.** Cỏ, tán lá, tre đổi sang dải màu mùa hạ ở `ART_UI_SPEC.md` mục 4.1, làm bằng cách đổi màu hình có sẵn. Ban ngày có tiếng ve. Bà Tơ, chú Kha, cô Mây có chuyện riêng cho mùa hạ, dùng điều kiện mới `trong_mua`.
+
+### 7.2 Hộ làm ruộng
+
+- Bác Điền (`bac_dien`), về khi làng có kho thóc và một căn nhà trống. Vì vậy bác thường là hộ thứ ba, quanh lúc sang hạ.
+- Lịch có việc mới `lam_ruong`: tới từng ô cây cạn chưa tưới để tưới, từng ô đã chín để gặt. Hết việc ruộng thì gánh hàng như `lam_viec`. Bác không gieo, vì trồng gì là việc người chơi chọn.
+- Mỗi ô mất khoảng 2 giây, lấy ở `giay_lam_ruong` trong `can_bang.json`. Bác tưới từng ô, không được thêm ô nhờ giếng. Ô người chơi đang làm dở thì bác bỏ qua.
+- Lịch: sáng làm ruộng, 11:00 nghỉ, 13:00 làm ruộng, 17:00 tụ họp, 20:00 về nhà. Ngày mưa không phải tưới nên bác chỉ gặt và gánh.
+- Thích dưa hấu, cá quả; thích ở gần giếng.
+
+### 7.3 Thứ tự và cách đo
+
+Làm xong M3-T11 thì đo cả hai mùa một lần rồi mới sang M3-T12. M3-T0 vào `dev` lúc nào thì đo lại nhịp mùa xuân một lần lúc đó.
