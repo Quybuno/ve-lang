@@ -16,8 +16,10 @@ public partial class BuildPanel : Control
     private readonly List<Button> _slots = [];
     private GameData _data = null!;
     private DisplayData _display = null!;
+    private Icons _icons = null!;
     private Control _info = null!;
     private ColorRect _swatch = null!;
+    private TextureRect _picture = null!;
     private Label _name = null!, _size = null!, _use = null!, _status = null!;
 
     /// <summary>Người chơi bấm chọn ô thứ mấy trên thanh, đếm từ 0.</summary>
@@ -26,11 +28,12 @@ public partial class BuildPanel : Control
     /// <summary>Phần màn hình phía dưới mà thanh công trình che mất, tính bằng px của khung thiết kế.</summary>
     public float CoveredHeight => Size.Y - GetNode<Control>("Bar").Position.Y;
 
-    public void Setup(GameData data, DisplayData display)
+    public void Setup(GameData data, DisplayData display, Icons icons)
     {
-        (_data, _display) = (data, display);
+        (_data, _display, _icons) = (data, display, icons);
         _info = GetNode<Control>("Info");
         _swatch = GetNode<ColorRect>("Info/Rows/Title/Swatch");
+        _swatch.AddSibling(_picture = new TextureRect { StretchMode = TextureRect.StretchModeEnum.KeepCentered, MouseFilter = MouseFilterEnum.Ignore });
         _name = GetNode<Label>("Info/Rows/Title/Name");
         _size = GetNode<Label>("Info/Rows/Size");
         _use = GetNode<Label>("Info/Rows/Use");
@@ -71,6 +74,9 @@ public partial class BuildPanel : Control
     /// <param name="ground">Nền của công trình trên màn hình; nhãn nằm ngay phía trên nó.</param>
     public void ShowInfo(CongTrinh def, string status, bool good, Rect2 ground)
     {
+        _picture.Texture = _icons.FinishedPicture(def);
+        _picture.Visible = _picture.Texture != null;
+        _swatch.Visible = !_picture.Visible;
         _swatch.Color = new Color(_display.BuildingColor(def.Id, def.Hinh[^1])!);
         _name.Text = _display.Chu[$"cong_trinh.{def.Id}"];
         _size.Text = _display.Text("dung.kich_thuoc", ("cot", def.KichThuoc.Cols), ("hang", def.KichThuoc.Rows));
@@ -94,22 +100,24 @@ public partial class BuildPanel : Control
     {
         VBoxContainer rows = new() { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
         rows.SetAnchorsPreset(LayoutPreset.FullRect);
-        rows.AddChild(Swatch(_display.BuildingColor(def.Id, def.Hinh[^1])!, new Vector2(12 * def.KichThuoc.Cols, 12 * def.KichThuoc.Rows)));
+        rows.AddChild(_icons.Building(def) ?? Edged(new ColorRect { Color = new Color(_display.BuildingColor(def.Id, def.Hinh[^1])!), CustomMinimumSize = new Vector2(12 * def.KichThuoc.Cols, 12 * def.KichThuoc.Rows) }));
         rows.AddChild(SlotLabel(_display.Chu[$"cong_trinh.{def.Id}"]));
 
         HBoxContainer cost = new() { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
         foreach ((string item, int amount) in def.ChiPhi)
         {
-            cost.AddChild(Swatch(_display.MauTam[$"mon.{item}"], new Vector2(20, 20)));
+            Control icon = _icons.Small($"mon.{item}", 20);
+            cost.AddChild(icon is ColorRect square ? Edged(square) : icon);
             cost.AddChild(SlotLabel(amount.ToString()));
         }
         rows.AddChild(cost);
         return rows;
     }
 
-    /// <summary>Ô màu có viền sẫm, để màu rơm không chìm vào nền sáng.</summary>
-    private static ColorRect Swatch(string color, Vector2 size)
+    /// <summary>Thêm viền sẫm quanh ô màu, để màu rơm không chìm vào nền sáng. Hình thật đã có viền sẵn.</summary>
+    private static ColorRect Edged(ColorRect square)
     {
+        Vector2 size = square.CustomMinimumSize;
         ColorRect edge = new()
         {
             Color = new Color("#4A2C1A"),
@@ -118,7 +126,10 @@ public partial class BuildPanel : Control
             SizeFlagsVertical = SizeFlags.ShrinkCenter,
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        edge.AddChild(new ColorRect { Color = new Color(color), Position = new Vector2(2, 2), Size = size - new Vector2(4, 4), MouseFilter = MouseFilterEnum.Ignore });
+        square.CustomMinimumSize = Vector2.Zero;
+        square.Position = new Vector2(2, 2);
+        square.Size = size - new Vector2(4, 4);
+        edge.AddChild(square);
         return edge;
     }
 

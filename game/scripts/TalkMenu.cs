@@ -25,7 +25,7 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
     {
         List<Choice> choices = [];
         if (sim.TalkHere() is not { } talk) return choices;
-        if (talk.Relic is { } relic) choices.Add(new Choice(display.Text("nut.dua", ("mon", display.Item(relic))), "", () => Give(relic), new Godot.Color(display.MauTam[$"mon.{relic}"])));
+        if (talk.Relic is { } relic) choices.Add(new Choice(display.Text("nut.dua", ("mon", display.Item(relic))), "", () => Give(relic), $"mon.{relic}"));
         if (talk.Lines.Count > 1) choices.Add(new Choice(display.Chu["nut.nghe_tiep"], "", () => SayNext(talk)));
         return choices;
     }

@@ -9,20 +9,20 @@ public partial class PlayerView : Node2D
 {
     private ISimulation? _sim;
     private Camera2D _camera = null!;
-    private float _loadTopPx;
+    private Pictures _pictures = null!;
+    private float _feetPx;
     private Vector2 _previous, _current;
 
     /// <summary>Điểm ngay trên hàng đang cầm, tính theo màn hình.</summary>
-    public Vector2 AboveHand => GetGlobalTransformWithCanvas() * new Vector2(0, _loadTopPx);
+    public Vector2 AboveHand => GetGlobalTransformWithCanvas() * new Vector2(0, _feetPx - StandingView.HeightWithLoad(_pictures, _sim!.State.NguoiChoi.Tay?.Mon));
 
     /// <summary>Bước vừa rồi có đi hay không.</summary>
     public bool Walking => _previous != _current;
 
     public void Setup(GameData data, Pictures pictures, ISimulation sim)
     {
-        _sim = sim;
+        (_pictures, _sim, _feetPx) = (pictures, sim, StandingView.FeetPx(data));
         _camera = GetNode<Camera2D>("Camera");
-        _loadTopPx = StandingView.FeetPx(data) - StandingView.HeightWithLoad(pictures.Find(StandingView.PlayerKey));
         OnMovedAway();
     }
 

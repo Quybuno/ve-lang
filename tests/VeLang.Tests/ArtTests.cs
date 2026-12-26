@@ -35,6 +35,17 @@ public class ArtTests
     [InlineData("chu_kha", 24, 32)]
     [InlineData("ga", 16, 16)]
     [InlineData("xe_trau", 32, 24)]
+    [InlineData("co", 48, 16)]
+    [InlineData("ruong_uot", 16, 16)]
+    [InlineData("cay_da", 96, 96)]
+    [InlineData("luy_tre", 32, 48)]
+    [InlineData("co_tranh", 16, 24)]
+    [InlineData("mon.go", 16, 16)]
+    [InlineData("mon.go", 64, 16)]
+    [InlineData("mon.gach_hoa", 16, 16)]
+    [InlineData("lop.mai_sap", 32, 16)]
+    [InlineData("ngo", 80, 32)]
+    [InlineData("thuyen", 80, 48)]
     public void Right_picture_passes(string name, int width, int height) => Assert.Null(Problem(name, width, height));
 
     [Theory]
@@ -48,8 +59,21 @@ public class ArtTests
     [InlineData("nguoi_choi", 48, 64)]
     [InlineData("nguoi_choi", 32, 32)]
     [InlineData("cay_thong", 16, 16)]
-    [InlineData("mon.go", 16, 16)]
     [InlineData("nguoi/ba_to", 24, 32)]
+    [InlineData("co", 24, 16)]
+    [InlineData("duong_dat", 32, 48)]
+    [InlineData("cay_da", 128, 96)]
+    [InlineData("cay_da", 47, 48)]
+    [InlineData("co_tranh", 64, 64)]
+    [InlineData("mon.go", 32, 16)]
+    [InlineData("mon.go", 16, 24)]
+    [InlineData("mon.vang", 16, 16)]
+    [InlineData("lop.mai_sap", 16, 32)]
+    [InlineData("lop.mai", 16, 16)]
+    [InlineData("ngo", 16, 32)]
+    [InlineData("ngo", 96, 32)]
+    [InlineData("ngo", 80, 40)]
+    [InlineData("thuyen", 96, 48)]
     public void Wrong_picture_is_reported(string name, int width, int height) => Assert.NotNull(Problem(name, width, height));
 
     /// <summary>Null là hình dùng được. Tên phải là khóa mà phần hình có tìm tới.</summary>
@@ -61,9 +85,23 @@ public class ArtTests
 
     private static string? Rule(string name, int width, int height)
     {
-        if (Data.ODat.ContainsKey(name) || Data.TaiNguyen.TryGetValue(name, out TaiNguyen? flat) && flat.Di)
-            return (width, height) is (TilePx, TilePx) || (width, height) is (4 * TilePx, 4 * TilePx) && Data.ODat.ContainsKey(name)
-                ? null : "phải là một ô 16 × 16, hoặc bộ ghép nền 64 × 64";
+        bool flat = height == TilePx && width % TilePx == 0 && width <= 4 * TilePx;
+        if (Data.ODat.TryGetValue(name, out ODat? soil))
+        {
+            if (flat || (width, height) is (4 * TilePx, 4 * TilePx)) return null;
+            if (soil.Di) return "phải là 1 tới 4 ô 16 × 16 xếp hàng ngang, hoặc bộ ghép nền 64 × 64";
+            return width % 2 == 0 && width <= 7 * TilePx && height > TilePx && height <= 7 * TilePx ? null : "hình đứng có bề ngang chẵn, không quá 112 × 112";
+        }
+        if (name == "ruong_uot" || name.StartsWith("lop.") && Data.NenHoang.Values.Any(r => r.Lop.Any(l => $"lop.{l.Id}" == name)))
+            return flat ? null : "phải là 1 tới 4 ô 16 × 16 xếp hàng ngang";
+        if (Data.TaiNguyen.TryGetValue(name, out TaiNguyen? bush) && bush.Di)
+            return flat || width % 2 == 0 && width <= 24 && height <= 2 * TilePx ? null : "phải là 1 tới 4 ô 16 × 16 xếp hàng ngang, hoặc bụi đứng không quá 24 × 32";
+        if (name.StartsWith("mon.") && Data.Mon.ContainsKey(name["mon.".Length..]))
+            return height == TilePx && (width == TilePx || width == Data.CanBang.BacDong.Count * TilePx) ? null : "món hàng 16 × 16, xếp 1 hình, hoặc mỗi mức của đống một hình";
+        if (Data.Cay.TryGetValue(name, out Cay? crop))
+            return width % TilePx == 0 && width >= 2 * TilePx && width <= (crop.SoDemChin + 1) * TilePx && height >= TilePx && height <= 2 * TilePx
+                ? null : $"mỗi hình rộng 16, cao tới 32, xếp từ 2 tới {crop.SoDemChin + 1} hình từ mới gieo tới chín";
+        if (name == "thuyen") return width == 5 * TilePx && height >= 2 * TilePx && height <= 4 * TilePx ? null : "thuyền rộng 80, cao 32 tới 64";
         if (Data.DanLang.ContainsKey(name) || name == "nguoi_choi")
             return width is 24 or 96 && height is 32 or 128 ? null : "mỗi hình người 24 × 32, xếp 1 hoặc 4 cột, 1 hoặc 4 hàng";
         if (width % 2 != 0) return "bề ngang phải chẵn, để gốc hình rơi đúng giữa";

@@ -5,8 +5,9 @@ using Godot;
 
 namespace VeLang.Game;
 
-/// <summary>Một dòng để chọn: ô màu, tên, và một chi tiết ngắn ở bên phải như số lượng hoặc giá.</summary>
-public sealed record Choice(string Name, string Detail, Action Pick, Color? Swatch = null, bool Enabled = true);
+/// <summary>Một dòng để chọn: biểu tượng, tên, và một chi tiết ngắn ở bên phải như số lượng hoặc giá.</summary>
+/// <param name="Icon">Khóa trong <c>mau_tam.json</c> của thứ được nói tới.</param>
+public sealed record Choice(string Name, string Detail, Action Pick, string? Icon = null, bool Enabled = true);
 
 /// <summary>Bảng giữa màn hình để chọn một dòng bằng chuột, mũi tên hoặc phím số. Đang mở thì giờ trong game dừng.</summary>
 public partial class ChoicePanel : CenterContainer
@@ -16,6 +17,7 @@ public partial class ChoicePanel : CenterContainer
     /// <summary>Dòng không bấm được có nền tối, nên chữ phải sáng mới đọc được.</summary>
     private static readonly Color DisabledText = new("#FFF8E8", 0.6f);
 
+    private Icons _icons = null!;
     private Label _title = null!, _note = null!;
     private Control _rows = null!;
     private Button _close = null!;
@@ -31,6 +33,8 @@ public partial class ChoicePanel : CenterContainer
         _close = GetNode<Button>("Panel/Rows/Close");
         _close.Pressed += Hide;
     }
+
+    public void Setup(Icons icons) => _icons = icons;
 
     /// <param name="choices">Được gọi lại sau mỗi lần chọn nếu bảng còn mở, để số liệu luôn mới.</param>
     /// <param name="stays">Chọn xong thì bảng vẫn mở, ví dụ khi mua bán.</param>
@@ -71,8 +75,7 @@ public partial class ChoicePanel : CenterContainer
         content.OffsetLeft = 20;
         content.OffsetRight = -20;
         content.AddChild(Text(index < 9 ? $"{index + 1}" : " "));
-        if (choice.Swatch is { } color)
-            content.AddChild(new ColorRect { Color = color, CustomMinimumSize = new Vector2(SwatchPx, SwatchPx), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore });
+        if (choice.Icon is { } icon) content.AddChild(_icons.Small(icon, SwatchPx));
         Label name = Text(choice.Name);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         content.AddChild(name);
