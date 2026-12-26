@@ -24,11 +24,11 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md` và m�
 | M2-T7. Người làng | Xong 26/12/2026 | `HelpSystem`, `TalkSystem`, khung trò chuyện `TalkMenu`; bà Tơ ở sẵn, Chú Kha dựng nhà buổi sáng, Cô Mây trông gà; đồ cũ đã đưa ở khóa `do_cu_da_trao` (`PeopleTests`); đã chạy game thật trên Windows |
 | M2-T8. Hình thật | Đang làm: chỗ cắm hình và lô thử nét xong 26/12/2026; cả hai vùng đã có hình, đã sửa tay các hình yếu, còn 15 hình tạm để sau, xem mục "Hình tạm"; chờ người chơi thử góp ý | `Pictures` tìm hình trong `res://art`, `StandingView` vẽ nhà, cây, người theo thứ tự chân để mái che người đứng sau, `WorldView` ghép mép nền, `Landmark` gom cụm ô thành một cây đa, `Icons` cho các bảng dùng chung hình món hàng (`ArtTests`). Đã chạy game thật trên Windows với đủ hình |
 | M2-T9. Tiếng | Đã vào `dev` 26/12/2026, chờ người chơi thử nghe | `SoundPlayer` phát theo `data/tieng.json`, tệp ở `game/audio`, nguồn và giấy phép từng tệp ở `game/audio/NGUON.md`; Esc mở bảng âm lượng (`SoundTests`). Tiếng động CC0, nhạc tự soạn bằng `tools/tieng`. Đã chạy game thật trên Linux và Windows, đo được tiếng khi mua bán, lên cấp, tìm được đồ cũ; âm lượng chỉnh bằng Esc và giữ sau khi mở lại |
-| M2-T10. Cân số và bản chơi thử | Máy đã xong 26/12/2026, chờ người chơi thử | `AutoPlayer` chơi trọn 14 ngày trên dữ liệu thật trong vài giây, `PlaythroughTests` giữ nhịp. Nhờ đó sửa được: kho nhỏ 300, phím Q đặt hàng xuống, nền hoang sâu dần, bà Tơ đáp lễ, giá đậu. Bản có hình và tiếng đã xuất, giải nén và mở thử trên Windows từ ván mới; sửa được lỗi dân làng nháy mặt mỗi khi qua một ô |
+| M2-T10. Cân số và bản chơi thử | Máy đã xong 26/12/2026, chờ người chơi thử | `AutoPlayer` chơi trọn 14 ngày trên dữ liệu thật trong vài giây, `PlaythroughTests` giữ nhịp: ngày nào cũng có điều mới, Cô Mây về ngày 6, hết ngày 14 dư 140 xu (đo trên bố cục A). Nhờ đó sửa được: kho nhỏ 300, phím Q đặt hàng xuống, nền hoang sâu dần, bà Tơ đáp lễ, giá đậu. Bản có hình và tiếng đã xuất, giải nén và mở thử trên Windows từ ván mới; sửa được lỗi dân làng nháy mặt mỗi khi qua một ô |
 
 ## Hình tạm
 
-Bản 26/12/2026, chiều. `game/art` có 63 hình. Không còn hình nào phải vẽ lại trước khi chơi thử; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
+Bản 26/12/2026, chiều. `game/art` có 68 hình. Không còn hình nào phải vẽ lại trước khi chơi thử; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
 
 | Hình | Số hình | Trạng thái |
 |---|---|---|
@@ -37,7 +37,8 @@ Bản 26/12/2026, chiều. `game/art` có 63 hình. Không còn hình nào phả
 | `kho_nho.xong`, `kho_thoc.xong`, `kho_chung.xong`, `chuong_ga.xong` | 4 | Đã sửa tay: mỗi nơi một kiểu mái |
 | `ga`, `xe_trau`, `thuyen`, `ngo`, `dau_nanh`, `co_tranh` | 6 | Đã sửa tay |
 | `lop.*` | 7 | Đã sửa tay: mép lởm chởm, cỏ mọc len vào |
-| `lua`, `mon.*` | 16 | Giữ, đọc rõ ở cỡ thật |
+| `cong_lang.*`, `mon.gach`, `mon.ngoi` | 5 | Vẽ tay |
+| `lua`, `mon.*` khác | 16 | Giữ, đọc rõ ở cỡ thật |
 | `nha_nguoi_choi.xong`, `nha_ba_to.xong`, `gieng.xong`, `cay_da`, `luy_tre`, `ruong`, `song` | 7 | Đã soát theo đề bài, giữ. Chỗ khác kích thước hoặc bo góc không gây lỗi khi ghép vào game |
 | `nha_tranh.nen`, `.khung`; `kho_thoc.nen`, `.khung`; `kho_chung.nen`, `.khung`, `.mai`; `chuong_ga.nen`; `san_phoi.nen`; `gieng.nen` | 10 | Hình tạm, để sau: mỗi hình chỉ hiện một đêm |
 | `bai_cat`, `ruong_nuoc`, `ruong_uot`, `bo_dat_set`, `san_phoi.xong` | 5 | Hình tạm, để sau: dùng được |
@@ -83,6 +84,8 @@ godot --headless --path game --export-release Windows
 - Chỉnh tiếng: to nhỏ (`am`, tính bằng dB), giờ phát và khoảng lặng nằm trong `data/tieng.json`. Thay một tiếng thì thả tệp `.ogg` cùng tên vào `game/audio` và sửa dòng của nó trong `NGUON.md`. Thiếu tệp thì chỗ đó im lặng.
 - `GameContentTests` giữ ý đồ của số liệu thật, ví dụ rơm của căn nhà đầu phải có đủ từ cỏ tranh. Cân số mà kiểm thử này báo sai thì xem lại mục 3 của kế hoạch trước khi sửa kiểm thử.
 - Thêm việc cho phím E: một dòng trong `ActionsAt` và một nhánh trong `Finish` của `ActionSystem`. Hàng sinh ra, chuyển chỗ hay tiêu thụ đều phải qua `StorageSystem`. Mỗi đầu việc thêm hàng mới thì khai vào `Expect` của `RandomPlayTests`.
+- Công trình có lối xuyên qua như cổng làng: `cot_di_qua` là cột đi được, `tren_duong` là đặt được lên đường. Hỏi `CongTrinh.BlockedAt` và `FitsOn`, đừng tự suy từ `di_qua` hay `xay`.
+- Bảng mua bán của thuyền đang vừa khít chiều cao màn hình. Thêm một món nữa thì phải cho bảng cuộn hoặc chia hai cột.
 - Công trình đang dựng chưa làm kho, chuồng hay chỗ ngủ được: hỏi `CongTrinh.IsFinished`, hoặc tìm qua `VillageMap.BuildingAtDoor`.
 - Khi người chơi cất hàng, kho chừa chỗ cho hàng đang trên vai dân làng, không chừa cho chuyến mới đang đi lấy.
 - Bản lưu hỏng được cất thành tệp đuôi `.hong` cạnh bản lưu, không bị xóa.
