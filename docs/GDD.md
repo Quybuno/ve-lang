@@ -277,7 +277,7 @@ Việc mới để lấp tuần hai, làm trước thân thiết và đồi tre.
 Bản đầu có 12 nhân vật: bà Tơ ở sẵn, 11 người về cùng 8 hộ. Mỗi hộ cần một căn nhà trống. Sáu người dưới đây đã có hồ sơ, sáu người còn lại `[mở]`.
 
 - Mỗi hộ dọn về phải đỡ người chơi một việc: chú Kha dựng nhà (riêng Mốc 1 thì gánh hàng), cô Mây trông gà vịt, anh Đoàn gánh hàng, ông Gốm lo gạch ngói, chị Sen đem hàng đi bán.
-- Tưới là việc phải làm mỗi ngày mà chưa ai đỡ, nên một trong sáu người còn lại là người làm ruộng, nhận tưới và gặt. Tên, lịch, về khi có công trình nào: `[mở]`.
+- Tưới là việc phải làm mỗi ngày mà chưa ai đỡ, nên một trong sáu người còn lại là người làm ruộng, nhận tưới và gặt. Mốc 3 tạm gọi là bác Điền, về khi có kho thóc `[đề xuất]`, xem `MILESTONE_3_PLAN.md` mục 7.2.
 
 | `id` | Tên | Nghề | Về khi có | Mang lại | Thích |
 |---|---|---|---|---|---|
@@ -336,6 +336,6 @@ Mốc 3 chia hai đợt, xem `MILESTONE_3_PLAN.md`. Để có chỗ cho các ph�
 4. (Đã chốt 26/12/2026) Chủ dự án, Claude Code, Antigravity và Gemini làm hết. Claude Code làm engine; đồ họa, bố cục, nhân vật do Gemini, Antigravity và Claude cùng làm, xem `ART_WORKFLOW.md`. Hình dựng bằng ba MCP đã cài: PixelLab, SpriteAI, Godot.
 5. Tên chính thức. "Về Làng" chưa được kiểm tra trùng tên.
 6. Cấp 1 chưa có chỗ cất gỗ và đá: chỉ `kho_chung` nhận, mà nó mở ở cấp 2 và cần 100 gỗ lấy từ kho. Cho sẵn một kho nhỏ nhận mọi thứ từ đầu game `[đề xuất]`. Cần chốt trước Mốc 2.
-7. Nhà tranh nào cũng cần 40 rơm, mà lúa chỉ có vụ xuân. Cho lúa hai vụ, xuân và thu, như vụ chiêm và vụ mùa `[đề xuất]`. Cần chốt trước Mốc 3.
+7. Nhà tranh nào cũng cần 40 rơm, mà lúa chỉ có vụ xuân. Cho lúa hai vụ, xuân và thu, như vụ chiêm và vụ mùa `[đề xuất]`. Mốc 3 đang làm theo hướng này.
 8. Mang hạt giống, quà, cần câu bằng gì. Có túi nhỏ cho đồ nhẹ; gỗ, rơm, thóc, gạch vẫn phải gánh `[đề xuất]`. Cần chốt trước Mốc 2.
-9. Sang mùa mới thì cây còn trên ruộng ra sao. Cây chín chờ gặt, cây non trả lại hạt `[đề xuất]`. Cần chốt trước Mốc 3.
+9. Sang mùa mới thì cây còn trên ruộng ra sao. Cây chín chờ gặt, cây non trả lại hạt `[đề xuất]`. Mốc 3 đang làm theo hướng này, xem `MILESTONE_3_PLAN.md` mục 7.1.
