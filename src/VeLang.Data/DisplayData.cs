@@ -12,7 +12,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         ["KHO_DAY", "KHO_KHONG_NHAN", "CON_UOT", "CHUA_DU_CAP", "THIEU_THUC_AN", "HET_HAT", "TUI_DAY", "DE_QUA_DEM", "THIEU_XU", "HET_CHO_NUOI", "HET_CHO_KHO", "VUNG_KHONG_DUNG_NHA", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
     private static readonly string[] OtherTexts =
     [
-        "tin.mo_dau", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "hud.ngay", "hud.ngay_mua", "hud.phim", "hud.phim_tay", "hud.phim_dung",
+        "tin.mo_dau", "tin.cung_choi", "hud.phim_bot", "tin.da_ghi", "ban_choi_noi.ban", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "hud.ngay", "hud.ngay_mua", "hud.phim", "hud.phim_tay", "hud.phim_dung",
         "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi", "nut.nghe_tiep", "nut.dua", "nut.xong",
         "am.tieu_de", "am.nhac", "am.nen", "am.dong",
         "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi",
@@ -47,6 +47,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.CapLang.Select(level => $"cap_lang.{level.Id}"),
             .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Select(id => $"viec.{id}"),
             .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
+            .. data.BanChoi.Nguoi.Select(n => $"ban_choi.{n.Id}"),
+            .. data.BanChoi.Nguoi.SelectMany(n => n.Thich.Keys).Concat([RuleIds.Nhat, RuleIds.CatKho]).Distinct().Select(id => $"ban_choi_noi.{id}"),
             .. ErrorCodes.Select(code => $"loi.{code}"),
             .. OtherTexts,
         ];
@@ -58,6 +60,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.ODat.Keys, .. data.TaiNguyen.Keys, .. data.VatNuoi.Keys, .. data.DanLang.Keys,
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
             .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
+            .. data.BanChoi.Nguoi.SelectMany(n => (string[])[$"ban_choi.{n.Id}", $"ban_choi.{n.Id}.toc"]),
             .. OtherColors,
         ];
         foreach (string key in colorKeys)

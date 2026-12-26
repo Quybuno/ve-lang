@@ -26,6 +26,14 @@ public partial class Main : Node2D
     private TalkMenu _talk = null!;
     private SoundPlayer _sound = null!;
     private VolumePanel _volume = null!;
+    private CompanionTags? _tags;
+    private CompanionLog? _log;
+
+    /// <summary>
+    /// Bản cùng chơi thử: có người chơi máy, lưu ở ô riêng. Bật bằng thẻ <c>cung_choi</c> trong khuôn xuất bản,
+    /// hoặc bằng <c>-- --cung-choi</c> khi chạy từ Godot.
+    /// </summary>
+    private static bool Together => OS.HasFeature("cung_choi") || OS.GetCmdlineUserArgs().Contains("--cung-choi");
 
     public override void _Ready()
     {
@@ -47,7 +55,7 @@ public partial class Main : Node2D
 
         Engine.PhysicsTicksPerSecond = data.CanBang.BuocMoiGiay;
         _hud = GetNode<Hud>("Hud");
-        _save = new SaveSlot(data);
+        _save = new SaveSlot(data, Together);
         (_sim, string? news) = _save.Open();
         if (_sim == null)
         {
@@ -79,6 +87,7 @@ public partial class Main : Node2D
         _sound.Setup(data, sounds, _sim);
         _volume = GetNode<VolumePanel>("Hud/Volume");
         _volume.Setup(_display, () => _sound.Play(SoundData.Nut));
+        if (Together) SetUpCompanions(pictures);
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         if (news != null) _hud.ShowNews(_display.Chu[news]);
         if (_sim.State is { Ngay: 1, BuocTrongNgay: 0 }) _hud.ShowNews(_display.Chu["tin.mo_dau"]);
@@ -87,6 +96,19 @@ public partial class Main : Node2D
     public override void _Notification(int what)
     {
         if (what == NotificationWMCloseRequest && _sim != null) _save.Write(_sim);
+    }
+
+    public override void _ExitTree() => _log?.Dispose();
+
+    private void SetUpCompanions(Pictures pictures)
+    {
+        CompanionLook.AddTo(pictures, _data, _display);
+        _tags = new CompanionTags();
+        GetNode("Sky").AddChild(_tags);
+        _tags.Setup(_display, _sim!, _standing, _player);
+        _log = new CompanionLog(_data, _display, _sim!);
+        _hud.ExtraHelp = "    " + _display.Chu["hud.phim_bot"];
+        _hud.ShowNews(_display.Text("tin.cung_choi", ("so", _sim!.State.BanChoi?.Count ?? 0)));
     }
 
     /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
@@ -109,6 +131,8 @@ public partial class Main : Node2D
         _player.OnStepped();
         _standing.OnStepped();
         _sound.OnStepped();
+        _tags?.OnStepped();
+        _log?.OnStepped();
         HandleEvents();
     }
 
@@ -132,6 +156,11 @@ public partial class Main : Node2D
             case Key.Q when !_build.Active: if (Execute(new PutDown()) == Result.OK) _sound.Play(SoundData.DatXuong); break;
             case Key.Escape when !_build.Active: _volume.Open(); break;
             case >= Key.Key1 and <= Key.Key9 when !_build.Active: _bag.PickSlot((int)(key.PhysicalKeycode - Key.Key1)); break;
+            case Key.F9 when _log != null:
+                _log.Mark(GetViewport());
+                _hud.ShowNews(_display.Chu["tin.da_ghi"]);
+                break;
+            case Key.F8 when _log != null: _log.OpenFolder(); break;
             case Key.F10 when !_build.Active: _hud.Ask("hoi.choi_lai", "nut.choi_lai", StartOver, careful: true); break;
         }
     }
@@ -169,7 +198,9 @@ public partial class Main : Node2D
 
     private Result Execute(ICommand command)
     {
+        Hint? hint = _log == null ? null : _sim!.PeekInteract();
         Result result = _sim!.Execute(command);
+        if (result != Result.OK) _log?.OnRefused(command, hint, result);
         HandleEvents();
         return result;
     }
@@ -190,7 +221,9 @@ public partial class Main : Node2D
         if (morning || events.Any(e => e is RegionEntered)) _player.OnMovedAway();
         if (morning && _save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
         _sound.OnEvents(events);
-        _world.QueueRedraw();
+        _log?.OnEvents(events);
+        // Đồ trên đất và người thì StandingView vẽ lại từng khung hình, nên nền chỉ cần vẽ lại khi một việc ở ngay vùng này vừa xong.
+        if (events.Any(e => e is not (CompanionStuck or CompanionDid) || e is CompanionDid { What: ActionDone } did && did.RegionId == _sim.Region.VungId)) _world.QueueRedraw();
         _hud.OnChanged();
     }
 

@@ -10,10 +10,12 @@ namespace VeLang.Core;
 /// và trùng tên với một thuộc tính. Thêm trạng thái mới thì phải thêm cả hai, và nâng <c>phien_ban</c>.
 /// </remarks>
 public sealed class GameState(
-    int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung)
+    int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
+    IReadOnlyList<TrangThaiBanChoi>? banChoi = null)
 {
     internal readonly List<string> DoCuDaTraoList = [.. doCuDaTrao];
     internal readonly List<TrangThaiVung> VungList = [.. vung];
+    internal readonly List<TrangThaiBanChoi> BanChoiList = [.. banChoi ?? []];
 
     /// <summary>Đếm từ 1.</summary>
     public int Ngay { get; internal set; } = ngay;
@@ -35,10 +37,12 @@ public sealed class GameState(
     /// <summary>Mọi vùng của mọi làng đã có trong ván này.</summary>
     public IReadOnlyList<TrangThaiVung> Vung => VungList;
 
+    /// <summary>Những người chơi máy cùng chơi trong ván này. Null khi chơi một mình, nên bản lưu của ván một mình không có khóa này.</summary>
+    public IReadOnlyList<TrangThaiBanChoi>? BanChoi => BanChoiList.Count == 0 ? null : BanChoiList;
+
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
     internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList,
-        new TrangThaiNguoiChoi(NguoiChoi.LangId, NguoiChoi.VungId, NguoiChoi.X, NguoiChoi.Y, NguoiChoi.Huong, NguoiChoi.Tay, NguoiChoi.DangLam, NguoiChoi.Tui, NguoiChoi.DangChon),
-        [.. VungList.Select(v => v.Copy())]);
+        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], [.. BanChoiList.Select(b => b.Copy())]);
 }
 
 /// <summary>Mọi thứ nằm trên bản đồ của một vùng.</summary>
@@ -128,7 +132,34 @@ public sealed class TrangThaiNguoiChoi(
 
     /// <summary>Món trong túi được dùng trước khi gieo, null nếu chưa chọn món nào.</summary>
     public string? DangChon { get; internal set; } = dangChon;
+
+    internal TrangThaiNguoiChoi Copy() => new(LangId, VungId, X, Y, Huong, Tay, DangLam, TuiList, DangChon);
 }
+
+/// <summary>Một người chơi máy: có thân người, tay và túi như người chơi, cộng với điều đang định làm.</summary>
+/// <param name="id">Id trong <c>ban_choi.json</c>.</param>
+/// <param name="hat">Số để chọn ngẫu nhiên lần kế tiếp. Lưu lại để cùng bản lưu thì cùng kết quả.</param>
+/// <param name="cho">Còn đứng yên chừng này bước.</param>
+/// <param name="soViec">Số việc đã làm cho làng hôm nay.</param>
+/// <param name="yDinh">Null khi chưa nghĩ ra việc kế tiếp.</param>
+/// <param name="oToi">Ô đang bước tới, null khi đang đứng giữa một ô.</param>
+public sealed class TrangThaiBanChoi(string id, TrangThaiNguoiChoi than, uint hat, int cho, int soViec, YDinh? yDinh, Tile? oToi)
+{
+    public string Id { get; } = id;
+    public TrangThaiNguoiChoi Than { get; } = than;
+    public uint Hat { get; internal set; } = hat;
+    public int Cho { get; internal set; } = cho;
+    public int SoViec { get; internal set; } = soViec;
+    public YDinh? YDinh { get; internal set; } = yDinh;
+    public Tile? OToi { get; internal set; } = oToi;
+
+    internal TrangThaiBanChoi Copy() => new(Id, Than.Copy(), Hat, Cho, SoViec, YDinh, OToi);
+}
+
+/// <param name="Viec">Một việc của phím E, hoặc một trong <see cref="RuleIds.CompanionPastimes"/>.</param>
+/// <param name="O">Ô đích, ở vùng <paramref name="VungId"/>.</param>
+/// <param name="Buoc">Số bước đã qua từ lúc định, để biết khi nào là đi mãi không tới.</param>
+public sealed record YDinh(string Viec, string VungId, Tile O, int Buoc);
 
 public sealed record SoHang(string Mon, int So);
 

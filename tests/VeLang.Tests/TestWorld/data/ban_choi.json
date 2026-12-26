@@ -1,0 +1,11 @@
+{
+  "chua_lai": 0.5,
+  "giu_toi_da": 60,
+  "tranh_nguoi_choi": 3,
+  "giay_ket": 60,
+  "nguoi": [
+    {"id": "an", "giay_nghi": [0.5, 2], "so_viec": 6, "thich": {"chat_cay": 4, "cat_co": 1, "di_dao": 1}},
+    {"id": "binh", "giay_nghi": [0.5, 1.5], "so_viec": 8, "thich": {"tuoi": 4, "cat_co": 2, "gat": 3, "ngoi_choi": 1}},
+    {"id": "cuc", "giay_nghi": [2, 4], "so_viec": 2, "thich": {"cat_co": 1, "tim_ban": 2, "di_dao": 1}}
+  ]
+}

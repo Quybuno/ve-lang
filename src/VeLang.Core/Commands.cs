@@ -79,6 +79,31 @@ public sealed record ActionDone(string ActionId, Tile Tile) : IGameEvent;
 /// <param name="Relic">Món đồ cũ vừa lộ ra, null nếu chưa tới lớp cuối.</param>
 public sealed record RuinLayerCleared(Tile Origin, int Layer, string? Relic) : IGameEvent;
 
+/// <summary>Một người chơi máy vừa làm thay đổi làng. Tách khỏi việc của người chơi, để không phát tiếng và không báo tin thay cho họ.</summary>
+/// <param name="What">Sự kiện mà việc đó sinh ra.</param>
+public sealed record CompanionDid(string CompanionId, string RegionId, IGameEvent What) : IGameEvent;
+
+/// <summary>Một người chơi máy gặp chỗ không ổn, để người làm game xem lại.</summary>
+/// <param name="Activity">Việc đang định làm.</param>
+/// <param name="Standing">Ô đang đứng.</param>
+/// <param name="Goal">Ô muốn tới.</param>
+public sealed record CompanionStuck(string CompanionId, CompanionProblem Problem, string Activity, string RegionId, Tile Standing, Tile Goal) : IGameEvent;
+
+public enum CompanionProblem
+{
+    /// <summary>Không có đường tới.</summary>
+    KHONG_CO_DUONG,
+
+    /// <summary>Có đường mà đi mãi không tới.</summary>
+    DI_MAI_KHONG_TOI,
+
+    /// <summary>Tới nơi, đích vẫn còn đó mà phím E không cho làm.</summary>
+    TOI_NOI_KHONG_LAM_DUOC,
+
+    /// <summary>Hàng đã cầm trên tay mà không kho nào cất được, phải đặt xuống đất.</summary>
+    KHONG_CO_CHO_CAT,
+}
+
 /// <summary>Đống hàng mới có, thay đổi số lượng, hoặc vừa hết và không còn trong trạng thái.</summary>
 public sealed record PileChanged(int PileId) : IGameEvent;
 

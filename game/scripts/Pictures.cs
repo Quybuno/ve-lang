@@ -26,6 +26,18 @@ public sealed class Pictures
         return _found[key] = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
     }
 
+    /// <summary>Thêm một hình bằng cách đổi vài màu của hình có sẵn. Chưa có hình gốc thì thôi, nơi gọi vẽ ô màu.</summary>
+    public void AddRecolored(string key, string original, IReadOnlyDictionary<uint, Color> colors)
+    {
+        if (Find(original) is not { } picture) return;
+        using Image pixels = picture.GetImage();
+        pixels.Convert(Image.Format.Rgba8);
+        for (int y = 0; y < pixels.GetHeight(); y++)
+            for (int x = 0; x < pixels.GetWidth(); x++)
+                if (colors.TryGetValue(pixels.GetPixel(x, y).ToRgba32(), out Color color)) pixels.SetPixel(x, y, color);
+        _found[key] = ImageTexture.CreateFromImage(pixels);
+    }
+
     /// <summary>Nền chặn đường có hình đứng, như cây đa, trên bản đồ đang hiện.</summary>
     public IReadOnlyList<Landmark> LandmarksOn(VillageMap map)
     {

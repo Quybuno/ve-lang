@@ -21,12 +21,12 @@ internal sealed record PlayedDay(int Day, double Minutes, ClockTime BedTime, IRe
 /// Máy chơi thử dữ liệu thật để đo nhịp game. Chỉ dùng những gì phần hình cũng dùng: đi từng bước, bấm E từng việc, xem
 /// trạng thái. Luôn làm việc gấp nhất trước, hết việc thì đi ngủ, nên nhanh hơn người thật.
 /// </summary>
-internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<string> buildOrder)
+internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<string> buildOrder, bool withCompanions = false)
 {
     private const string Corn = "ngo", CornSeed = "hat_ngo";
     private const int CornForAnimals = 20, KeepForBuildings = 2;
 
-    private readonly Simulation _sim = Simulation.NewGame(data);
+    private readonly Simulation _sim = Simulation.NewGame(data, withCompanions);
     private readonly HashSet<string> _seen = [], _toldToday = [];
     private readonly List<string> _news = [];
     private readonly List<string> _toBuild = [.. buildOrder];
@@ -34,6 +34,10 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private bool _tradedToday;
 
     public ISimulation Sim => _sim;
+
+    /// <summary>Chỗ kẹt của người chơi máy, và số lần họ làm từng việc.</summary>
+    public List<CompanionStuck> Problems { get; } = [];
+    public Dictionary<string, int> Did { get; } = [];
 
     public List<PlayedDay> Play(int days)
     {
@@ -320,6 +324,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private void Step(MoveInput move)
     {
         _sim.Step(move);
+        if (withCompanions) ReadEvents();
         _seconds += 1.0 / data.CanBang.BuocMoiGiay;
     }
 
@@ -336,9 +341,11 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     {
         foreach (IGameEvent e in _sim.DrainEvents())
         {
+            if (e is CompanionStuck stuck) Problems.Add(stuck);
+            if (e is CompanionDid { What: ActionDone done }) Did[done.ActionId] = Did.GetValueOrDefault(done.ActionId) + 1;
             if (e is VillagerArrived { VillagerId: var person }) News($"{person} về");
             if (e is VillageLevelUp { Level: var level }) News($"làng cấp {level}");
-            if (e is BuildingChanged { BuildingId: var id } && Finished(Village).FirstOrDefault(c => c.Id == id) is { } done) News($"xong {done.Loai}");
+            if (e is BuildingChanged { BuildingId: var id } && Finished(Village).FirstOrDefault(c => c.Id == id) is { } built) News($"xong {built.Loai}");
         }
     }
 

@@ -35,6 +35,9 @@ public sealed class VillageMap
         Refresh();
     }
 
+    /// <summary>Tăng mỗi khi chỗ đi được hoặc tài nguyên có thể đã đổi, để biết đường đã tính còn đúng không.</summary>
+    internal int Version { get; private set; }
+
     public int Cols { get; }
     public int Rows { get; }
 
@@ -74,6 +77,7 @@ public sealed class VillageMap
     /// <summary>Gọi sau khi công trình, <c>da_lay</c> hoặc <c>nen_hoang</c> thay đổi.</summary>
     internal void Refresh()
     {
+        Version++;
         _ruins.Clear();
         foreach (NenCoSan placed in _data.BanDo[_state.BanDo].NenHoang)
         {

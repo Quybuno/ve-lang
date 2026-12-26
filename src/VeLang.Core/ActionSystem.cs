@@ -62,6 +62,9 @@ internal sealed class ActionSystem(
     /// <summary>Chỉ gọi khi <see cref="CheckPutDown"/> cho phép.</summary>
     public void PutDown() => storage.PutDown(movement.StandingTile());
 
+    /// <summary>Việc này làm được ở ô này ngay lúc này, dù phím E có thể đang ưu tiên một việc khác.</summary>
+    public bool CanDo(string action, Tile t) => !IsBusy && TilesInReach().Contains(t) && ActionsAt(t).Contains(action);
+
     public void Start(Hint hint) => player.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0);
 
     /// <summary>Làm tiếp việc đang dở thêm một bước.</summary>

@@ -69,5 +69,22 @@
   "tin.mua": "Hôm nay mưa, khỏi tưới ruộng",
   "tin.luu_hong": "Bản lưu không dùng được với bản game này, đã cất riêng và mở ván mới",
   "tin.luu_moi_hon": "Bản lưu thuộc bản game mới hơn, hãy cập nhật game",
-  "tin.luu_loi": "Không đọc hoặc ghi được bản lưu, hãy xem lại ổ đĩa"
+  "tin.luu_loi": "Không đọc hoặc ghi được bản lưu, hãy xem lại ổ đĩa",
+  "ban_choi.an": "An", "ban_choi.binh": "Bình", "ban_choi.cuc": "Cúc", "ban_choi.dung": "Dũng", "ban_choi.dao": "Đào",
+  "ban_choi.giang": "Giang", "ban_choi.hanh": "Hạnh", "ban_choi.hung": "Hùng", "ban_choi.khoa": "Khoa", "ban_choi.lan": "Lan",
+  "ban_choi.loc": "Lộc", "ban_choi.man": "Mận", "ban_choi.nam": "Nam", "ban_choi.ngan": "Ngân", "ban_choi.oanh": "Oanh",
+  "ban_choi.phuc": "Phúc", "ban_choi.quan": "Quân", "ban_choi.son": "Sơn", "ban_choi.thao": "Thảo", "ban_choi.tu": "Tú",
+  "ban_choi_noi.chat_cay": "Cây này đốn được rồi|Kiếm ít gỗ cho làng|Bổ nhát này là đổ",
+  "ban_choi_noi.cat_co": "Cắt cỏ tranh lợp mái|Bụi này dày ghê|Thêm bó rơm nữa",
+  "ban_choi_noi.dao_dat": "Đất sét chỗ này dẻo|Ra bãi đào ít đất|Tay lấm hết rồi",
+  "ban_choi_noi.tuoi": "Để tớ tưới hàng này|Ngô nhà mình khát rồi|Tưới xong là mát",
+  "ban_choi_noi.gat": "Chín rồi, gặt thôi!|Bắp này mẩy quá|Gặt đỡ một tay nhé",
+  "ban_choi_noi.nhat": "Gom lại đã|Nhặt cho gọn nào",
+  "ban_choi_noi.cat_kho": "Mang về kho đây|Nặng phết!|Tránh đường cho tớ với",
+  "ban_choi_noi.di_dao": "Đi một vòng xem sao|Làng mình đẹp thật|Chỗ kia có gì nhỉ?|Để xem dọn tới đâu rồi",
+  "ban_choi_noi.ngoi_choi": "Nghỉ chân tí đã|Gốc đa mát quá|Làm bát nước chè nhỉ",
+  "ban_choi_noi.tim_ban": "Cậu đang làm gì đấy?|Cần tớ giúp không?|Làm khéo thế!",
+  "tin.cung_choi": "{so} bạn chơi máy đang ở trong làng cùng bạn",
+  "hud.phim_bot": "F9: Chụp chỗ lỗi    F8: Mở nhật ký",
+  "ban_choi_noi.ban": "Bạn", "tin.da_ghi": "Đã chụp và ghi chỗ này vào nhật ký, F8 để mở"
 }

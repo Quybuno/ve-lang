@@ -253,6 +253,18 @@ public sealed record LoiDi(Tile O, string Vung, Tile Toi);
 public sealed record CongTrinhCoSan(
     string Loai, Tile O, IReadOnlyDictionary<string, int>? Ton = null, IReadOnlyList<string>? VatNuoi = null, IReadOnlyList<string>? DanLang = null);
 
+/// <summary>Những người chơi máy trong bản cùng chơi thử, và mức họ nhường phần cho người chơi.</summary>
+/// <param name="ChuaLai">Phần cây cỏ, ruộng cần tưới, ruộng chín mà họ không đụng tới, từ 0 tới 1.</param>
+/// <param name="GiuToiDa">Kho đã có chừng này một món thì họ thôi không kiếm thêm món đó.</param>
+/// <param name="TranhNguoiChoi">Không giành việc trong khoảng này quanh người chơi, tính bằng ô.</param>
+/// <param name="GiayKet">Định một việc mà chừng này giây chưa tới nơi thì coi là kẹt.</param>
+public sealed record BanChoi(double ChuaLai, int GiuToiDa, int TranhNguoiChoi, double GiayKet, IReadOnlyList<NguoiBanChoi> Nguoi);
+
+/// <param name="GiayNghi">Đứng nghĩ từ mấy tới mấy giây giữa hai việc.</param>
+/// <param name="SoViec">Số việc làm cho làng mỗi ngày, xong thì đi chơi.</param>
+/// <param name="Thich">Thích việc nào hơn thì số lớn hơn: việc trên tài nguyên, <c>tuoi</c>, <c>gat</c>, hoặc một thú vui.</param>
+public sealed record NguoiBanChoi(string Id, IReadOnlyList<double> GiayNghi, int SoViec, IReadOnlyDictionary<string, double> Thich) : IDefinition;
+
 /// <summary>Các id mà mã biết tới vì chúng là luật, không phải nội dung.</summary>
 public static class RuleIds
 {
@@ -278,5 +290,12 @@ public static class RuleIds
     /// <summary>Những việc phải hỏi người chơi trước khi làm, nên giữ phím E không làm tới.</summary>
     public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang, MuaBan, NoiChuyen];
     public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, DungNha, ChamVatNuoi, Nghi, ONha];
+
+    /// <summary>
+    /// Thú vui của người chơi máy, không làm đổi gì trong làng: <c>di_dao</c> là đi xem quanh làng, <c>ngoi_choi</c> là đứng hóng
+    /// mát ở chỗ nghỉ, <c>tim_ban</c> là tới chỗ người chơi xem họ làm gì.
+    /// </summary>
+    public const string DiDao = "di_dao", NgoiChoi = "ngoi_choi", TimBan = "tim_ban";
+    public static IReadOnlyList<string> CompanionPastimes { get; } = [DiDao, NgoiChoi, TimBan];
     public static IReadOnlyList<string> Seasons { get; } = ["xuan", "ha", "thu", "dong"];
 }
