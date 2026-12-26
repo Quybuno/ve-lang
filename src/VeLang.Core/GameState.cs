@@ -10,10 +10,11 @@ namespace VeLang.Core;
 /// và trùng tên với một thuộc tính. Thêm trạng thái mới thì phải thêm cả hai, và nâng <c>phien_ban</c>.
 /// </remarks>
 public sealed class GameState(
-    int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
+    int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, IReadOnlyList<string> congCu, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
     IReadOnlyList<TrangThaiBanChoi>? banChoi = null)
 {
     internal readonly List<string> DoCuDaTraoList = [.. doCuDaTrao];
+    internal readonly List<string> CongCuList = [.. congCu];
     internal readonly List<TrangThaiVung> VungList = [.. vung];
     internal readonly List<TrangThaiBanChoi> BanChoiList = [.. banChoi ?? []];
 
@@ -32,6 +33,9 @@ public sealed class GameState(
     /// <summary>Đồ cũ dưới nền nhà hoang đã đưa cho người muốn xem, theo thứ tự đã đưa.</summary>
     public IReadOnlyList<string> DoCuDaTrao => DoCuDaTraoList;
 
+    /// <summary>Công cụ dân làng đã tặng. Thứ có sẵn từ đầu thì không ghi ở đây.</summary>
+    public IReadOnlyList<string> CongCu => CongCuList;
+
     public TrangThaiNguoiChoi NguoiChoi { get; } = nguoiChoi;
 
     /// <summary>Mọi vùng của mọi làng đã có trong ván này.</summary>
@@ -41,7 +45,7 @@ public sealed class GameState(
     public IReadOnlyList<TrangThaiBanChoi>? BanChoi => BanChoiList.Count == 0 ? null : BanChoiList;
 
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
-    internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList,
+    internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList, CongCuList,
         NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], [.. BanChoiList.Select(b => b.Copy())]);
 }
 
@@ -94,7 +98,7 @@ public sealed class TrangThaiVung(
         DaLayList,
         NenHoangList,
         [.. VatNuoiList.Select(a => new TrangThaiVatNuoi(a.Id, a.Loai, a.Chuong, a.DaAn))],
-        [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec))]);
+        [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec, v.NgayVe))]);
 }
 
 /// <param name="Ngay">Ngày đã lấy.</param>
@@ -110,7 +114,7 @@ public enum Huong { Len, Phai, Xuong, Trai }
 
 /// <summary><c>X</c>, <c>Y</c> là tâm hộp va chạm ở chân, tính bằng ô.</summary>
 public sealed class TrangThaiNguoiChoi(
-    string langId, string vungId, double x, double y, Huong huong, SoHang? tay, ViecDangLam? dangLam, IReadOnlyList<SoHang> tui, string? dangChon)
+    string langId, string vungId, double x, double y, Huong huong, SoHang? tay, ViecDangLam? dangLam, IReadOnlyList<SoHang> tui, string? dangChon, CauCa? cauCa, int soLanCau)
 {
     internal readonly List<SoHang> TuiList = [.. tui];
 
@@ -133,7 +137,13 @@ public sealed class TrangThaiNguoiChoi(
     /// <summary>Món trong túi được dùng trước khi gieo, null nếu chưa chọn món nào.</summary>
     public string? DangChon { get; internal set; } = dangChon;
 
-    internal TrangThaiNguoiChoi Copy() => new(LangId, VungId, X, Y, Huong, Tay, DangLam, TuiList, DangChon);
+    /// <summary>Cần câu đang thả, null khi không câu.</summary>
+    public CauCa? CauCa { get; internal set; } = cauCa;
+
+    /// <summary>Số lần đã thả câu hôm nay.</summary>
+    public int SoLanCau { get; internal set; } = soLanCau;
+
+    internal TrangThaiNguoiChoi Copy() => new(LangId, VungId, X, Y, Huong, Tay, DangLam, TuiList, DangChon, CauCa, SoLanCau);
 }
 
 /// <summary>Một người chơi máy: có thân người, tay và túi như người chơi, cộng với điều đang định làm.</summary>
@@ -165,6 +175,15 @@ public sealed class TrangThaiBanChoi(string id, TrangThaiNguoiChoi than, uint ha
 /// <param name="O">Ô đích, ở vùng <paramref name="VungId"/>.</param>
 /// <param name="Buoc">Số bước đã qua từ lúc định, để biết khi nào là đi mãi không tới.</param>
 public sealed record YDinh(string Viec, string VungId, Tile O, int Buoc);
+
+/// <param name="O">Ô nước có phao.</param>
+/// <param name="Mon">Con cá sẽ cắn, đã định từ lúc thả.</param>
+/// <param name="Cho">Còn mấy bước nữa thì phao chìm. Từ 0 trở xuống là đang chìm.</param>
+public sealed record CauCa(Tile O, string Mon, int Cho)
+{
+    // Là hàm chứ không phải thuộc tính, để không thành một khóa của bản lưu.
+    public bool IsBiting() => Cho <= 0;
+}
 
 public sealed record SoHang(string Mon, int So);
 
@@ -218,7 +237,8 @@ public sealed class TrangThaiVatNuoi(int id, string loai, int chuong, bool daAn)
 /// <param name="buocDi">Số bước đã đi từ <c>O</c> sang <c>OToi</c>.</param>
 /// <param name="moiVe">Vừa dọn về, chưa về tới nhà.</param>
 /// <param name="viec">Việc chở hàng đang làm, null khi không có.</param>
-public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, int buocDi, bool moiVe, ViecCho? viec)
+/// <param name="ngayVe">Ngày dọn về làng; người ở sẵn thì là ngày đầu tiên.</param>
+public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, int buocDi, bool moiVe, ViecCho? viec, int ngayVe)
 {
     public string Loai { get; } = loai;
     public int Nha { get; } = nha;
@@ -227,6 +247,7 @@ public sealed class TrangThaiDanLang(string loai, int nha, Tile o, Tile oToi, in
     public int BuocDi { get; internal set; } = buocDi;
     public bool MoiVe { get; internal set; } = moiVe;
     public ViecCho? Viec { get; internal set; } = viec;
+    public int NgayVe { get; } = ngayVe;
 }
 
 /// <summary>Một chuyến chở hàng về kho.</summary>

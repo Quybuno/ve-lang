@@ -315,7 +315,7 @@ public class PeopleTests
             case "ngay": sim.State.Ngay = 2; break;
             case "dang_dung": AddBuilding(sim, House, Corners[0], nights: 0); break;
             case "nha": AddBuilding(sim, House, Corners[0]); break;
-            case "nguoi": sim.State.DanLangList.Add(new TrangThaiDanLang(Kha, 1, StorageDoor, StorageDoor, 0, moiVe: false, viec: null)); break;
+            case "nguoi": sim.State.DanLangList.Add(new TrangThaiDanLang(Kha, 1, StorageDoor, StorageDoor, 0, moiVe: false, viec: null, ngayVe: 1)); break;
             case "trao": sim.State.DoCuDaTraoList.Add("gach_hoa"); break;
         }
         Assert.Equal(!atFirst, sim.TalkHere()!.Lines.Contains("thu"));
@@ -427,7 +427,7 @@ public class PeopleTests
     {
         Simulation sim = Simulation.NewGame(data ?? Data);
         int house = AddBuilding(sim, House, Corners[0]);
-        sim.State.DanLangList.Add(new TrangThaiDanLang(person, house, StorageDoor, StorageDoor, 0, moiVe: false, viec: null));
+        sim.State.DanLangList.Add(new TrangThaiDanLang(person, house, StorageDoor, StorageDoor, 0, moiVe: false, viec: null, ngayVe: 1));
         return sim;
     }
 

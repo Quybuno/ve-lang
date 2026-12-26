@@ -24,6 +24,12 @@ internal sealed class CompanionSystem(
     /// <summary>Nhiều nhất chừng này người cùng phụ dựng một công trình.</summary>
     private const int MostHammering = 4;
 
+    /// <summary>Nhiều nhất chừng này người cùng câu cá.</summary>
+    private const int MostFishing = 5;
+
+    /// <summary>Phao chìm thì mỗi bước có chừng này phần bấm trúng, nên có người nhanh người chậm và đôi khi trượt.</summary>
+    private const double PullChance = 0.04;
+
     /// <summary>Đi dạo thì sang vùng khác, ghé một chỗ đáng xem thay vì một ô bất kỳ; cất hàng xong thì quay lại gánh tiếp; tưới, gieo thì đi tiếp luống; hết việc thì sửa nhà, chăm ruộng thay vì nghỉ.</summary>
     private const double OtherRegionChance = 0.15, SightChance = 0.6, BackForMoreChance = 0.7, GoOnChance = 0.9, SideWorkChance = 0.6;
 
@@ -42,7 +48,7 @@ internal sealed class CompanionSystem(
 
     private TrangThaiNguoiChoi Body => me.Than;
     private Hands Hands => _hands.TryGetValue(Here, out Hands? hands) ? hands
-        : _hands[Here] = new Hands(data, game, Here, Body, calendar, help, regions, _mine, data.BanChoi.GiayLam);
+        : _hands[Here] = new Hands(data, game, Here, Body, calendar, help, regions, _mine, data.BanChoi);
 
     /// <summary>Nhà của nhóm mình, null khi chưa có hoặc còn dở.</summary>
     public TrangThaiCongTrinh? FinishedHouse => me.Nha == null ? null : regions.SelectMany(r => r.State.CongTrinhList)
@@ -62,6 +68,7 @@ internal sealed class CompanionSystem(
             Hands.Actions.Step();
             if (!Hands.Actions.IsBusy) AfterWork();
         }
+        else if (Body.CauCa != null) Fish();
         else if (me.Cho > 0)
         {
             if (--me.Cho == 0 && me.DangLamThem) me.YDinh = null;
@@ -77,6 +84,7 @@ internal sealed class CompanionSystem(
     public void Night()
     {
         Body.DangLam = null;
+        (Body.CauCa, Body.SoLanCau) = (null, 0);
         (me.YDinh, me.OToi, me.SoViec) = (null, null, 0);
     }
 
@@ -94,7 +102,7 @@ internal sealed class CompanionSystem(
         int[,] fromEntrance = Paths.StepsTo(data.BanDo[Here.State.BanDo].LoiVao, Here.Map.Cols, Here.Map.Rows, Here.Map.IsWalkable);
         bool CanStand(Tile t) => Here.Map.IsWalkable(t) && fromEntrance[t.X, t.Y] >= 0;
         if (Hands.Movement.TouchedTiles().All(CanStand)) return;
-        Body.DangLam = null;
+        (Body.DangLam, Body.CauCa) = (null, null);
         me.YDinh = null;
         PutAt(Here, Tiles(Here).Where(CanStand).MinBy(t => (Math.Pow(t.X + 0.5 - Body.X, 2) + Math.Pow(t.Y + 0.5 - Body.Y, 2), t.Y, t.X)));
     }
@@ -275,6 +283,7 @@ internal sealed class CompanionSystem(
             RuleIds.DonNen => region.Map.Ruins.Where(r => !CompanionPlans.IsLastLayer(r) && !RuinSystem.IsResting(r, game, region.State) && r.Layer.Ra.Keys.All(i => !IsStorable(i) || CanKeep(i)))
                 .SelectMany(r => r.Def.FootprintAt(r.O)).Where(t => Paths.Neighbors(t).Any(region.Map.IsWalkable)),
             RuleIds.Nhat => region.State.DongList.Where(d => IsStorable(d.Mon) && IsLoose(region, d)).Select(d => d.O),
+            RuleIds.CauCa => FishingSpots(region),
             RuleIds.PhuDung => SitesToHammer(region),
             RuleIds.ChamRuong => crops.Where(c => !IsRipe(c)).Select(c => c.O),
             RuleIds.MuaBan => calendar.BoatIsHere && data.BanDo[region.State.BanDo].BenDo is { } pier && HasBusinessWithTheBoat() ? [pier] : [],
@@ -292,11 +301,29 @@ internal sealed class CompanionSystem(
         return Free(finished: false, MostHammering).ToArray() is { Length: > 0 } unfinished ? unfinished : Free(finished: true, most: 1);
     }
 
+    private IEnumerable<Tile> FishingSpots(Region region) =>
+        !plans.WantsFish() || !data.Ca.All(f => CanKeep(f.Mon)) || game.BanChoiList.Count(b => b != me && b.YDinh?.Viec == RuleIds.CauCa) >= MostFishing ? []
+        : Tiles(region).Where(t => region.Map.GroundAt(t).Cau && Paths.Neighbors(t).Any(region.Map.IsWalkable));
+
+    /// <summary>Đang câu: chờ phao, giật cần, còn muốn câu thì thả tiếp, không thì mang cá về.</summary>
+    private void Fish()
+    {
+        Hands.Actions.StepFishing(default);
+        if (!Body.CauCa!.IsBiting() || !Chance(PullChance)) return;
+        Tile water = Body.CauCa.O;
+        Hands.Actions.Start(Hands.Actions.Peek()!.Value);
+        me.SoViec++;
+        if (Chance(GoOnChance) && plans.WantsFish() && Hands.Actions.CanDo(RuleIds.CauCa, water)) Hands.Actions.Start(new Hint(RuleIds.CauCa, water));
+        else GiveUp();
+    }
+
     private Tile[] ResourcesToGather(string activity, Region region)
     {
         // Hỏi làng cần gì một lần cho mỗi loại, vì hỏi lại ở từng ô thì chậm.
         TaiNguyen[] wanted = [.. data.TaiNguyen.Values.Where(r => r.Viec == activity && r.Ra.Keys.All(i => plans.Wants(i) && StorageFor(i) != null))];
-        return wanted.Length == 0 ? [] : Leftover([.. Tiles(region).Where(t => region.Map.OriginalResourceAt(t) is { } r && wanted.Contains(r))], t => region.Map.ResourceAt(t) != null);
+        if (wanted.Length == 0) return [];
+        // Chỗ hôm nay không có cua ốc thì không tính, kẻo phần chừa lại lớn hơn cả phần đang có.
+        return Leftover([.. Tiles(region).Where(t => region.Map.OriginalResourceAt(t) is { } r && wanted.Contains(r) && (r.MocLai?.Phan == null || region.Map.ResourceAt(t) != null))], t => region.Map.ResourceAt(t) != null);
     }
 
     private IEnumerable<Tile> FieldsToSow(Region region)

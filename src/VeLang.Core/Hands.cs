@@ -8,8 +8,8 @@ namespace VeLang.Core;
 /// </summary>
 internal sealed class Hands
 {
-    /// <param name="ownSeconds">Mỗi việc mất mấy giây, thay cho <c>giay_lam</c> chung.</param>
-    public Hands(GameData data, GameState game, Region region, TrangThaiNguoiChoi player, CalendarSystem calendar, HelpSystem help, IReadOnlyList<Region> all, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds = null)
+    /// <param name="companions">Đây là một người chơi máy: thời gian làm và công cụ lấy ở đây. Null là người chơi.</param>
+    public Hands(GameData data, GameState game, Region region, TrangThaiNguoiChoi player, CalendarSystem calendar, HelpSystem help, IReadOnlyList<Region> all, List<IGameEvent> events, BanChoi? companions = null)
     {
         TrangThaiVung state = region.State;
         VillageMap map = region.Map;
@@ -18,9 +18,10 @@ internal sealed class Hands
         Storage = new StorageSystem(data, game, player, state, map, Bag, help, events);
         Fields = new FieldSystem(data, player, state, map, Storage, Bag, calendar);
         Drying = new DryingSystem(player, state, map, Storage, calendar);
-        Resources = new ResourceSystem(game, state, map, region.Access, Storage, calendar);
+        Resources = new ResourceSystem(data, game, state, map, region.Access, Storage, calendar);
         Actions = new ActionSystem(data, player, map, Movement, Storage, Resources, new RuinSystem(game, state, map, Movement, Storage, events), Fields, Drying,
-            region.Animals, region.Hauls, new TradeSystem(data, game, state, calendar, region.Stock, Bag, all, events), new TalkSystem(data, game, state, calendar, Bag, region.Villagers), events, ownSeconds);
+            region.Animals, region.Hauls, new TradeSystem(data, game, state, calendar, region.Stock, Bag, all, events), new TalkSystem(data, game, state, calendar, Bag, region.Villagers, events),
+            new FishingSystem(data, game, player, state, map, Movement, Storage, calendar, events), new ToolBox(data, game, companions?.CongCu), events, companions?.GiayLam);
     }
 
     public BagSystem Bag { get; }

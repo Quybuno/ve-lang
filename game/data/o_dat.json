@@ -5,6 +5,6 @@
   {"ky_hieu": "#", "id": "ruong", "di": true, "xay": false, "gieo": true},
   {"ky_hieu": "w", "id": "ruong_nuoc", "di": true, "xay": false, "gieo": true, "ngap": true},
   {"ky_hieu": "B", "id": "luy_tre", "di": false, "xay": false, "gieo": false},
-  {"ky_hieu": "~", "id": "song", "di": false, "xay": false, "gieo": false},
+  {"ky_hieu": "~", "id": "song", "di": false, "xay": false, "gieo": false, "cau": true},
   {"ky_hieu": "D", "id": "cay_da", "di": false, "xay": false, "gieo": false}
 ]

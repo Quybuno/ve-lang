@@ -9,6 +9,7 @@
     "lam.gat": {"tep": ["cat_co_1", "cat_co_2"], "am": -3},
     "lam.nhat": {"tep": ["nhat_1", "nhat_2"], "am": -4},
     "lam.cho_an": {"tep": ["gieo_1", "gieo_2"], "am": -4},
+    "lam.bat": {"tep": ["nhat_1", "nhat_2"], "am": -3},
     "lam.phoi": {"tep": ["phoi_1"], "am": -3},
     "xong.chat_cay": {"tep": ["cay_do_1"], "am": -1},
     "xong.cat_kho": {"tep": ["dat_xuong_1", "dat_xuong_2"], "am": -2},
@@ -27,6 +28,10 @@
     "nha_xong": {"tep": ["mung_nha_xong"], "am": -2, "cho": 2.5},
     "dan_ve": {"tep": ["mung_dan_ve"], "am": -2, "cho": 2.5},
     "len_cap": {"tep": ["mung_len_cap"], "am": -1, "cho": 2.5},
+    "tha_cau": {"tep": ["buoc_nuoc_2"], "am": -9},
+    "ca_can": {"tep": ["buoc_nuoc_3"], "am": 0},
+    "cau_duoc": {"tep": ["buoc_nuoc_1"], "am": -3},
+    "duoc_tang": {"tep": ["mung_do_cu"], "am": -2, "cho": 0.4},
     "do_cu": {"tep": ["mung_do_cu"], "am": -2, "cho": 0.4}
   },
   "nen": [

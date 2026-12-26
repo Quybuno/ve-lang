@@ -111,6 +111,10 @@ public partial class SoundPlayer : Node
             return;
         }
         foreach (ActionDone done in events.OfType<ActionDone>()) Play(SoundData.Xong + done.ActionId);
+        if (events.Any(e => e is FishCaught)) Play(SoundData.CauDuoc);
+        if (events.Any(e => e is LineCast)) Play(SoundData.ThaCau);
+        if (events.Any(e => e is FishBit)) Play(SoundData.CaCan);
+        if (events.Any(e => e is ToolGiven)) Play(SoundData.DuocTang);
         if (events.Any(e => e is RuinLayerCleared { Relic: not null })) Play(SoundData.DoCu);
         if (events.Any(e => e is BuildingChanged)) Play(SoundData.DatNha);
         if (events.Any(e => e is MoneyChanged)) Play(SoundData.Xu);

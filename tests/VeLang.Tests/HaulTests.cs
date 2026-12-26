@@ -199,7 +199,7 @@ public class HaulTests
         Dictionary<string, string> files = TestWorld.Files();
         files["data/dan_lang/bac_binh.json"] = files["data/dan_lang/chu_kha.json"].Replace("chu_kha", "bac_binh");
         Simulation sim = WithKha(GameData.Load(files));
-        sim.State.DanLangList.Add(new TrangThaiDanLang("bac_binh", 5, StorageDoor, StorageDoor, 0, moiVe: false, viec: null));
+        sim.State.DanLangList.Add(new TrangThaiDanLang("bac_binh", 5, StorageDoor, StorageDoor, 0, moiVe: false, viec: null, ngayVe: 1));
         AddPile(sim, 20, 12, "go", 14);
         sim.State.CongTrinh[1].TonKho!["ngo"] = inStock;
         sim.Wait(30);
@@ -236,7 +236,7 @@ public class HaulTests
     {
         Simulation sim = Simulation.NewGame(data ?? Data);
         sim.State.CongTrinhList.Add(new TrangThaiCongTrinh(sim.State.IdKe++, "nha_tranh", new Tile(1, 6), 2));
-        sim.State.DanLangList.Add(new TrangThaiDanLang("chu_kha", 5, StorageDoor, StorageDoor, 0, moiVe: false, viec: null));
+        sim.State.DanLangList.Add(new TrangThaiDanLang("chu_kha", 5, StorageDoor, StorageDoor, 0, moiVe: false, viec: null, ngayVe: 1));
         sim.Map.Refresh();
         sim.State.IdKe = 100;
         return sim;

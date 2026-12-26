@@ -72,6 +72,13 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiNguo
         }
     }
 
+    /// <summary>Một món vừa bắt được: lên tay, tay không cầm thêm được thì rơi xuống ô này.</summary>
+    public void TakeInHand(string item, Tile t)
+    {
+        if (RoomInHand(item) > 0) player.Tay = new SoHang(item, (player.Tay?.So ?? 0) + 1);
+        else Drop(new Dictionary<string, int> { [item] = 1 }, t);
+    }
+
     /// <summary>Đặt hết hàng trên tay xuống đúng ô này.</summary>
     public void PutDown(Tile t)
     {
@@ -199,7 +206,7 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiNguo
     private int RoomToCarry(string item) => bag.Holds(item) ? bag.RoomFor(item) : RoomInHand(item);
 
     /// <summary>Tay trống thì mang được cả gánh, đang cầm cùng món thì tới khi đầy, đang cầm món khác thì không.</summary>
-    private int RoomInHand(string item)
+    public int RoomInHand(string item)
     {
         int capacity = help.CarryLimit;
         return player.Tay is not { } hand ? capacity : hand.Mon == item ? capacity - hand.So : 0;

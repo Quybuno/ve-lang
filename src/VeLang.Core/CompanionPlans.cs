@@ -70,9 +70,13 @@ internal sealed class CompanionPlans(GameData data, GameState game, LevelSystem 
     private int PlacedToday() => Regions.SelectMany(r => r.State.CongTrinhList).Count(c => c.DemDaQua == 0 && !data.CongTrinh[c.Loai].IsFinished(0));
 
     /// <summary>Làng còn cần món này, tính cả phần nằm trên đất và trên tay mọi người.</summary>
-    public bool Wants(string item) =>
-        Stock.InStock(item) + game.BanChoiList.Sum(b => b.Than.Tay is { } hand && hand.Mon == item ? hand.So : 0)
-        + Regions.SelectMany(r => r.State.DongList).Where(d => d.Mon == item).Sum(d => d.So) < Needed(item) + ToSell(item);
+    public bool Wants(string item) => Owned(item) < Needed(item) + ToSell(item);
+
+    private int Owned(string item) => Stock.InStock(item) + game.BanChoiList.Sum(b => b.Than.Tay is { } hand && hand.Mon == item ? hand.So : 0)
+        + Regions.SelectMany(r => r.State.DongList).Where(d => d.Mon == item).Sum(d => d.So);
+
+    /// <summary>Còn muốn câu thêm không. Mọi loài tính chung một mức, để kho không đầy cá.</summary>
+    public bool WantsFish() => data.Ca.Select(f => f.Mon).Distinct().ToArray() is var fish && fish.Any(data.Thuyen.ThuMua.ContainsKey) && fish.Sum(Owned) < fish.Max(ToSell);
 
     /// <summary>Phần trong kho không để dành cho việc gì, đem bán được.</summary>
     public int Surplus(string item) => Math.Max(0, Stock.InStock(item) - Needed(item));

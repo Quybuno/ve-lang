@@ -9,6 +9,8 @@
   "ban_kinh_gop_dong": 2,
   "bac_dong": [1, 20, 50, 100],
   "giay_lam": {"chat_cay": 1.5, "cat_co": 0.6, "gieo": 0.4, "tuoi": 0.4, "gat": 0.5, "nhat": 0.3, "cat_kho": 0.3, "cho_an": 0.4, "don_nen": 0.5, "phoi": 0.4},
+  "can_cong_cu": {"tuoi": "gau", "cau_ca": "can_cau"},
+  "cau_ca": {"giay_cho": [3, 8], "giay_can": 1},
   "tui": {"so_loai": 12, "moi_loai": 99},
   "ban_dau": {"hat_ngo": 99},
   "dung_duoc": ["nha_tranh"]

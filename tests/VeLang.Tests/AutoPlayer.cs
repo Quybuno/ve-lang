@@ -27,10 +27,15 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private const string Corn = "ngo", CornSeed = "hat_ngo";
     private const int CornForAnimals = 20, KeepForBuildings = 2;
 
+    /// <summary>Câu được chừng này con là nghỉ. Cá không bao giờ hết, câu tới tối thì ngày nào cũng dài như nhau và không đo được gì.</summary>
+    private const int FishPerDay = 10;
+    private const double ReactSeconds = 0.4;
+
     private readonly HashSet<string> _seen = [], _toldToday = [];
     private readonly List<string> _news = [];
     private readonly List<string> _toBuild = [.. buildOrder];
     private bool _tradedToday;
+    private int _fishToday;
 
     /// <summary>Chỗ kẹt của người chơi máy, và số lần họ làm từng việc.</summary>
     public List<CompanionStuck> Problems { get; } = [];
@@ -45,7 +50,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     private PlayedDay PlayDay()
     {
-        (_seconds, _tradedToday) = (0, false);
+        (_seconds, _tradedToday, _fishToday) = (0, false, 0);
         _toldToday.Clear();
         if (_sim.IsRaining) See("mưa");
         if (_sim.BoatIsHere) News($"thuyền ghé");
@@ -64,7 +69,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     /// <summary>Việc gấp nhất lúc này. False là hôm nay hết việc.</summary>
     private bool DoSomething() =>
-        FillHand() || PutAway() || LayDown() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Feed() || Place() || Trade() || Dig() || Haul() || Gather() || WaitForHelper() || Place();
+        FillHand() || PutAway() || LayDown() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Feed() || Place() || Trade() || Dig() || Haul() || Gather() || Catch() || Fish() || WaitForHelper() || Place();
 
     // ---- Từng việc ----
 
@@ -123,6 +128,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         _toldToday.Add(person.Loai);
         if (!MeetPerson(person.Loai)) return true;
         Read();
+        if (_sim.TalkHere()?.Tool is { } tool && _sim.Execute(new TakeTool(tool)) == Result.OK) See($"được {tool}");
         // Chuyện chỉ kể ngày mưa là chuyện mới; các câu khác nhắc việc nên không tính.
         if (_sim.TalkHere()?.Lines[0] is { } line && _data.DanLang[person.Loai].Loi!.First(l => l.Id == line).Khi is { TuNgay: not null, DenNgay: not null } or { TuNgay: not null, Mua: true }) See($"nghe {line}");
         return true;
@@ -158,7 +164,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         if (spare.Values.Any(n => n > 0)) See("bán hàng");
         foreach (Cay crop in _data.Cay.Values.OrderByDescending(c => c.Ngap))
         {
-            int fields = _data.BanDo[Village.BanDo].Nen.Sum(row => row.Count(c => _data.ODat.Values.Any(o => o.KyHieu == c && o.Gieo && o.Ngap == crop.Ngap)));
+            int fields = _data.BanDo[Village.BanDo].Nen.Sum(row => row.Count(c => _data.GroundOf(c) is { Gieo: true } ground && ground.Ngap == crop.Ngap));
             while (InBag(crop.Hat) + Crops().Count(c => c.Cay == crop.Id) + _data.Thuyen.LoBan <= fields && crop.Hat != CornSeed
                 && _sim.Execute(new BuyItem(crop.Hat, _data.Thuyen.LoBan)) == Result.OK) See($"mua {crop.Hat}");
         }
@@ -179,6 +185,30 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
                     foreach (TrangThaiVung region in _sim.State.Vung.OrderBy(v => v != _sim.Region))
                         if (Nearest(region, resource).Any(t => Do(resource.Viec, region.VungId, t))) return true;
         return false;
+    }
+
+    /// <summary>Cua ốc: gần trước, hết vùng này thì sang vùng kia.</summary>
+    private bool Catch() => Hand == null && _sim.State.Vung.OrderBy(v => v != _sim.Region).Any(region =>
+        _data.TaiNguyen.Values.Where(r => r.MocLai?.Phan != null).Any(r => _sim.State.CongCu.Contains(r.CanCongCu!) && Nearest(region, r).Any(t => Do(r.Viec, region.VungId, t) && See($"bắt {r.Ra.Keys.First()}"))));
+
+    /// <summary>Câu ở chỗ gần nhất trong làng, được con nào thì cất con đó khi đổi loài hoặc đầy tay.</summary>
+    private bool Fish()
+    {
+        if (_fishToday >= FishPerDay || !_sim.State.CongCu.Contains(_data.CanBang.CanCongCu[RuleIds.CauCa]) || Here.VungId != Main && !Go(Main, HomeDoor())) return false;
+        Tile[] water = [.. new TileSize(_sim.Map.Cols, _sim.Map.Rows).TilesFrom(new Tile(0, 0))
+            .Where(t => _sim.Map.GroundAt(t).Cau && Paths.Neighbors(t).Any(_sim.Map.IsWalkable)).OrderBy(Distance).Take(3)];
+        if (!water.Any(t => FaceTile(Main, t) && _sim.PeekInteract()?.ActionId == RuleIds.CauCa)) return false;
+        while (_fishToday < FishPerDay && _sim.PeekInteract()?.ActionId == RuleIds.CauCa)
+        {
+            _sim.Execute(new Interact());
+            while (_sim.State.NguoiChoi.CauCa!.IsBiting() == false) Step(default);
+            Wait(ReactSeconds);
+            See($"câu {_sim.State.NguoiChoi.CauCa!.Mon}");
+            _sim.Execute(new Interact());
+            _fishToday++;
+            Think();
+        }
+        return true;
     }
 
     /// <summary>Chỉ còn thiếu đúng món dân làng đang gánh về thì đứng chờ, không ai đi ngủ lúc đó.</summary>

@@ -274,6 +274,7 @@ internal sealed class PersonaPlayer : RobotPlayer
     private bool Listen(string person, int lines)
     {
         if (!MeetPerson(person) || _sim.TalkHere() is not { } talk) return false;
+        if (talk.Tool is { } tool && Execute(new TakeTool(tool)) == Result.OK) See($"được {tool}");
         bool learned = false;
         foreach (string line in talk.Lines.Take(lines))
         {
@@ -423,7 +424,7 @@ internal sealed class PersonaPlayer : RobotPlayer
         foreach (TaiNguyen resource in _data.TaiNguyen.Values)
             foreach (Tile t in Nearest(Here, resource).Take(1)) yield return (resource.Id, t);
         foreach (ODat ground in _data.ODat.Values.Where(o => !o.Di))
-            foreach (Tile t in map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => map.Nen[t.Y][t.X] == ground.KyHieu && Paths.Neighbors(t).Any(_sim.Map.IsWalkable)).OrderBy(Distance).Take(1))
+            foreach (Tile t in map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => _data.GroundOf(map.Nen[t.Y][t.X]) == ground && Paths.Neighbors(t).Any(_sim.Map.IsWalkable)).OrderBy(Distance).Take(1))
                 yield return (ground.Id, t);
         if (Here.VungId == Main)
             foreach (NenCoSan plot in Plots().Where(p => TopLayer(p) != null).OrderBy(p => Distance(p.O)).Take(1))

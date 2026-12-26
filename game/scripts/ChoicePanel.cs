@@ -12,13 +12,17 @@ public sealed record Choice(string Name, string Detail, Action Pick, string? Ico
 /// <summary>Bảng giữa màn hình để chọn một dòng bằng chuột, mũi tên hoặc phím số. Đang mở thì giờ trong game dừng.</summary>
 public partial class ChoicePanel : CenterContainer
 {
-    private const int SwatchPx = 28, Width = 700;
+    private const int SwatchPx = 28, Width = 700, RowHeight = 60;
+
+    /// <summary>Dài hơn thế này thì cuộn. Không chia hết cho một dòng, để dòng cuối hở một nửa và nhìn là biết còn nữa.</summary>
+    private const int MostHeight = 750;
 
     /// <summary>Dòng không bấm được có nền tối, nên chữ phải sáng mới đọc được.</summary>
     private static readonly Color DisabledText = new("#FFF8E8", 0.6f);
 
     private Icons _icons = null!;
     private Label _title = null!, _note = null!;
+    private ScrollContainer _scroll = null!;
     private Control _rows = null!;
     private Button _close = null!;
     private Func<IReadOnlyList<Choice>> _choices = null!;
@@ -29,7 +33,8 @@ public partial class ChoicePanel : CenterContainer
     {
         _title = GetNode<Label>("Panel/Rows/Title");
         _note = GetNode<Label>("Panel/Rows/Note");
-        _rows = GetNode<Control>("Panel/Rows/Items");
+        _scroll = GetNode<ScrollContainer>("Panel/Rows/Scroll");
+        _rows = _scroll.GetNode<Control>("Items");
         _close = GetNode<Button>("Panel/Rows/Close");
         _close.Pressed += Hide;
     }
@@ -58,6 +63,7 @@ public partial class ChoicePanel : CenterContainer
         }
         IReadOnlyList<Choice> choices = _choices();
         for (int i = 0; i < choices.Count; i++) _rows.AddChild(Row(choices[i], i));
+        _scroll.CustomMinimumSize = new Vector2(Width, Mathf.Min(_rows.GetCombinedMinimumSize().Y, MostHeight));
 
         // Dòng vừa bấm hết bấm được thì về nút đóng, để bấm Enter liền tay không chọn nhầm dòng khác.
         Button? next = focus is { } picked
@@ -68,7 +74,7 @@ public partial class ChoicePanel : CenterContainer
 
     private Button Row(Choice choice, int index)
     {
-        Button row = new() { CustomMinimumSize = new Vector2(Width, 60), Disabled = !choice.Enabled };
+        Button row = new() { CustomMinimumSize = new Vector2(0, RowHeight), Disabled = !choice.Enabled };
         HBoxContainer content = new() { MouseFilter = MouseFilterEnum.Ignore };
         content.SetAnchorsPreset(LayoutPreset.FullRect);
         content.AddThemeConstantOverride("separation", 16);

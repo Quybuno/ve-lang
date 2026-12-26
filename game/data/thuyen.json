@@ -1,6 +1,6 @@
 {
   "ngay_ghe": {"xuan": [4, 7, 10, 13]},
-  "thu_mua": {"go": 2, "rom": 1, "ngo": 3, "thoc": 5, "dau_nanh": 4, "trung": 4},
+  "thu_mua": {"go": 2, "rom": 1, "ngo": 3, "thoc": 5, "dau_nanh": 4, "trung": 4, "ca_ro": 1, "ca_diec": 1, "ca_tre": 2, "ca_chep": 3, "cua": 2, "oc": 1},
   "ban": {"hat_ngo": 1, "ma_lua": 2, "hat_dau_nanh": 3, "gach": 3, "ngoi": 5},
   "ban_vat_nuoi": {"ga": 40},
   "lo_thu_mua": 10,

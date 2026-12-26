@@ -40,7 +40,7 @@ public class TradeTests
     public void Empty_pier_sells_nothing()
     {
         Simulation sim = AtThePier(day: 1);
-        Assert.Null(sim.PeekInteract());
+        Assert.Equal(RuleIds.CauCa, sim.PeekInteract()?.ActionId);   // không có thuyền thì đứng đây câu cá
         Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new SellGoods("ngo", 1)));
         Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new BuyAnimal("ga")));
     }
@@ -116,7 +116,7 @@ public class TradeTests
         Simulation sim = AtThePier(money: 100);
         TrangThaiCongTrinh storage = sim.State.CongTrinhList[1];
         storage.TonKho!["ngo"] = Data.CongTrinh["kho_moc1"].Kho!.SucChua - 10;
-        sim.State.DanLangList.Add(new TrangThaiDanLang("chu_kha", storage.Id, new Tile(18, 11), new Tile(18, 11), 0, false, new ViecCho(0, "rom", 4, storage.Id, TrangThaiViec.DangGanh)));
+        sim.State.DanLangList.Add(new TrangThaiDanLang("chu_kha", storage.Id, new Tile(18, 11), new Tile(18, 11), 0, false, new ViecCho(0, "rom", 4, storage.Id, TrangThaiViec.DangGanh), 1));
         Assert.Equal(Result.HET_CHO_KHO, sim.Check(new BuyItem("go", 7)));
         Assert.Equal(Result.OK, sim.Check(new BuyItem("go", 6)));
     }

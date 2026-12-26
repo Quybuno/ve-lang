@@ -73,7 +73,7 @@ public class CompanionTests
             foreach (TrangThaiVung region in sim.State.Vung)
             {
                 BanDo map = Real.BanDo[region.BanDo];
-                foreach (TaiNguyen resource in Real.TaiNguyen.Values)
+                foreach (TaiNguyen resource in Real.TaiNguyen.Values.Where(r => r.MocLai?.Phan == null))
                 {
                     int all = map.Nen.Sum(row => row.Count(c => c == resource.KyHieu));
                     int taken = region.DaLay.Count(t => map.Nen[t.O.Y][t.O.X] == resource.KyHieu);

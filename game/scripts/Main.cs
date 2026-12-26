@@ -135,8 +135,8 @@ public partial class Main : Node2D
             if (!_replay.Advance(_data, Execute, Step)) GetTree().Quit();
             return;
         }
-        // Giữ E thì làm tiếp việc kế, trừ việc phải hỏi trước. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
-        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { } hint && !RuleIds.AskingActions.Contains(hint.ActionId)) Work();
+        // Giữ E thì làm tiếp việc kế, trừ việc phải hỏi trước, và câu cá vì phải bấm đúng lúc. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
+        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { } hint && !RuleIds.AskingActions.Contains(hint.ActionId) && !RuleIds.FishingActions.Contains(hint.ActionId)) Work();
         Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
     }
 
@@ -243,6 +243,8 @@ public partial class Main : Node2D
         if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
             if (cleared.Relic is { } relic) _hud.ShowRelic(relic);
+        foreach (ToolGiven gift in events.OfType<ToolGiven>())
+            _hud.ShowNews(_display.Text("tin.cong_cu", ("ten", _display.Chu[$"dan_lang.{gift.VillagerId}"]), ("cong_cu", _display.Chu[$"cong_cu.{gift.ToolId}"].ToLowerInvariant())));
         if (morning || events.Any(e => e is RegionEntered)) _player.OnMovedAway();
         if (morning && _replay == null && _save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
         _sound.OnEvents(events);

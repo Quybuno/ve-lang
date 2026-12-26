@@ -15,6 +15,9 @@ public partial class StandingView : Node2D
 {
     private const int DoorWidth = 8, DoorHeight = 10, DoorwayHeight = 17, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
 
+    // Cần câu, tính từ chân người: tay cầm cao chừng này, đầu cần vươn về phía nước. Phao chìm thì chỉ còn hở một chút.
+    private const int RodHand = 9, RodReach = 9, RodRise = 11, FloatPx = 3;
+
     /// <summary>Hình món đội đầu thường chỉ cao chừng này trong khung 16 px, nên tên đặt ngay trên đó cho khỏi cách xa đầu.</summary>
     private const int LoadTagPx = 9;
 
@@ -136,9 +139,11 @@ public partial class StandingView : Node2D
             if (b.Than.VungId != _sim.Region.VungId) continue;
             bool walking = _companions.TryGetValue(b.Id, out (Vector2 Before, Vector2 Now) at) && at.Before != at.Now;
             AddPerson(standing, PositionOf(b), CompanionLook.Key(b.Id), b.Than.Huong, walking, b.Than.Tay?.Mon, stride: i * StrideOffset, lean: b.Than.DangLam != null || b.DangLamThem ? LeanOf(b.Than.Huong, i * StrideOffset) : Vector2.Zero);
+            AddFishingLine(standing, PositionOf(b), b.Than.CauCa);
         }
         TrangThaiNguoiChoi me = _sim.State.NguoiChoi;
         AddPerson(standing, _player.Position, PlayerKey, me.Huong, _player.Walking, me.Tay?.Mon, lean: _motion.Lean(me.DangLam, me.Huong));
+        AddFishingLine(standing, _player.Position, me.CauCa);
         // Cùng chân thì giữ thứ tự đã thêm.
         foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
         // Hàng đang nảy ở trên không nên không ai che.
@@ -250,6 +255,23 @@ public partial class StandingView : Node2D
             if (picture == null) DrawSquare(foot - new Vector2(0, PersonPx / 2f), PersonPx, Color(id));
             else DrawTextureRectRegion(picture, new Rect2(foot - new Vector2(FrameWidth / 2f, FrameHeight), FrameWidth, FrameHeight), FrameOf(picture, facing, walking, stride));
             if (load != null) DrawLoad(load, foot - new Vector2(0, BodyHeight(picture)));
+        }));
+    }
+
+    /// <summary>Cần, dây và phao của người đang câu. Phao nhấp nhô khi chờ, chìm gần hết và loang nước khi cá cắn.</summary>
+    private void AddFishingLine(List<(float, Action)> standing, Vector2 center, CauCa? line)
+    {
+        if (line == null) return;
+        Vector2 foot = center + new Vector2(0, _feetPx), water = new Vector2(line.O.X + 0.5f, line.O.Y + 0.5f) * WorldView.TilePx;
+        standing.Add((foot.Y, () =>
+        {
+            Vector2 hand = foot - new Vector2(0, RodHand), tip = hand + center.DirectionTo(water) * RodReach - new Vector2(0, RodRise);
+            bool biting = line.IsBiting();
+            Vector2 bobber = (water + new Vector2(0, biting ? 1 : Mathf.Sin(_steps / 12f))).Round();
+            DrawLine(hand, tip, Color("can_cau"), 1);
+            DrawLine(tip, bobber, new Color(Colors.White, 0.6f), 0.5f);
+            if (biting) DrawArc(bobber, 3 + _steps / 6 % 3, 0, Mathf.Tau, 12, new Color(Colors.White, 0.8f), 1);
+            DrawRect(new Rect2(bobber - new Vector2(FloatPx / 2, FloatPx / 2), FloatPx, biting ? 1 : FloatPx), Color("phao"));
         }));
     }
 
