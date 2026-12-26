@@ -155,10 +155,14 @@ public partial class Hud : CanvasLayer
         string item = _sim!.State.NguoiChoi.Tay?.Mon ?? "";
         bool wet = result == Result.KHO_KHONG_NHAN && _data.Mon[item].Loai == RuleIds.DoUot;
         if (!_display.Chu.ContainsKey($"loi.{result}")) return false;
-        _message.Text = _display.Text(wet ? "loi.CON_UOT" : $"loi.{result}", ("mon", item == "" ? "" : _display.Item(item)));
-        _messageLeft = MessageSeconds;
+        ShowMessage(_display.Text(wet ? "loi.CON_UOT" : $"loi.{result}", ("mon", item == "" ? "" : _display.Item(item))));
         return true;
     }
+
+    /// <summary>Phím E không có việc gì thì nói một câu về thứ trước mặt, để không ai tưởng game bị đơ.</summary>
+    public void ShowSight(string id) => ShowMessage(_display.Sight(id, _sim!.NextBoatDay));
+
+    private void ShowMessage(string text) => (_message.Text, _messageLeft) = (text, MessageSeconds);
 
     /// <summary>Hỏi một câu, đồng ý mới làm. Nút Thôi hoặc Esc là không làm gì.</summary>
     /// <param name="careful">Việc không lấy lại được: để sẵn nút Thôi, lỡ tay bấm Enter cũng không sao.</param>

@@ -110,8 +110,11 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
         }
         TrangThaiVung start = Here;
         IReadOnlyDictionary<Tile, int> left = Paths.DistancesFrom(goal, _sim.Map.IsWalkable);
+        int version = _sim.Map.Version;
         while (Here == start && Standing != goal)
         {
+            // Trong lúc đi có người vừa đặt móng, hoặc cây vừa mọc lại: tìm đường khác.
+            if (version != _sim.Map.Version) (left, version) = (Paths.DistancesFrom(goal, _sim.Map.IsWalkable), _sim.Map.Version);
             if (!left.TryGetValue(Standing, out int distance)) return false;
             WalkTo(Paths.Neighbors(Standing).First(n => left.TryGetValue(n, out int d) && d < distance));
             for (int i = 0; i < (detour - 1) * _data.CanBang.BuocMoiGiay / _data.CanBang.NguoiChoi.TocDo; i++) Step(default);
@@ -128,7 +131,7 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
         {
             double dx = t.X + 0.5 - _sim.State.NguoiChoi.X, dy = t.Y + 0.5 - _sim.State.NguoiChoi.Y;
             MoveInput move = new(Math.Abs(dx) < close ? 0 : Math.Sign(dx), Math.Abs(dy) < close ? 0 : Math.Sign(dy));
-            if (move == default) return;
+            if (move == default || !_sim.Map.IsWalkable(t)) return;
             Step(move);
         }
     }

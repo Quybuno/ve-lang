@@ -24,6 +24,10 @@ public static class Texts
             ? display.Text($"viec.{hint.ActionId}", ("mon", display.Item(seed)), ("dem", crop.SoDemChin), ("ra", display.Goods(crop.Ra)))
             : display.Chu[$"viec.{hint.ActionId}"];
 
+    /// <summary>Một câu về thứ đang nhìn. Công trình dựng được thì dùng lại câu mô tả ở màn dựng nhà.</summary>
+    public static string Sight(this DisplayData display, string id, int? nextBoatDay) =>
+        display.Text(display.Chu.ContainsKey($"xem.{id}") ? $"xem.{id}" : $"mo_ta.{id}", ("ngay", nextBoatDay ?? 0));
+
     /// <summary>Ví dụ "60 gỗ, 40 rơm".</summary>
     public static string Goods(this DisplayData display, IReadOnlyDictionary<string, int> goods) =>
         string.Join(", ", goods.Select(g => $"{g.Value} {display.Item(g.Key)}"));

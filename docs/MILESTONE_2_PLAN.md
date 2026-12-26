@@ -22,7 +22,7 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 | Tay đang ôm hàng mà kho đầy | Bấm Q để đặt hàng xuống ô đang đứng, lúc nào cũng được | Trước đó tay bị kẹt, không nhặt được thứ khác |
 | Mang đồ nhẹ (câu 8) | Túi 12 loại cho hạt giống và đồ cũ, mỗi loại tối đa 99. Hàng nặng vẫn ôm tay | Giữ được cảnh gánh hàng, bớt đi lại vô ích |
 | Lấy hàng ra khỏi kho | Đứng ở cửa kho, tay trống, bấm E thì chọn món | Mốc 1 chưa có cách nào |
-| Thuyền buôn ghé khi nào | Ngày 3, 8, 13 của mỗi mùa, đậu cả ngày ở bến `bai_song` | Theo nếp chợ phiên, năm ngày một lần, đủ để mong |
+| Thuyền buôn ghé khi nào | Ngày 4, 7, 10, 13 của mỗi mùa, đậu cả ngày ở bến `bai_song` | Theo nếp chợ phiên, ba ngày một lần. Trước đó là ngày 3, 8, 13, tuần hai có những ngày trống |
 | Bán hàng thế nào | Chọn món ngay tại thuyền, mỗi lần bán 10, hàng trừ thẳng từ kho làng; mua hạt mỗi lần 5, mua gà từng con và gà vào thẳng chuồng | Gánh từng 10 đơn vị sang vùng khác thì quá mệt |
 | Tầm của giếng | 8 ô từ tâm giếng | Một giếng phủ một xóm nhỏ |
 | Giếng giúp gì khi tưới | Ruộng trong tầm giếng: tưới một lần ướt ba ô, ô trước mặt và hai ô hai bên | Giếng phải đỡ việc thấy ngay, mà vẫn còn việc tưới cho người làm ruộng về sau |
@@ -34,8 +34,8 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 | Cây gỗ, cỏ tranh mọc lại | Sau 4 ngày | Đủ gỗ cho bốn công trình trong hai tuần |
 | Đất sét có lại | Sáng sau ngày mưa | Theo GDD mục 8 |
 | Mưa | Viết sẵn theo ngày trong JSON: ngày 2, 6, 9, 12 | Không dùng số ngẫu nhiên trong lõi; ngày mưa khỏi tưới nên có giờ làm việc khác |
-| Số nền, số lớp | Ba nền sâu dần: 3, 5, 7 lớp, mỗi nền một món đồ cũ ở lớp cuối. Mỗi nền một ngày chỉ dọn xong được một lớp (`"qua_dem": true`) | Dọn hết một nền chỉ tốn khoảng 20 giây, không giữ lại thì ngày đầu đã lộ hết đồ cũ. Ba nền cùng ba lớp thì cả ba món lộ ra ngay ngày 3; sâu dần thì sớm nhất là ngày 3, 5, 7 |
-| Bà Tơ đáp lễ khi nhận đồ cũ | Viên gạch hoa được 12 mạ, cái chum được 12 hạt đậu; nồi đồng không có quà | Ngày 3 người chơi chưa có xu nào để mua mạ, ruộng nước bỏ trống tới ngày 8. Quà là đồ của chính chuyện bà kể |
+| Số nền, số lớp | Ba nền sâu dần: 3, 5, 9 lớp, mỗi nền một món đồ cũ ở lớp cuối. Mỗi nền một ngày chỉ dọn xong được một lớp (`"qua_dem": true`) | Dọn hết một nền chỉ tốn khoảng 20 giây, không giữ lại thì ngày đầu đã lộ hết đồ cũ. Ba nền cùng ba lớp thì cả ba món lộ ra ngay ngày 3; sâu dần thì sớm nhất là ngày 3, 5, 9 |
+| Bà Tơ đáp lễ khi nhận đồ cũ | Viên gạch hoa được 24 mạ, cái chum được 24 hạt đậu, vừa kín ruộng; nồi đồng không có quà | Ngày 3 người chơi chưa có xu nào để mua mạ, ruộng nước bỏ trống tới ngày 8. Quà là đồ của chính chuyện bà kể |
 | Nền dọn xong dùng làm gì | Thành bãi cỏ, dựng nhà mới lên được | Nhà mới mọc trên nền cũ |
 | Việc của Chú Kha | Sáng dựng nhà, chiều gánh hàng; không có gì đang dựng thì sáng cũng gánh. Có chú thì công trình bớt một đêm, ít nhất một đêm | GDD giao chú việc dựng nhà; Anh Đoàn tới cấp 2 mới về |
 | Đôi quang gánh (sức mang 10 lên 20) | Có ngay khi Chú Kha về, không phải xin hay mua | Hộ đầu tiên về phải thấy nhẹ việc ngay sáng hôm đó |
@@ -54,26 +54,36 @@ Luật kiến trúc ở mục 2 của `MILESTONE_1_PLAN.md` giữ nguyên.
 
 Sáng nào cũng phải có một điều mới. Bảng này là đích để cân số, không phải kịch bản ép người chơi theo.
 
-Bảng dưới là số đo thật ngày 26/12/2026: `AutoPlayer` chơi kiểu người mới (nghĩ 3 giây giữa hai việc, đi vòng 1,6 lần, đọc kỹ, 21:00 về ngủ). Người thật nhiều khả năng còn chậm hơn. `PlaythroughTests` giữ nhịp này: chỉnh số trong `game/data` làm lệch nhịp thì kiểm thử báo ngay.
+Bảng dưới là số đo của máy ngày 26/12/2026: `AutoPlayer` chơi kiểu người mới (nghĩ 3 giây giữa hai việc, đi vòng 1,6 lần, đọc kỹ, 21:00 về ngủ). `PlaythroughTests` giữ nhịp này: chỉnh số trong `game/data` làm lệch nhịp thì kiểm thử báo ngay. Bảng ghi trước đó cho cả hai tuần khoảng 150 phút là sai, vì máy cứ đi vòng quanh các nền đã dọn xong; đo đúng thì chỉ khoảng 90 phút.
 
 | Ngày | Trời | Điều mới | Phút thật |
 |---|---|---|---|
 | 1 | Nắng | Bà Tơ chỉ việc; gom gỗ, cắt cỏ tranh, gieo ngô; đặt nhà tranh đầu tiên | 14 |
-| 2 | Mưa | Khỏi tưới; ra bãi sông đào đất sét; đặt sân phơi, chuồng gà | 12 |
-| 3 | Nắng | Chú Kha về, có quang gánh; thuyền ghé lần đầu; viên gạch hoa, bà Tơ cho mạ, cấy lúa | 7 |
-| 4 | Nắng | Đào giếng | 13 |
-| 5 | Nắng | Ngô chín; cái chum, bà Tơ cho hạt đậu; đặt nhà tranh thứ hai | 14 |
-| 6 | Mưa | Cô Mây về; bà Tơ kể chuyện mưa | 14 |
-| 7 | Nắng | Cái nồi đồng | 14 |
-| 8 | Nắng | Thuyền lần hai: bán hàng lần đầu, mua gà | 13 |
-| 9 | Mưa | Lúa chín; đặt kho thóc | 14 |
-| 10 | Nắng | Làng lên cấp 2: Xóm có khói bếp; đậu chín; phơi lúa | 13 |
-| 11 | Nắng | Mẻ thóc đầu tiên; đặt kho chung | 5 |
-| 12 | Mưa | Bà Tơ kể chuyện mưa; kho chung cao thêm | 2 |
-| 13 | Nắng | Kho chung xong; thuyền lần ba, bán thóc, mua gạch ngói; đặt cổng làng | 6 |
-| 14 | Nắng | Cổng làng xong | 8 |
+| 2 | Mưa | Khỏi tưới; đặt sân phơi, chuồng gà | 12 |
+| 3 | Nắng | Chú Kha về, có quang gánh; viên gạch hoa, bà Tơ cho mạ, cấy lúa | 8 |
+| 4 | Nắng | Thuyền ghé lần đầu; đào giếng | 12 |
+| 5 | Nắng | Ngô chín; cái chum, bà Tơ cho hạt đậu; đặt nhà tranh thứ hai, kho thóc | 13 |
+| 6 | Mưa | Cô Mây về; làng lên cấp 2; bà Tơ kể chuyện mưa; đặt kho chung | 4 |
+| 7 | Nắng | Thuyền lần hai: bán hàng lần đầu, mua gạch | 4 |
+| 8 | Nắng | Kho chung xong; bà Tơ kể chuyện | 3 |
+| 9 | Mưa | Lúa chín; cái nồi đồng; bà Tơ kể chuyện mưa | 7 |
+| 10 | Nắng | Đậu chín; thuyền lần ba: mua mạ, hạt, ngói, gà; đặt cổng làng | 8 |
+| 11 | Nắng | Cổng làng xong; mẻ thóc đầu tiên; bà Tơ kể chuyện | 2 |
+| 12 | Mưa | Bà Tơ kể chuyện mưa | 1 |
+| 13 | Nắng | Thuyền lần bốn: bán thóc | 3 |
+| 14 | Nắng | Bà Tơ kể chuyện khép lại hai tuần | 2 |
 
-Cả hai tuần mất khoảng hai tiếng rưỡi. Người chơi hoàn hảo mất 65 phút và lên cấp 2 ở ngày 6. Hết ngày 14 người mới còn 140 xu, người hoàn hảo còn 605. Hai chỗ chờ người thật chơi rồi mới sửa: ngày 11 tới 13 ngắn, và sau ngày 14 thì chưa có gì mới để dựng.
+Hết ngày 14 máy còn khoảng 515 xu mà chưa có gì để mua. Sau ngày 10 thì ngày nào cũng ngắn: tăng chi phí công trình đã đo thử và không làm ngày dài thêm, nên việc mới của Mốc 3 (câu cá, bắt cua ốc) mới là cách chữa.
+
+**Hai mươi kiểu chơi khác nhau.** `Persona` là 20 tính cách (nhanh, chậm, ít đọc, thích ruộng, thích đi dạo…), mỗi kiểu chơi ba ván 14 ngày. Đây là số của máy, không thay được người chơi thử.
+
+| 60 ván | Trước khi sửa | Sau khi sửa |
+|---|---|---|
+| Ngày trống, không có gì mới | 7 % số ngày; riêng tuần hai 9 %, có ngày tới 43 % số ván | 0 % |
+| Bấm E mà game im lặng | gần như ván nào cũng gặp, 10 loại vật | không còn |
+| Đi tìm mà không biết đất sét lấy ở đâu | 23 ván | 12 ván |
+| Thời gian chơi tuần hai | 42 phút | 47 phút |
+| Cả ván | 110 phút | 117 phút |
 
 Hộ đầu tiên về ở sáng ngày 3, sau khoảng 26 phút, trong hạn 45 phút. Muốn vậy, rơm của căn nhà đầu phải có đủ từ cỏ tranh: 20 bụi, mỗi bụi 2 rơm.
 
@@ -105,7 +115,7 @@ Hộ đầu tiên về ở sáng ngày 3, sau khoảng 26 phút, trong hạn 45 
 |---|---|---|
 | `nen_nha_cu` | cỏ dại 4 rơm; đá vụn 20 đá; gạch vỡ 10 đá | viên gạch hoa |
 | `nen_nha_sap` | cỏ dại 4 rơm; mái rơm sập 8 rơm; xà gỗ mục 30 gỗ; đá vụn 20 đá; gạch vỡ 10 đá | cái chum sành |
-| `nen_nha_lon` | cỏ dại 4 rơm; mái rơm sập 8 rơm; xà gỗ mục 20 gỗ; đá vụn 15 đá; gạch vỡ 15 đá; tro bếp 8 hạt đậu nành; nền đất nện 10 đất sét | cái nồi đồng |
+| `nen_nha_lon` | cỏ dại 4 rơm; mái rơm sập 8 rơm; xà gỗ mục 20 gỗ; đá vụn 15 đá; gạch vỡ 15 đá; xà gỗ mục 20 gỗ; đá vụn 15 đá; tro bếp 8 hạt đậu nành; nền đất nện 10 đất sét | cái nồi đồng |
 
 Mỗi lớp 6 tới 10 nhát. Mang đồ cũ cho bà Tơ thì nghe một chuyện, và có khi được quà; quà vào túi, túi đầy thì rơi dưới chân. Ba nền cho 90 đá, vừa đủ một cái giếng và một kho chung.
 
