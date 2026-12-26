@@ -34,6 +34,7 @@
     {"id": "co_may", "khi": {"co_nguoi": "chu_kha", "chua_co_nguoi": "co_may"}},
     {"id": "gieng", "khi": {"co_nguoi": "chu_kha", "chua_co_cong_trinh": "gieng"}},
     {"id": "kho_thoc", "khi": {"co_nguoi": "co_may", "chua_co_cong_trinh": "kho_thoc"}},
+    {"id": "bac_dien", "khi": {"co_nguoi": "co_may", "co_cong_trinh": "kho_thoc", "chua_co_nguoi": "bac_dien"}},
     {"id": "cong_xong", "khi": {"co_cong_trinh": "cong_lang"}},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "kho_thoc", "co_nguoi": "co_may", "chua_co_cong_trinh": "cong_lang"}},
     {"id": "khoi_bep", "khi": {"co_nguoi": "co_may", "co_cong_trinh": "kho_thoc"}},

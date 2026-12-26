@@ -19,7 +19,8 @@ internal sealed class Region
         Animals = new AnimalSystem(data, game, state, Map, calendar, Storage, events);
         Hauls = new HaulSystem(data, state, Map, Storage);
         Stock = new VillageStock(data, game, state, all);
-        Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Hauls, new ChoreSystem(data, game, state, Map, Storage, Animals), events);
+        Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Hauls,
+            new FarmhandSystem(game, state, Map, new FieldSystem(data, game.NguoiChoi, state, Map, Storage, bag, calendar)), new ChoreSystem(data, game, state, Map, Storage, Animals), events);
         _player = new Hands(data, game, this, game.NguoiChoi, calendar, help, all, events);
         Buildings = new BuildingSystem(data, game, state, Map, Access, Movement, Stock, levels, help, Villagers, events);
     }

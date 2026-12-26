@@ -32,6 +32,10 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
             {
                 if (Neighbor(v) is { } friend && Beside(friend.O, v.O) is { } side) return (side, new Pose(RuleIds.TanGau, friend.O));
             }
+            else if (chore.Gan == RuleIds.GanRuong)
+            {
+                if (FieldEdge(turn) is var (edge, crop)) return (edge, new Pose(chore.Dang, crop));
+            }
             else if (Anchor(chore.Gan) is { } anchor && Spot(v, anchor, turn) is { } spot) return (spot, new Pose(chore.Dang, anchor));
         }
         return null;
@@ -61,6 +65,18 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
         int who = Dice.NumberOf(v.Loai);
         Tile[] spots = [.. Around(anchor, data.CanBang.DanLang.TamViecVat).Where(t => t != anchor && IsFree(t)).OrderBy(t => Dice.Roll(game.Ngay, who, t.X, t.Y))];
         return spots.Length == 0 ? null : spots[turn % spots.Length];
+    }
+
+    /// <summary>Một chỗ trên bờ, sát một cây đang lớn. Mỗi lượt sang một chỗ khác.</summary>
+    private (Tile Edge, Tile Crop)? FieldEdge(int turn)
+    {
+        (Tile, Tile)[] edges = [.. from crop in state.RuongList
+                                   where crop.Lon < data.Cay[crop.Cay].SoDemChin
+                                   from t in Paths.Neighbors(crop.O)
+                                   where IsFree(t)
+                                   orderby Dice.Roll(game.Ngay, t.X, t.Y)
+                                   select (t, crop.O)];
+        return edges.Length == 0 ? null : edges[turn % edges.Length];
     }
 
     private TrangThaiDanLang? Neighbor(TrangThaiDanLang v) =>

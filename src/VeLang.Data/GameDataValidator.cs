@@ -113,6 +113,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Positive(c.DanLang.SucGanh, file, "dan_lang.suc_ganh");
         Positive(c.DanLang.BuocTimViec, file, "dan_lang.buoc_tim_viec");
         Positive(c.DanLang.GiayDonNguoi, file, "dan_lang.giay_don_nguoi");
+        Positive(c.DanLang.GiayLamRuong, file, "dan_lang.giay_lam_ruong");
         Check(c.BanKinhGopDong >= 0, file, "ban_kinh_gop_dong", "Không được âm.");
         Check(c.BacDong.Count > 0 && c.BacDong[0] > 0 && c.BacDong.Zip(c.BacDong.Skip(1)).All(p => p.First < p.Second),
             file, "bac_dong", "Phải là các số dương tăng dần.");

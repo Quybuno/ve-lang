@@ -263,7 +263,7 @@ public sealed class Simulation : ISimulation
     public bool IsTooFarToHaul(Tile t)
     {
         Region[] village = [.. _regions.Where(r => r.State.LangId == Region.LangId)];
-        bool hasHauler = village.SelectMany(r => r.State.DanLangList).Any(v => _data.DanLang[v.Loai].Lich.Any(l => l.Lam is RuleIds.LamViec or RuleIds.DungNha));
+        bool hasHauler = village.SelectMany(r => r.State.DanLangList).Any(v => _data.DanLang[v.Loai].Lich.Any(l => RuleIds.HaulingShifts.Contains(l.Lam)));
         return hasHauler && Region.DongList.Exists(d => d.O == t && village.Any(r => r.Storage.Accepting(d.Mon).Any()) && !_here.Villagers.WillCollect(d));
     }
 

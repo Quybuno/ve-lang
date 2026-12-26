@@ -1,6 +1,6 @@
 {
   "id": "co_may",
-  "ve_khi": {"cong_trinh": "chuong_ga"},
+  "ve_khi": {"cong_trinh": "chuong_ga", "thu_tu": 2},
   "thich": ["thoc", "trung", "rau_muong"],
   "thich_gan": "chuong_ga",
   "lich": [
