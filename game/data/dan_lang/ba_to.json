@@ -1,7 +1,7 @@
 {
   "id": "ba_to",
   "nhan_do_cu": ["gach_hoa", "chum_sanh", "noi_dong"],
-  "dap_le": {"gach_hoa": {"ma_lua": 12}, "chum_sanh": {"hat_dau_nanh": 12}},
+  "dap_le": {"gach_hoa": {"ma_lua": 24}, "chum_sanh": {"hat_dau_nanh": 24}},
   "lich": [
     {"tu": "06:00", "lam": "nghi"},
     {"tu": "20:00", "lam": "o_nha"}
@@ -14,6 +14,8 @@
     {"id": "mua_lop_hoc", "khi": {"mua": true, "tu_ngay": 4, "den_ngay": 7}},
     {"id": "mua_chum_tuong", "khi": {"mua": true, "tu_ngay": 8, "den_ngay": 10}},
     {"id": "mua_dot_mai", "khi": {"mua": true, "tu_ngay": 11}},
+    {"id": "ke_den_dau", "khi": {"tu_ngay": 8, "den_ngay": 9}},
+    {"id": "ke_tha_dieu", "khi": {"tu_ngay": 11, "den_ngay": 12}},
     {"id": "mua", "khi": {"mua": true}},
     {"id": "cho_nha_xong", "khi": {"dang_dung": true, "chua_co_nguoi": "chu_kha"}},
     {"id": "co_may", "khi": {"co_nguoi": "chu_kha", "chua_co_nguoi": "co_may"}},

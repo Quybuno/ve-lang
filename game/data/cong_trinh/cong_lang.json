@@ -4,7 +4,7 @@
   "kich_thuoc": [3, 1],
   "cot_di_qua": 1,
   "tren_duong": true,
-  "chi_phi": {"gach": 60, "ngoi": 20},
+  "chi_phi": {"gach": 120, "ngoi": 40, "go": 40},
   "so_dem": 2,
   "cap_lang": 2,
   "hinh": ["nen", "khung", "xong"]

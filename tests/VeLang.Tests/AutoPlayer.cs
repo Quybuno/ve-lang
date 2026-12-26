@@ -49,6 +49,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         _toldToday.Clear();
         if (_sim.IsRaining) See("mưa");
         if (_sim.BoatIsHere) News($"thuyền ghé");
+        if (_sim.State.Total("thoc") > 0) See("mẻ thóc đầu tiên");
         while (Now.Minutes < style.BedHour * 60 && DoSomething()) Think();
 
         if (Hand is { } stuck) News($"đi ngủ mà tay còn ôm {stuck.Mon}");
@@ -104,7 +105,8 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private bool Feed() => _sim.State.Vung.Any(v => v.VatNuoi.Any(a => !a.DaAn)) && _sim.InStock(Corn) > 0
         && Finished(Village).Where(c => Village.VatNuoi.Any(a => a.Chuong == c.Id && !a.DaAn)).Any(c => Do(RuleIds.ChoAn, Main, _data.CongTrinh[c.Loai].DoorAt(c.O)));
 
-    private bool Dig() => _data.BanDo[Village.BanDo].NenHoang.Where(n => !_data.NenHoang[n.Loai].QuaDem || Village.NenHoang.All(p => p.O != n.O || p.NgayXongLop != _sim.State.Ngay))
+    private bool Dig() => _data.BanDo[Village.BanDo].NenHoang.Where(n => Village.NenHoang.FirstOrDefault(p => p.O == n.O) is not { } dug
+            || dug.Lop < _data.NenHoang[n.Loai].Lop.Count && !(_data.NenHoang[n.Loai].QuaDem && dug.NgayXongLop == _sim.State.Ngay))
         .Any(n => _data.NenHoang[n.Loai].KichThuoc.TilesFrom(n.O).Any(t => Do(RuleIds.DonNen, Main, t)));
 
     private bool GiveRelic()
@@ -122,7 +124,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         if (!MeetPerson(person.Loai)) return true;
         Read();
         // Chuyện chỉ kể ngày mưa là chuyện mới; các câu khác nhắc việc nên không tính.
-        if (_sim.TalkHere()?.Lines[0] is { } line && _data.DanLang[person.Loai].Loi!.First(l => l.Id == line).Khi is { Mua: true, TuNgay: not null }) See($"nghe {line}");
+        if (_sim.TalkHere()?.Lines[0] is { } line && _data.DanLang[person.Loai].Loi!.First(l => l.Id == line).Khi is { TuNgay: not null, DenNgay: not null } or { TuNgay: not null, Mua: true }) See($"nghe {line}");
         return true;
     }
 

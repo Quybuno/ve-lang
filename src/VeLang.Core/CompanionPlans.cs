@@ -23,24 +23,24 @@ internal sealed class CompanionPlans(GameData data, GameState game, LevelSystem 
     private string Village => game.NguoiChoi.LangId;
     private IEnumerable<Region> Regions => regions.Where(r => r.State.LangId == Village);
 
-    /// <summary>Các công trình kế tiếp chưa có, theo thứ tự trong dữ liệu, bỏ qua món làng chưa đủ cấp để dựng.</summary>
+    /// <summary>
+    /// Các công trình kế tiếp chưa có, theo thứ tự trong dữ liệu. Bỏ qua công trình làng chưa đủ cấp để dựng, và công trình cần món
+    /// lúc này chưa kiếm được: để dành hàng cho nó thì kho đầy mà không ai dựng được gì.
+    /// </summary>
     public IReadOnlyList<Project> Next()
     {
         HashSet<int> own = [.. game.BanChoiList.Where(b => b.Nha != null).Select(b => b.Nha!.Value)];
         List<string> village = [.. Regions.SelectMany(r => r.State.CongTrinhList).Where(c => !own.Contains(c.Id)).Select(c => c.Loai)];
         int ownLeft = own.Count, groupsLeft = game.BanChoiList.Where(b => b.Nha == null).Select(GroupOf).Distinct().Count();
         List<Project> next = [];
-        int counted = 0;
         foreach (string id in data.BanChoi.DuDinh)
         {
-            if (counted == Ahead) break;
+            if (next.Count == Ahead) break;
             bool forCompanions = id == RuleIds.NhaBan;
             if (forCompanions ? ownLeft-- > 0 || groupsLeft-- <= 0 : village.Remove(id)) continue;
             CongTrinh def = data.CongTrinh[forCompanions ? data.BanChoi.NhaBan : id];
             if (def.CapLang > levels.LevelOf(Village)) continue;
-            next.Add(new Project(def, forCompanions));
-            // Món nào lúc này chưa kiếm được thì công trình ấy cứ chờ, không giữ chân các công trình sau.
-            if (def.ChiPhi.All(c => Stock.InStock(c.Key) >= c.Value || CanBeFound(c.Key))) counted++;
+            if (def.ChiPhi.All(c => Stock.InStock(c.Key) >= c.Value || CanBeFound(c.Key))) next.Add(new Project(def, forCompanions));
         }
         return next;
     }
@@ -53,17 +53,18 @@ internal sealed class CompanionPlans(GameData data, GameState game, LevelSystem 
     /// <summary>Lớp có món đồ cũ, để người chơi tự tìm thấy.</summary>
     public static bool IsLastLayer(Ruin ruin) => ruin.Lop == ruin.Def.Lop.Count - 1;
 
-    /// <summary>Công trình đầu tiên đủ hàng, mà dựng nó không lấy mất phần đang để dành cho công trình đứng trước.</summary>
-    public Project? Ready()
+    /// <summary>Các công trình đủ hàng, mà dựng nó không lấy mất phần đang để dành cho công trình đứng trước.</summary>
+    public IEnumerable<Project> Ready()
     {
-        if (PlacedToday() >= data.BanChoi.DungMoiNgay) return null;
+        if (PlacedToday() >= data.BanChoi.DungMoiNgay) yield break;
         Dictionary<string, int> kept = [];
         foreach (Project project in Next())
         {
+            Dictionary<string, int> before = new(kept);
             foreach ((string item, int amount) in project.Def.ChiPhi) kept[item] = kept.GetValueOrDefault(item) + amount;
-            if (project.Def.ChiPhi.Keys.All(item => Stock.InStock(item) >= kept[item])) return project;
+            if (project.Def.ChiPhi.Keys.All(item => Stock.InStock(item) >= kept[item])) yield return project;
+            else if (HasNoRoomFor(project.Def)) kept = before;
         }
-        return null;
     }
 
     private int PlacedToday() => Regions.SelectMany(r => r.State.CongTrinhList).Count(c => c.DemDaQua == 0 && !data.CongTrinh[c.Loai].IsFinished(0));
@@ -76,7 +77,13 @@ internal sealed class CompanionPlans(GameData data, GameState game, LevelSystem 
     /// <summary>Phần trong kho không để dành cho việc gì, đem bán được.</summary>
     public int Surplus(string item) => Math.Max(0, Stock.InStock(item) - Needed(item));
 
-    private int Needed(string item) => Next().Sum(p => p.Def.ChiPhi.GetValueOrDefault(item));
+    /// <summary>
+    /// Kho đã đầy mà vẫn thiếu hàng cho công trình này. Để dành tiếp cũng vô ích, nên nhường hàng cho công trình sau hoặc đem bán, kho
+    /// vơi rồi gom lại.
+    /// </summary>
+    private bool HasNoRoomFor(CongTrinh def) => def.ChiPhi.Any(c => c.Value - Stock.InStock(c.Key) is > 0 and var missing && Stock.RoomFor(c.Key) < missing);
+
+    private int Needed(string item) => Next().Where(p => !HasNoRoomFor(p.Def)).Sum(p => p.Def.ChiPhi.GetValueOrDefault(item));
 
     /// <summary>Phần kiếm thêm để bán, nhiều dần theo số ngày kể từ chuyến thuyền trước.</summary>
     private int ToSell(string item) => data.Thuyen.ThuMua.ContainsKey(item) && !calendar.BoatIsHere ? data.BanChoi.DuTru * calendar.DaysSinceBoat : 0;

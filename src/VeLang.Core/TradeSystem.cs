@@ -8,7 +8,9 @@ internal sealed class TradeSystem(
     GameData data, GameState game, TrangThaiVung here, CalendarSystem calendar, VillageStock stock, BagSystem bag, IReadOnlyList<Region> regions, List<IGameEvent> events)
 {
     /// <summary>Ô này là bến và hôm nay có thuyền.</summary>
-    public bool CanTrade(Tile t) => data.BanDo[here.BanDo].BenDo == t && calendar.BoatIsHere;
+    public bool IsPier(Tile t) => data.BanDo[here.BanDo].BenDo == t;
+
+    public bool CanTrade(Tile t) => IsPier(t) && calendar.BoatIsHere;
 
     /// <summary>Chỉ gọi khi người chơi đang ở bến có thuyền.</summary>
     public Result Check(ICommand command) => command switch

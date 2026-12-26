@@ -25,5 +25,8 @@
   "ban_choi.an": "An", "ban_choi.binh": "Bình", "ban_choi.cuc": "Cúc",
   "ban_choi_noi.chat_cay": "Cây này đốn được rồi", "ban_choi_noi.cat_co": "Cắt cỏ tranh lợp mái", "ban_choi_noi.tuoi": "Để tớ tưới hàng này", "ban_choi_noi.gat": "Chín rồi, gặt thôi!", "ban_choi_noi.nhat": "Gom lại đã", "ban_choi_noi.cat_kho": "Mang về kho đây", "ban_choi_noi.dung_nha": "Đủ gỗ rồi, dựng nhà thôi!", "ban_choi_noi.phu_dung": "Đóng cái cột này đã", "ban_choi_noi.cham_ruong": "Nhổ ít cỏ cho cây", "ban_choi_noi.gieo": "Gieo luống này nhé", "ban_choi_noi.don_nen": "Dọn cái nền này xem sao", "ban_choi_noi.cho_an": "Cho gà ăn cái đã", "ban_choi_noi.mua_ban": "Thuyền về rồi, ra bến thôi", "ban_choi_noi.phoi": "Lúa này phải phơi đã", "ban_choi_noi.di_dao": "Đi một vòng xem sao", "ban_choi_noi.ngoi_choi": "Nghỉ chân tí đã", "ban_choi_noi.tim_ban": "Cậu đang làm gì đấy?",
   "tin.cung_choi": "{so} bạn chơi máy",
-  "hud.phim_bot": "F9: Chụp chỗ lỗi", "tin.ban_dat_nha": "{ten} vừa đặt móng {nha}", "tin.ban_co_nha": "{ten} đã có nhà riêng", "ban_choi_noi.ban": "Bạn", "tin.da_ghi": "Đã ghi"
+  "hud.phim_bot": "F9: Chụp chỗ lỗi", "tin.ban_dat_nha": "{ten} vừa đặt móng {nha}", "tin.ban_co_nha": "{ten} đã có nhà riêng", "ban_choi_noi.ban": "Bạn", "tin.da_ghi": "Đã ghi",
+  "xem.nha_nguoi_choi": "Nhà mình", "xem.kho_moc1": "Kho", "xem.chuong_ga": "Chuồng gà", "xem.luy_tre": "Lũy tre", "xem.song": "Sông", "xem.cay_da": "Cây đa",
+  "xem.dang_dung": "Đang dựng", "xem.cay_dang_lon": "Cây đang lớn", "xem.ben_do": "Thuyền ghé ngày {ngay}", "nguon.go": "Gỗ: chặt cây", "nguon.rom": "Rơm: cắt cỏ",
+  "chieu_lai.nhan": "{ten}: {viec} x{lan}"
 }

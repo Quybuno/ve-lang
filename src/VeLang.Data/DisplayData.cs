@@ -17,6 +17,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         "am.tieu_de", "am.nhac", "am.nen", "am.dong",
         "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi",
         "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha", "muc_tieu.len_cap", "muc_tieu.ho",
+        "chieu_lai.nhan",
     ];
     private static readonly string[] OtherColors =
         ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho"];
@@ -39,6 +40,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         [
             .. data.CongTrinh.Keys.Select(id => $"cong_trinh.{id}"),
             .. data.CanBang.DungDuoc.Select(id => $"mo_ta.{id}"),
+            .. data.CongTrinh.Keys.Except(data.CanBang.DungDuoc).Concat(data.ODat.Values.Where(o => !o.Di).Select(o => o.Id)).Concat(RuleIds.Sights).Select(id => $"xem.{id}"),
+            .. data.CanBang.DungDuoc.SelectMany(id => data.CongTrinh[id].ChiPhi.Keys).Distinct().Select(item => $"nguon.{item}"),
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
             .. data.DanLang.Keys.Select(id => $"dan_lang.{id}"),
             .. data.DanLang.Values.SelectMany(d => (d.Loi ?? []).Select(line => $"noi.{d.Id}.{line.Id}")),

@@ -41,6 +41,12 @@ public interface ISimulation
     /// <summary>Phím E sẽ làm gì, ở ô nào; null nếu không có gì hoặc người chơi đang làm dở việc khác.</summary>
     Hint? PeekInteract();
 
+    /// <summary>
+    /// Thứ trước mặt khi phím E không có việc gì: id công trình, id ô đất chặn đường, hoặc một trong <see cref="RuleIds.Sights"/>;
+    /// null nếu chẳng có gì.
+    /// </summary>
+    string? LookingAt();
+
     /// <summary>Hàng trong kho mà phím E đang mở để lấy; null nếu không đứng ở cửa kho hoặc tay đang bận.</summary>
     IReadOnlyDictionary<string, int>? StockHere();
 
@@ -194,6 +200,8 @@ public sealed class Simulation : ISimulation
     }
 
     public Hint? PeekInteract() => _here.Actions.Peek();
+
+    public string? LookingAt() => _here.Actions.LookingAt();
 
     public IReadOnlyDictionary<string, int>? StockHere() =>
         PeekInteract() is { ActionId: RuleIds.LayHang, Tile: var door } ? Map.BuildingAtDoor(door)!.Ton : null;

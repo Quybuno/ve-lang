@@ -28,6 +28,8 @@ internal sealed class FieldSystem(GameData data, TrangThaiNguoiChoi player, Tran
         storage.Drop(data.Cay[crop.Cay].Ra, t);
     }
 
+    public bool IsGrowing(Tile t) => CropAt(t) is { } crop && !IsRipe(crop);
+
     public bool CanWater(Tile t) => CropAt(t) is { DaTuoi: false } crop && !IsRipe(crop) && !IsWetAnyway(t);
 
     /// <summary>Gần giếng thì các ô bên cạnh cũng ướt theo, trải ngang trước mặt người tưới.</summary>

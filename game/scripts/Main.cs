@@ -28,6 +28,7 @@ public partial class Main : Node2D
     private VolumePanel _volume = null!;
     private CompanionTags? _tags;
     private CompanionLog? _log;
+    private Replay? _replay;
 
     /// <summary>
     /// Bản cùng chơi thử: có người chơi máy, lưu ở ô riêng. Bật bằng thẻ <c>cung_choi</c> trong khuôn xuất bản,
@@ -62,6 +63,8 @@ public partial class Main : Node2D
             _hud.Block(_display.Chu[news!]);
             return;
         }
+        // Chiếu lại thì chơi trên ván mới, và không ghi đè bản lưu của người chơi.
+        if ((_replay = Replay.FromCommandLine(_display, _hud)) != null) _sim = Simulation.NewGame(data);
         Pictures pictures = new();
         Icons icons = new(_display, pictures);
         _world = GetNode<WorldView>("World");
@@ -95,7 +98,7 @@ public partial class Main : Node2D
 
     public override void _Notification(int what)
     {
-        if (what == NotificationWMCloseRequest && _sim != null) _save.Write(_sim);
+        if (what == NotificationWMCloseRequest && _sim != null && _replay == null) _save.Write(_sim);
     }
 
     public override void _ExitTree() => _log?.Dispose();
@@ -125,9 +128,19 @@ public partial class Main : Node2D
     public override void _PhysicsProcess(double delta)
     {
         if (_sim == null || Paused) return;
+        if (_replay != null)
+        {
+            if (!_replay.Advance(_data, Execute, Step)) GetTree().Quit();
+            return;
+        }
         // Giữ E thì làm tiếp việc kế, trừ việc phải hỏi trước. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
         if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { } hint && !RuleIds.AskingActions.Contains(hint.ActionId)) Work();
-        _sim.Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
+        Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
+    }
+
+    private void Step(MoveInput move)
+    {
+        _sim!.Step(move);
         _player.OnStepped();
         _standing.OnStepped();
         _sound.OnStepped();
@@ -167,7 +180,12 @@ public partial class Main : Node2D
 
     /// <summary>Làm việc mà phím E đang báo, không được thì nói vì sao.</summary>
     /// <returns>Sai nếu có lời báo vì sao không được.</returns>
-    private bool Work() => !_hud.ShowResult(Execute(new Interact()));
+    private bool Work()
+    {
+        Result result = Execute(new Interact());
+        if (result == Result.KHONG_CO_GI && _sim!.LookingAt() is { } sight) _hud.ShowSight(sight);
+        return !_hud.ShowResult(result);
+    }
 
     /// <summary>Hỏi muốn lấy món nào trong kho đang đứng trước.</summary>
     private void ChooseGoods()
@@ -223,7 +241,7 @@ public partial class Main : Node2D
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
             if (cleared.Relic is { } relic) _hud.ShowRelic(relic);
         if (morning || events.Any(e => e is RegionEntered)) _player.OnMovedAway();
-        if (morning && _save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
+        if (morning && _replay == null && _save.Write(_sim) is { } problem) _hud.ShowNews(_display.Chu[problem]);
         _sound.OnEvents(events);
         _log?.OnEvents(events);
         // Đồ trên đất và người thì StandingView vẽ lại từng khung hình, nên nền chỉ cần vẽ lại khi một việc ở ngay vùng này vừa xong.

@@ -178,7 +178,7 @@ public class CompanionTests
         Simulation sim = Simulation.NewGame(Real, withCompanions: true);
         HashSet<string> done = [];
         (int Idle, int All) time = (0, 0);
-        for (int day = 1; day <= 6; day++)
+        for (int day = 1; day <= 8; day++)
         {
             for (int step = 0; step < Real.CanBang.BuocMoiNgay; step++)
             {
