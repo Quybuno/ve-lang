@@ -282,7 +282,8 @@ internal sealed class CompanionSystem(
             RuleIds.ChoAn => region.Animals.CoopDoors().Where(region.Animals.CanFeed),
             RuleIds.DonNen => region.Map.Ruins.Where(r => !CompanionPlans.IsLastLayer(r) && !RuinSystem.IsResting(r, game, region.State) && r.Layer.Ra.Keys.All(i => !IsStorable(i) || CanKeep(i)))
                 .SelectMany(r => r.Def.FootprintAt(r.O)).Where(t => Paths.Neighbors(t).Any(region.Map.IsWalkable)),
-            RuleIds.Nhat => region.State.DongList.Where(d => IsStorable(d.Mon) && IsLoose(region, d)).Select(d => d.O),
+            // Tay đang ôm dở thì chỉ nhặt thêm được cùng món: đống ấy bị người khác lấy trước là chuyện thường, dù ô đó còn món khác.
+            RuleIds.Nhat => region.State.DongList.Where(d => IsStorable(d.Mon) && (Body.Tay == null || Body.Tay.Mon == d.Mon) && IsLoose(region, d)).Select(d => d.O),
             RuleIds.CauCa => FishingSpots(region),
             RuleIds.PhuDung => SitesToHammer(region),
             RuleIds.ChamRuong => crops.Where(c => !IsRipe(c)).Select(c => c.O),
@@ -440,6 +441,12 @@ internal sealed class CompanionSystem(
         // Việc thì đứng cạnh rồi quay mặt vào, dạo chơi và sang vùng khác thì bước hẳn vào ô.
         int stopAt = here && !RuleIds.CompanionPastimes.Contains(plan.Viec) ? 1 : 0;
         Tile goal = here ? plan.O : ExitTo(plan.VungId);
+        // Cây mọc lại, hoặc có nhà vừa đặt đúng chỗ định ra đứng chơi: thôi, chọn chỗ khác.
+        if (here && stopAt == 0 && !Here.Map.IsWalkable(goal))
+        {
+            GiveUp();
+            return;
+        }
 
         for (bool turned = false; ; turned = true)
         {

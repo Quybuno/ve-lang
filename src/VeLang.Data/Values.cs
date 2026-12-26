@@ -37,6 +37,13 @@ public readonly record struct ClockTime(int Minutes) : IComparable<ClockTime>
     public override string ToString() => $"{Minutes / 60:00}:{Minutes % 60:00}";
 }
 
+/// <summary>Một khoảng giờ trong ngày, tính cả giờ đầu, không tính giờ cuối. JSON ghi <c>["HH:MM", "HH:MM"]</c>.</summary>
+[JsonConverter(typeof(ClockRangeConverter))]
+public readonly record struct ClockRange(ClockTime From, ClockTime To)
+{
+    public bool Contains(ClockTime time) => From <= time && time < To;
+}
+
 internal sealed class TileConverter : JsonConverter<Tile>
 {
     public override Tile Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
@@ -98,6 +105,18 @@ internal static class Pair
         if (!whole) return reader.GetDouble();
         return reader.TryGetInt32(out int value) ? value : throw new JsonException("Phải là số nguyên.");
     }
+}
+
+internal sealed class ClockRangeConverter : JsonConverter<ClockRange>
+{
+    public override ClockRange Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+    {
+        ClockTime[] ends = JsonSerializer.Deserialize<ClockTime[]>(ref reader, options) ?? [];
+        return ends.Length == 2 ? new ClockRange(ends[0], ends[1]) : throw new JsonException("Phải có đúng hai giờ, từ và đến.");
+    }
+
+    public override void Write(Utf8JsonWriter writer, ClockRange value, JsonSerializerOptions options) =>
+        JsonSerializer.Serialize<ClockTime[]>(writer, [value.From, value.To], options);
 }
 
 internal sealed class ClockTimeConverter : JsonConverter<ClockTime>

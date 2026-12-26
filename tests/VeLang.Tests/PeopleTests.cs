@@ -58,6 +58,18 @@ public class PeopleTests
         StateCheck.Run(Data, sim.State);
     }
 
+    /// <summary>Người trông gà đi nhặt trứng ở xa mấy cũng tới, nhưng chỉ trứng thôi.</summary>
+    [Theory]
+    [InlineData("trung", false)]
+    [InlineData("go", true)]
+    public void Eggs_are_never_too_far(string item, bool tooFar)
+    {
+        Simulation sim = WithPerson(May);
+        sim.State.DanLangList.Add(new TrangThaiDanLang(Kha, sim.State.DanLang[^1].Nha, StorageDoor, StorageDoor, 0, moiVe: false, viec: null, ngayVe: 1));
+        AddPile(sim, 5, 8, item, 3);
+        Assert.Equal(tooFar, sim.IsTooFarToHaul(new Tile(5, 8)));
+    }
+
     [Fact]
     public void Newcomer_waits_until_the_building_is_done()
     {

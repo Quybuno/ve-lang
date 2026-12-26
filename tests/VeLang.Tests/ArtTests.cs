@@ -55,6 +55,7 @@ public class ArtTests
     [InlineData("dang.quet_san", 48, 96)]
     [InlineData("can_cau", 24, 192)]
     [InlineData("ghe", 10, 5)]
+    [InlineData("khoi_bep", 64, 24)]
     public void Right_picture_passes(string name, int width, int height) => Assert.Null(Problem(name, width, height));
 
     [Theory]
@@ -88,6 +89,8 @@ public class ArtTests
     [InlineData("dang.tuoi", 48, 72)]
     [InlineData("dang.nhay_mua", 48, 96)]
     [InlineData("can_cau", 24, 48)]
+    [InlineData("khoi_bep", 16, 24)]
+    [InlineData("khoi_bep", 64, 32)]
     public void Wrong_picture_is_reported(string name, int width, int height) => Assert.NotNull(Problem(name, width, height));
 
     /// <summary>Null là hình dùng được. Tên phải là khóa mà phần hình có tìm tới.</summary>
@@ -121,6 +124,7 @@ public class ArtTests
         if (name == "phao") return (width, height) == (12, 6) ? null : "phao 6 × 6, hai hình: nổi và chìm";
         if (name == "bien_go") return (width, height) == (24, 22) ? null : "biển gỗ 24 × 22: mép 4, giữa 16, mép 4";
         if (name is "chau_hoa" or "ghe") return width <= 16 && height <= 16 && width % 2 == 0 ? null : "đồ nhỏ, bề ngang chẵn, không quá 16 × 16";
+        if (name == "khoi_bep") return width % TilePx == 0 && width >= 2 * TilePx && width <= 8 * TilePx && height == 24 ? null : "khói bếp xếp 2 tới 8 hình 16 × 24";
         if (name == "thuyen") return width == 5 * TilePx && height >= 2 * TilePx && height <= 4 * TilePx ? null : "thuyền rộng 80, cao 32 tới 64";
         if (Data.DanLang.ContainsKey(name) || name == "nguoi_choi")
             return width is 24 or 96 && height is 32 or 128 ? null : "mỗi hình người 24 × 32, xếp 1 hoặc 4 cột, 1 hoặc 4 hàng";

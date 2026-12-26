@@ -83,6 +83,7 @@ public partial class Main : Node2D
         _standing = GetNode<StandingView>("Standing");
         _motion = new WorkMotion(data, sounds, _sim);
         _standing.Setup(data, _display, pictures, _sim, _player, _motion);
+        GetNode<SpeechView>("Sky/Speech").Setup(data, _display, _sim, _standing);
         _choice = GetNode<ChoicePanel>("Hud/Choice");
         _choice.Setup(icons);
         _bag = GetNode<BagBar>("Hud/Bag");

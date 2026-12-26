@@ -76,7 +76,7 @@ public sealed class SaveFileTests : IDisposable
     public void Newer_save_is_refused_and_left_alone()
     {
         foreach (int d in (int[])[1, 2]) SaveFile.Save(Main, OnDay(d));
-        string newer = File.ReadAllText(Main).Replace("\"phien_ban\":6", "\"phien_ban\":99");
+        string newer = File.ReadAllText(Main).Replace("\"phien_ban\":7", "\"phien_ban\":99");
         File.WriteAllText(Main, newer);
         Assert.Throws<NewerSaveException>(() => SaveFile.Load(Main)); // không lặng lẽ quay về bản cũ
         Assert.Equal(newer, File.ReadAllText(Main));
@@ -87,7 +87,7 @@ public sealed class SaveFileTests : IDisposable
     public void Old_save_is_upgraded_one_version_at_a_time()
     {
         string current = GameStateJson.ToJson(OnDay(4)).Replace("\"ngay\":4", "\"hom\":3");
-        string old = current.Replace("\"phien_ban\":6", "\"phien_ban\":1");
+        string old = current.Replace("\"phien_ban\":7", "\"phien_ban\":1");
         Action<JsonObject>[] upgrades =
         [
             save => { save["ngay"] = save["hom"]!.GetValue<int>(); save.Remove("hom"); },
@@ -147,7 +147,7 @@ public sealed class SaveFileTests : IDisposable
     [InlineData("\"loai\":\"nha_tranh\"", "\"loai\":\"chuong_ga\"")]       // Chú Kha ở chuồng gà
     [InlineData("\"loai\":\"nha_nguoi_choi\"", "\"loai\":\"nha_tranh\"")]  // không còn chỗ ngủ
     [InlineData("\"o\":[3,6]", "\"o\":[3,22]")]
-    [InlineData("\"dem_da_qua\":2", "\"dem_da_qua\":3")]
+    [InlineData("\"dem_da_qua\":2", "\"dem_da_qua\":-1")]
     [InlineData(",\"ton\":{\"go\":0,\"rom\":32,\"ngo\":76,\"trung\":1}", "")]
     [InlineData("\"rom\":32", "\"rom\":-1")]
     [InlineData("\"rom\":32", "\"vang\":32")]
@@ -207,6 +207,29 @@ public sealed class SaveFileTests : IDisposable
         GameState state = GameStateJson.FromJson(Sample.Replace("\"buoc_trong_ngay\": 1482", "\"buoc_trong_ngay\": 50000"));
         StateCheck.Run(shorter, state);
         Assert.Equal(shorter.CanBang.BuocMoiNgay, new Simulation(shorter, state).State.BuocTrongNgay);
+    }
+
+    /// <summary>Nhà tranh từng cần hai đêm, giờ chỉ một. Căn đã xong và căn đang dựng dở đều thành nhà đã xong, hộ mới vẫn về được.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(1)]
+    [InlineData(0)]
+    public void House_from_the_time_it_took_longer_still_works(int nights)
+    {
+        Dictionary<string, string> files = TestWorld.Files();
+        const string house = "data/cong_trinh/nha_tranh.json";
+        files[house] = files[house].Replace("\"so_dem\": 2", "\"so_dem\": 1").Replace("\"khung\", ", "");
+        GameData faster = GameData.Load(files);
+        GameState state = Simulation.NewGame(Data).State;
+        state.CongTrinhList.Add(new TrangThaiCongTrinh(state.IdKe++, "nha_tranh", new Tile(3, 6), nights));
+        state = GameStateJson.FromJson(GameStateJson.ToJson(state));
+        StateCheck.Run(faster, state);
+
+        Simulation sim = new(faster, state);
+        Assert.Equal(Math.Min(nights, 1), sim.State.CongTrinh[^1].DemDaQua);
+        sim.Execute(new Sleep());
+        Assert.Equal("chu_kha", Assert.Single(sim.State.DanLang).Loai);
+        StateCheck.Run(faster, sim.State);
     }
 
     /// <summary>Khối JSON ở mục 7 của kế hoạch, đọc thẳng từ tài liệu để hai bên không bao giờ lệch nhau.</summary>
