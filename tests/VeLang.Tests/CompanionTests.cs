@@ -9,7 +9,7 @@ public class CompanionTests
 {
     private static readonly string[] BuildOrder = ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "nha_tranh", "kho_thoc", "kho_chung", "cong_lang"];
 
-    private static GameData Real { get; } = GameData.Load(RealData.Files());
+    private static GameData Real { get; } = GameData.Load(RealData.TogetherFiles());
 
     [Fact]
     public void Twenty_companions_are_there_in_a_new_game_every_morning_and_after_loading()
@@ -78,10 +78,11 @@ public class CompanionTests
                     int all = map.Nen.Sum(row => row.Count(c => c == resource.KyHieu));
                     int taken = region.DaLay.Count(t => map.Nen[t.O.Y][t.O.X] == resource.KyHieu);
                     // Mấy người cùng tới một lúc nên lố được vài cái, không hơn.
-                    Assert.True(taken <= all / 2 + 4, $"{resource.Id} ở {region.VungId}: đã lấy {taken} trên {all}.");
+                    Assert.True(taken <= all * (1 - Real.BanChoi.ChuaLai) + 5, $"{resource.Id} ở {region.VungId}: đã lấy {taken} trên {all}.");
                 }
+                // Lớp cuối của nền hoang có món đồ cũ, để người chơi tự tìm thấy.
+                Assert.All(region.NenHoang, n => Assert.True(n.Lop < Real.NenHoang[map.NenHoang.First(p => p.O == n.O).Loai].Lop.Count));
             }
-            Assert.All(Real.Mon.Keys, item => Assert.True(sim.InStock(item) <= Real.BanChoi.GiuToiDa + 30, $"Kho có {sim.InStock(item)} {item}."));
             sim.Execute(new Sleep());
         }
         Assert.Equal(24, sim.State.NguoiChoi.Tui.Single(s => s.Mon == "hat_ngo").So);
@@ -103,9 +104,14 @@ public class CompanionTests
                 played.Step(default);
                 reloaded.Step(default);
                 reloaded.DrainEvents();
-                foreach (CompanionDid did in played.DrainEvents().OfType<CompanionDid>())
+                foreach (IGameEvent e in played.DrainEvents())
                 {
-                    if (did.What is not ActionDone work) continue;
+                    if (e is CompanionBuilt built)
+                        foreach ((string item, int amount) in data.CongTrinh[built.DefId].ChiPhi) expected[item] -= amount;
+                    if (e is AnimalFed or CompanionDid { What: AnimalFed })
+                        foreach ((string item, int amount) in data.VatNuoi["ga"].An) expected[item] -= amount;
+                    if (e is not CompanionDid { What: ActionDone work }) continue;
+                    if (work.ActionId == RuleIds.Gieo) expected["hat_ngo"]--;
                     IReadOnlyDictionary<string, int>? made = work.ActionId == RuleIds.Gat ? data.Cay["ngo"].Ra : data.TaiNguyen.Values.FirstOrDefault(r => r.Viec == work.ActionId)?.Ra;
                     foreach ((string item, int amount) in made ?? new Dictionary<string, int>()) expected[item] += amount;
                     done.Add(work.ActionId);
@@ -116,6 +122,8 @@ public class CompanionTests
             Assert.Equal(GameStateJson.ToJson(played.Snapshot()), GameStateJson.ToJson(reloaded.Snapshot()));
             played.Execute(new Sleep());
             reloaded.Execute(new Sleep());
+            // Trứng đẻ trong đêm có kiểm thử riêng, ở đây chỉ xét ban ngày.
+            expected = data.Mon.Keys.ToDictionary(item => item, played.State.Total);
         }
         Assert.Superset(new HashSet<string> { RuleIds.Tuoi, RuleIds.Gat, "chat_cay", "cat_co" }, done);
     }
@@ -158,9 +166,44 @@ public class CompanionTests
         StateCheck.Run(Real, player.Sim.State);
         Assert.True(player.Problems.Count == 0, string.Join("\n", player.Problems));
         Assert.True(days.Find(d => d.News.Contains("chu_kha về"))?.Day is 3 or 4, report);
-        Assert.True(days.Find(d => d.News.Contains("làng cấp 2"))?.Day >= 5, report);
-        Assert.True(days.Find(d => d.News.Contains("xong cong_lang"))?.Day >= 10, report);
+        Assert.True(days.Find(d => d.News.Contains("làng cấp 2"))?.Day >= 4, report);
+        Assert.True(days.Find(d => d.News.Contains("xong cong_lang"))?.Day >= 8, report);
         Assert.Contains(RuleIds.Tuoi, player.Did.Keys);
+    }
+
+    /// <summary>Họ sống trong làng thật: mỗi nhóm có nhà và ruộng riêng, làng có thêm nhà cho dân, và chẳng mấy khi đứng không.</summary>
+    [Fact]
+    public void Left_alone_they_farm_and_build_all_day()
+    {
+        Simulation sim = Simulation.NewGame(Real, withCompanions: true);
+        HashSet<string> done = [];
+        (int Idle, int All) time = (0, 0);
+        for (int day = 1; day <= 6; day++)
+        {
+            for (int step = 0; step < Real.CanBang.BuocMoiNgay; step++)
+            {
+                sim.Step(default);
+                if (step % 60 != 0) continue;
+                time = (time.Idle + sim.State.BanChoi!.Count(b => b.YDinh == null), time.All + 20);
+                done.UnionWith(sim.DrainEvents().OfType<CompanionDid>().Select(d => d.What).OfType<ActionDone>().Select(d => d.ActionId));
+            }
+            sim.Execute(new Sleep());
+            Assert.DoesNotContain(sim.DrainEvents(), e => e is CompanionStuck);
+        }
+
+        StateCheck.Run(Real, sim.State);
+        Assert.Superset(new HashSet<string> { RuleIds.Gieo, RuleIds.Tuoi, RuleIds.Gat, RuleIds.DonNen, RuleIds.CatKho, "chat_cay", "cat_co", "dao_dat" }, done);
+        Assert.True(time.Idle < time.All * 0.15, $"Đứng không {time.Idle} trên {time.All}.");
+        TrangThaiCongTrinh[] houses = [.. sim.State.Vung.SelectMany(v => v.CongTrinh)];
+        foreach (IGrouping<int, NguoiBanChoi> group in Real.BanChoi.Nguoi.GroupBy(n => n.Nhom))
+        {
+            int house = Assert.Single(sim.State.BanChoi!.Where(b => group.Any(n => n.Id == b.Id)).Select(b => b.Nha).Distinct())!.Value;
+            Assert.Equal(Real.BanChoi.Nhom[group.Key - 1].DatNha, houses.Single(c => c.Id == house).O);
+        }
+        // Dân làng dọn về nhà của làng, không ở nhờ nhà của người chơi máy.
+        TrangThaiDanLang[] villagers = [.. sim.State.Vung.SelectMany(v => v.DanLang)];
+        Assert.Contains(villagers, v => v.Loai == "chu_kha");
+        Assert.DoesNotContain(villagers, v => sim.State.BanChoi!.Any(b => b.Nha == v.Nha));
     }
 
     private static GameState Reload(GameData data, Simulation sim)

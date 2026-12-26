@@ -97,11 +97,12 @@ public static class StateCheck
         string where = $"ban_choi {companion.Id}";
         Require(data.BanChoi.Nguoi.Any(n => n.Id == companion.Id) && companion is { Hat: > 0, Cho: >= 0, SoViec: >= 0 }, where);
         CheckPlayer(data, state, companion.Than, where);
+        Require(companion.Nha == null || state.VungList.Exists(v => v.CongTrinhList.Exists(c => c.Id == companion.Nha && data.CongTrinh[c.Loai].Nguoi != null)), $"{where}: nha");
         Require(companion.Than.DangLam == null || companion.YDinh != null, $"{where}: dang_lam");
         if (companion.YDinh is not { } plan) return;
         BanDo? map = data.BanDo.Values.FirstOrDefault(m => (m.LangId, m.VungId) == (companion.Than.LangId, plan.VungId));
         Require(map != null && plan.Buoc >= 0 && plan.O is { X: >= 0, Y: >= 0 } && plan.O.X < map.KichThuoc.Cols && plan.O.Y < map.KichThuoc.Rows
-            && (RuleIds.CompanionPastimes.Contains(plan.Viec) || data.CanBang.GiayLam.ContainsKey(plan.Viec)), $"{where}: y_dinh");
+            && (RuleIds.CompanionPastimes.Contains(plan.Viec) || RuleIds.CompanionWork.Contains(plan.Viec) || data.CanBang.GiayLam.ContainsKey(plan.Viec)), $"{where}: y_dinh");
     }
 
     private static bool IsAmount(GameData data, string item, int amount) => data.Mon.ContainsKey(item) && amount > 0;

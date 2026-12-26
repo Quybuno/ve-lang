@@ -3,9 +3,10 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Phím E, mục 3 của MILESTONE_1_PLAN.md: chọn việc, đếm thời gian, làm xong mới tính kết quả.</summary>
+/// <param name="ownSeconds">Mỗi việc mất mấy giây, thay cho <c>giay_lam</c> chung.</param>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
-    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, HaulSystem hauls, TradeSystem trade, TalkSystem talk, List<IGameEvent> events)
+    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, HaulSystem hauls, TradeSystem trade, TalkSystem talk, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds = null)
 {
     public bool IsBusy => player.DangLam != null;
 
@@ -72,7 +73,7 @@ internal sealed class ActionSystem(
     {
         ViecDangLam job = player.DangLam!;
         job = job with { BuocLam = job.BuocLam + 1 };
-        bool done = job.BuocLam >= data.CanBang.StepsFor(job.Viec);
+        bool done = job.BuocLam >= (ownSeconds == null ? data.CanBang.StepsFor(job.Viec) : ownSeconds[job.Viec] * data.CanBang.BuocMoiGiay);
         player.DangLam = done ? null : job;
         // Kiểm lại điều kiện, vì mọi thứ có thể đã đổi trong lúc làm.
         if (done && ActionsAt(job.O).Contains(job.Viec)) Finish(job.Viec, job.O);

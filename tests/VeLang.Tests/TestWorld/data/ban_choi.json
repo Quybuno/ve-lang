@@ -1,11 +1,20 @@
 {
   "chua_lai": 0.5,
-  "giu_toi_da": 60,
+  "du_tru": 20,
+  "chua_xu": 0,
+  "du_xu": 1000,
+  "dung_moi_ngay": 2,
   "tranh_nguoi_choi": 3,
   "giay_ket": 60,
+  "giay_lam": {"chat_cay": 2, "cat_co": 1, "gieo": 1, "tuoi": 1, "gat": 1, "don_nen": 1, "cho_an": 1, "phoi": 1, "nhat": 0.5, "cat_kho": 0.5, "phu_dung": 3, "cham_ruong": 2},
+  "giay_moc_lai": 10,
+  "ban_dau": {"hat_ngo": 2},
+  "nha_ban": "nha_tranh",
+  "du_dinh": ["nha_tranh", "nha_ban"],
+  "nhom": [{"dat_nha": [3, 13], "ruong": {"o": [13, 14], "kich_thuoc": [6, 4]}}],
   "nguoi": [
-    {"id": "an", "giay_nghi": [0.5, 2], "so_viec": 6, "thich": {"chat_cay": 4, "cat_co": 1, "di_dao": 1}},
-    {"id": "binh", "giay_nghi": [0.5, 1.5], "so_viec": 8, "thich": {"tuoi": 4, "cat_co": 2, "gat": 3, "ngoi_choi": 1}},
-    {"id": "cuc", "giay_nghi": [2, 4], "so_viec": 2, "thich": {"cat_co": 1, "tim_ban": 2, "di_dao": 1}}
+    {"id": "an", "nhom": 1, "giay_nghi": [0.5, 2], "thich": {"chat_cay": 4, "cat_co": 1, "di_dao": 1}},
+    {"id": "binh", "nhom": 1, "giay_nghi": [0.5, 1.5], "thich": {"tuoi": 4, "gieo": 3, "gat": 3, "ngoi_choi": 1}},
+    {"id": "cuc", "nhom": 1, "giay_nghi": [2, 4], "thich": {"cat_co": 1, "tim_ban": 2, "di_dao": 1}}
   ]
 }

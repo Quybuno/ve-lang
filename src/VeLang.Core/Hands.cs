@@ -8,7 +8,8 @@ namespace VeLang.Core;
 /// </summary>
 internal sealed class Hands
 {
-    public Hands(GameData data, GameState game, Region region, TrangThaiNguoiChoi player, CalendarSystem calendar, HelpSystem help, IReadOnlyList<Region> all, List<IGameEvent> events)
+    /// <param name="ownSeconds">Mỗi việc mất mấy giây, thay cho <c>giay_lam</c> chung.</param>
+    public Hands(GameData data, GameState game, Region region, TrangThaiNguoiChoi player, CalendarSystem calendar, HelpSystem help, IReadOnlyList<Region> all, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds = null)
     {
         TrangThaiVung state = region.State;
         VillageMap map = region.Map;
@@ -19,7 +20,7 @@ internal sealed class Hands
         Drying = new DryingSystem(player, state, map, Storage, calendar);
         Resources = new ResourceSystem(game, state, map, region.Access, Storage, calendar);
         Actions = new ActionSystem(data, player, map, Movement, Storage, Resources, new RuinSystem(game, state, map, Movement, Storage, events), Fields, Drying,
-            region.Animals, region.Hauls, new TradeSystem(data, game, state, calendar, region.Stock, Bag, all, events), new TalkSystem(data, game, state, calendar, Bag, region.Villagers), events);
+            region.Animals, region.Hauls, new TradeSystem(data, game, state, calendar, region.Stock, Bag, all, events), new TalkSystem(data, game, state, calendar, Bag, region.Villagers), events, ownSeconds);
     }
 
     public BagSystem Bag { get; }

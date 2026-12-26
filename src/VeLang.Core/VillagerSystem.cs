@@ -49,7 +49,7 @@ internal sealed class VillagerSystem(
         foreach (TrangThaiCongTrinh house in state.CongTrinhList)
         {
             CongTrinh def = data.CongTrinh[house.Loai];
-            if (def.Nguoi == null || !def.IsFinished(house.DemDaQua) || state.DanLangList.Exists(v => v.Nha == house.Id)) continue;
+            if (def.Nguoi == null || !def.IsFinished(house.DemDaQua) || state.DanLangList.Exists(v => v.Nha == house.Id) || game.BanChoiList.Exists(b => b.Nha == house.Id)) continue;
             DanLang? newcomer = data.DanLang.Values
                 .Where(d => d.VeKhi is { } when && VillageHas(when.CongTrinh) && !game.VungList.Exists(r => r.DanLangList.Exists(v => v.Loai == d.Id)))
                 .MinBy(d => d.Id, StringComparer.Ordinal);

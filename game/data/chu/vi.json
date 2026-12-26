@@ -81,10 +81,10 @@
   "ban_choi_noi.gat": "Chín rồi, gặt thôi!|Bắp này mẩy quá|Gặt đỡ một tay nhé",
   "ban_choi_noi.nhat": "Gom lại đã|Nhặt cho gọn nào",
   "ban_choi_noi.cat_kho": "Mang về kho đây|Nặng phết!|Tránh đường cho tớ với",
-  "ban_choi_noi.di_dao": "Đi một vòng xem sao|Làng mình đẹp thật|Chỗ kia có gì nhỉ?|Để xem dọn tới đâu rồi",
+  "ban_choi_noi.dung_nha": "Đủ gỗ rồi, dựng nhà thôi!|Đặt nền chỗ này nhé|Ra xem đất dựng nhà nào", "ban_choi_noi.phu_dung": "Đóng cho chắc cái đã|Giữ hộ tớ cây kèo|Chỗ này phải buộc lại", "ban_choi_noi.cham_ruong": "Nhổ ít cỏ cho cây|Vun gốc cho khỏi đổ|Cây lên tốt quá", "ban_choi_noi.gieo": "Gieo luống này nhé|Xuống giống kẻo muộn|Mỗi lỗ một hạt", "ban_choi_noi.don_nen": "Dọn cái nền này xem sao|Đá vụn này kê nền được|Dưới này có gì nhỉ?", "ban_choi_noi.cho_an": "Cho gà ăn cái đã|Cục cục cục, ra ăn nào", "ban_choi_noi.mua_ban": "Thuyền về rồi, ra bến thôi|Bán bớt hàng dư nhé|Mua ít hạt giống nào", "ban_choi_noi.phoi": "Lúa này phải phơi đã|Trải ra cho mau khô", "ban_choi_noi.di_dao": "Đi một vòng xem sao|Làng mình đẹp thật|Chỗ kia có gì nhỉ?|Để xem dọn tới đâu rồi",
   "ban_choi_noi.ngoi_choi": "Nghỉ chân tí đã|Gốc đa mát quá|Làm bát nước chè nhỉ",
   "ban_choi_noi.tim_ban": "Cậu đang làm gì đấy?|Cần tớ giúp không?|Làm khéo thế!",
   "tin.cung_choi": "{so} bạn chơi máy đang ở trong làng cùng bạn",
   "hud.phim_bot": "F9: Chụp chỗ lỗi    F8: Mở nhật ký",
-  "ban_choi_noi.ban": "Bạn", "tin.da_ghi": "Đã chụp và ghi chỗ này vào nhật ký, F8 để mở"
+  "tin.ban_dat_nha": "{ten} vừa đặt móng {nha}", "tin.ban_co_nha": "{ten} đã có nhà riêng", "ban_choi_noi.ban": "Bạn", "tin.da_ghi": "Đã chụp và ghi chỗ này vào nhật ký, F8 để mở"
 }

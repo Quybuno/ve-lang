@@ -39,6 +39,8 @@ internal sealed class RuinSystem(GameState game, TrangThaiVung state, VillageMap
         events.Add(new RuinLayerCleared(ruin.O, ruin.Lop, allDone ? ruin.DoCu : null));
     }
 
-    private bool IsResting(Ruin ruin) =>
+    private bool IsResting(Ruin ruin) => IsResting(ruin, game, state);
+
+    public static bool IsResting(Ruin ruin, GameState game, TrangThaiVung state) =>
         ruin.Def.QuaDem && state.NenHoangList.Exists(n => n.O == ruin.O && n.NgayXongLop == game.Ngay);
 }

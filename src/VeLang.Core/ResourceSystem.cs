@@ -27,6 +27,19 @@ internal sealed class ResourceSystem(
         }
     }
 
+    /// <summary>Có đông người chơi máy: thứ bị lấy lâu nhất mà chỗ đó đang trống thì mọc lại ngay giữa ngày.</summary>
+    /// <param name="isBusy">Có người đứng ở đó hoặc ngay cạnh.</param>
+    /// <returns>Ô vừa mọc, null nếu chưa chỗ nào mọc được.</returns>
+    public Tile? GrowOldest(Func<Tile, bool> isBusy)
+    {
+        TaiNguyenDaLay? oldest = state.DaLayList.Find(taken => !IsOccupied(taken.O) && !isBusy(taken.O)
+            && (map.OriginalResourceAt(taken.O)!.Di || access.StaysOpen([taken.O], [])));
+        if (oldest == null) return null;
+        state.DaLayList.Remove(oldest);
+        map.Refresh();
+        return oldest.O;
+    }
+
     private bool IsDue(MocLai? again, TaiNguyenDaLay taken) =>
         again != null && (again.SauMua && calendar.IsRaining || again.SoDem is { } nights && game.Ngay + 1 - taken.Ngay >= nights);
 
