@@ -1,0 +1,105 @@
+namespace VeLang.Data;
+
+/// <summary>
+/// Lúc nào phát tiếng gì, to chừng nào: <c>data/tieng.json</c>. Tách khỏi <see cref="GameData"/> để lõi không bao giờ thấy tiếng.
+/// Mọi <c>am</c> tính bằng dB so với tệp gốc, 0 là giữ nguyên. Tên tệp không kèm đuôi, nằm ở <c>game/audio</c>.
+/// </summary>
+/// <param name="Tieng">Tiếng của một việc vừa xảy ra. Khóa có dạng ở <see cref="KnownKeys"/>; khóa nào không khai thì việc đó im lặng.</param>
+/// <param name="Nen">Tiếng nền lặp mãi khi còn đúng lúc.</param>
+/// <param name="Diem">Tiếng thỉnh thoảng mới có, như chim, gà, ếch.</param>
+public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOnlyList<TiengNen> Nen, IReadOnlyList<TiengDiem> Diem, NhacNen Nhac)
+{
+    internal const string File = "data/tieng.json";
+
+    /// <summary>Đang làm việc này, việc này vừa có kết quả, chân đang bước trên nền này.</summary>
+    public const string Lam = "lam.", Xong = "xong.", Buoc = "buoc.";
+
+    public const string DatXuong = "dat_xuong", DatNha = "dat_nha", Xu = "xu", Nut = "nut", MoBang = "mo_bang", KhongDuoc = "khong_duoc",
+        Sang = "sang", NhaXong = "nha_xong", DanVe = "dan_ve", LenCap = "len_cap", DoCu = "do_cu";
+
+    /// <summary>Mọi tên tệp được nhắc tới, mỗi tên một lần.</summary>
+    public IEnumerable<string> Files =>
+        Tieng.Values.SelectMany(t => t.Tep).Concat(Nen.Select(n => n.Tep)).Concat(Diem.SelectMany(d => d.Tep)).Concat(Nhac.Bai.Select(b => b.Tep)).Distinct();
+
+    /// <exception cref="DataException">Thiếu tệp, khóa lạ, hoặc nhắc tới id không có.</exception>
+    public static SoundData Load(IReadOnlyDictionary<string, string> files, GameData data)
+    {
+        List<DataError> errors = [];
+        SoundData? sounds = new JsonFiles(files, errors).Read<SoundData>(File);
+        if (sounds == null) throw new DataException(errors);
+
+        HashSet<string> known = [.. KnownKeys(data)], regions = [.. data.BanDo.Values.Select(m => m.VungId)];
+        foreach ((string key, Tieng sound) in sounds.Tieng)
+        {
+            if (!known.Contains(key)) Add($"tieng.{key}", "Không có việc nào phát tiếng này.");
+            if (sound.Tep.Count == 0) Add($"tieng.{key}.tep", "Phải có ít nhất một tệp.");
+            if (sound.Nhip <= 0) Add($"tieng.{key}.nhip", "Phải lớn hơn 0.");
+            if (sound.Cho < 0) Add($"tieng.{key}.cho", "Không được âm.");
+        }
+        for (int i = 0; i < sounds.Nen.Count; i++) CheckTime($"nen[{i}]", sounds.Nen[i].Khi);
+        for (int i = 0; i < sounds.Diem.Count; i++)
+        {
+            TiengDiem call = sounds.Diem[i];
+            if (call.Tep.Count == 0) Add($"diem[{i}].tep", "Phải có ít nhất một tệp.");
+            CheckRange($"diem[{i}].cach", call.Cach);
+            CheckTime($"diem[{i}]", call.Khi);
+            if (call.Gan is not { } near) continue;
+            if (!data.VatNuoi.ContainsKey(near.VatNuoi)) Add($"diem[{i}].gan.vat_nuoi", $"Không có vật nuôi \"{near.VatNuoi}\".");
+            if (near.Tam <= 0) Add($"diem[{i}].gan.tam", "Phải lớn hơn 0.");
+        }
+        CheckRange("nhac.nghi", sounds.Nhac.Nghi);
+        for (int i = 0; i < sounds.Nhac.Bai.Count; i++) CheckTime($"nhac.bai[{i}]", sounds.Nhac.Bai[i].Khi);
+
+        if (errors.Count > 0) throw new DataException(errors);
+        return sounds;
+
+        void Add(string key, string problem) => errors.Add(new DataError(File, key, problem));
+
+        void CheckRange(string key, IReadOnlyList<double> range)
+        {
+            if (range is not [> 0, _] || range[0] > range[1]) Add(key, "Phải là hai số giây lớn hơn 0, số nhỏ trước.");
+        }
+
+        void CheckTime(string key, KhiPhat? when)
+        {
+            if (when?.Vung is { } region && !regions.Contains(region)) Add($"{key}.khi.vung", $"Không có vùng \"{region}\".");
+            if (when is { Tu: { } from, Den: { } to } && from >= to) Add($"{key}.khi.den", "Phải sau giờ bắt đầu.");
+        }
+    }
+
+    private static IEnumerable<string> KnownKeys(GameData data) =>
+    [
+        .. data.CanBang.GiayLam.Keys.Select(id => Lam + id),
+        .. data.CanBang.GiayLam.Keys.Select(id => Xong + id),
+        .. data.ODat.Values.Where(soil => soil.Di).Select(soil => Buoc + soil.Id),
+        DatXuong, DatNha, Xu, Nut, MoBang, KhongDuoc, Sang, NhaXong, DanVe, LenCap, DoCu,
+    ];
+}
+
+/// <param name="Tep">Nhiều tệp thì mỗi lần lấy một, không lặp lại tệp vừa phát.</param>
+/// <param name="Nhip">Việc kéo dài thì cứ chừng này giây phát lại một lần; không ghi thì chỉ phát lúc bắt đầu.</param>
+/// <param name="Cho">Chờ chừng này giây rồi mới phát, để không đè lên tiếng đi trước.</param>
+public sealed record Tieng(IReadOnlyList<string> Tep, double Am, double? Nhip = null, double Cho = 0);
+
+public sealed record TiengNen(string Tep, double Am, KhiPhat? Khi = null);
+
+/// <param name="Cach">Nghỉ từ mấy tới mấy giây giữa hai lần.</param>
+/// <param name="Gan">Chỉ nghe thấy khi đứng gần, càng xa càng nhỏ.</param>
+public sealed record TiengDiem(IReadOnlyList<string> Tep, double Am, IReadOnlyList<double> Cach, KhiPhat? Khi = null, GanVatNuoi? Gan = null);
+
+/// <param name="Tam">Số ô, xa hơn thì không nghe thấy.</param>
+public sealed record GanVatNuoi(string VatNuoi, double Tam);
+
+/// <param name="Nghi">Khoảng lặng giữa hai bài, từ mấy tới mấy giây.</param>
+public sealed record NhacNen(IReadOnlyList<double> Nghi, IReadOnlyList<TiengNen> Bai);
+
+/// <summary>Điều kiện để phát. Không ghi mục nào thì mục đó thế nào cũng được.</summary>
+/// <param name="Den">Không tính đúng giờ này, trừ 24:00 vì đồng hồ dừng ở đó.</param>
+public sealed record KhiPhat(ClockTime? Tu = null, ClockTime? Den = null, bool? Mua = null, string? Vung = null)
+{
+    private static readonly ClockTime Midnight = new(24 * 60);
+
+    public bool Fits(ClockTime now, bool raining, string region) =>
+        (Tu is not { } from || now >= from) && (Den is not { } to || now < to || to == Midnight)
+        && (Mua is not { } rain || rain == raining) && (Vung == null || Vung == region);
+}

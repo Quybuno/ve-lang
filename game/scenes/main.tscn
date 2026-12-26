@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/WorldView.cs" id="2"]
@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://scripts/ChoicePanel.cs" id="9"]
 [ext_resource type="Script" path="res://scripts/BagBar.cs" id="10"]
 [ext_resource type="Script" path="res://scripts/WeatherView.cs" id="11"]
+[ext_resource type="Script" path="res://scripts/SoundPlayer.cs" id="12"]
+[ext_resource type="Script" path="res://scripts/VolumePanel.cs" id="13"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -45,6 +47,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("11")
+
+[node name="Sound" type="Node" parent="."]
+script = ExtResource("12")
 
 [node name="Hud" type="CanvasLayer" parent="."]
 layer = 2
@@ -267,6 +272,37 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="Close" type="Button" parent="Hud/Choice/Panel/Rows"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Volume" type="CenterContainer" parent="Hud"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("13")
+
+[node name="Panel" type="PanelContainer" parent="Hud/Volume"]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Volume/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Title" type="Label" parent="Hud/Volume/Panel/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 38
+horizontal_alignment = 1
+
+[node name="Items" type="GridContainer" parent="Hud/Volume/Panel/Rows"]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 8
+columns = 3
+
+[node name="Close" type="Button" parent="Hud/Volume/Panel/Rows"]
 layout_mode = 2
 size_flags_horizontal = 4
 

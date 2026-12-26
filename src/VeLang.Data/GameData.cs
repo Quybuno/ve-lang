@@ -26,7 +26,7 @@ public sealed record GameData(
         DanLangFolder = "data/dan_lang/", BanDoFolder = "data/ban_do/";
 
     private static readonly string[] KnownFiles =
-        [CanBangFile, ThoiTietFile, ThuyenFile, CapLangFile, MonFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile];
+        [CanBangFile, ThoiTietFile, ThuyenFile, CapLangFile, MonFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile, SoundData.File];
     private static readonly string[] KnownFolders = [CongTrinhFolder, CayFolder, NenHoangFolder, VatNuoiFolder, DanLangFolder, BanDoFolder];
 
     /// <summary>Bản đồ có sẵn chỗ ngủ cho người chơi hay không.</summary>
