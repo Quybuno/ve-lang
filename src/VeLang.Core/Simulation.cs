@@ -77,6 +77,12 @@ public interface ISimulation
     /// <summary>Người này đang đứng làm gì, null khi đang đi, đang gánh hay chỉ đứng nghỉ.</summary>
     Pose? PoseOf(TrangThaiDanLang villager);
 
+    /// <summary>Hội của làng, từ hôm trước tới hết ngày hội. Null trong ngày thường.</summary>
+    Festival? Festival { get; }
+
+    /// <summary>Người này đang dự hội.</summary>
+    bool IsCelebrating(TrangThaiDanLang villager);
+
     /// <summary>Chỗ người này ngồi lúc nghỉ: trước quán, chưa có quán thì quanh gốc đa.</summary>
     Tile RestingSeat(TrangThaiDanLang villager);
 
@@ -253,6 +259,7 @@ public sealed class Simulation : ISimulation
         SellGoods or BuyItem or BuyAnimal => _here.Actions.CheckTrade(command),
         GiveRelic c => _here.Actions.CheckGive(c.ItemId),
         GiveGift c => _here.Actions.CheckGift(c.ItemId),
+        GiveToFestival c => _here.Actions.IsBusy ? Result.DANG_BAN : OfferedGift(c.GiftId) is { } gift ? _here.Festivals.CheckGift(gift) : Result.KHONG_CO_GI,
         NameAnimal c => _here.Animals.CheckName(c.AnimalId, c.Name),
         TakeTool c => _here.Actions.CheckTakeTool(c.ToolId),
         PutDown => _here.Actions.CheckPutDown(),
@@ -284,6 +291,7 @@ public sealed class Simulation : ISimulation
             case SellGoods or BuyItem or BuyAnimal: _here.Actions.Trade(command); break;
             case GiveRelic c: _here.Actions.Give(c.ItemId); break;
             case GiveGift c: _here.Actions.Gift(c.ItemId); break;
+            case GiveToFestival c: _here.Festivals.Give(OfferedGift(c.GiftId)!); break;
             case NameAnimal c: _here.Animals.Name(c.AnimalId, c.Name); break;
             case TakeTool c: _here.Actions.TakeTool(c.ToolId); break;
             case PutDown: _here.Actions.PutDown(); break;
@@ -306,6 +314,9 @@ public sealed class Simulation : ISimulation
         if (command is PlaceBuilding or MoveBuilding) MakeWayIn(_here);
         return result;
     }
+
+    /// <summary>Thứ góp cho hội này, nếu người trước mặt đang nhận.</summary>
+    private GopHoi? OfferedGift(string id) => TalkHere()?.FestivalGifts.FirstOrDefault(g => g.Id == id);
 
     /// <summary>Những người chơi máy ở lại giúp làng, hoặc riêng một người trong số đó.</summary>
     private IEnumerable<CompanionSystem> Helpers(string? id) => _companions.Where(c => c.Camp == null && (id == null || c.Id == id));
@@ -337,6 +348,10 @@ public sealed class Simulation : ISimulation
 
     public Pose? PoseOf(TrangThaiDanLang villager) =>
         _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.PoseOf(villager);
+
+    public Festival? Festival => _here.Festivals.View;
+
+    public bool IsCelebrating(TrangThaiDanLang villager) => _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.IsCelebrating(villager);
 
     public Tile RestingSeat(TrangThaiDanLang villager) => _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.RestingSeat(villager);
 
@@ -480,7 +495,12 @@ public sealed class Simulation : ISimulation
             foreach (Region region in _regions) region.ChangeSeason();
             _events.Add(new SeasonStarted(_calendar.Season));
         }
-        foreach (Region region in _regions) region.Villagers.Morning();
+        FestivalSystem.ForgetOldGifts(_data, State);
+        foreach (Region region in _regions)
+        {
+            region.Villagers.Morning();
+            region.Festivals.Morning();
+        }
         GatherCompanions();
         foreach (TrangThaiCongTrinh c in unfinished.Where(IsFinished)) _events.Add(new CompanionFinished(c.Chu!, c.Id, c.Loai, c.Chu, Helpers: [c.Chu!]));
         if (Level > levelBefore) _events.Add(new VillageLevelUp(Region.LangId, Level));

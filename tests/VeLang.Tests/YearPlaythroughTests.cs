@@ -88,6 +88,16 @@ public class YearPlaythroughTests
         Assert.Equal(12, player.Sim.State.Vung.Sum(v => v.DanLang.Count));
     }
 
+    /// <summary>
+    /// Ngày hội là chỗ tiêu phần dư sau khi đã dựng đình. Hai hội trước còn đang để dành vật liệu nên người chơi máy chưa góp gì.
+    /// </summary>
+    [Fact]
+    public void Festivals_take_the_surplus()
+    {
+        string[] gifts = [.. Year.Value.Days.SelectMany(d => d.News).Where(n => n.StartsWith("góp "))];
+        Assert.True(gifts.Length >= 2, $"Chỉ góp: {string.Join(", ", gifts)}.\n{Report}");
+    }
+
     /// <summary>Có tối trong mùa, kho còn ít nhất chừng này món đó. Bác Điền hay gặt trước người chơi nên không đếm lượt gặt.</summary>
     private static void Stores(int season, int atLeast, params string[] items) => Assert.All(items, item => Assert.True(
         Year.Value.Days.Skip(season * Season).Take(Season).Any(d => Regex.Match(d.Stock, $@"\b{item} (\d+)") is { Success: true } m && int.Parse(m.Groups[1].Value) >= atLeast),

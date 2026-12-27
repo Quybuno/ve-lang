@@ -105,7 +105,7 @@ internal sealed class ActionSystem(
 
     public Conversation? Talk() =>
         Peek() is not { ActionId: RuleIds.NoiChuyen } hint ? null
-        : _isGuest ? new Conversation(hint.VillagerId!, Lines: [], Relic: null, Tool: null, Gift: null)
+        : _isGuest ? new Conversation(hint.VillagerId!, Lines: [], Relic: null, Tool: null, Gift: null, FestivalGifts: [])
         : talk.At(hint.Tile);
 
     public Result CheckGive(string item) =>

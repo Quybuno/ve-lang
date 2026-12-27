@@ -354,6 +354,44 @@ public sealed record QuaCongCu(string CongCu, int SauNgay);
 /// <param name="OCung">Người nhà của người này: về ở chung một nhà, nên không cần nhà trống, chỉ cần người ấy đang ở làng và nhà còn chỗ.</param>
 public sealed record VeKhi(string CongTrinh, int ThuTu = 0, string? OCung = null);
 
+/// <summary>
+/// Một ngày hội của làng, năm nào cũng có. Chưa đủ công trình thì hôm đó là ngày thường. Hội chỉ để vui: không bắt ai dự, không
+/// thưởng, không mất gì khi bỏ lỡ.
+/// </summary>
+/// <param name="Mua">Mùa có hội.</param>
+/// <param name="Ngay">Ngày thứ mấy trong mùa.</param>
+/// <param name="ChuTri">Người nhắc cả làng từ hôm trước và nhận đồ góp.</param>
+/// <param name="Can">Làng phải dựng xong những công trình này.</param>
+/// <param name="Tai">Hội họp trước công trình này; phải có trong <c>can</c>.</param>
+/// <param name="Buoi">Cả làng làm gì từ mỗi giờ, thay cho lịch của từng người.</param>
+/// <param name="Gop">Những thứ người chơi góp được.</param>
+/// <param name="Bay">Đồ bày ở chỗ hội.</param>
+/// <param name="MoiNha">Sáng hôm sau trước cửa mỗi nhà có người ở có chừng này.</param>
+public sealed record NgayHoi(
+    string Id, string Mua, int Ngay, string ChuTri, IReadOnlyList<string> Can, string Tai, IReadOnlyList<BuoiHoi> Buoi, IReadOnlyList<GopHoi> Gop, IReadOnlyList<DoBay> Bay,
+    IReadOnlyDictionary<string, int>? MoiNha = null) : IDefinition;
+
+/// <summary>Từ giờ này cả làng làm gì.</summary>
+/// <param name="Kieu">Một trong <see cref="RuleIds.FestivalParts"/>.</param>
+/// <param name="Dang">Động tác của mọi người. Null thì đứng chuyện trò.</param>
+/// <param name="Rieng">Động tác riêng của vài người, thay cho <c>Dang</c>.</param>
+/// <param name="Tai">Buổi này dời sang trước công trình khác.</param>
+/// <param name="Cam">Món mọi người cầm trên tay, chỉ phần hình dùng.</param>
+/// <param name="DanDau">Người đi đầu đám rước.</param>
+public sealed record BuoiHoi(ClockTime Tu, string Kieu, string? Dang = null, IReadOnlyDictionary<string, string>? Rieng = null, string? Tai = null, string? Cam = null, string? DanDau = null);
+
+/// <summary>Một thứ người chơi góp cho hội, lấy từ kho của làng hoặc từ tiền. Đổi lại chỗ hội bày đẹp hơn, ngoài ra không được gì.</summary>
+public sealed record GopHoi(string Id, IReadOnlyDictionary<string, int>? Mon = null, int Xu = 0);
+
+/// <param name="Hinh">Tên hình, chỉ phần hình dùng.</param>
+/// <param name="O">Lệch khỏi giữa chỗ hội chừng này ô; vướng thì bày ở ô trống gần đó.</param>
+/// <param name="Tai">Bày trước công trình này thay vì chỗ hội.</param>
+/// <param name="Tren">Bày ngay trên nền công trình, <c>O</c> tính từ ô trên trái của nó.</param>
+/// <param name="Gop">Chỉ có khi người chơi đã góp thứ này.</param>
+/// <param name="Tu">Đúng ngày hội, từ giờ này mới bày. Null là treo sẵn từ lúc lên đèn hôm trước.</param>
+/// <param name="Sang">Tối thì phát sáng, chỉ phần hình dùng.</param>
+public sealed record DoBay(string Hinh, Tile O, string? Tai = null, bool Tren = false, string? Gop = null, ClockTime? Tu = null, bool Sang = false);
+
 /// <param name="Khi">Null thì lúc nào nói cũng hợp.</param>
 public sealed record LoiThoai(string Id, KhiNao? Khi = null);
 
@@ -371,6 +409,8 @@ public sealed record LoiThoai(string Id, KhiNao? Khi = null);
 /// <param name="DaTrao">Món đồ cũ này đã trao rồi.</param>
 /// <param name="ThanThiet">Đã thân với người này từ mức này trở lên.</param>
 /// <param name="GanThuThich">Nhà người này ở gần thứ ghi trong <c>thich_gan</c>.</param>
+/// <param name="Hoi">Hôm nay làng mở hội này.</param>
+/// <param name="TruocHoi">Mai làng mở hội này.</param>
 public sealed record KhiNao(
     int? TuNgay = null,
     int? DenNgay = null,
@@ -384,7 +424,9 @@ public sealed record KhiNao(
     string? DaTrao = null,
     int? ThanThiet = null,
     bool GanThuThich = false,
-    string? TrongMua = null);
+    string? TrongMua = null,
+    string? Hoi = null,
+    string? TruocHoi = null);
 
 public sealed record MucLich(ClockTime Tu, string Lam);
 
@@ -519,6 +561,17 @@ public static class RuleIds
     /// tưới cây, gặt cây chín, xong thì gánh hàng; <c>viec_rieng</c> là chỉ làm việc vặt của mình; <c>tu_hop</c> là ra ngồi chung với cả làng.
     /// </summary>
     public const string LamViec = "lam_viec", DungNha = "dung_nha", ChamVatNuoi = "cham_vat_nuoi", LamRuong = "lam_ruong", ViecRieng = "viec_rieng", Nghi = "nghi", TuHop = "tu_hop", ONha = "o_nha";
+
+    /// <summary>Đang đi hội. Không ghi trong lịch của ai, vì hội thay cho lịch của cả làng.</summary>
+    public const string DiHoi = "di_hoi";
+
+    /// <summary>
+    /// Các kiểu buổi của ngày hội: <c>quanh</c> là đứng quanh chỗ hội làm một việc gì đó; <c>ngoi</c> là ngồi chung chuyện trò;
+    /// <c>keo_co</c> là hai phe kéo co, người còn lại đứng xem; <c>ruoc</c> là nối nhau đi từ chỗ hội ra lối xuống bến rồi về;
+    /// <c>o_nha</c> là ai về nhà nấy.
+    /// </summary>
+    public const string Quanh = "quanh", KeoCo = "keo_co", Ruoc = "ruoc";
+    public static IReadOnlyList<string> FestivalParts { get; } = [Quanh, Ngoi, KeoCo, Ruoc, ONha];
 
     /// <summary>Nơi làm việc vặt: quanh cửa kho, quanh cửa chuồng, quanh xưởng mình trông, cạnh một người khác, trên bờ ruộng cạnh cây đang lớn, trên bờ nước gần nhà mình.</summary>
     public const string GanKho = "kho", GanChuong = "chuong", GanNguoi = "nguoi", GanRuong = "ruong", GanXuong = "xuong", GanNuoc = "nuoc";

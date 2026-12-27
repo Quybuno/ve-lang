@@ -7,10 +7,11 @@ namespace VeLang.Core;
 /// <param name="Relic">Món đồ cũ trong túi mà người này muốn xem, null nếu không có.</param>
 /// <param name="Tool">Công cụ người này đang muốn tặng, null nếu không có.</param>
 /// <param name="Gift">Món trên tay tặng được cho người này hôm nay, null nếu không có.</param>
-public sealed record Conversation(string VillagerId, IReadOnlyList<string> Lines, string? Relic, string? Tool, string? Gift);
+/// <param name="FestivalGifts">Những thứ người này đang nhận góp cho hội sắp tới, chưa góp. Kho hoặc tiền có thể chưa đủ.</param>
+public sealed record Conversation(string VillagerId, IReadOnlyList<string> Lines, string? Relic, string? Tool, string? Gift, IReadOnlyList<GopHoi> FestivalGifts);
 
 /// <summary>Bắt chuyện với dân làng, và đưa đồ cũ để nghe chuyện người từng ở đó.</summary>
-internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung state, CalendarSystem calendar, BagSystem bag, VillagerSystem villagers, FriendshipSystem friends, List<IGameEvent> events)
+internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung state, CalendarSystem calendar, BagSystem bag, VillagerSystem villagers, FriendshipSystem friends, FestivalSystem festivals, List<IGameEvent> events)
 {
     /// <summary>Null nếu trên ô này không có ai để nói chuyện.</summary>
     public Conversation? At(Tile t)
@@ -19,7 +20,7 @@ internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung st
         DanLang def = data.DanLang[person.Loai];
         return new Conversation(def.Id, [.. def.Loi!.Where(l => l.Khi is not { } when || Fits(when, person)).Select(l => l.Id)],
             game.NguoiChoi.TuiList.Find(s => Wants(def, s.Mon))?.Mon, ToolFrom(person),
-            game.NguoiChoi.Tay is { } hand && friends.Accepts(def.Id, hand.Mon) ? hand.Mon : null);
+            game.NguoiChoi.Tay is { } hand && friends.Accepts(def.Id, hand.Mon) ? hand.Mon : null, festivals.OpenGifts(def.Id));
     }
 
     public TrangThaiDanLang? PersonAt(Tile t) =>
@@ -75,6 +76,8 @@ internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung st
             && (when.ChuaCoNguoi is not { } absent || !LivesHere(absent))
             && (when.DaTrao is not { } given || game.DoCuDaTraoList.Contains(given))
             && !(friends.LevelOf(person.Loai) < when.ThanThiet)
+            && (when.Hoi is not { } today || festivals.IsToday(today))
+            && (when.TruocHoi is not { } tomorrow || festivals.IsTomorrow(tomorrow))
             && (!when.GanThuThich || LivesNear(person, data.DanLang[person.Loai].ThichGan!));
     }
 

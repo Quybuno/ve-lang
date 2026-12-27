@@ -51,7 +51,9 @@ public partial class VillagerTalk : Node2D
         if (talking.Length == 0) return;
         int turn = (int)(_time / (TalkSeconds + SilentSeconds));
         TrangThaiDanLang speaker = talking[turn % talking.Length];
-        string[] lines = _display.Chu[$"{RuleIds.TanGau}.{speaker.Loai}"].Split('|');
+        // Ngày hội thì ai cũng nói về hội.
+        string topic = _sim.IsCelebrating(speaker) ? $"reo.{_sim.Festival!.Def.Id}" : $"{RuleIds.TanGau}.{speaker.Loai}";
+        string[] lines = _display.Chu[topic].Split('|');
         Say(speaker, lines[turn / talking.Length % lines.Length]);
     }
 

@@ -14,7 +14,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
     [
         "tin.mo_dau", "tin.cung_choi", "tin.ban_dung_giup", "nhat_ky.kho_lang", "nhat_ky.kho_rieng", "nhat_ky.ban_hang", "nhat_ky.dat_nha", "nhat_ky.xong_nha", "ban_choi_noi.kho_day", "ban_choi_noi.nha_cua", "ban_choi_noi.dat_cua",
         "hoi.nho", "nho.ca_nhom", "nho.tu_do", "nho.ghi_chu", "bang.tieu_de", "bang.giup_lang", "bang.tu_lap", "bang.hom_nay", "bang.gia_tai", "bang.nghi", "bang.dong", "hud.phim_bot", "tin.da_ghi", "ban_choi_noi.ban", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.cong_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "cho.phien", "cho.ngay_thuong", "tin.hop_cho", "tin.cho_lang", "ket.tieu_de", "ket.loi", "ket.xong", "hud.ngay", "ngay.mua_sau", "viec.gieo_moc_lai", "viec.mua_ban_cho", "hud.ngay_mua", "hud.nam", "hud.phim", "hud.phim_tay", "hud.phim_dung",
-        "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi", "nut.nghe_tiep", "nut.dua", "nut.tang", "nut.de_sau", "hoi.dat_ten", "tin.dat_ten", "tin.than_hon", "nut.xong",
+        "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi", "nut.nghe_tiep", "nut.dua", "nut.tang", "nut.gop", "hoi.thieu_gop", "nut.de_sau", "hoi.dat_ten", "tin.dat_ten", "tin.than_hon", "nut.xong",
         "nhan_vat.tieu_de", "nhan_vat.ten", "nhan_vat.guong_mat", "nhan_vat.kieu_toc", "nhan_vat.mau_toc", "nhan_vat.mau_ao", "nhan_vat.non", "nhan_vat.non_khong", "nhan_vat.non_co",
         "nut.ngau_nhien", "nut.ve_lang", "nut.doi_dang",
         "tham.gui_lang", "tham.mo_tep", "tham.ve", "tham.hoi_qua", "tham.ghi_chu_qua", "tham.kho_rong", "tham.loai_tep", "tham.ten_tep_lang", "tham.ten_tep_qua", "tham.dang_tham", "tham.chao",
@@ -25,7 +25,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         "chieu_lai.nhan", "hud.xa_kho", "kho.de_danh", "kho.ghi_chu", "thuyen.de_danh",
     ];
     private static readonly string[] OtherColors =
-        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "xe_day", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao", "chau_hoa", "hoa", "khoi_bep"];
+        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "xe_day", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao", "chau_hoa", "hoa", "khoi_bep", "day_thung"];
 
     /// <summary>Màu của một công trình: tìm theo <c>id.hinh</c> trước, không có thì theo <c>id</c>.</summary>
     public string? BuildingColor(string id, string stage) =>
@@ -69,6 +69,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.BanChoi.Nguoi.Select(n => $"ban_choi.{n.Id}"),
             .. data.BanChoi.Nho.Keys.Select(wish => $"nho.{wish}"),
             .. data.TaiNguyen.Values.Select(r => r.Viec).Concat(RuleIds.CompanionWork).Concat(RuleIds.CompanionPastimes).Concat([RuleIds.CatKho, RuleIds.Phoi]).Distinct().SelectMany(id => (string[])[$"ban_choi_noi.{id}", $"dang.{id}"]),
+            .. data.NgayHoi.Values.SelectMany(f => (string[])[$"tin.truoc_hoi.{f.Id}", $"tin.ngay_hoi.{f.Id}", $"reo.{f.Id}"]),
+            .. data.NgayHoi.Values.SelectMany(f => f.Gop).SelectMany(g => (string[])[$"gop.{g.Id}", $"cam_on.{g.Id}"]),
             .. ErrorCodes.Select(code => $"loi.{code}"),
             .. data.DanLang.Values.Where(d => d.ViecVat?.Any(c => c.Gan == RuleIds.GanNguoi) == true || d.Lich.Any(l => l.Lam == RuleIds.TuHop)).Select(d => $"{RuleIds.TanGau}.{d.Id}"),
             .. OtherTexts,
@@ -81,6 +83,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.ODat.Keys, .. data.TaiNguyen.Keys, .. data.VatNuoi.Keys, .. data.DanLang.Keys,
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
             .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
+            .. data.NgayHoi.Values.SelectMany(f => f.Bay).Select(d => $"hoi.{d.Hinh}"),
             .. data.BanChoi.Nguoi.SelectMany(n => (string[])[$"ban_choi.{n.Id}", $"ban_choi.{n.Id}.toc"]),
             .. data.DangNguoi.MauToc.Select(id => $"mau_toc.{id}"), .. data.DangNguoi.MauAo.Select(id => $"mau_ao.{id}"),
             .. OtherColors,

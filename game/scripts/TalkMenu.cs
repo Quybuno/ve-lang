@@ -7,7 +7,7 @@ using VeLang.Data;
 namespace VeLang.Game;
 
 /// <summary>
-/// Trò chuyện với một người: một câu, nút nghe câu kế, nút đưa món đồ cũ người đó muốn xem, và nút tặng món đang cầm. Người đó có công cụ muốn tặng thì tặng ngay lúc vừa chào. Lần sau lại gần thì nghe
+/// Trò chuyện với một người: một câu, nút nghe câu kế, nút đưa món đồ cũ người đó muốn xem, và nút tặng món đang cầm. Sắp tới hội thì người chủ trì nhận thêm đồ góp. Người đó có công cụ muốn tặng thì tặng ngay lúc vừa chào. Lần sau lại gần thì nghe
 /// tiếp câu chưa nghe, không lặp lại câu vừa rồi.
 /// </summary>
 public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim, ChoicePanel panel, Func<ICommand, Result> execute)
@@ -33,6 +33,7 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
         if (sim.TalkHere() is not { } talk) return choices;
         if (talk.Relic is { } relic) choices.Add(new Choice(display.Text("nut.dua", ("mon", display.Item(relic))), "", () => Give(relic), $"mon.{relic}"));
         if (talk.Gift is { } gift) choices.Add(new Choice(display.Text("nut.tang", ("mon", display.Item(gift))), "", () => GiveGift(gift), $"mon.{gift}"));
+        choices.AddRange(talk.FestivalGifts.Select(g => new Choice(display.Text("nut.gop", ("ten", display.Chu[$"gop.{g.Id}"]), ("gia", PriceOf(g))), "", () => GiveToFestival(g))));
         if (talk.Lines.Count > 1) choices.Add(new Choice(display.Chu["nut.nghe_tiep"], "", () => SayNext(talk)));
         return choices;
     }
@@ -71,6 +72,21 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
         _text = display.Chu[$"qua.{before.VillagerId}.{(liked ? "thich" : "khac")}"];
         _unlocked = sim.TalkHere()?.Lines.Except(before.Lines).FirstOrDefault();
     }
+
+    /// <summary>Ví dụ "10 gạo, 50 xu".</summary>
+    private string PriceOf(GopHoi gift)
+    {
+        string goods = display.Goods(gift.Mon ?? new Dictionary<string, int>()), money = gift.Xu > 0 ? display.Text("hud.xu", ("xu", gift.Xu)) : "";
+        return string.Join(", ", new[] { goods, money }.Where(part => part != ""));
+    }
+
+    /// <summary>Chưa đủ thì người ta nói còn thiếu gì, không mất gì.</summary>
+    private void GiveToFestival(GopHoi gift) => _text = execute(new GiveToFestival(gift.Id)) switch
+    {
+        Result.OK => display.Chu[$"cam_on.{gift.Id}"],
+        Result.THIEU_XU => display.Text("hoi.thieu_gop", ("mon", display.Text("hud.xu", ("xu", gift.Xu - sim.State.Xu)))),
+        _ => display.Text("hoi.thieu_gop", ("mon", display.Goods(gift.Mon!.Where(g => sim.InStock(g.Key) < g.Value).ToDictionary(g => g.Key, g => g.Value - sim.InStock(g.Key))))),
+    };
 
     private void Give(string relic)
     {

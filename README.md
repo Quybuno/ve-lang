@@ -40,6 +40,7 @@ Game tự lưu mỗi khi sang ngày mới và khi đóng cửa sổ, nên cứ t
 - Làng lên cấp 2 thì chỗ hở ở lũy tre phía bắc đi được lên đồi: có tre, đá, rau rừng. Có cầu gỗ ở cuối đường phía đông thì sang được cánh đồng bên kia sông.
 - Có chợ thì ngày phiên bán được giá hơn thuyền. Hàng để được thì cứ chờ phiên.
 - Dựng xong đình làng là trọn câu chuyện, sau đó chơi tiếp bao lâu cũng được.
+- Mỗi mùa có một ngày hội: hội làng (8 xuân, cần đình), đêm hoa sen (12 hạ, cần ao cá), rước đèn Trung thu (14 thu, cần quán nước), chợ Tết (14 đông, cần chợ và bếp làng). Từ hôm trước, ghé bà Tơ để góp thêm đồ bày hội nếu muốn. Bỏ lỡ cũng không sao, năm sau lại có.
 - Lát đường gạch, đào mương thì giữ chuột rồi rê một mạch.
 - Người trong làng thích những món khác nhau. Ôm một món trên tay rồi lại bắt chuyện để tặng.
 
