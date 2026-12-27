@@ -34,7 +34,7 @@ Mốc 3 đã làm xong nhưng chủ dự án chưa nghiệm thu, và chưa có b
 
 | Câu | Cần trước đợt |
 |---|---|
-| Năm người chưa có hồ sơ là ai, làm nghề gì (bác Điền đang là người thứ sáu, `[đề xuất]`) | Bốn |
+| Năm người chưa có hồ sơ là ai, làm nghề gì (bác Điền đang là người thứ sáu, `[đề xuất]`). Chưa có câu trả lời, đang dùng năm người ở mục 7.2 | Bốn |
 | Lịch ngày hội của dân làng | Năm |
 
 ## 3. Luật của đợt một
@@ -151,7 +151,56 @@ Cả mục này là `[đề xuất]`, làm xong 27/12/2026.
 - Sau khi mua trâu (khoảng ngày 38) không còn gì lớn để dựng, nên mùa đông vẫn chưa có công trình hay người mới.
 - Sang xuân năm hai số xu dư lại lên khoảng 650. Nhà ngói, chợ và đình ở cấp 4, 5 là chỗ tiêu.
 
-## 7. Rủi ro
+## 7. Đợt bốn: làng cấp 4 và 5
+
+Cả mục này là `[đề xuất]`, làm xong 27/12/2026.
+
+### 7.1 Vùng và công trình
+
+| Thứ mới | Luật |
+|---|---|
+| `doi_tre` | Lối đi ở chỗ hở của lũy tre phía bắc, mở khi làng lên cấp 2. Có tre, gỗ, mỏ đá, rau rừng |
+| `dong_ben_song` | Mở khi có `cau_go`. Ruộng cạn, ruộng nước và đất dựng xóm thứ hai |
+| `cau_go` | Chỉ đặt được đúng chỗ cuối đường phía đông; đang dựng thì chưa qua được |
+| `nha_ngoi_ba_gian` | Đón một hộ như nhà tranh, đủ chỗ cho cả nhà bốn người |
+| `bep_lang` | Xưởng: gạo ra cơm trắng, gạo với đậu ra bánh chưng, đậu ra tương |
+| `cho_lang` | Ngày phiên (bốn, năm ngày mỗi mùa) mua giá hơn thuyền một phần tư. Ngày thường phải có người ngồi chợ mới mua bán được, theo giá thuyền. Chỉ chợ mua cơm, bánh chưng, tương |
+| `dinh_lang` | Dựng 6 đêm. Sáng dựng xong thì hiện lời kết một lần, rồi chơi tiếp tự do |
+
+- Lối chưa mở thì ra tới nơi bấm E, game nói đang chờ gì.
+- Vật liệu dựng nhà lấy chung kho cả làng, dù đặt nhà ở vùng nào.
+- Người mới chỉ về căn nhà ở cùng bên sông với nơi họ làm. Riêng ông Chài ở bên nào cũng được.
+
+### 7.2 Người mới
+
+Chị Sen theo `GDD.md`. Năm người còn lại do Claude soạn khi chủ dự án vắng, **chưa được duyệt**. Muốn đổi thì sửa tên và lời ở `game/data/chu/vi.json`, nghề và lịch ở `game/data/dan_lang/`, không phải sửa mã.
+
+| `id` | Tên | Nghề | Về khi có | Đỡ việc gì |
+|---|---|---|---|---|
+| `ong_chai` | Ông Chài | Thả lưới | Cầu gỗ | Sáng nào cũng để vài con cá ở cửa, chiều gánh hàng |
+| `co_nep` | Cô Nếp | Nấu bếp | Bếp làng | Trông bếp làng |
+| `cu_ti` | Cu Tí | Con cô Nếp | Về cùng cô Nếp | Không đỡ việc, thả diều cho làng có tiếng trẻ con |
+| `chi_tham` | Chị Thắm | Chăn trâu, con bác Điền | Chuồng trâu | Cho heo và trâu ăn |
+| `thay_khue` | Thầy Khuê | Thầy đồ | Về cùng chị Sen | Không đỡ việc, giữ chuyện đình làng |
+
+Người nhà (`o_cung`) ở chung, không cần thêm căn nhà và không tính thêm hộ, nên vẫn đúng 11 người cùng 8 hộ.
+
+### 7.3 Đầu việc
+
+- [x] **M4-T11. Đồi tre, bên kia sông, cầu.**
+  - Xong khi: chưa mở thì không qua được và biết vì sao; dời, dựng cầu không nhốt ai bên kia; bản lưu cũ mở chơi tiếp được.
+- [x] **M4-T12. Công trình cấp 4, 5, chợ phiên, đình.**
+- [x] **M4-T13. Sáu người mới.**
+- [x] **M4-T14. Hình cấp 4, 5.**
+- [x] **M4-T15. Đo lại đợt bốn.**
+  - Xong khi: máy chơi thử dựng xong đình trong năm đầu, đủ 12 người, không kẹt vật liệu. Đo được: cấp 4 ngày 24, đủ người và cấp 5 ngày 41, xong đình ngày 52.
+
+### 7.4 Còn yếu, để đợt năm
+
+- Xong đình rồi thì tiền dồn lên khoảng 1.700 xu tới ngày 60 mà không còn gì lớn để mua. Ngày hội là chỗ tiêu.
+- Máy chơi không nghỉ tay, người thật sẽ chậm hơn. Cần người thật chơi mới biết đình có kịp trong năm đầu không, và chờ có chán không.
+
+## 8. Rủi ro
 
 | Rủi ro | Cách giữ |
 |---|---|
