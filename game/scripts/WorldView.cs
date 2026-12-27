@@ -62,7 +62,7 @@ public partial class WorldView : Node2D
             }
         foreach (Ruin ruin in map.Ruins) DrawRuin(ruin);
         foreach (TrangThaiRuong crop in _sim.Region.Ruong) DrawCrop(crop);
-        foreach ((string person, Tile seat) in _data.BanDo[_sim.Region.BanDo].ChoNghi) DrawRelics(person, seat);
+        foreach (TrangThaiDanLang person in _sim.Region.DanLang) DrawRelics(person.Loai, _sim.RestingSeat(person));
     }
 
     /// <summary>Có hình cao hơn một ô, nên <see cref="StandingView"/> vẽ.</summary>
