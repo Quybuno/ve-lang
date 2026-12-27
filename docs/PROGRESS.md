@@ -90,7 +90,7 @@ dotnet build VeLang.sln
 dotnet test tests/VeLang.Tests
 ```
 
-Xuất bản Windows vào `xuat/VeLang` (thư mục không đưa lên GitHub). Cần cài khuôn xuất bản: trong Godot chọn Editor, Manage Export Templates. Muốn gửi cho người khác thì nén cả thư mục, không gửi riêng tệp `.exe`:
+Xuất bản Windows vào `xuat/VeLang` (thư mục không đưa lên GitHub). Cần cài khuôn xuất bản: trong Godot chọn Editor, Manage Export Templates. Muốn gửi cho người khác thì nén cả thư mục, không gửi riêng tệp `.exe`. Bản cho người chơi thì GitHub tự xuất và đẩy lên itch.io mỗi khi `main` có mã mới, xem `PHAT_HANH.md`:
 
 ```bash
 godot --headless --path game --export-release Windows
@@ -112,7 +112,7 @@ godot --headless --path game --export-release "Windows cung choi"
 - Kế hoạch Mốc 3: `MILESTONE_3_PLAN.md`, viết ngày 26/12/2026 theo năm câu chủ dự án đã chốt, đã xong cả hai đợt, M3-T0 tới M3-T14. Luật chi tiết của đợt hai ở mục 7 của kế hoạch. Qua cổng khi phần lớn người chơi demo đi hết nội dung và hỏi khi nào có bản đầy đủ. Vẽ bằng PixelLab vẫn chờ chủ dự án duyệt lượt vẽ.
 - Kế hoạch Mốc 4: `MILESTONE_4_PLAN.md`, năm đợt. Đợt một (mùa thu) và đợt hai (mùa đông) xong ngày 27/12/2026, kế tiếp là đợt ba, cấp 3. Trước đợt ba phải tìm chỗ dựng: `lang_cu` đã gần kín, máy chơi có bốn nhà rồi thì không còn khoảng 5 × 3 ô nào trống nếu chưa chặt bớt cây, mà cấp 3 có thêm bốn công trình.
 - Dư xu: hết ngày 14 máy chơi còn 240 xu, vừa dưới mức 250 của kế hoạch. Phần lớn xu đến ở chuyến thuyền ngày 13. Đừng tăng giá công trình, đã thử và không có ích.
-- Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
+- Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `main` có mã mới thì tự phát hành, nên không cần nhánh `deploy`.
 - Bố cục làng cũ xếp lại theo phương án A ngày 26/12/2026, đã vào `dev`; tọa độ ở mục 3 của `ART_UI_SPEC.md`. Xếp lại nữa thì chạy `PlaythroughTests`, vì quãng đường đi bộ làm lệch nhịp. Bản lưu không còn hợp bản đồ thì game cất riêng thành `.hong` và mở ván mới. Đã chạy game thật trên Linux, chưa mở trên Windows.
 - Định hướng rút từ Stardew Valley đã được duyệt ngày 26/12/2026 và ghi vào `GDD.md`. Cùng ngày, Mốc 1 đổi bốn số: kho 200 lên 500, mỗi bụi cỏ tranh 5 rơm còn 2, ngô cho thêm 2 rơm, ngô chín sau 2 đêm thay vì 4.
 - Đã chạy game trên Linux (T2) và Windows 11 (T3, T4). Trên Windows, nếu `dotnet` báo không có SDK dù đã cài thì bản x86 đang đứng trước trong PATH; đưa `C:\Program Files\dotnet\` lên trước `C:\Program Files (x86)\dotnet\`.
