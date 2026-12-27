@@ -74,7 +74,7 @@ const furnish = (w, h, order) => {
 };
 for (const [cx, cy, ...sizes] of plan.xom) for (const [k, size] of sizes.entries()) {
   let best = null;
-  for (const [w, h] of SHAPES[size]) for (let y = 3; y + h < H - 1; y++) for (let x = 1; x + w < W; x++) {
+  for (const [w, h] of SHAPES[size]) for (let y = 3; y + h < H - 1; y++) for (let x = 2; x + w < W; x++) {
     const far = Math.hypot(x + w / 2 - cx, (y + h / 2 - cy) * 1.15) + random() * 3;
     if ((!best || far < best.far) && free(x, y, w, h)) best = { x, y, w, h, far };
   }
@@ -105,12 +105,12 @@ for (const [kind, x, y] of plan.moc) { for (let r = 0, done = false; r < 6 && !d
 // ---- Rừng và cây lẻ ----
 const wood = (x, y) => Math.max(0, ...plan.rung.map(([cx, cy, rx, ry]) => 1.25 - Math.hypot((x - cx) / rx, (y - cy) / ry))) + (hills(x, y, 4) - 0.5) * 0.7;
 for (let y = 2; y < H; y++) for (let x = 0; x < W; x++) {
-  if (map[y][x] !== '.' || isVillage(x, y) || plotAt(x, y)) continue;
+  if (map[y][x] !== '.' || isVillage(x, y) || [-1, 0, 1].some(a => [-1, 0, 1].some(b => plotAt(x + a, y + b)))) continue;   // quanh mảnh đất chừa một vòng trống, để dựng nhà xong không ai bị nhốt
   const deep = wood(x, y), roll = random(), grove = hills(x + 60, y + 30, 5), byRoad = near(x, y, 1, ',H+'), gap = !near(x, y, 1, SOLID) && !byRoad, next = [[1, 0], [-1, 0]].every(([a, b]) => !SOLID.includes(get(x + a, y + b) ?? ' ')) && !byRoad && !near(x, y, 1, 'u');
   if (deep > 0.42) {   // giữa rừng: cây dày từng đám, chừa trảng cỏ
     const thick = hills(x, y, 3.5) > 0.42;
     if (gap && roll < 0.012) put(x, y, 'L');
-    else if (next && roll < (thick ? 0.46 : 0.1)) put(x, y, grove > 0.62 && roll < 0.3 ? 't' : grove < 0.3 && roll < 0.1 ? 'm' : 'T');
+    else if (next && roll < (thick ? 0.46 : 0.1)) put(x, y, grove > 0.62 && roll < 0.3 ? 't' : grove < 0.36 && roll < 0.13 ? 'm' : 'T');
     else put(x, y, roll > 0.95 ? 'v' : roll > (thick ? 0.88 : 0.72) ? 'r' : 'f');
   } else if (deep > 0.2) put(x, y, gap && roll < 0.16 ? 'T' : roll > 0.8 ? 'r' : roll > 0.55 ? 'f' : '.');
   else if (near(x, y, 2, 'u') && !near(x, y, 1, 'u')) { if (gap && roll < 0.07) put(x, y, roll < 0.03 ? 'C' : roll < 0.045 ? 't' : 'T'); }

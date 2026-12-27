@@ -245,8 +245,12 @@ internal sealed class CompanionSystem(
         {
             foreach (Region region in VillageRegions())
             {
-                Tile[] near = [.. PlacesIn(activity, region).OrderBy(t => Distance(t, region == Here ? Standing : ArrivalIn(region))).ThenBy(t => t.Y).ThenBy(t => t.X).Take(NearestChoices)];
-                if (near.Length > 0) return (region, Pick(near));
+                Tile[] all = PlacesIn(activity, region);
+                if (all.Length == 0) continue;
+                // Gần là gần theo đường đi: chỗ ngay bên kia suối có khi phải vòng cả cây cầu mới tới.
+                int[,] steps = Paths.StepsTo(region == Here ? Standing : ArrivalIn(region), region.Map.Cols, region.Map.Rows, region.Map.IsWalkable);
+                int Walk(Tile t) => Paths.Neighbors(t).Append(t).Where(region.Map.Contains).Select(n => steps[n.X, n.Y]).Where(count => count >= 0).DefaultIfEmpty(int.MaxValue).Min();
+                return (region, Pick([.. all.OrderBy(Walk).ThenBy(t => t.Y).ThenBy(t => t.X).Take(NearestChoices)]));
             }
             return null;
         }
