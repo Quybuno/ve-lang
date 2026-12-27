@@ -1,0 +1,12 @@
+[
+  {"id": "sen_sung", "nen": ["suoi"], "phan": 0.45, "cum": 0.12},
+  {"id": "da_noi", "nen": ["suoi"], "phan": 0.05},
+  {"id": "lau", "nen": ["co", "nen_rung"], "phan": 0.55, "cum": 0.4, "gan_nuoc": true},
+  {"id": "khoai_nuoc", "nen": ["co", "nen_rung"], "phan": 0.4, "cum": 0.45, "gan_nuoc": true},
+  {"id": "duong_xi", "nen": ["nen_rung"], "phan": 0.22},
+  {"id": "bui_ram", "nen": ["nen_rung"], "phan": 0.09},
+  {"id": "nam", "nen": ["nen_rung"], "phan": 0.05},
+  {"id": "la_rung", "nen": ["nen_rung"], "phan": 0.35},
+  {"id": "bui_hoa", "nen": ["co"], "phan": 0.1, "cum": 0.06},
+  {"id": "hoa_dai", "nen": ["co"], "phan": 0.4, "cum": 0.12}
+]

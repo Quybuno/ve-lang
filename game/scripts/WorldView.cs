@@ -23,6 +23,9 @@ public partial class WorldView : Node2D
     private ISimulation? _sim;
     private Dictionary<Tile, string> _underLandmarks = [];
 
+    /// <summary>Nền nhìn thấy ở mỗi ô, tính lại một lần cho mỗi lần vẽ.</summary>
+    private string[,] _shown = new string[0, 0];
+
     public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim)
     {
         (_data, _display, _pictures, _sim) = (data, display, pictures, sim);
@@ -41,19 +44,24 @@ public partial class WorldView : Node2D
         VillageMap map = _sim.Map;
         Tile[] tiles = [.. new TileSize(map.Cols, map.Rows).TilesFrom(new Tile(0, 0))];
         _underLandmarks = _pictures.LandmarksOn(map).SelectMany(l => l.Tiles, (l, t) => (l.Under, t)).ToDictionary(p => p.t, p => p.Under);
+        _shown = new string[map.Cols, map.Rows];
+        foreach (Tile t in tiles) _shown[t.X, t.Y] = ShownGround(map, t);
         // Bộ ghép lấn nửa ô sang bên cạnh, nên vẽ sau nền có hình và trước nền còn là ô màu. Chỗ trong suốt của bộ ghép lộ ra
         // nền bên cạnh, còn trong ô của chính nó thì lộ ra loại nền đầu tiên có hình phẳng trong o_dat.json, tức là cỏ.
         string? lining = _data.ODat.Keys.FirstOrDefault(id => _pictures.Find(id) is { } picture && Pictures.IsFlat(picture));
         foreach (Tile t in tiles)
         {
-            if (_pictures.Find(GroundKey(map, t)) is not { } picture) continue;
-            if (!Pictures.IsSheet(picture)) DrawTile(t, GroundKey(map, t));
+            if (_pictures.Find(_shown[t.X, t.Y]) is not { } picture) continue;
+            if (!Pictures.IsSheet(picture)) DrawTile(t, _shown[t.X, t.Y]);
             else if (lining != null) DrawTile(t, lining);
         }
         foreach (string id in _data.ODat.Keys)
             if (_pictures.Find(id) is { } sheet && Pictures.IsSheet(sheet)) DrawJoined(map, id, sheet);
         foreach (Tile t in tiles)
-            if (_pictures.Find(GroundKey(map, t)) == null) DrawTile(t, GroundKey(map, t));
+            if (_pictures.Find(_shown[t.X, t.Y]) == null) DrawTile(t, _shown[t.X, t.Y]);
+        foreach (Tile t in tiles)
+            if (map.GroundAt(t).Tren != null) DrawOver(map, t);
+            else if (Scenery.At(map, _display.CanhVat, t) is { } plant && _pictures.Find(plant) is { } lying && Pictures.IsFlat(lying)) DrawTile(t, plant);
         foreach (Tile t in tiles)
             if (map.ResourceAt(t) is { Di: true } resource && !Stands(resource.Id))
             {
@@ -68,23 +76,36 @@ public partial class WorldView : Node2D
     /// <summary>Có hình cao hơn một ô, nên <see cref="StandingView"/> vẽ.</summary>
     private bool Stands(string key) => _pictures.Find(key) is { } picture && !Pictures.IsFlat(picture);
 
-    /// <summary>Loại nền nhìn thấy ở ô này. Dưới gốc cây đa là nền ở cạnh nó.</summary>
-    private string GroundKey(VillageMap map, Tile t) => _underLandmarks.GetValueOrDefault(t) ?? map.GroundAt(t).Id;
+    /// <summary>Loại nền nhìn thấy ở ô này. Dưới gốc cây đa là nền ở cạnh nó, dưới cầu tre là suối, dưới cây trong rừng là nền rừng.</summary>
+    private string ShownGround(VillageMap map, Tile t)
+    {
+        ODat ground = map.GroundAt(t);
+        if (_underLandmarks.TryGetValue(t, out string? under)) return under;
+        if (ground.Tren is { } below) return below;
+        if (map.OriginalResourceAt(t) == null) return ground.Id;
+        // Trên bản đồ, cây luôn đứng trên một loại nền; đứng giữa rừng mà nền dưới gốc lại sáng thì lộ ra từng ô vuông.
+        foreach (Tile near in new TileSize(3, 3).TilesFrom(new Tile(t.X - 1, t.Y - 1)))
+            if (map.Contains(near) && map.OriginalResourceAt(near) == null && map.GroundAt(near) is { Xay: true } other && other.Id != ground.Id) return other.Id;
+        return ground.Id;
+    }
 
     /// <summary>Hình có nhiều ô thì mỗi chỗ dùng một ô, để mặt đất không lặp thành hàng.</summary>
     private void DrawTile(Tile t, string key)
     {
         Rect2 place = new(new Vector2(t.X, t.Y) * TilePx, TilePx, TilePx);
-        if (_pictures.Find(key) is { } picture) DrawTextureRectRegion(picture, place, new Rect2(Scattered(t) % Pictures.Columns(picture) * TilePx, 0, TilePx, TilePx));
+        if (_pictures.Find(key) is { } picture) DrawTextureRectRegion(picture, place, new Rect2(Scatter.Of(t) % Pictures.Columns(picture) * TilePx, 0, TilePx, TilePx));
         else DrawRect(place, Color(key));
     }
 
-    /// <summary>Một số trông như ngẫu nhiên nhưng ô nào cũng luôn ra đúng số của ô đó.</summary>
-    private static int Scattered(Tile t)
+    /// <summary>Cầu, đá lội: hình thứ nhất cho lối đi dọc, hình thứ hai cho lối đi ngang. Hai bên trái phải là nước thì lối đi dọc.</summary>
+    private void DrawOver(VillageMap map, Tile t)
     {
-        uint mixed = unchecked((uint)(t.X * 374761393 + t.Y * 668265263));
-        mixed = unchecked((mixed ^ (mixed >> 13)) * 1274126177u);
-        return (int)((mixed ^ (mixed >> 16)) & 0xFFFF);
+        string key = map.GroundAt(t).Id;
+        bool IsWay(int dx, int dy) => map.IsWalkable(new Tile(t.X + dx, t.Y + dy)) && map.GroundAt(new Tile(t.X + dx, t.Y + dy)).Tren == null;
+        int Reach(int dx, int dy) { int n = 1; while (map.Contains(new Tile(t.X + n * dx, t.Y + n * dy)) && !IsWay(n * dx, n * dy)) n++; return n; }
+        bool across = Reach(1, 0) + Reach(-1, 0) < Reach(0, 1) + Reach(0, -1);
+        if (_pictures.Find(key) is not { } picture) DrawTile(t, key);
+        else DrawTextureRectRegion(picture, TileRect(t), new Rect2(across && Pictures.Columns(picture) > 1 ? TilePx : 0, 0, TilePx, TilePx));
     }
 
     /// <summary>
@@ -96,8 +117,10 @@ public partial class WorldView : Node2D
     private void DrawJoined(VillageMap map, string id, Texture2D sheet)
     {
         HashSet<string> covered = [.. _data.ODat.Keys.SkipWhile(k => k != id).Where(k => k == id || _pictures.Find(k) is { } above && Pictures.IsSheet(above))];
+        // Suối đổ ra sông thì hai dòng liền nhau, không có bờ chắn ở cửa.
+        if (_data.ODat[id].Cau) covered.UnionWith(_data.ODat.Values.Where(o => o.Cau).Select(o => o.Id));
         // Ngoài bản đồ thì coi như nền ở mép kéo dài ra.
-        string At(int x, int y) => GroundKey(map, new Tile(Mathf.Clamp(x, 0, map.Cols - 1), Mathf.Clamp(y, 0, map.Rows - 1)));
+        string At(int x, int y) => _shown[Mathf.Clamp(x, 0, map.Cols - 1), Mathf.Clamp(y, 0, map.Rows - 1)];
         int Is(int x, int y) => covered.Contains(At(x, y)) ? 1 : 0;
         for (int y = 0; y <= map.Rows; y++)
         {

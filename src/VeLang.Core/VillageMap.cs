@@ -58,7 +58,7 @@ public sealed class VillageMap
     public TaiNguyen? ResourceAt(Tile t) => _resources[t.X, t.Y];
 
     /// <summary>Tài nguyên có trên bản đồ gốc, dù đã lấy hay chưa.</summary>
-    internal TaiNguyen? OriginalResourceAt(Tile t) => _original[t.X, t.Y];
+    public TaiNguyen? OriginalResourceAt(Tile t) => _original[t.X, t.Y];
 
     /// <summary>Bản đồ này có tài nguyên ấy ở đâu đó.</summary>
     internal bool HasOriginal(TaiNguyen resource) => _original.Cast<TaiNguyen?>().Contains(resource);

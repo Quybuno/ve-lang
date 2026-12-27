@@ -12,6 +12,7 @@ public class ArtTests
     private const int TilePx = 16;
 
     private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly DisplayData Display = DisplayData.Load(RealData.Files(), Data);
 
     /// <summary>Việc nào làm bằng tay thì được có hình công cụ.</summary>
     private static readonly HashSet<string> Actions =
@@ -79,6 +80,9 @@ public class ArtTests
     [InlineData("can_cau", 24, 192)]
     [InlineData("ghe", 10, 5)]
     [InlineData("khoi_bep", 64, 24)]
+    [InlineData("cay_go.2", 48, 58)]
+    [InlineData("cay_go.2.xuan", 48, 58)]
+    [InlineData("canh.lau", 22, 32)]
     public void Right_picture_passes(string name, int width, int height) => Assert.Null(Problem(name, width, height));
 
     [Theory]
@@ -115,6 +119,10 @@ public class ArtTests
     [InlineData("khoi_bep", 16, 24)]
     [InlineData("gieng.xong", 256, 16)]
     [InlineData("khoi_bep", 64, 32)]
+    [InlineData("cay_go.2", 64, 58)]
+    [InlineData("nha_tranh.2", 80, 64)]
+    [InlineData("canh.thong", 16, 16)]
+    [InlineData("canh.lau", 48, 32)]
     public void Wrong_picture_is_reported(string name, int width, int height) => Assert.NotNull(Problem(name, width, height));
 
     /// <summary>Null là hình dùng được. Tên phải là khóa mà phần hình có tìm tới.</summary>
@@ -126,7 +134,13 @@ public class ArtTests
 
     private static string? Rule(string name, int width, int height)
     {
-        bool flat = height == TilePx && width % TilePx == 0 && width <= 4 * TilePx;
+        // Hình riêng của một mùa, rồi dáng thứ mấy của một thứ mọc hoang: cùng luật với hình gốc.
+        if (Data.ThoiTiet.CacMua.FirstOrDefault(s => name.EndsWith($".{s}")) is { } season) name = name[..^(season.Length + 1)];
+        if (name.Split('.') is [var wild, [>= '2' and <= '9']] && Data.TaiNguyen.ContainsKey(wild)) name = wild;
+        if (name.StartsWith("canh."))
+            return !Display.CanhVat.Any(c => $"canh.{c.Id}" == name) ? "không có cảnh vật nào tên này" : IsStrip() || width % 2 == 0 && width <= 32 && height <= 32 ? null : "cảnh vật nằm sát đất 16 × 16, hoặc đứng không quá 32 × 32";
+        bool IsStrip() => height == TilePx && width % TilePx == 0 && width <= 4 * TilePx;
+        bool flat = IsStrip();
         if (Data.ODat.TryGetValue(name, out ODat? soil))
         {
             if (flat || (width, height) is (4 * TilePx, 4 * TilePx)) return null;

@@ -5,7 +5,10 @@ namespace VeLang.Data;
 /// </summary>
 public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadOnlyDictionary<string, string> MauTam)
 {
-    internal const string ChuFile = "data/chu/vi.json", MauFile = "data/mau_tam.json";
+    internal const string ChuFile = "data/chu/vi.json", MauFile = "data/mau_tam.json", CanhVatFile = "data/canh_vat.json";
+
+    /// <summary>Cây cỏ làm cảnh rắc trên đất trống. Không có tệp thì không có gì để rắc.</summary>
+    public IReadOnlyList<CanhVat> CanhVat { get; private init; } = [];
 
     // Mã lỗi có chữ. KHONG_CO_GI và DANG_BAN không hiện chữ nên không có ở đây.
     private static readonly string[] ErrorCodes =
@@ -40,7 +43,13 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         var colors = json.Read<Dictionary<string, string>>(MauFile);
         if (texts == null || colors == null) throw new DataException(errors);
 
-        DisplayData display = new(texts, colors);
+        List<Source<CanhVat>> scenery = files.ContainsKey(CanhVatFile) ? json.ReadList<CanhVat>(CanhVatFile) : [];
+        foreach (Source<CanhVat> s in scenery)
+        {
+            foreach (string ground in s.Def.Nen.Where(id => !data.ODat.ContainsKey(id))) errors.Add(new DataError(s.File, s.Key("nen"), $"Không có ô đất \"{ground}\"."));
+            if (s.Def.Phan is not (> 0 and <= 1) || s.Def.Cum is not (> 0 and <= 1)) errors.Add(new DataError(s.File, s.Key("phan"), "phan và cum phải lớn hơn 0, không quá 1."));
+        }
+        DisplayData display = new(texts, colors) { CanhVat = [.. scenery.Select(s => s.Def)] };
         IEnumerable<string> textKeys =
         [
             .. data.CongTrinh.Keys.Select(id => $"cong_trinh.{id}"),
@@ -105,3 +114,10 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         return display;
     }
 }
+
+/// <summary>Một thứ cây cỏ chỉ để nhìn, hình là <c>canh.id.png</c>. Không chặn đường, không lấy được.</summary>
+/// <param name="Nen">Mọc trên những nền này.</param>
+/// <param name="Phan">Phần số ô có nó, từ 0 tới 1, tính trong những đám có mọc.</param>
+/// <param name="Cum">Phần diện tích có đám. 1 là mọc đều khắp nơi.</param>
+/// <param name="GanNuoc">Chỉ mọc sát mép nước.</param>
+public sealed record CanhVat(string Id, IReadOnlyList<string> Nen, double Phan, double Cum = 1, bool GanNuoc = false);

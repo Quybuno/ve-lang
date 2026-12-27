@@ -44,7 +44,13 @@ internal sealed class CompanionPlans(GameData data, GameState game, LevelSystem 
     public static bool IsLastLayer(Ruin ruin) => ruin.Lop == ruin.Def.Lop.Count - 1;
 
     /// <summary>Làng còn cần món này, tính cả phần nằm trên đất và trên tay mọi người.</summary>
-    public bool Wants(string item) => Owned(item) < Needed(item) + ToSell(item);
+    public bool Wants(string item) => Owned(item) < Needed(item) || Owned(item) < Needed(item) + ToSell(item) && HasRoomToSpare(item);
+
+    /// <summary>
+    /// Cất thêm món này thì kho vẫn chừa đủ chỗ cho hàng mà các công trình sắp tới còn thiếu. Không chừa thì cá, rơm để bán chất đầy
+    /// kho nhỏ, gỗ không vào được nữa và làng đứng lại.
+    /// </summary>
+    private bool HasRoomToSpare(string item) => Stock.RoomFor(item) > Next().SelectMany(p => p.ChiPhi.Keys).Distinct().Sum(i => Math.Max(0, Needed(i) - Stock.InStock(i)));
 
     /// <summary>Còn thiếu món này cho công trình đứng đầu, nên kiếm nó trước.</summary>
     public bool Lacks(string item) => Next().FirstOrDefault() is { } project && Owned(item) < project.ChiPhi.GetValueOrDefault(item);
@@ -53,7 +59,7 @@ internal sealed class CompanionPlans(GameData data, GameState game, LevelSystem 
         + Regions.SelectMany(r => r.State.DongList.Where(d => d.Mon == item && !game.IsOnPlot(data, r.State, d.O))).Sum(d => d.So);
 
     /// <summary>Còn muốn câu thêm không. Mọi loài tính chung một mức, để kho không đầy cá.</summary>
-    public bool WantsFish() => data.Ca.Select(f => f.Mon).Distinct().ToArray() is var fish && fish.Any(data.Thuyen.ThuMua.ContainsKey) && fish.Sum(Owned) < fish.Max(ToSell);
+    public bool WantsFish() => data.Ca.Select(f => f.Mon).Distinct().ToArray() is var fish && fish.Any(data.Thuyen.ThuMua.ContainsKey) && fish.Sum(Owned) < fish.Max(ToSell) && fish.All(HasRoomToSpare);
 
     /// <summary>Phần trong kho không để dành cho việc gì, đem bán được.</summary>
     public int Surplus(string item) => Math.Max(0, Stock.InStock(item) - Math.Max(Needed(item), Stock.KeepOf(item)));

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using VeLang.Core;
+using VeLang.Data;
 
 namespace VeLang.Game;
 
@@ -14,7 +15,12 @@ public sealed class Pictures
     /// <summary>Bộ ghép nền có 4 × 4 ô hình.</summary>
     public const int SheetSide = 4;
 
+    /// <summary>Đám cây cùng dáng rộng chừng này ô.</summary>
+    private const int GroveTiles = 4;
+
     private readonly Dictionary<string, Texture2D?> _found = [], _ofSeason = [];
+    private readonly Dictionary<string, string[]> _variants = [];
+    private string _season = "";
     private readonly Dictionary<Texture2D, bool> _filled = [];
     private IReadOnlyDictionary<uint, Color> _seasonColors = new Dictionary<uint, Color>();
     private VillageMap? _map;
@@ -23,15 +29,31 @@ public sealed class Pictures
     /// <summary>Từ giờ cỏ cây mang màu mùa này. Món hàng thì giữ nguyên màu.</summary>
     public void SetSeason(string season)
     {
+        _season = season;
         _seasonColors = SeasonColors.For(season);
         _ofSeason.Clear();
     }
 
     public Texture2D? Find(string key)
     {
-        if (_seasonColors.Count == 0 || key.StartsWith("mon.")) return Original(key);
-        if (!_ofSeason.TryGetValue(key, out Texture2D? picture)) _ofSeason[key] = picture = Original(key) is { } original ? Recolored(original, _seasonColors) : null;
+        if (key.StartsWith("mon.")) return Original(key);
+        if (!_ofSeason.TryGetValue(key, out Texture2D? picture)) _ofSeason[key] = picture = (Original($"{key}.{_season}") ?? Original(key)) is { } original ? Recolored(original, _seasonColors) : null;
         return picture;
+    }
+
+    /// <summary>
+    /// Dáng của một thứ mọc trên ô này. Thứ có nhiều dáng thì các hình sau đánh số, như <c>cay_go.2.png</c>; hình riêng của một mùa thì
+    /// thêm tên mùa ở cuối, như <c>cay_go.2.xuan.png</c>. Cây gần nhau hay cùng một dáng, nên trong rừng có từng đám cau, đám cọ.
+    /// </summary>
+    public string VariantAt(string key, Tile t)
+    {
+        if (!_variants.TryGetValue(key, out string[]? all))
+        {
+            List<string> found = [key];
+            while (Original($"{key}.{found.Count + 1}") != null) found.Add($"{key}.{found.Count + 1}");
+            _variants[key] = all = [.. found];
+        }
+        return all.Length == 1 ? key : all[(Scatter.Of(t) % 3 != 0 ? Scatter.Of(new Tile(t.X / GroveTiles, t.Y / GroveTiles), 1) : Scatter.Of(t, 2)) % all.Length];
     }
 
     private Texture2D? Original(string key)

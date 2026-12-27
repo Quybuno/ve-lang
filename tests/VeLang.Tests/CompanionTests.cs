@@ -235,7 +235,7 @@ public class CompanionTests
         Assert.All(sim.State.CongTrinh.Where(c => c.Chu != null), c =>
             Assert.All(Real.CongTrinh[c.Loai].FootprintAt(c.O), t => Assert.True(Real.BanChoi.PlotOf(c.Chu!)!.Khu.Contains(t))));
         Assert.Equal(Simulation.NewGame(Real).State.CongTrinh.Count, sim.State.CongTrinh.Count(c => c.Chu == null));
-        Assert.True(sim.InStock("go") >= 60 && sim.InStock("rom") >= 40, "Nửa ngày thì năm người giúp phải gom đủ hàng cho căn nhà đầu tiên.");
+        Assert.True(sim.InStock("go") >= 60 && sim.InStock("rom") >= 40, $"Nửa ngày thì năm người giúp phải gom đủ hàng cho căn nhà đầu tiên, mới có {sim.InStock("go")} gỗ, {sim.InStock("rom")} rơm.");
         Assert.All(sim.State.BanChoiList.Where(b => Helpers.Contains(b.Id)), b => Assert.Null(b.Nha));
     }
 
