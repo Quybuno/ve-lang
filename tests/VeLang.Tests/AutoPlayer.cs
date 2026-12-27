@@ -187,7 +187,8 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         if (spare.Values.Any(n => n > 0)) See("bán hàng");
         foreach (Cay crop in _data.Cay.Values.OrderByDescending(c => c.Ngap))
         {
-            int fields = _data.BanDo[Village.BanDo].Nen.Sum(row => row.Count(c => _data.GroundOf(c) is { Gieo: true } ground && ground.Ngap == crop.Ngap));
+            string season = crop.Mua.Contains(_sim.Season) ? _sim.Season : crop.Mua[0];
+            int fields = _data.BanDo[Village.BanDo].Nen.Sum(row => row.Count(c => _data.GroundOf(c, season) is { Gieo: true } ground && ground.Ngap == crop.Ngap));
             while (InBag(crop.Hat) + Crops().Count(c => c.Cay == crop.Id) + _data.Thuyen.LoBan <= fields && crop.Hat != CornSeed
                 && _sim.Execute(new BuyItem(crop.Hat, _data.Thuyen.LoBan)) == Result.OK) See($"mua {crop.Hat}");
         }
@@ -238,8 +239,10 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private bool Fish()
     {
         if (_fishToday >= FishPerDay || !_sim.State.CongCu.Contains(_data.CanBang.CanCongCu[RuleIds.CauCa]) || Here.VungId != Main && !Go(Main, HomeDoor())) return false;
+        // Hàng rào, cây cảnh có khi quây kín một đoạn bờ, nên chỉ tính chỗ đi tới được.
+        IReadOnlyDictionary<Tile, int> reach = Paths.DistancesFrom(Standing, IsPassable);
         Tile[] water = [.. new TileSize(_sim.Map.Cols, _sim.Map.Rows).TilesFrom(new Tile(0, 0))
-            .Where(t => _sim.Map.GroundAt(t).Cau && Paths.Neighbors(t).Any(_sim.Map.IsWalkable)).OrderBy(Distance).Take(3)];
+            .Where(t => _sim.Map.GroundAt(t).Cau && Paths.Neighbors(t).Any(reach.ContainsKey)).OrderBy(Distance).Take(3)];
         if (!water.Any(t => FaceTile(Main, t) && _sim.PeekInteract()?.ActionId == RuleIds.CauCa)) return false;
         while (_fishToday < FishPerDay && _sim.PeekInteract()?.ActionId == RuleIds.CauCa)
         {

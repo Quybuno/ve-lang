@@ -1,4 +1,4 @@
-// Hình của Mốc 4, vẽ hẳn bằng mã: cây, cá mùa thu, quán nước, anh Đoàn.
+// Hình của Mốc 4, vẽ hẳn bằng mã: cây, cá mùa thu và mùa đông, quán nước, anh Đoàn.
 // Chạy: node tools/hinh/moc4.js, rồi mở Godot để nhập hình. Chỉ ghi những tệp có tên ở dưới, không đụng hình nào khác.
 const P = require('./png.js'), M = require('./mau.js'), { from, levels, sheet, seedBag } = require('./khung.js'), path = require('path');
 const O = M.vien[0], S = M.stone, H = M.laHa, G = M.go, K = M.treKho, file = n => path.join(__dirname, '../../game/art', n + '.png');
@@ -98,3 +98,63 @@ for (const [id, patch, seed] of [['day_khoai', H[4], H[2]], ['hat_lac', M.gach[3
     if (cy === 1) s.rect(cx * FW + 11, cy * FH + top + 5, 2, 3, M.ngoi[2]);   // đuôi khăn sau gáy
   }
   save(s, 'anh_doan'); }
+
+// ==== Mùa đông ====
+// Cá trôi thân bạc vảy rõ, cá ngạo thuôn dài miệng hếch, cá chiên da nâu loang đầu bẹt có râu.
+const WINTER_FISH = {
+  ca_troi: [['...#####.....', '.##dmdmd##.##', '#emmlmlmmm#f#', '#ffmlmlmmmff#', '.##lllll##.##', '...#####.....'], { d: S[1], m: S[3], l: S[5], f: M.ngoi[4], e: O }],
+  ca_ngao: [['#...######....', '.###dddddd#.##', '#emmmmmmmmm#f#', '.#llllllllmff#', '..########..##'], { d: S[2], m: S[4], l: S[5], f: S[3], e: O }],
+  ca_chien: [['..#######.....', '.#dbbdbbd##.##', '#ebddbbddbb#d#', '#bbbbdbbbbbdb#', '.#llllll###.##', 'l.######......'], { d: M.goToi[1], b: M.vach[1], l: M.vach[4], e: M.vua[5] }],
+};
+for (const [id, [rows, colors]] of Object.entries(WINTER_FISH)) {
+  const f = from(rows, colors), g = f.flip(), l = 16 - f.w, b = 16 - f.h, s = new P(64, 16);
+  s.put(f, l >> 1, b); s.put(f, 16, b).put(g, 16 + l, b - 4);
+  s.put(f, 32, b).put(g, 32 + l, b - 3).put(f, 32 + (l >> 1), b - 7);
+  s.put(g, 48 + l, b).put(f, 48, b - 3).put(g, 48 + l, b - 6).put(f, 48 + (l >> 1), 0);
+  save(s, 'mon.' + id);
+}
+
+// Rau đông theo dải màu riêng ở mục 4.1, ngả xanh lam nên không lẫn với cỏ.
+const W = ['#24503F', '#3D7050', '#639A64', '#96C480', '#CBE8AE'], WINTER = { a: W[0], b: W[1], c: W[2], d: W[3], e: W[4] }, coldSprout = from(['dc.cd', '.dcd.', '..c..', '..b..'], WINTER);
+
+// Su hào, năm hình: lá dựng đứng, củ tròn xanh nhạt phình dần trên mặt đất.
+{ const stalk = from(['.dd', 'dcc', 'dcb', '.cb', '..b'], WINTER), bulb = n => { const p = new P(n + 2, n + 1); for (let y = 0; y <= n; y++) for (let x = 0; x < n + 2; x++) { const u = (x - (n + 1) / 2) / ((n + 2) / 2), v = (y - n / 2) / ((n + 1) / 2), r = u * u + v * v; if (r <= 1) p.set(x, y, r > .62 ? O : u + v < -.35 ? W[4] : u + v > .45 ? W[2] : W[3]); } return p; };
+  save(sheet(5, 16, (c, f) => {
+    if (c === 0) { f.put(coldSprout, 5, 11); return; }
+    const top = [0, 8, 6, 4, 2][c], size = [0, 2, 4, 6, 8][c], left = 8 - ((size + 2) >> 1), up = 14 - size;
+    f.put(stalk, 3 - (c > 2 ? 1 : 0), top + 2).put(stalk.flip(), 10 + (c > 2 ? 1 : 0), top + 2).put(stalk, 6, top);
+    if (c > 1) f.put(stalk.flip(), 8, top + 1);
+    f.rect(7, up - 3, 2, 4, W[1]).rect(4 - (c > 2 ? 1 : 0), top + 6, 1, Math.max(1, up - top - 5), W[1]).rect(11 + (c > 2 ? 1 : 0), top + 6, 1, Math.max(1, up - top - 5), W[1]);
+    f.put(bulb(size), left, up);
+  }), 'su_hao');
+  const one = from(['.d.c.d.', '..cbc..', '.#####.', '#eedd##', '#edddc#', '#dddcc#', '.#ccc#.', '..###..'], WINTER);
+  save(levels(one, [[[4, 8]], [[1, 8], [8, 8]], [[1, 8], [8, 8], [5, 3]], [[0, 8], [8, 8], [1, 3], [8, 3], [5, 0]]]), 'mon.su_hao'); }
+
+// Bắp cải, năm hình: lá xòe, rồi cuộn thành bắp ở giữa.
+{ const leaf = from(['.ddd.', 'dcccd', 'dcbcc', '.cbb.'], WINTER), head = from(['..######..', '.#eeeeed#.', '#eeddeedc#', '#edeedddc#', '#ddeeddcc#', '#dddedccb#', '.#dcecbb#.', '..######..'], WINTER), heart = from(['.cbbc.', 'cdeedb', 'bdedcb', '.bccb.'], WINTER);
+  save(sheet(5, 16, (c, f) => {
+    if (c === 0) { f.put(coldSprout, 5, 11); return; }
+    const ring = [null, [[3, 10], [8, 10], [6, 8]], [[1, 10], [10, 10], [2, 7], [9, 7], [6, 6]], [[0, 10], [11, 10], [0, 6], [11, 6], [6, 4], [3, 12], [8, 12]], [[0, 10], [11, 10], [0, 5], [11, 5], [6, 2], [2, 12], [9, 12]]][c];
+    for (const [x, y] of ring) f.put(leaf, x, y);
+    if (c === 2) f.put(from(['.dd.', 'dedc', 'ddcc', '.cc.'], WINTER), 6, 9);
+    if (c === 3) f.put(leaf, 6, 8).put(heart, 5, 8);
+    if (c === 4) f.put(head, 3, 5);
+  }), 'bap_cai');
+  save(levels(head, [[[3, 8]], [[0, 8], [6, 8]], [[0, 8], [6, 8], [3, 3]], [[0, 8], [6, 8], [0, 3], [6, 3], [3, 0]]]), 'mon.bap_cai'); }
+
+// Cà chua, năm bậc như đậu nành leo cọc: cọc tre, lá, hoa vàng, quả xanh, quả đỏ. Hái xong thì về lại lúc ra hoa.
+{ const leaf = from(['.dd', 'dcb', '.b.'], WINTER), red = from(['.#.', '#rR', '#oo'], { r: M.ngoi[5], R: M.ngoi[3], o: M.ngoi[3] }), ball = (f, x, y, hi, mid, lo) => f.rect(x, y, 3, 3, mid).set(x, y, hi).set(x + 2, y + 2, lo).set(x + 1, y, hi);
+  save(sheet(5, 16, (c, f) => {
+    if (c === 0) { f.put(coldSprout, 5, 11); return; }
+    const top = [0, 8, 4, 2, 2][c];
+    f.rect(8, 1, 1, 14, K[3]).rect(9, 1, 1, 14, K[1]).set(8, 1, K[5]);
+    f.rect(7, top + 2, 1, 13 - top, W[1]);
+    for (let y = top, i = 0; y < 13; y += 2, i++) f.put(i % 2 ? leaf : leaf.flip(), i % 2 ? 4 - (i % 4 === 1 ? 1 : 0) : 9 + (i % 4 === 2 ? 1 : 0), y);
+    if (c === 2) for (const [x, y] of [[4, 6], [11, 8], [5, 11]]) f.rect(x, y, 2, 2, '#F2CB58').set(x, y, '#FBE48C');
+    if (c === 3) for (const [x, y] of [[3, 5], [10, 7], [4, 11]]) ball(f, x, y, W[4], W[3], W[2]);
+    if (c === 4) for (const [x, y] of [[2, 4], [10, 5], [4, 8], [11, 10], [3, 12]]) ball(f, x, y, M.ngoi[5], M.ngoi[3], M.ngoi[2]);
+  }), 'ca_chua');
+  const one = from(['..bb..', '.#cb#.', '#orrr#', '#rrrR#', '#rrRR#', '.####.'], { b: W[1], c: W[2], o: M.ngoi[5], r: M.ngoi[3], R: M.ngoi[2] });
+  save(levels(one, [[[5, 10]], [[2, 10], [8, 10]], [[2, 10], [8, 10], [5, 6]], [[0, 10], [5, 10], [10, 10], [2, 6], [8, 6], [5, 2]]]), 'mon.ca_chua'); }
+
+for (const [id, patch, seed] of [['hat_su_hao', W[4], W[2]], ['hat_bap_cai', W[3], W[1]], ['hat_ca_chua', M.ngoi[3], M.vua[4]]]) save(seedBag(patch, seed), 'mon.' + id);

@@ -262,7 +262,10 @@ public partial class Hud : CanvasLayer
     {
         if (_sim == null) return;
         _clock.Text = _data.CanBang.TimeAt(_sim.State.BuocTrongNgay).ToString();
-        _day.Text = _display.Text(_sim.IsRaining ? "hud.ngay_mua" : "hud.ngay", ("mua", _display.Chu[$"mua.{_sim.Season}"]), ("ngay", _data.ThoiTiet.DayOfSeason(_sim.State.Ngay)));
+        string date = _display.Text(_sim.IsRaining ? "hud.ngay_mua" : "hud.ngay", ("mua", _display.Chu[$"mua.{_sim.Season}"]), ("ngay", _data.ThoiTiet.DayOfSeason(_sim.State.Ngay)));
+        // Năm đầu thì chưa cần nói năm nào.
+        int year = _data.ThoiTiet.YearOf(_sim.State.Ngay);
+        _day.Text = year > 1 ? _display.Text("hud.nam", ("nam", year), ("ngay", date)) : date;
 
         _newsLeft -= delta;
         if (_newsLeft <= 0 && _waitingNews.TryDequeue(out string? news)) (_news.Text, _newsLeft) = (news, NewsSeconds);

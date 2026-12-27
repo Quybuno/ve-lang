@@ -104,7 +104,7 @@ public partial class Main : Node2D
         _bag = GetNode<BagBar>("Hud/Bag");
         _bag.Setup(_display, icons);
         _bag.Picked += item => Execute(new SelectItem(item));
-        GetNode<WeatherView>("Sky/Weather").Setup(_sim);
+        GetNode<WeatherView>("Sky/Weather").Setup(_data, _sim);
         _hud.Setup(data, _display, icons, _sim, _player);
         _build = GetNode<BuildView>("Build");
         BuildPanel panel = GetNode<BuildPanel>("Hud/Build");

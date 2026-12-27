@@ -43,7 +43,8 @@ public class GameContentTests
     /// <summary>Mùa nào ruộng cạn và ruộng nước cũng phải có cây để gieo, không thì đất bỏ không cả mùa.</summary>
     [Fact]
     public void Every_season_has_something_to_sow_in_every_field() =>
-        Assert.All(Data.ThoiTiet.CacMua, season => Assert.All(new[] { false, true }, flooded => Assert.Contains(Data.Cay.Values, c => c.Ngap == flooded && c.Mua.Contains(season))));
+        Assert.All(Data.ThoiTiet.CacMua, season => Assert.All(Data.ODat.Values.Where(o => o.Gieo), field =>
+            Assert.Contains(Data.Cay.Values, c => c.Ngap == Data.GroundOf(field.KyHieu, season).Ngap && c.Mua.Contains(season))));
 
     /// <summary>Mua của thuyền rồi bán lại cho thuyền thì không được lời, nếu không ai cũng chỉ đứng ở bến.</summary>
     [Fact]
@@ -162,7 +163,7 @@ public class GameContentTests
         foreach (TrangThaiVung region in sim.State.Vung)
         {
             BanDo def = Data.BanDo[region.BanDo];
-            VillageMap map = new(Data, region);
+            VillageMap map = new(Data, sim.State, region);
             IReadOnlyDictionary<Tile, int> reached = Paths.DistancesFrom(def.LoiVao, t => map.IsWalkable(t) || (map.Contains(t) && map.ResourceAt(t) != null));
             Assert.All(def.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => map.GroundAt(t).Gieo || map.ResourceAt(t) != null), t => Assert.Contains(t, reached.Keys));
         }

@@ -27,14 +27,14 @@ public static class StateCheck
         Require(state.GiuLai.All(k => data.Mon.ContainsKey(k.Mon) && k.So >= 0) && state.GiuLai.DistinctBy(k => (k.LangId, k.Mon)).Count() == state.GiuLai.Count, "giu_lai");
         Require(state.ThanThiet.All(t => data.DanLang.ContainsKey(t.Nguoi) && t.Diem >= 0 && t.NgayTang <= state.Ngay) && state.ThanThiet.DistinctBy(t => t.Nguoi).Count() == state.ThanThiet.Count, "than_thiet");
         Require((state.MaLang == null || QuaTham.IsCode(state.MaLang)) && state.QuaDaMoList.All(QuaTham.IsCode), "ma_lang, qua_da_mo");
-        foreach (TrangThaiVung region in state.Vung) CheckRegion(data, region);
+        foreach (TrangThaiVung region in state.Vung) CheckRegion(data, state, region);
         Require(state.Vung.Any(v => v.CongTrinh.Any(c => data.CongTrinh[c.Loai].ChoNgu)), "cong_trinh: không có chỗ ngủ");
         CheckPlayer(data, state, state.NguoiChoi, "nguoi_choi");
         foreach (TrangThaiBanChoi companion in state.BanChoiList) CheckCompanion(data, state, companion);
         Require(state.BanChoiList.DistinctBy(b => b.Id).Count() == state.BanChoiList.Count, "ban_choi: một người hai lần");
     }
 
-    private static void CheckRegion(GameData data, TrangThaiVung state)
+    private static void CheckRegion(GameData data, GameState game, TrangThaiVung state)
     {
         Require(data.BanDo.TryGetValue(state.BanDo, out BanDo? map) && (map.LangId, map.VungId) == (state.LangId, state.VungId), "ban_do");
         bool InMap(Tile t) => t.X >= 0 && t.Y >= 0 && t.X < map!.KichThuoc.Cols && t.Y < map.KichThuoc.Rows;
@@ -63,15 +63,15 @@ public static class StateCheck
                     $"dan_lang {v.Loai}: viec");
         }
 
-        CheckLayout(data, state, map!);
+        CheckLayout(data, game, state, map!);
 
         CongTrinh? Building(int id) => state.CongTrinh.FirstOrDefault(c => c.Id == id) is { } c ? data.CongTrinh[c.Loai] : null;
     }
 
     /// <summary>Mọi thứ trong vùng còn nằm đúng loại đất và còn đường đi tới. Chỉ gọi khi mọi id và ô của vùng đã đúng.</summary>
-    private static void CheckLayout(GameData data, TrangThaiVung state, BanDo def)
+    private static void CheckLayout(GameData data, GameState game, TrangThaiVung state, BanDo def)
     {
-        VillageMap map = new(data, state);
+        VillageMap map = new(data, game, state);
         // Công trình có sẵn mà người chơi không dời được thì phải ở đúng chỗ của nó trong bản đồ.
         foreach (CongTrinhCoSan placed in def.CongTrinh.Where(c => !data.CanBang.DungDuoc.Contains(c.Loai)))
             Require(state.CongTrinh.Any(c => c.Loai == placed.Loai && c.O == placed.O), $"cong_trinh: {placed.Loai} không còn ở chỗ của bản đồ");
@@ -80,7 +80,9 @@ public static class StateCheck
         foreach (TrangThaiCongTrinh c in state.CongTrinh)
             Require(data.CongTrinh[c.Loai].FootprintAt(c.O).All(t => built.Add(t) && data.CongTrinh[c.Loai].FitsOn(map.GroundAt(t)) && map.ResourceAt(t) == null && map.RuinOn(t) == null), $"cong_trinh {c.Id}: nằm chỗ không dựng được");
         foreach (TrangThaiRuong r in state.Ruong)
-            Require(map.GroundAt(r.O) is { Gieo: true } soil && soil.Ngap == data.Cay[r.Cay].Ngap && !built.Contains(r.O), $"ruong {r.O}: không phải ruộng của cây này");
+            // Cây chín chờ gặt thì có thể còn từ mùa trước, lúc ruộng còn ngập hoặc còn khô.
+            Require(map.GroundAt(r.O) is { Gieo: true } soil && (soil.Ngap == data.Cay[r.Cay].Ngap || r.Lon >= data.Cay[r.Cay].SoDemChin && data.GroundOf(def.Nen[r.O.Y][r.O.X]).TheoMua != null)
+                && !built.Contains(r.O), $"ruong {r.O}: không phải ruộng của cây này");
         foreach (TrangThaiDong d in state.Dong) Require(map.IsWalkable(d.O), $"dong {d.Id}: nằm chỗ không đi được");
         Require(new AccessSystem(data, state, map).StaysOpen([], state.DanLang.SelectMany(v => (Tile[])[v.O, v.OToi])), "ban_do: có nơi không còn đường tới");
     }
@@ -90,7 +92,7 @@ public static class StateCheck
     {
         TrangThaiVung? region = state.Vung.FirstOrDefault(v => (v.LangId, v.VungId) == (player.LangId, player.VungId));
         Require(region != null, $"{where}: vùng đang đứng không có trong bản lưu");
-        VillageMap map = new(data, region);
+        VillageMap map = new(data, state, region);
         Require(player.Tay is not { } hand || IsAmount(data, hand.Mon, hand.So), $"{where}.tay");
         Require(player.Tui.All(s => IsAmount(data, s.Mon, s.So) && data.Mon[s.Mon].Loai == RuleIds.DoNhe) && player.Tui.DistinctBy(s => s.Mon).Count() == player.Tui.Count, $"{where}.tui");
         Require(player.DangChon == null || player.Tui.Any(s => s.Mon == player.DangChon), $"{where}.dang_chon");

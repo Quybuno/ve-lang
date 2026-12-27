@@ -13,7 +13,7 @@ internal sealed class Region
     public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, CalendarSystem calendar, LevelSystem levels, HelpSystem help, BagSystem bag, IReadOnlyList<Region> all, List<IGameEvent> events)
     {
         State = state;
-        Map = new VillageMap(data, state);
+        Map = new VillageMap(data, game, state);
         Storage = new StorageSystem(data, game, game.NguoiChoi, state, Map, bag, help, events);
         Access = new AccessSystem(data, state, Map);
         Animals = new AnimalSystem(data, game, state, Map, calendar, Storage, events);
@@ -42,7 +42,11 @@ internal sealed class Region
     public Tile? GrowOldest(Func<Tile, bool> isBusy) => _player.Resources.GrowOldest(isBusy);
 
     /// <summary>Sáng đầu của mùa mới.</summary>
-    public void ChangeSeason() => _player.Fields.ChangeSeason();
+    public void ChangeSeason()
+    {
+        Map.Refresh();
+        _player.Fields.ChangeSeason();
+    }
 
     /// <summary>Các việc 2 tới 5 của một đêm, mục 2.5 của MILESTONE_1_PLAN.md, rồi cây cỏ mọc lại ở chỗ còn trống.</summary>
     public void Night()
