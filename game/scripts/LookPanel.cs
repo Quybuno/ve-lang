@@ -14,7 +14,7 @@ namespace VeLang.Game;
 public partial class LookPanel : Control
 {
     private const string PreviewKey = "nguoi_choi.dang_chon";
-    private const int PortraitScale = 18, SmallScale = 4, StepsPerSecond = 5, LabelWidth = 176, RowHeight = 72, Gap = 8;
+    private const int PortraitScale = 18, SmallScale = 4, TilesPerSecond = 3, LabelWidth = 176, RowHeight = 72, Gap = 8;
     private static readonly Rect2 Left = new(96, 96, 720, 888), Right = new(848, 96, 976, 888);
     private static readonly Vector2 PortraitSize = new(552, 588), SmallSize = new(104, 132);
 
@@ -61,7 +61,7 @@ public partial class LookPanel : Control
         if (!Visible) return;
         _time += delta;
         foreach ((AtlasTexture frame, Huong facing, bool walks) in _views)
-            frame.Region = new Rect2((walks ? (int)(_time * StepsPerSecond) % 4 : 0) * StandingView.FrameWidth, StandingView.RowOf(facing) * StandingView.FrameHeight, StandingView.FrameWidth, StandingView.FrameHeight);
+            if (frame.Atlas is { } picture) frame.Region = StandingView.FrameOf(picture, facing, walks ? (float)_time * TilesPerSecond : 0);
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -182,7 +182,7 @@ public partial class LookPanel : Control
     {
         foreach (Action refresh in _refresh) refresh();
         PlayerLook.Apply(_pictures, _display, _look, PreviewKey);
-        foreach ((AtlasTexture frame, _, _) in _views) frame.Atlas = _pictures.Find(PreviewKey);
+        foreach ((AtlasTexture frame, _, bool walks) in _views) frame.Atlas = _pictures.WalkOf(PreviewKey, walks);
         _done.Disabled = !Named().FitsIn(_data.DangNguoi);
     }
 

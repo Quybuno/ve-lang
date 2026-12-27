@@ -87,6 +87,17 @@ public sealed class Pictures
         return changed ? ImageTexture.CreateFromImage(pixels) : picture;
     }
 
+    /// <summary>Như <see cref="AddRecolored"/>, cho cả hình đi ngang của người đó.</summary>
+    public void AddRecoloredPerson(string key, string original, IReadOnlyDictionary<uint, Color> colors)
+    {
+        AddRecolored(key, original, colors);
+        AddRecolored(key + StandingView.Walking, original + StandingView.Walking, colors);
+    }
+
+    /// <summary>Tệp hình của một người: đang đi thì có tệp riêng, đứng hay làm việc thì dùng tệp chung.</summary>
+    public Texture2D? WalkOf(string person, bool walking) =>
+        (walking ? Find(person + StandingView.Walking) : null) ?? Find(person);
+
     /// <summary>Nền chặn đường có hình đứng, như cây đa, trên bản đồ đang hiện.</summary>
     public IReadOnlyList<Landmark> LandmarksOn(VillageMap map)
     {

@@ -38,7 +38,7 @@ Nhân vật và vật nuôi ở 16 px một ô `[đề xuất]`:
 
 | Động tác | Số hình | Một vòng (giây) |
 |---|---|---|
-| Đi: xuống, lên, trái, phải | 4 mỗi hướng | 0.8 |
+| Đi: xuống, lên, trái, phải | 8 mỗi hướng, tờ riêng `<tên>.di.png` 192 × 128, bốn hàng theo thứ tự đó `[đề xuất]` | theo quãng đường, 2.4 ô một vòng `[đề xuất]` |
 | Gánh hàng | 4 | 0.8 |
 | Cuốc đất | 2 | 1.0 |
 | Tưới cây | 2 | 0.7 |

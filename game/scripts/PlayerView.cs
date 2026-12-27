@@ -16,6 +16,9 @@ public partial class PlayerView : Node2D
     /// <summary>Điểm ngay trên hàng đang cầm, tính theo màn hình.</summary>
     public Vector2 AboveHand => GetGlobalTransformWithCanvas() * new Vector2(0, _feetPx - StandingView.HeightWithLoad(_pictures, _sim!.State.NguoiChoi.Tay?.Mon));
 
+    /// <summary>Bước vừa rồi đi được mấy ô.</summary>
+    public float Moved => _previous.DistanceTo(_current) / WorldView.TilePx;
+
     /// <summary>Bước vừa rồi có đi hay không.</summary>
     public bool Walking => _previous != _current;
 

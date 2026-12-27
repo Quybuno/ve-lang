@@ -47,7 +47,7 @@
   "hud.xa_kho": "Xa kho, dân không gánh tới",
   "hud.phim": "WASD: Đi    E: Làm, giữ để làm tiếp    1–9: Chọn hạt    B: Dựng nhà    Esc: Cài đặt",
   "hud.phim_tay": "WASD: Đi    E: Làm, giữ để làm tiếp    Q: Đặt hàng xuống đất    B: Dựng nhà    Esc: Cài đặt",
-  "hud.phim_dung": "Chuột hoặc mũi tên: Dời    Bấm chuột hoặc Enter: Đặt    1–8: Chọn    Q, E: Sang trang    Esc: Thôi",
+  "hud.ban_do": "M: Bản đồ", "hud.phim_dung": "Chuột hoặc mũi tên: Dời    Bấm chuột hoặc Enter: Đặt    1–8: Chọn    Q, E: Sang trang    Esc: Thôi",
   "dung.kich_thuoc": "Kích thước: {cot} × {hang} ô", "dung.so_dem": "Dựng trong {dem} đêm", "dung.so_dem_giup": "Có người dựng giúp, {dem} đêm là xong",
   "dung.doi": "Dời miễn phí, giữ nguyên tiến độ",
   "muc_tieu.gom_hang": "Gom hàng về kho để dựng {ten}, còn thiếu {mon}", "muc_tieu.dat_nha": "Đủ hàng rồi, bấm B để đặt {ten}",

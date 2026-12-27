@@ -33,6 +33,7 @@ public static class Volumes
     {
         Apply(bus, level);
         ConfigFile file = new();
+        file.Load(Path);   // giữ nguyên các cài đặt khác trong cùng tệp
         foreach (string each in Buses) file.SetValue(Section, each, Of(each));
         if (file.Save(Path) is var problem and not Error.Ok) GD.PrintErr($"Không ghi được {Path}: {problem}");
     }
