@@ -35,7 +35,7 @@ Mốc 3 đã làm xong nhưng chủ dự án chưa nghiệm thu, và chưa có b
 | Câu | Cần trước đợt |
 |---|---|
 | Năm người chưa có hồ sơ là ai, làm nghề gì (bác Điền đang là người thứ sáu, `[đề xuất]`). Chưa có câu trả lời, đang dùng năm người ở mục 7.2 | Bốn |
-| Lịch ngày hội của dân làng | Năm |
+| Lịch ngày hội của dân làng. Chưa có câu trả lời, bản nháp ở mục 8 | Năm |
 
 ## 3. Luật của đợt một
 
@@ -200,7 +200,45 @@ Người nhà (`o_cung`) ở chung, không cần thêm căn nhà và không tín
 - Xong đình rồi thì tiền dồn lên khoảng 1.700 xu tới ngày 60 mà không còn gì lớn để mua. Ngày hội là chỗ tiêu.
 - Máy chơi không nghỉ tay, người thật sẽ chậm hơn. Cần người thật chơi mới biết đình có kịp trong năm đầu không, và chờ có chán không.
 
-## 8. Rủi ro
+## 8. Đợt năm: ngày hội
+
+Cả mục này là `[đề xuất]`, chủ dự án chưa xem. Chưa viết mã.
+
+### 8.1 Khung chung cho cả bốn ngày
+
+| Giờ | Cả làng làm gì |
+|---|---|
+| 06:00 | Dọn dẹp, bày biện ở chỗ hội. Cho vật nuôi ăn sớm, các việc khác nghỉ một ngày |
+| 11:00 | Ăn chung một bữa, ai cũng ngồi cùng chỗ |
+| 13:00 | Trò của ngày hội đó |
+| 17:00 | Lên đèn, cả làng tụ lại |
+| 21:00 | Về nhà, muộn hơn ngày thường một tiếng |
+
+- Chiều hôm trước bà Tơ nhắc một câu và chỗ hội đã treo đèn, để tối đi ngủ có thứ chờ sáng mai.
+- Không bắt buộc, không thi thố, không hạn chót. Bỏ lỡ thì năm sau lại có. Cây không được tưới hôm đó chỉ đứng yên như thường.
+- Người chơi góp được món trong kho hoặc góp xu; góp nhiều thì chỗ hội bày đẹp hơn. Đây là chỗ tiêu xu sau khi xong đình.
+- Chưa có công trình cần thì hôm đó là ngày thường.
+
+### 8.2 Bốn ngày hội
+
+Ngày chọn sao cho không trùng mưa và không trùng ngày thuyền ghé.
+
+| Ngày | Ở đâu | Sáng | Chiều | Tối |
+|---|---|---|---|---|
+| Hội làng, 8 xuân | Sân đình | Chú Kha dựng cột cờ, cô Nếp thổi xôi, thầy Khuê viết câu đối | Kéo co, đánh đu, chợ phiên dọn ra sân đình | Đốt đuốc, chị Thắm hát, bà Tơ kể chuyện làng |
+| Đêm hoa sen, 12 hạ | Quanh ao cá | Ông Chài chèo thuyền hái sen, bà Tơ ướp chè | Nghỉ dưới bóng cây, uống chè sen | Thả đèn hoa sen trên ao, nghe ếch kêu |
+| Rước đèn Trung thu, 14 thu | Quán nước ra tới bến đò | Bác Điền chẻ tre, cu Tí theo dán đèn ông sao | Bày mâm quả ở quán nước | Cu Tí dẫn đầu đám rước đèn, về phá cỗ |
+| Chợ Tết, 14 đông | Chợ và bếp làng | Chị Sen bày hàng Tết, cả làng ra chợ | Gói bánh chưng ở bếp làng | Ngồi canh nồi bánh; sáng hôm sau, ngày đầu năm, mỗi nhà một cái |
+
+- Hội làng cần `dinh_lang`, nên rơi vào mùa xuân năm hai, đúng lúc xong đình mà chưa có việc lớn kế tiếp.
+- Hội không có đánh nhau, chọi gà hay chọi trâu, theo mục 2 của `GDD.md`.
+
+### 8.3 Làm nhẹ tay
+
+- Dùng lại lịch `tu_hop`, việc vặt và bong bóng thoại đã có; phần mới là một lịch `lich_hoi` cho mỗi người, ngày hội trong JSON và đồ trang trí.
+- Làm Trung thu và hội làng trước. Thiếu thời gian thì hai ngày còn lại chỉ có buổi tối.
+
+## 9. Rủi ro
 
 | Rủi ro | Cách giữ |
 |---|---|
