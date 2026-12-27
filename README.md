@@ -6,7 +6,7 @@ Không có đánh nhau, không thua, không mất đồ, không hạn chót.
 
 ![Sang chơi làng của bạn](docs/anh/tham-lang.png)
 
-> Đây là bản đang làm, "Về Làng" cũng là tên tạm. Bản này có mùa xuân, hạ, thu; hết thu thì vòng lại xuân.
+> Đây là bản đang làm, "Về Làng" cũng là tên tạm. Bản này có đủ bốn mùa; hết đông thì sang năm mới, làng của bạn vẫn còn nguyên.
 
 ## Mở game
 

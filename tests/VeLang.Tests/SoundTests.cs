@@ -63,7 +63,7 @@ public partial class SoundTests
     [InlineData("\"lam.chat_cay\"", "\"lam.chat_da\"", "tieng.lam.chat_da")]
     [InlineData("\"buoc.co\"", "\"buoc.song\"", "tieng.buoc.song")]
     [InlineData("\"vung\": \"bai_song\"", "\"vung\": \"bai_bien\"", "nen[3].khi.vung")]
-    [InlineData("\"trong_mua\": \"ha\"", "\"trong_mua\": \"dong\"", "diem[6].khi.trong_mua")]   // mùa chưa có trong game
+    [InlineData("\"trong_mua\": \"ha\"", "\"trong_mua\": \"mua_xuan\"", "diem[6].khi.trong_mua")]   // mùa chưa có trong game
     [InlineData("\"vat_nuoi\": \"ga\"", "\"vat_nuoi\": \"bo\"", "diem[3].gan.vat_nuoi")]
     [InlineData("\"cach\": [7, 20]", "\"cach\": [20, 7]", "diem[0].cach")]
     [InlineData("\"nghi\": [60, 150]", "\"nghi\": [60]", "nhac.nghi")]

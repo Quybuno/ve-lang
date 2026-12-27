@@ -106,7 +106,9 @@ public sealed record Ca(
 
 /// <param name="Ngap">Ruộng lúc nào cũng có nước: không cần tưới, và chỉ gieo được cây có <c>ngap</c>.</param>
 /// <param name="Cau">Nước có cá, đứng cạnh thì thả câu được.</param>
-public sealed record ODat(char KyHieu, string Id, bool Di, bool Xay, bool Gieo, bool Ngap = false, bool Cau = false) : IDefinition;
+/// <param name="TheoMua">Tới mùa này thì thành loại nền kia, như ruộng nước mùa đông rút cạn. Chỉ đổi cây gieo được, không đổi chỗ đi, chỗ dựng.</param>
+public sealed record ODat(
+    char KyHieu, string Id, bool Di, bool Xay, bool Gieo, bool Ngap = false, bool Cau = false, IReadOnlyDictionary<string, string>? TheoMua = null) : IDefinition;
 
 /// <param name="Nen">Ô đất nằm dưới, còn lại sau khi lấy hết.</param>
 /// <param name="MocLai">Null thì không bao giờ có lại.</param>
@@ -127,6 +129,9 @@ public sealed record ThoiTiet(int SoNgayMotMua, IReadOnlyList<string> CacMua, IR
 
     /// <summary>Ngày thứ mấy trong mùa, đếm từ 1.</summary>
     public int DayOfSeason(int day) => (day - 1) % SoNgayMotMua + 1;
+
+    /// <summary>Năm thứ mấy, đếm từ 1.</summary>
+    public int YearOf(int day) => (day - 1) / (SoNgayMotMua * CacMua.Count) + 1;
 }
 
 /// <summary>Thuyền buôn: ghé ngày nào, mua gì, bán gì, giá bao nhiêu xu một đơn vị.</summary>
@@ -292,8 +297,8 @@ public sealed record VeKhi(string CongTrinh, int ThuTu = 0);
 public sealed record LoiThoai(string Id, KhiNao? Khi = null);
 
 /// <summary>Lúc nào một câu còn hợp. Ghi nhiều điều thì phải đúng hết.</summary>
-/// <param name="TuNgay">Từ ngày này trở đi.</param>
-/// <param name="DenNgay">Hết ngày này thì thôi.</param>
+/// <param name="TuNgay">Từ ngày này trở đi. Có <c>TrongMua</c> thì là ngày trong mùa, để năm nào cũng nói lại; không thì đếm từ đầu ván.</param>
+/// <param name="DenNgay">Hết ngày này thì thôi, đếm như <c>TuNgay</c>.</param>
 /// <param name="Mua">Chỉ ngày mưa.</param>
 /// <param name="Thuyen">Chỉ ngày thuyền buôn đang đậu ở bến.</param>
 /// <param name="TrongMua">Chỉ trong mùa này.</param>

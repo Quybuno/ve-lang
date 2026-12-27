@@ -6,15 +6,17 @@ namespace VeLang.Core;
 public sealed class VillageMap
 {
     private readonly GameData _data;
+    private readonly GameState _game;
     private readonly TrangThaiVung _state;
     private readonly ODat[,] _ground;
     private readonly TaiNguyen?[,] _original, _resources;
     private readonly bool[,] _walkable;
     private readonly List<Ruin> _ruins = [];
 
-    internal VillageMap(GameData data, TrangThaiVung state)
+    internal VillageMap(GameData data, GameState game, TrangThaiVung state)
     {
         _data = data;
+        _game = game;
         _state = state;
         BanDo map = data.BanDo[state.BanDo];
         (Cols, Rows) = (map.KichThuoc.Cols, map.KichThuoc.Rows);
@@ -29,7 +31,6 @@ public sealed class VillageMap
             {
                 char symbol = map.Nen[y][x];
                 _original[x, y] = data.TaiNguyen.Values.FirstOrDefault(t => t.KyHieu == symbol);
-                _ground[x, y] = data.GroundOf(symbol);
             }
         }
         Refresh();
@@ -42,6 +43,8 @@ public sealed class VillageMap
     public int Rows { get; }
 
     public bool Contains(Tile t) => t.X >= 0 && t.Y >= 0 && t.X < Cols && t.Y < Rows;
+
+    /// <summary>Nền của mùa này, vì có nền đổi theo mùa.</summary>
     public ODat GroundAt(Tile t) => _ground[t.X, t.Y];
 
     /// <summary>Tài nguyên chưa chặt, cắt trên ô này.</summary>
@@ -74,7 +77,7 @@ public sealed class VillageMap
     internal TrangThaiCongTrinh? BuildingAtDoor(Tile t) =>
         _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai] is { Cua: not null } def && def.IsFinished(c.DemDaQua) && def.DoorAt(c.O) == t);
 
-    /// <summary>Gọi sau khi công trình, <c>da_lay</c> hoặc <c>nen_hoang</c> thay đổi.</summary>
+    /// <summary>Gọi sau khi công trình, <c>da_lay</c>, <c>nen_hoang</c> hoặc mùa thay đổi.</summary>
     internal void Refresh()
     {
         Version++;
@@ -85,7 +88,15 @@ public sealed class VillageMap
             TienDoNen? progress = _state.NenHoang.FirstOrDefault(n => n.O == placed.O);
             if (progress == null || progress.Lop < def.Lop.Count) _ruins.Add(new Ruin(def, placed.O, placed.DoCu, progress?.Lop ?? 0, progress?.Nhat ?? 0));
         }
-        Array.Copy(_original, _resources, _original.Length);
+        // Tài nguyên sống nhờ nền của nó: ruộng nước cạn thì cua cũng đi, có nước lại thì lại về.
+        string season = _data.ThoiTiet.SeasonOf(_game.Ngay);
+        IReadOnlyList<string> symbols = _data.BanDo[_state.BanDo].Nen;
+        for (int y = 0; y < Rows; y++)
+            for (int x = 0; x < Cols; x++)
+            {
+                _ground[x, y] = _data.GroundOf(symbols[y][x], season);
+                _resources[x, y] = _original[x, y] is { } resource && resource.Nen == _ground[x, y].Id ? resource : null;
+            }
         foreach (TaiNguyenDaLay taken in _state.DaLay) _resources[taken.O.X, taken.O.Y] = null;
         for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Cols; x++)

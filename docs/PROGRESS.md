@@ -45,10 +45,12 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 
 | M4-T2. Quán nước, thanh công trình chia trang | Xong 27/12/2026, đã xem trong game thật trên Linux | `quan_nuoc` mang khóa `tu_hop`: dựng xong thì giờ nghỉ và buổi tối cả làng ngồi trước quán, không còn ra gốc đa; mưa thì vẫn trú như cũ (`ChoreSystem.RestingSeat`, `TeaStallTests`). Thanh công trình tám ô một trang, Q và E sang trang, phím 1 tới 8 chọn trong trang. Bảng kho quá 12 món thì chia hai cột; đang dựng nhà thì chỉ kể vật liệu, vì trước đó bảng dài quá đáy màn hình |
 | M4-T3. Anh Đoàn | Xong 27/12/2026, đã xem trong game thật trên Linux | Về khi có kho chung và một căn nhà trống, đứng sau bác Điền trong hàng chờ. Gánh hàng cả ngày bằng `HaulSystem` sẵn có, không thêm mã. Tạm thích cá, vì cơm và bánh chưng chưa có |
 | M4-T4. Đo lại đợt một | Xong 27/12/2026 | `AutoPlayer` kiểu người mới chơi liền 42 ngày: quán nước ngày 12, anh Đoàn ngày 13; ngày thu nào cũng từ 11,5 phút, không có hai ngày liền thiếu điều mới. Hai chỗ yếu: hết thu dư 381 xu vì mùa thu không có gì lớn để mua, và máy không gieo lạc vì khoai với bí đã kín ruộng cạn. Công trình cấp 3 ở đợt ba mới là chỗ tiêu thật |
+| M4-T5. Mùa đông | Xong 27/12/2026, đã xem trong game thật trên Linux | `cac_mua` đủ bốn mùa: đông mưa ngày 4, 9, 12, thuyền ghé ngày 2, 6, 10, 13. Su hào (4 đêm), bắp cải (5 đêm), cà chua (6 đêm, hái xong ra tiếp sau 3 đêm); cá trôi, cá ngạo (chỉ buổi tối), cá chiên (chỉ ngày mưa). Ruộng nước cạn trong mùa đông, trồng được rau: khóa `theo_mua` của `o_dat.json`, chỉ được đổi chuyện ngập nước, đọc qua `GameData.GroundOf(ký hiệu, mùa)`. Ruộng cạn thì cua ốc ở ruộng cũng nghỉ, xuân có lại. Sương sớm và chiều tối theo bảng 4.3 (`WeatherView`). Giá và số đêm là `[tạm]`, loài cá và ruộng cạn nước là `[đề xuất]`. Không thêm gì vào bản lưu |
+| M4-T6. Năm thứ hai, đo lại đợt hai | Xong 27/12/2026 | Từ năm hai, góc màn hình ghi "Năm 2. Xuân, ngày 1". Câu chuyện theo mùa đếm ngày trong mùa nên năm nào cũng nghe lại được. `AutoPlayer` chơi liền 60 ngày: ngày đông nào cũng từ 11,4 phút, sang xuân lại cấy lúa. Hai chỗ yếu: cả mùa đông không có công trình hay người mới, và cà chua ra nhiều quá sức bán, ngày 57 còn tồn 139 quả |
 
 ## Hình tạm
 
-Bản 27/12/2026. `game/art` có 144 hình. Không còn hình tạm nào chờ sửa; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
+Bản 27/12/2026. `game/art` có 156 hình. Không còn hình tạm nào chờ sửa; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
 
 | Hình | Số hình | Trạng thái |
 |---|---|---|
@@ -63,6 +65,7 @@ Bản 27/12/2026. `game/art` có 144 hình. Không còn hình tạm nào chờ s
 | `nha_tranh.nen`, `.khung`; `kho_thoc.nen`, `.khung`; `kho_chung.nen`, `.khung`, `.mai`; `chuong_ga.nen`; `san_phoi.nen`; `gieng.nen` | 10 | Đã sửa tay: mỗi nơi có vật liệu, cột kê, rui mè riêng |
 | `ruong_nuoc`, `ruong_uot`, `bo_dat_set`, `san_phoi.xong` | 4 | Đã sửa tay |
 | `bai_cat` | 1 | Đã xem trong game, giữ |
+| Hình của Mốc 4, mùa đông: ba cây, chín món | 12 | Vẽ bằng mã trong `tools/hinh/moc4.js`, xong |
 | Hình của Mốc 4, mùa thu: ba cây, chín món, quán nước (hai hình), anh Đoàn | 15 | Vẽ bằng mã trong `tools/hinh/moc4.js`, xong |
 | Hình của Mốc 3: cá, cua, ốc, đồ câu, biển gỗ, công cụ trên tay, đồ mua của thuyền | 36 | Vẽ bằng mã, xong |
 
@@ -102,7 +105,7 @@ godot --headless --path game --export-release "Windows cung choi"
 - Mốc 1 và Mốc 2 đã vào `main` ngày 26/12/2026, chờ chủ dự án nghiệm thu. Bản Windows xuất từ `2f060f9` trên Linux; đã chạy bản xuất trên Linux, chưa mở `VeLang.exe` của lần này trên Windows. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.
 - Kế hoạch Mốc 2: `MILESTONE_2_PLAN.md`. Việc kế tiếp là người thật chơi thử rồi sửa theo góp ý.
 - Kế hoạch Mốc 3: `MILESTONE_3_PLAN.md`, viết ngày 26/12/2026 theo năm câu chủ dự án đã chốt, đã xong cả hai đợt, M3-T0 tới M3-T14. Luật chi tiết của đợt hai ở mục 7 của kế hoạch. Qua cổng khi phần lớn người chơi demo đi hết nội dung và hỏi khi nào có bản đầy đủ. Vẽ bằng PixelLab vẫn chờ chủ dự án duyệt lượt vẽ.
-- Kế hoạch Mốc 4: `MILESTONE_4_PLAN.md`, năm đợt. Đợt một (mùa thu) xong ngày 27/12/2026, kế tiếp là đợt hai, mùa đông. Trước đợt ba phải tìm chỗ dựng: `lang_cu` đã gần kín, máy chơi có bốn nhà rồi thì không còn khoảng 5 × 3 ô nào trống nếu chưa chặt bớt cây, mà cấp 3 có thêm bốn công trình.
+- Kế hoạch Mốc 4: `MILESTONE_4_PLAN.md`, năm đợt. Đợt một (mùa thu) và đợt hai (mùa đông) xong ngày 27/12/2026, kế tiếp là đợt ba, cấp 3. Trước đợt ba phải tìm chỗ dựng: `lang_cu` đã gần kín, máy chơi có bốn nhà rồi thì không còn khoảng 5 × 3 ô nào trống nếu chưa chặt bớt cây, mà cấp 3 có thêm bốn công trình.
 - Dư xu: hết ngày 14 máy chơi còn 240 xu, vừa dưới mức 250 của kế hoạch. Phần lớn xu đến ở chuyến thuyền ngày 13. Đừng tăng giá công trình, đã thử và không có ích.
 - Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `deploy` để phát hành, chưa tạo.
 - Bố cục làng cũ xếp lại theo phương án A ngày 26/12/2026, đã vào `dev`; tọa độ ở mục 3 của `ART_UI_SPEC.md`. Xếp lại nữa thì chạy `PlaythroughTests`, vì quãng đường đi bộ làm lệch nhịp. Bản lưu không còn hợp bản đồ thì game cất riêng thành `.hong` và mở ván mới. Đã chạy game thật trên Linux, chưa mở trên Windows.

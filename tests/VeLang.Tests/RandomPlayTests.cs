@@ -350,7 +350,7 @@ public class RandomPlayTests
         StateCheck.Run(_data, _played.State);
         foreach (TrangThaiVung region in _played.State.Vung)
         {
-            VillageMap map = new(_data, region);
+            VillageMap map = new(_data, _played.State, region);
             Assert.All(region.CongTrinh.SelectMany(c => _data.CongTrinh[c.Loai].FootprintAt(c.O)).Concat(region.Dong.Select(d => d.O)), t => Assert.Null(map.ResourceAt(t)));
             Assert.All(region.CongTrinh.Select(c => _data.CongTrinh[c.Loai].AccessAt(c.O)).Concat(region.DanLang.Select(v => v.O)), t => Assert.True(map.IsWalkable(t)));
         }
