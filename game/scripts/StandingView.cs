@@ -67,6 +67,9 @@ public partial class StandingView : Node2D
     /// <summary>Chậu hoa đứng cách giữa cửa chừng này.</summary>
     private const int FlowerPx = 13;
 
+    /// <summary>Kệ kỷ vật: bốn cột, ba tầng, rộng ba ô. Đáy tầng trên cùng cách chân kệ <see cref="ShelfTopPx"/>.</summary>
+    private const int ShelfTiles = 3, ShelfColumns = 4, ShelfStepPx = 10, ShelfTopPx = 25, ShelfHeightPx = 38;
+
     /// <summary>Ngày hội: quầng sáng quanh đèn, đuôi dây kéo co thò ra sau người cuối, đèn cầm lệch sang bên chừng này.</summary>
     private const int GlowPx = 22, RopeTail = 8, HeldSide = 8;
 
@@ -203,6 +206,7 @@ public partial class StandingView : Node2D
         AddBoat(standing);
         AddAnimals(standing);
         AddFlowers(standing);
+        AddKeepsakes(standing);
         AddFestival(standing);
         foreach (TrangThaiDanLang v in _sim.Region.DanLang)
             if (!_sim.IsHome(v)) AddVillager(standing, v);
@@ -349,12 +353,13 @@ public partial class StandingView : Node2D
         return new Vector2(ground.Position.X + (index + 0.5f) * ground.Size.X / def.Nuoi!.Values.Sum(), ground.End.Y + ofTile.Y);
     }
 
-    /// <summary>Ai đã thân với người chơi hết mức thì trồng hoa hai bên cửa nhà.</summary>
+    /// <summary>Ai đã đủ thân với người chơi thì trồng hoa hai bên cửa nhà.</summary>
     private void AddFlowers(List<(float, Action)> standing)
     {
+        if (_data.CanBang.ThanThiet.Moc is not { } steps) return;
         foreach (TrangThaiDanLang v in _sim!.Region.DanLang)
         {
-            if (_sim.FriendshipWith(v.Loai) < _data.CanBang.ThanThiet.Muc.Count) continue;
+            if (_sim.FriendshipWith(v.Loai) < steps.TrongHoa) continue;
             TrangThaiCongTrinh house = _sim.Region.CongTrinh.First(c => c.Id == v.Nha);
             Tile door = _data.CongTrinh[house.Loai].DoorAt(house.O);
             foreach (int side in (int[])[-1, 1])
@@ -362,6 +367,34 @@ public partial class StandingView : Node2D
                 Vector2 foot = new Vector2(door.X + 0.5f, door.Y) * WorldView.TilePx + new Vector2(side * FlowerPx, 3);
                 standing.Add((foot.Y, () => DrawFlowers(foot)));
             }
+        }
+    }
+
+    /// <summary>
+    /// Kỷ vật của những người thân nhất, bày trên một cái kệ sát nhà người chơi: bên phải, vướng thì sang trái. Mỗi người một ngăn cố định.
+    /// </summary>
+    private void AddKeepsakes(List<(float, Action)> standing)
+    {
+        if (_data.CanBang.ThanThiet.Moc is not { } steps || _sim!.Region.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai].ChoNgu) is not { } home) return;
+        (string Id, int Slot)[] given = [.. _data.DanLang.Keys.Index().Where(p => _sim.FriendshipWith(p.Item) >= steps.KyVat).Select(p => (p.Item, p.Index))];
+        if (given.Length == 0) return;
+        TileSize size = _data.CongTrinh[home.Loai].KichThuoc;
+        int row = home.O.Y + size.Rows - 1;
+        int left = ((int[])[home.O.X + size.Cols, home.O.X - ShelfTiles])
+            .FirstOrDefault(x => Enumerable.Range(x, ShelfTiles).All(col => _sim.Map.IsWalkable(new Tile(col, row))), home.O.X + size.Cols);
+        Vector2 foot = new Vector2(left + ShelfTiles / 2f, row + 1) * WorldView.TilePx;
+        standing.Add((foot.Y, () => DrawShelf(foot, given)));
+    }
+
+    private void DrawShelf(Vector2 foot, IReadOnlyList<(string Id, int Slot)> keepsakes)
+    {
+        if (_pictures.Find("ke_ky_vat") is { } shelf) Pictures.DrawStanding(this, shelf, foot, Colors.White);
+        else DrawRect(new Rect2(foot - new Vector2(22, ShelfHeightPx), 44, ShelfHeightPx), Color("ke_ky_vat"));
+        foreach ((string id, int slot) in keepsakes)
+        {
+            Vector2 stand = foot + new Vector2((slot % ShelfColumns - (ShelfColumns - 1) / 2f) * ShelfStepPx, slot / ShelfColumns * ShelfStepPx - ShelfTopPx);
+            if (_pictures.Find($"ky_vat.{id}") is { } picture) Pictures.DrawStanding(this, picture, stand, Colors.White);
+            else DrawRect(new Rect2(stand - new Vector2(3, 6), 6, 6), Color(id));
         }
     }
 

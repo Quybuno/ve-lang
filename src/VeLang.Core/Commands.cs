@@ -144,6 +144,12 @@ public sealed record GiftGiven(string VillagerId, string ItemId, bool Liked) : I
 /// <summary>Người chơi vừa góp một thứ cho ngày hội.</summary>
 public sealed record FestivalGiftGiven(string GiftId) : IGameEvent;
 
+/// <summary>Sáng nay một người đã thân để quà trước cửa nhà người chơi.</summary>
+public sealed record NeighborGiftLeft(string VillagerId, IReadOnlyDictionary<string, int> Goods) : IGameEvent;
+
+/// <summary>Tối nay một người đã thân sẽ sang nhà người chơi ngồi chơi.</summary>
+public sealed record NeighborWillCall(string VillagerId) : IGameEvent;
+
 /// <summary>Một người vừa thân với người chơi hơn một mức.</summary>
 /// <param name="Level">Mức mới, đếm từ 1.</param>
 public sealed record FriendshipRaised(string VillagerId, int Level) : IGameEvent;

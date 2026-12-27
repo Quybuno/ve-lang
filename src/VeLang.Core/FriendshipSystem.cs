@@ -24,5 +24,14 @@ internal sealed class FriendshipSystem(GameData data, GameState game, List<IGame
         if (LevelOf(person) > before) events.Add(new FriendshipRaised(person, LevelOf(person)));
     }
 
+    /// <summary>Sáng nay người này để quà trước cửa nhà người chơi.</summary>
+    public bool LeavesGiftToday(string person) => data.CanBang.ThanThiet.Moc is { } steps && LevelOf(person) >= steps.BieuQua && data.DanLang[person].Bieu != null && TurnOf(person, steps) == 0;
+
+    /// <summary>Hôm nay người này muốn sang chơi, còn có đi được không thì xem lịch và trời.</summary>
+    public bool WantsToCall(string person) => data.CanBang.ThanThiet.Moc is { } steps && LevelOf(person) >= steps.SangChoi && TurnOf(person, steps) == steps.CachNgay / 2;
+
+    /// <summary>Mỗi người lệch nhau một ngày, để quà và khách rải đều. Suy từ ngày nên không phải lưu.</summary>
+    private int TurnOf(string person, MocThan steps) => (game.Ngay + data.DanLang.Keys.Count(id => string.CompareOrdinal(id, person) < 0)) % steps.CachNgay;
+
     private ThanThiet? Of(string person) => game.ThanThietList.Find(t => t.Nguoi == person);
 }

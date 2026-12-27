@@ -47,12 +47,14 @@ public partial class VillagerTalk : Node2D
         TrangThaiDanLang[] greeting = [.. _sim.Region.DanLang.Where(v => _greeted.TryGetValue(v.Loai, out (int Day, double Time) last) && last.Day == _sim.State.Ngay && _time - last.Time < SilentSeconds && v.O == v.OToi && !_sim.IsHome(v))];
         foreach (TrangThaiDanLang v in greeting) Say(v, _display.Chu[$"chao.{v.Loai}"]);
         if (greeting.Length > 0 || _time % (TalkSeconds + SilentSeconds) > TalkSeconds) return;
-        TrangThaiDanLang[] talking = [.. _sim.Region.DanLang.Where(v => _sim.PoseOf(v) is { Kind: RuleIds.TanGau })];
+        TrangThaiDanLang[] talking = [.. _sim.Region.DanLang.Where(v => _sim.PoseOf(v) is { Kind: RuleIds.TanGau or RuleIds.SangChoi })];
+        // Đang ở nhà tiếp khách thì chỉ nghe khách nói, không chờ tới lượt sau cả quán nước.
+        if (talking.Where(v => IsNear(v) && _sim.PoseOf(v)!.Value.Kind == RuleIds.SangChoi).ToArray() is { Length: > 0 } guests) talking = guests;
         if (talking.Length == 0) return;
         int turn = (int)(_time / (TalkSeconds + SilentSeconds));
         TrangThaiDanLang speaker = talking[turn % talking.Length];
         // Ngày hội thì ai cũng nói về hội.
-        string topic = _sim.IsCelebrating(speaker) ? $"reo.{_sim.Festival!.Def.Id}" : $"{RuleIds.TanGau}.{speaker.Loai}";
+        string topic = _sim.IsCelebrating(speaker) ? $"reo.{_sim.Festival!.Def.Id}" : $"{_sim.PoseOf(speaker)!.Value.Kind}.{speaker.Loai}";
         string[] lines = _display.Chu[topic].Split('|');
         Say(speaker, lines[turn / talking.Length % lines.Length]);
     }

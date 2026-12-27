@@ -2,6 +2,7 @@
   "id": "bac_dien",
   "ve_khi": {"cong_trinh": "kho_thoc", "thu_tu": 3},
   "thich": ["dua_hau", "ca_qua", "khoai_lang"],
+  "bieu": {"gao": 3},
   "trong_xuong": "coi_xay",
   "thich_gan": "gieng",
   "lich": [
@@ -34,6 +35,9 @@
     {"id": "gan_gieng", "khi": {"gan_thu_thich": true}},
     {"id": "than_con_trau", "khi": {"than_thiet": 1}},
     {"id": "than_giu_ruong", "khi": {"than_thiet": 2}},
+    {"id": "than_nam_han", "khi": {"than_thiet": 3}},
+    {"id": "than_goi_nhau", "khi": {"than_thiet": 4}},
+    {"id": "than_luc_lac", "khi": {"than_thiet": 5}},
     {"id": "ha_nang", "khi": {"trong_mua": "ha"}},
     {"id": "thu_trong_bi", "khi": {"trong_mua": "thu"}},
     {"id": "dong_tuoi_rau", "khi": {"trong_mua": "dong"}},
