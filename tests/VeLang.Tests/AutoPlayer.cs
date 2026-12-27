@@ -170,7 +170,9 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         Read();
         if (_sim.Execute(new TakeGoods(item)) != Result.OK || !MeetPerson(person.Loai)) return true;   // không gặp thì cất lại vào kho
         Read();
-        if (_sim.Execute(new GiveGift(item)) == Result.OK) See($"tặng {person.Loai} {item}");
+        if (_sim.Execute(new GiveGift(item)) != Result.OK) return true;
+        See($"tặng {person.Loai} {item}");
+        if (_sim.FriendshipWith(person.Loai) is >= 3 and var level) See($"{person.Loai} thân mức {level}");
         return true;
     }
 

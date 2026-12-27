@@ -24,8 +24,13 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
         if (talk.Tool is { } tool && execute(new TakeTool(tool)) == Result.OK) _text = display.Chu[$"tang.{talk.VillagerId}.{tool}"];
         else SayNext(talk);
         _unlocked = null;
-        panel.Open(display.Chu[$"dan_lang.{talk.VillagerId}"], display.Chu["nut.thoi"], Choices, stays: true, () => _text);
+        panel.Open(TitleOf(talk.VillagerId), display.Chu["nut.thoi"], Choices, stays: true, () => _text);
     }
+
+    /// <summary>Chưa thân thì chỉ có tên, để không thành bảng điểm ngay từ câu chào đầu.</summary>
+    private string TitleOf(string person) => sim.FriendshipWith(person) is > 0 and var level
+        ? display.Text("hoi.than_thiet", ("ten", display.Chu[$"dan_lang.{person}"]), ("muc", level), ("het", data.CanBang.ThanThiet.Muc.Count))
+        : display.Chu[$"dan_lang.{person}"];
 
     private IReadOnlyList<Choice> Choices()
     {

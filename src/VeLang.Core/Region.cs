@@ -24,7 +24,7 @@ internal sealed class Region
         ChoreSystem chores = new(data, game, state, Map, Storage, Animals, Workshops);
         Festivals = new FestivalSystem(data, game, state, Map, time, Storage, Stock, chores, events);
         Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Workshops, Hauls,
-            new FarmhandSystem(data, game, state, Map, new FieldSystem(data, game.NguoiChoi, state, Map, Storage, bag, calendar)), chores, Festivals, events);
+            new FarmhandSystem(data, game, state, Map, new FieldSystem(data, game.NguoiChoi, state, Map, Storage, bag, calendar)), chores, Festivals, new FriendshipSystem(data, game, events), events);
         _player = new Hands(data, game, this, game.NguoiChoi, calendar, help, all, events);
         Buildings = new BuildingSystem(data, game, state, Map, Access, Movement, Stock, levels, help, Villagers, events);
     }

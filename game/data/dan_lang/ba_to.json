@@ -4,6 +4,7 @@
   "nhan_do_cu": ["gach_hoa", "chum_sanh", "noi_dong"],
   "dap_le": {"gach_hoa": {"ma_lua": 24}, "chum_sanh": {"hat_dau_nanh": 24}},
   "thich": ["che", "hoa_sen", "banh_chung", "oc", "cua", "lac"],
+  "bieu": {"che": 1},
   "thich_gan": "cay_buoi",
   "lich": [
     {"tu": "06:00", "lam": "nghi"},
@@ -50,6 +51,9 @@
     {"id": "gan_buoi", "khi": {"trong_mua": "xuan", "gan_thu_thich": true}},
     {"id": "than_hon", "khi": {"than_thiet": 1}},
     {"id": "than_ngay_cuoi", "khi": {"than_thiet": 2}},
+    {"id": "than_cai_vong", "khi": {"than_thiet": 3}},
+    {"id": "than_bat_nuoc", "khi": {"than_thiet": 4}},
+    {"id": "than_chen_tra", "khi": {"than_thiet": 5}},
     {"id": "co_may", "khi": {"co_nguoi": "chu_kha", "chua_co_nguoi": "co_may"}},
     {"id": "gieng", "khi": {"co_nguoi": "chu_kha", "chua_co_cong_trinh": "gieng"}},
     {"id": "kho_thoc", "khi": {"co_nguoi": "co_may", "chua_co_cong_trinh": "kho_thoc"}},

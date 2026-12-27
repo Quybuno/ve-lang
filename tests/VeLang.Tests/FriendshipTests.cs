@@ -12,6 +12,7 @@ public class FriendshipTests
 {
     private const string BaTo = "ba_to", Elder = "data/dan_lang/ba_to.json";
     private static readonly GameData Data = GameData.Load(Files());
+    private static readonly GameData RealRules = GameData.Load(RealData.Files());
     private static readonly Tile Seat = new(29, 8), CoopDoor = new(25, 10);
 
     [Fact]
@@ -88,14 +89,74 @@ public class FriendshipTests
     }
 
     [Fact]
-    public void Everybody_in_the_real_village_has_two_stories_for_friends_and_something_they_like()
+    public void Everybody_in_the_real_village_has_a_story_for_every_level_and_something_they_like()
     {
         GameData real = GameData.Load(RealData.Files());
         Assert.All(real.DanLang.Values, d =>
         {
             Assert.NotEmpty(d.Thich!);
-            Assert.Equal([1, 2], d.Loi!.Select(l => l.Khi?.ThanThiet).OfType<int>().Order());
+            Assert.NotEmpty(d.Bieu!);
+            Assert.Equal(Enumerable.Range(1, real.CanBang.ThanThiet.Muc.Count), d.Loi!.Select(l => l.Khi?.ThanThiet).OfType<int>().Order());
         });
+    }
+
+    /// <summary>Người thân đủ mức thì lâu lâu để quà trước cửa, mỗi vòng đúng một lần, hàng vào đúng số đã báo.</summary>
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(3, 3)]
+    public void Close_friends_leave_something_at_the_door(int level, int gifts)
+    {
+        Simulation sim = Friendly(level);
+        int before = sim.State.Total("tre");
+        List<NeighborGiftLeft> left = [];
+        for (int day = 0; day < 24; day++)
+        {
+            sim.DrainEvents();
+            sim.Execute(new Sleep());
+            left.AddRange(sim.DrainEvents().OfType<NeighborGiftLeft>());
+        }
+        Assert.Equal(gifts, left.Count);
+        Assert.All(left, g => Assert.Equal(("ba_to", 5), (g.VillagerId, g.Goods["tre"])));
+        Assert.Equal(before + 5 * gifts, sim.State.Total("tre"));
+    }
+
+    /// <summary>Tối tới lượt thì sang ngồi cạnh cửa nhà người chơi, không chắn cửa. Ngày mưa ai cũng ở nhà mình.</summary>
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void Closer_friends_come_over_in_the_evening(int level)
+    {
+        Simulation sim = Friendly(level);
+        TrangThaiDanLang elder = sim.State.DanLang.Single(v => v.Loai == BaTo);
+        TrangThaiCongTrinh home = sim.State.CongTrinh.Single(c => RealRules.CongTrinh[c.Loai].ChoNgu);
+        Tile door = RealRules.CongTrinh[home.Loai].DoorAt(home.O);
+        int calls = 0;
+        for (int day = 0; day < 24; day++)
+        {
+            bool announced = sim.DrainEvents().OfType<NeighborWillCall>().Any();
+            while (RealRules.CanBang.TimeAt(sim.State.BuocTrongNgay) < new ClockTime(19 * 60)) sim.Wait(100);
+            bool here = sim.PoseOf(elder) is { Kind: RuleIds.SangChoi, Seated: true };
+            Assert.Equal(announced, here);
+            if (here)
+            {
+                calls++;
+                Assert.Equal((1, 0), (Math.Abs(elder.O.X - door.X), elder.O.Y - door.Y));
+                Assert.False(sim.IsRaining);
+            }
+            sim.Execute(new Sleep());
+        }
+        Assert.Equal(level >= 4, calls > 0);
+        Assert.True(calls <= 3);
+    }
+
+    [Theory]
+    [InlineData("\"ky_vat\": 5", "\"ky_vat\": 6", "than_thiet.moc")]
+    [InlineData("\"cach_ngay\": 8", "\"cach_ngay\": 0", "than_thiet.moc.cach_ngay")]
+    public void Bad_friendship_steps_are_reported(string from, string to, string key)
+    {
+        Dictionary<string, string> files = RealData.Files();
+        files["data/can_bang.json"] = files["data/can_bang.json"].Replace(from, to);
+        Assert.Contains(Assert.Throws<DataException>(() => GameData.Load(files)).Errors, e => (e.File, e.Key) == ("data/can_bang.json", key));
     }
 
     [Fact]
@@ -149,6 +210,17 @@ public class FriendshipTests
         }
         Assert.True(seen.Count > 5, $"Chỉ thấy ở {seen.Count} chỗ.");
         Assert.Null(sim.PlaceOf(hen));
+    }
+
+    /// <summary>Ván mới của làng thật, bà Tơ đã thân tới mức này, có tre để biếu.</summary>
+    private static Simulation Friendly(int level)
+    {
+        Dictionary<string, string> files = RealData.Files();
+        files[Elder] = files[Elder].Replace("\"bieu\": {\"che\": 1}", "\"bieu\": {\"tre\": 5}");
+        GameData data = GameData.Load(files);
+        Simulation sim = Simulation.NewGame(data);
+        sim.State.ThanThietList.Add(new ThanThiet(BaTo, data.CanBang.ThanThiet.Muc[level - 1], NgayTang: 1));
+        return sim;
     }
 
     private static Simulation Holding(string item, int amount)
