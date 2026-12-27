@@ -301,7 +301,7 @@ Lịch ngày thường:
 
 - Lúc rảnh trong giờ làm thì dân làm việc vặt đúng nghề: đẽo gỗ, quét sân, rải thóc, đứng nói chuyện. Việc vặt chỉ để nhìn, không sinh ra hàng.
 - Tối dân tụ ở quán nước, chưa có quán thì ở gốc đa, nói chuyện với nhau rồi mới về nhà.
-- Mỗi người có ba lịch: ngày thường, ngày mưa, ngày hội. Ngày mưa thì trú dưới hiên gần chỗ làm `[đề xuất]`. Lịch ngày hội `[mở]`.
+- Mỗi người có ba lịch: ngày thường, ngày mưa, ngày hội. Ngày mưa thì trú dưới hiên gần chỗ làm `[đề xuất]`. Lịch ngày hội `[đề xuất]`, xem `MILESTONE_4_PLAN.md` mục 8.
 - Thân thiết 5 mức. Mỗi mức mở một chuyện riêng và một thay đổi thấy được.
 - Lời nhờ dán ở quán nước, không hạn chót, bỏ qua không bị giận.
 - Nhà gần nhau thì hay sang chơi.
