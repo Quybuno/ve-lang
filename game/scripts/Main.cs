@@ -46,6 +46,7 @@ public partial class Main : Node2D
     private CompanionTags? _tags;
     private CompanionFeed? _feed;
     private CompanionBoard? _board;
+    private MiniMap _miniMap = null!;
     private readonly Pictures _pictures = new();
     private VillagerTalk _chat = null!;
     private CompanionLog? _log;
@@ -123,6 +124,10 @@ public partial class Main : Node2D
         _standing.Struck += _sound.PlayWork;
         _volume = GetNode<VolumePanel>("Hud/Volume");
         _volume.Setup(_display, () => _sound.Play(SoundData.Nut));
+        _miniMap = new MiniMap();
+        _hud.AddChild(_miniMap);
+        _hud.MoveChild(_miniMap, 0);   // dưới mọi bảng khác
+        _miniMap.Setup(data, _display, _sim);
         _look = new LookPanel();
         _hud.AddChild(_look);
         _look.Setup(data, _display, _pictures);
@@ -269,6 +274,7 @@ public partial class Main : Node2D
         float part = Paused ? 1 : (float)Engine.GetPhysicsInterpolationFraction();
         _player.ShowAt(part);
         _standing.ShowAt(part);
+        _miniMap.Visible = !_build.Active && _board is not { Visible: true };
     }
 
     public override void _PhysicsProcess(double delta)
@@ -323,6 +329,7 @@ public partial class Main : Node2D
             case Key.Escape when !_build.Active: _volume.Open(); break;
             case >= Key.Key1 and <= Key.Key9 when !_build.Active: _bag.PickSlot((int)(key.PhysicalKeycode - Key.Key1)); break;
             case Key.Tab when _board != null && !_build.Active: _board.Toggle(); break;
+            case Key.M when _miniMap.Visible: _miniMap.Toggle(); break;
             case Key.T when _board != null && !_build.Active: AskHelpers(); break;
             case Key.F9 when _log != null:
                 _log.Mark(GetViewport());
@@ -476,7 +483,11 @@ public partial class Main : Node2D
         _tags?.OnEvents(events);
         _feed?.OnEvents(events);
         // Đồ trên đất và người thì StandingView vẽ lại từng khung hình, nên nền chỉ cần vẽ lại khi một việc ở ngay vùng này vừa xong.
-        if (events.Any(e => e is not (CompanionStuck or CompanionDid or CompanionStored or CompanionTraded) || e is CompanionDid { What: ActionDone } did && did.RegionId == _sim.Region.VungId)) _world.QueueRedraw();
+        if (events.Any(e => e is not (CompanionStuck or CompanionDid or CompanionStored or CompanionTraded) || e is CompanionDid { What: ActionDone } did && did.RegionId == _sim.Region.VungId))
+        {
+            _world.QueueRedraw();
+            _miniMap.OnGroundChanged();
+        }
         _hud.OnChanged();
     }
 

@@ -25,7 +25,7 @@ public static class CompanionLook
             Recoloring.AddShades(colors, original == WithHat ? Recoloring.HattedShirt : Recoloring.PlayerShirt, new Color(display.MauTam[Key(id)]), main: 1);
             // Áo có màu đen trùng màu tóc thì không đổi, nên người đội nón để tóc đen.
             if (original == Bareheaded) Recoloring.AddShades(colors, Recoloring.Hair, new Color(display.MauTam[$"{Key(id)}.toc"]), main: 0);
-            pictures.AddRecolored(Key(id), original, colors);
+            pictures.AddRecoloredPerson(Key(id), original, colors);
         }
     }
 }
