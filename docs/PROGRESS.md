@@ -83,6 +83,7 @@ Bản 27/12/2026. `game/art` có 256 hình. Không còn hình tạm nào chờ s
 | Hình của Mốc 4, thân thiết và lời nhờ: kệ, mười hai kỷ vật, bảng, mảnh giấy | 15 | Vẽ bằng mã trong `tools/hinh/ky_vat.js`, xong |
 | Hình của Mốc 4, ngày hội: 21 đồ trang trí, bảy động tác | 28 | Vẽ bằng mã trong `tools/hinh/hoi.js`, xong |
 | Hình của Mốc 4, làng cấp 4 và 5: năm công trình, đồi tre, bốn món, sáu người, đồ cầm tay | 39 | Vẽ bằng mã trong `tools/hinh/cap5.js` và `moc3.js`, xong |
+| Dáng đi ngang của mọi người, tờ `<tên>.di.png` | 28 | Vẽ bằng mã trong `tools/hinh/dang_di.js` từ hình đứng nghiêng, xong. Thêm người hoặc sửa hình người thì chạy lại tệp này; người mới phải thêm một dòng vào bảng `PEOPLE` |
 | Hình của Mốc 4, làng cấp 3: tám công trình, ba con vật, ông Gốm, xe đẩy, sáu món | 33 | Vẽ bằng mã trong `tools/hinh/cap3.js`, xong |
 | Hình của Mốc 4, mùa đông: ba cây, chín món | 12 | Vẽ bằng mã trong `tools/hinh/moc4.js`, xong |
 | Hình của Mốc 4, mùa thu: ba cây, chín món, quán nước (hai hình), anh Đoàn | 15 | Vẽ bằng mã trong `tools/hinh/moc4.js`, xong |
