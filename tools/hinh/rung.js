@@ -3,7 +3,9 @@
 // Tên có số ở cuối (cay_go.2) là dáng thứ hai trở đi của cùng một thứ; tên có mùa ở cuối (cay_go.2.xuan) chỉ dùng trong mùa đó.
 const P = require('./png.js'), M = require('./mau.js'), { from } = require('./khung.js'), path = require('path');
 const O = M.vien[0], L = M.la, C = M.co, G = M.go, T = M.goToi, B = M.tre, S = M.stone, W = M.nuoc, R = M.ngoi, D = M.dat, K = M.treKho;
-const OUT = process.env.RA || path.join(__dirname, '../../game/art'), save = (p, n) => p.save(path.join(OUT, n + '.png'));
+// Antigravity đã vẽ lại các hình này cho đẹp hơn, chạy lại tệp này không được đè lên.
+const DA_VE_LAI = ['cay_chuoi', 'canh.duong_xi', 'canh.khoai_nuoc'];
+const OUT = process.env.RA || path.join(__dirname, '../../game/art'), save = (p, n) => DA_VE_LAI.includes(n) || p.save(path.join(OUT, n + '.png'));
 
 // Bừa nhưng lần nào chạy cũng ra một kết quả.
 let seed = 1;
