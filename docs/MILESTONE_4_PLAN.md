@@ -35,7 +35,7 @@ Mốc 3 đã làm xong nhưng chủ dự án chưa nghiệm thu, và chưa có b
 | Câu | Cần trước đợt |
 |---|---|
 | Năm người chưa có hồ sơ là ai, làm nghề gì (bác Điền đang là người thứ sáu, `[đề xuất]`). Chưa có câu trả lời, đang dùng năm người ở mục 7.2 | Bốn |
-| Lịch ngày hội của dân làng. Chưa có câu trả lời, bản nháp ở mục 8 | Năm |
+| Lịch ngày hội của dân làng. Đã chốt ngày 27/12/2026, ở mục 8 | Năm |
 
 ## 3. Luật của đợt một
 
@@ -202,7 +202,7 @@ Người nhà (`o_cung`) ở chung, không cần thêm căn nhà và không tín
 
 ## 8. Đợt năm: ngày hội
 
-Cả mục này là `[đề xuất]`, chủ dự án chưa xem. Chưa viết mã.
+Lịch ở 8.1 và 8.2 chủ dự án đã đồng ý ngày 27/12/2026, đã làm xong cùng ngày. Giá các thứ góp là `[tạm]`; bản làm xong chủ dự án chưa nghiệm thu.
 
 ### 8.1 Khung chung cho cả bốn ngày
 
@@ -235,8 +235,19 @@ Ngày chọn sao cho không trùng mưa và không trùng ngày thuyền ghé.
 
 ### 8.3 Làm nhẹ tay
 
-- Dùng lại lịch `tu_hop`, việc vặt và bong bóng thoại đã có; phần mới là một lịch `lich_hoi` cho mỗi người, ngày hội trong JSON và đồ trang trí.
-- Làm Trung thu và hội làng trước. Thiếu thời gian thì hai ngày còn lại chỉ có buổi tối.
+- Dùng lại chỗ ngồi tụ họp, động tác cầm đồ và bong bóng thoại đã có. Lịch hội là của cả làng, ghi chung trong `ngay_hoi.json`, không ghi riêng cho từng người.
+- Chỗ khác với bảng 8.2: đám rước đèn đi tới lối xuống bến rồi quay về, vì dân không qua lại giữa các vùng; ông Chài hái sen quanh bờ ao, chưa có thuyền trên ao; sạp chợ ở sân đình chỉ để trang trí `[đề xuất]`.
+- Công trình của hội dựng ở vùng khác, ví dụ đình ở bên kia sông, thì làng cũ làm hội ở chỗ vẫn hay tụ `[đề xuất]`.
+
+### 8.4 Đầu việc
+
+- [x] **M4-T16. Luật ngày hội.**
+  - Xong khi: đủ công trình thì cả làng dự hội đúng giờ, ai cũng có chỗ; thiếu thì là ngày thường; góp một thứ thì trừ đúng một lần và chỗ hội bày thêm; lưu giữa chừng không lệch.
+- [x] **M4-T17. Hình và lời ngày hội.**
+- [x] **M4-T18. Đo lại đợt năm, phần ngày hội.**
+- [ ] **M4-T19. Thân thiết đủ năm mức.**
+- [ ] **M4-T20. Lời nhờ dán ở quán nước.**
+- [ ] **M4-T21. Cân lại cả năm.**
 
 ## 9. Rủi ro
 
