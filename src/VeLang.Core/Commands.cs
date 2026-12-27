@@ -141,6 +141,15 @@ public sealed record FishCaught(string ItemId, Tile Tile) : IGameEvent;
 /// <param name="Liked">Đúng món người đó thích.</param>
 public sealed record GiftGiven(string VillagerId, string ItemId, bool Liked) : IGameEvent;
 
+/// <summary>Đang đứng trước người đã dán lời nhờ này: đưa đủ hàng, lấy từ kho của làng.</summary>
+public sealed record HelpRequest(string RequestId) : ICommand;
+
+/// <summary>Sáng nay quán có thêm một lời nhờ.</summary>
+public sealed record RequestPosted(string RequestId) : IGameEvent;
+
+/// <summary>Người chơi vừa giúp xong một lời nhờ.</summary>
+public sealed record RequestDone(string RequestId) : IGameEvent;
+
 /// <summary>Người chơi vừa góp một thứ cho ngày hội.</summary>
 public sealed record FestivalGiftGiven(string GiftId) : IGameEvent;
 

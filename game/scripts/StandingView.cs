@@ -67,6 +67,9 @@ public partial class StandingView : Node2D
     /// <summary>Chậu hoa đứng cách giữa cửa chừng này.</summary>
     private const int FlowerPx = 13;
 
+    /// <summary>Chân từng mảnh giấy trên bảng lời nhờ, tính từ chân bảng.</summary>
+    private static readonly Vector2[] NoteSpots = [new(-6, -11), new(0, -12), new(6, -11)];
+
     /// <summary>Kệ kỷ vật: bốn cột, ba tầng, rộng ba ô. Đáy tầng trên cùng cách chân kệ <see cref="ShelfTopPx"/>.</summary>
     private const int ShelfTiles = 3, ShelfColumns = 4, ShelfStepPx = 10, ShelfTopPx = 25, ShelfHeightPx = 38;
 
@@ -207,6 +210,7 @@ public partial class StandingView : Node2D
         AddAnimals(standing);
         AddFlowers(standing);
         AddKeepsakes(standing);
+        AddRequestBoard(standing);
         AddFestival(standing);
         foreach (TrangThaiDanLang v in _sim.Region.DanLang)
             if (!_sim.IsHome(v)) AddVillager(standing, v);
@@ -384,6 +388,22 @@ public partial class StandingView : Node2D
             .FirstOrDefault(x => Enumerable.Range(x, ShelfTiles).All(col => _sim.Map.IsWalkable(new Tile(col, row))), home.O.X + size.Cols);
         Vector2 foot = new Vector2(left + ShelfTiles / 2f, row + 1) * WorldView.TilePx;
         standing.Add((foot.Y, () => DrawShelf(foot, given)));
+    }
+
+    /// <summary>Tấm bảng cạnh quán, bao nhiêu lời nhờ thì bấy nhiêu mảnh giấy, tới lúc kín bảng thì thôi.</summary>
+    private void AddRequestBoard(List<(float, Action)> standing)
+    {
+        if (_sim!.RequestBoard is not { } tile) return;
+        Vector2 foot = new Vector2(tile.X + 0.5f, tile.Y + 1) * WorldView.TilePx;
+        int notes = Math.Min(_sim.Requests.Count, NoteSpots.Length);
+        standing.Add((foot.Y, () =>
+        {
+            if (_pictures.Find("bang_loi_nho") is { } board) Pictures.DrawStanding(this, board, foot, Colors.White);
+            else DrawRect(new Rect2(foot - new Vector2(11, 24), 22, 16), Color("bang_loi_nho"));
+            foreach (Vector2 spot in NoteSpots.Take(notes))
+                if (_pictures.Find("manh_giay") is { } note) Pictures.DrawStanding(this, note, foot + spot, Colors.White);
+                else DrawRect(new Rect2(foot + spot - new Vector2(2, 6), 4, 6), Color("manh_giay"));
+        }));
     }
 
     private void DrawShelf(Vector2 foot, IReadOnlyList<(string Id, int Slot)> keepsakes)

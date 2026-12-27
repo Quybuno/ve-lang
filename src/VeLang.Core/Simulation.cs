@@ -80,6 +80,12 @@ public interface ISimulation
     /// <summary>Hội của làng, từ hôm trước tới hết ngày hội. Null trong ngày thường.</summary>
     Festival? Festival { get; }
 
+    /// <summary>Tấm bảng dán lời nhờ của vùng này. Null khi chưa có quán.</summary>
+    Tile? RequestBoard { get; }
+
+    /// <summary>Những lời nhờ đang dán trong làng mà chưa ai giúp.</summary>
+    IReadOnlyList<LoiNho> Requests { get; }
+
     /// <summary>Người này đang dự hội.</summary>
     bool IsCelebrating(TrangThaiDanLang villager);
 
@@ -259,6 +265,7 @@ public sealed class Simulation : ISimulation
         SellGoods or BuyItem or BuyAnimal => _here.Actions.CheckTrade(command),
         GiveRelic c => _here.Actions.CheckGive(c.ItemId),
         GiveGift c => _here.Actions.CheckGift(c.ItemId),
+        HelpRequest c => _here.Actions.CheckHelp(c.RequestId),
         GiveToFestival c => _here.Actions.IsBusy ? Result.DANG_BAN : OfferedGift(c.GiftId) is { } gift ? _here.Festivals.CheckGift(gift) : Result.KHONG_CO_GI,
         NameAnimal c => _here.Animals.CheckName(c.AnimalId, c.Name),
         TakeTool c => _here.Actions.CheckTakeTool(c.ToolId),
@@ -291,6 +298,7 @@ public sealed class Simulation : ISimulation
             case SellGoods or BuyItem or BuyAnimal: _here.Actions.Trade(command); break;
             case GiveRelic c: _here.Actions.Give(c.ItemId); break;
             case GiveGift c: _here.Actions.Gift(c.ItemId); break;
+            case HelpRequest c: _here.Actions.Help(c.RequestId); break;
             case GiveToFestival c: _here.Festivals.Give(OfferedGift(c.GiftId)!); break;
             case NameAnimal c: _here.Animals.Name(c.AnimalId, c.Name); break;
             case TakeTool c: _here.Actions.TakeTool(c.ToolId); break;
@@ -350,6 +358,10 @@ public sealed class Simulation : ISimulation
         _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.PoseOf(villager);
 
     public Festival? Festival => _here.Festivals.View;
+
+    public Tile? RequestBoard => _here.Requests.Board;
+
+    public IReadOnlyList<LoiNho> Requests => _here.Requests.Open;
 
     public bool IsCelebrating(TrangThaiDanLang villager) => _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.IsCelebrating(villager);
 
@@ -502,7 +514,11 @@ public sealed class Simulation : ISimulation
             region.Festivals.Morning();
         }
         LeaveGiftsAtHome();
-        foreach (Region region in _regions) region.Villagers.AnnounceCallers();
+        foreach (Region region in _regions)
+        {
+            region.Villagers.AnnounceCallers();
+            region.Requests.Morning();
+        }
         GatherCompanions();
         foreach (TrangThaiCongTrinh c in unfinished.Where(IsFinished)) _events.Add(new CompanionFinished(c.Chu!, c.Id, c.Loai, c.Chu, Helpers: [c.Chu!]));
         if (Level > levelBefore) _events.Add(new VillageLevelUp(Region.LangId, Level));

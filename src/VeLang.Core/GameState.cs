@@ -12,7 +12,7 @@ namespace VeLang.Core;
 public sealed class GameState(
     int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, IReadOnlyList<string> congCu, NhanVat nhanVat, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
     IReadOnlyList<MucGiu> giuLai, IReadOnlyList<ThanThiet> thanThiet, IReadOnlyList<TrangThaiBanChoi>? banChoi = null,
-    string? maLang = null, IReadOnlyList<string>? quaDaMo = null, IReadOnlyList<DaGopHoi>? gopHoi = null)
+    string? maLang = null, IReadOnlyList<string>? quaDaMo = null, IReadOnlyList<DaGopHoi>? gopHoi = null, IReadOnlyList<DaDanLoiNho>? loiNho = null)
 {
     internal readonly List<string> DoCuDaTraoList = [.. doCuDaTrao];
     internal readonly List<string> CongCuList = [.. congCu];
@@ -22,6 +22,7 @@ public sealed class GameState(
     internal readonly List<TrangThaiBanChoi> BanChoiList = [.. banChoi ?? []];
     internal readonly List<string> QuaDaMoList = [.. quaDaMo ?? []];
     internal readonly List<DaGopHoi> GopHoiList = [.. gopHoi ?? []];
+    internal readonly List<DaDanLoiNho> LoiNhoList = [.. loiNho ?? []];
 
     /// <summary>Đếm từ 1.</summary>
     public int Ngay { get; internal set; } = ngay;
@@ -67,13 +68,16 @@ public sealed class GameState(
     /// <summary>Những thứ đã góp cho hội đang tới, sáng sau hội thì hết. Null khi chưa góp gì.</summary>
     public IReadOnlyList<DaGopHoi>? GopHoi => GopHoiList.Count == 0 ? null : GopHoiList;
 
+    /// <summary>Các lời nhờ đã dán, cả đã giúp lẫn chưa. Null khi làng chưa có lời nhờ nào.</summary>
+    public IReadOnlyList<DaDanLoiNho>? LoiNho => LoiNhoList.Count == 0 ? null : LoiNhoList;
+
     /// <summary>Ô này nằm trên đất riêng của một người chơi máy đang có mặt.</summary>
     internal bool IsOnPlot(GameData data, TrangThaiVung region, Tile t) =>
         BanChoiList.Count > 0 && data.HasBed(data.BanDo[region.BanDo]) && data.BanChoi.Dat.Any(plot => plot.Khu.Contains(t));
 
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
     internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList, CongCuList, NhanVat,
-        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())], MaLang, QuaDaMoList, GopHoiList);
+        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())], MaLang, QuaDaMoList, GopHoiList, LoiNhoList);
 }
 
 /// <summary>Người chơi là ai, chọn từ các danh sách trong <c>dang_nguoi.json</c>. Chỉ để nhìn và để gọi tên, không đổi luật chơi.</summary>
@@ -107,6 +111,9 @@ public sealed record MucGiu(string LangId, string Mon, int So);
 
 /// <param name="Gop">Id trong <c>gop</c> của ngày hội.</param>
 public sealed record DaGopHoi(string LangId, string Gop);
+
+/// <param name="Xong">Người chơi đã giúp. Giữ lại để chưa nhờ hết các chuyện khác thì không nhờ lại chuyện cũ.</param>
+public sealed record DaDanLoiNho(string LangId, string Id, bool Xong);
 
 /// <param name="NgayTang">Ngày tặng gần nhất; mỗi người mỗi ngày nhận một món.</param>
 public sealed record ThanThiet(string Nguoi, int Diem, int NgayTang);

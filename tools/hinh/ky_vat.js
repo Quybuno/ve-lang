@@ -1,4 +1,4 @@
-// Kệ bày kỷ vật cạnh nhà người chơi và mười hai kỷ vật của dân làng (Mốc 4, đợt năm), vẽ hẳn bằng mã.
+// Kệ bày kỷ vật cạnh nhà người chơi, mười hai kỷ vật của dân làng và bảng lời nhờ (Mốc 4, đợt năm), vẽ hẳn bằng mã.
 // Chạy: node tools/hinh/ky_vat.js, rồi mở Godot để nhập hình. Chỉ ghi những tệp có tên ở dưới, không đụng hình nào khác.
 const P = require('./png.js'), M = require('./mau.js'), { from, outline } = require('./khung.js'), path = require('path');
 const G = M.go, K = M.treKho, H = M.laHa, N = M.nuoc, T = M.ngoi, V = M.vua, S = M.stone, R = M.tranh, D = M.dat, Y = M.thoc;
@@ -29,3 +29,15 @@ keep('co_nep', ['....hh', '...hh.', '..hh..', 'cchh..', 'cCCc..', '.cc...'], { h
 keep('cu_ti', ['..rr..', '.ryyr.', 'ryyyyr', '.ryyr.', '..rr..', '..b.b.'], { r: '#B9373A', y: '#FFDC82', b: '#FBBE55' });
 keep('chi_tham', ['....tT', '...tO.', '..tT..', '.OT...', 'tT....'], { t: H[5], T: H[4], O: H[1] });
 keep('thay_khue', ['gggggg', 'rrrrrr', 'rrOOrr', 'rOrOrr', 'rrOOOr', 'gggggg'], { g: G[4], r: '#B9373A', O: '#FFDC82' });
+
+// ---- Bảng lời nhờ cạnh quán nước, và mảnh giấy dán trên bảng ----
+{
+  const p = new P(24, 28);
+  p.rect(2, 6, 20, 12, G[4]).rect(2, 6, 20, 1, G[5]);
+  for (const y of [9, 13]) p.rect(2, y, 20, 1, G[3]);
+  p.rect(2, 17, 20, 1, G[2]);
+  for (const x of [4, 18]) p.rect(x, 18, 2, 9, G[3]).rect(x + 1, 18, 1, 9, G[1]);
+  for (let y = 0; y < 4; y++) for (let x = 4 - y; x < 20 + y; x++) p.set(x, y + 1, R[y === 3 ? 1 : (x * 3 + y) % 5 === 0 ? 2 : 4 - (y >> 1)]);
+  save(outline(p), 'bang_loi_nho');
+}
+save(from(['wwrrww', 'wwwwww', 'wiiiiw', 'wwwwww', 'wiiiww', 'wwwwww', 'vvvvvv'], { w: V[5], i: V[1], r: '#B9373A', v: V[3] }), 'manh_giay');
