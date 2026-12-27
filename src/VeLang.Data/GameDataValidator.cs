@@ -18,6 +18,14 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckBanChoi();
         CheckDangNguoi();
         CheckSymbols();
+        foreach (Source<ODat> s in sources.ODat)
+            foreach ((string season, string other) in s.Def.TheoMua ?? new Dictionary<string, string>())
+            {
+                string key = s.Key($"theo_mua.{season}");
+                OneOf(RuleIds.Seasons, season, s.File, key, "mùa");
+                if (Exists(data.ODat, other, s.File, key, "ô đất"))
+                    Check(data.ODat[other] with { KyHieu = s.Def.KyHieu, Id = s.Def.Id, Ngap = s.Def.Ngap, TheoMua = s.Def.TheoMua } == s.Def, s.File, key, "Hai nền chỉ được khác nhau ở ngap, không thì sang mùa có người bị kẹt.");
+            }
         foreach (Source<TaiNguyen> s in sources.TaiNguyen)
         {
             Exists(data.CanBang.GiayLam, s.Def.Viec, s.File, s.Key("viec"), "việc trong giay_lam");
@@ -404,6 +412,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             string key = $"loi[{i}].khi";
             Check(when != new KhiNao(), s.File, key, "Không có điều kiện nào thì bỏ hẳn khóa khi.");
             Check(when.TuNgay is null or > 0 && when.DenNgay is null or > 0 && !(when.TuNgay > when.DenNgay), s.File, key, "Ngày phải từ 1, và tu_ngay không sau den_ngay.");
+            Check(when.TrongMua == null || !(when.TuNgay > data.ThoiTiet.SoNgayMotMua || when.DenNgay > data.ThoiTiet.SoNgayMotMua), s.File, key, "Có trong_mua thì ngày đếm trong mùa, không dài hơn một mùa.");
             if (when.TrongMua is { } season) OneOf(data.ThoiTiet.CacMua, season, s.File, $"{key}.trong_mua", "mùa đã có trong game");
             if (when.CoCongTrinh is { } has) Exists(data.CongTrinh, has, s.File, $"{key}.co_cong_trinh", "công trình");
             if (when.ChuaCoCongTrinh is { } lacks) Exists(data.CongTrinh, lacks, s.File, $"{key}.chua_co_cong_trinh", "công trình");

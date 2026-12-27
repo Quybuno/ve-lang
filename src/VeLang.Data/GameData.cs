@@ -46,6 +46,10 @@ public sealed record GameData(
     public ODat GroundOf(char symbol) =>
         TaiNguyen.Values.FirstOrDefault(t => t.KyHieu == symbol) is { } resource ? ODat[resource.Nen] : ODat.Values.First(o => o.KyHieu == symbol);
 
+    /// <summary>Như trên, mà trong một mùa.</summary>
+    public ODat GroundOf(char symbol, string season) =>
+        GroundOf(symbol) is var ground && ground.TheoMua?.GetValueOrDefault(season) is { } other ? ODat[other] : ground;
+
     /// <summary>Các vùng của một làng.</summary>
     public IEnumerable<BanDo> MapsOf(string village) => BanDo.Values.Where(m => m.LangId == village);
 

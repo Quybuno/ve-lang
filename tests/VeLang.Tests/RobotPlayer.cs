@@ -53,7 +53,7 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
     protected IEnumerable<Tile> FreeFields(bool flooded)
     {
         BanDo map = _data.BanDo[Village.BanDo];
-        return map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => _data.GroundOf(map.Nen[t.Y][t.X]) is { Gieo: true } ground && ground.Ngap == flooded
+        return map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => _data.GroundOf(map.Nen[t.Y][t.X], _sim.Season) is { Gieo: true } ground && ground.Ngap == flooded
             && !Village.Ruong.Any(c => c.O == t) && !Village.Dong.Any(d => d.O == t));
     }
 
@@ -80,7 +80,7 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
     protected bool FaceTile(string region, Tile t)
     {
         if (Here.VungId != region && !Go(region, Entrance(region))) return false;
-        IReadOnlyDictionary<Tile, int> steps = Paths.DistancesFrom(Standing, _sim.Map.IsWalkable);
+        IReadOnlyDictionary<Tile, int> steps = Paths.DistancesFrom(Standing, IsPassable);
         Tile[] sides = [.. Paths.Neighbors(t).Where(steps.ContainsKey).OrderBy(n => steps[n])];
         if (sides.Length == 0 || !Go(region, sides[0])) return false;
         Step(new MoveInput(t.X - sides[0].X, t.Y - sides[0].Y));
@@ -98,6 +98,9 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
         return false;
     }
 
+    /// <summary>Đi ngang qua được. Ô lối đi thì không: chân chạm vào là đã sang vùng khác.</summary>
+    protected bool IsPassable(Tile t) => _sim.Map.IsWalkable(t) && !_data.BanDo[Here.BanDo].LoiDi.Any(way => way.O == t);
+
     /// <summary>Ô đứng khi vừa bước sang vùng kia.</summary>
     protected Tile Entrance(string region) => _data.BanDo[Here.BanDo].LoiDi.First(way => way.Vung == region).Toi;
 
@@ -109,12 +112,12 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
             if (Here.VungId != region) return false;
         }
         TrangThaiVung start = Here;
-        IReadOnlyDictionary<Tile, int> left = Paths.DistancesFrom(goal, _sim.Map.IsWalkable);
+        IReadOnlyDictionary<Tile, int> left = Paths.DistancesFrom(goal, t => t == goal || IsPassable(t));
         int version = _sim.Map.Version;
         while (Here == start && Standing != goal)
         {
             // Trong lúc đi có người vừa đặt móng, hoặc cây vừa mọc lại: tìm đường khác.
-            if (version != _sim.Map.Version) (left, version) = (Paths.DistancesFrom(goal, _sim.Map.IsWalkable), _sim.Map.Version);
+            if (version != _sim.Map.Version) (left, version) = (Paths.DistancesFrom(goal, t => t == goal || IsPassable(t)), _sim.Map.Version);
             if (!left.TryGetValue(Standing, out int distance)) return false;
             WalkTo(Paths.Neighbors(Standing).First(n => left.TryGetValue(n, out int d) && d < distance));
             for (int i = 0; i < (detour - 1) * _data.CanBang.BuocMoiGiay / _data.CanBang.NguoiChoi.TocDo; i++) Step(default);

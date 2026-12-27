@@ -1,7 +1,7 @@
 {
   "id": "anh_doan",
   "ve_khi": {"cong_trinh": "kho_chung", "thu_tu": 4},
-  "thich": ["ca_ro", "ca_me", "ca_bong"],
+  "thich": ["ca_ro", "ca_me", "ca_bong", "ca_troi"],
   "thich_gan": "kho_chung",
   "lich": [
     {"tu": "06:00", "lam": "lam_viec"},
@@ -18,13 +18,15 @@
   ],
   "viec_vat": [{"dang": "quet_san", "gan": "kho"}, {"dang": "noi_chuyen", "gan": "nguoi"}, {"dang": "cham_ruong", "gan": "ruong"}],
   "loi": [
-    {"id": "thu_ganh_lua", "khi": {"trong_mua": "thu", "tu_ngay": 36, "den_ngay": 37}},
+    {"id": "thu_ganh_lua", "khi": {"trong_mua": "thu", "tu_ngay": 8, "den_ngay": 9}},
+    {"id": "dong_bap_cai", "khi": {"trong_mua": "dong", "tu_ngay": 5, "den_ngay": 6}},
     {"id": "mua", "khi": {"mua": true}},
     {"id": "gan_kho", "khi": {"gan_thu_thich": true}},
     {"id": "than_vac_thue", "khi": {"than_thiet": 1}},
     {"id": "than_o_lai", "khi": {"than_thiet": 2}},
     {"id": "quan_nuoc", "khi": {"co_cong_trinh": "quan_nuoc"}},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},
+    {"id": "dong_am_nguoi", "khi": {"trong_mua": "dong"}},
     {"id": "gom_chuyen"},
     {"id": "thich_ca"},
     {"id": "ve_lang"}

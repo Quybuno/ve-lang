@@ -128,6 +128,78 @@ public class SeasonTests
         Assert.Contains(Assert.Throws<DataException>(() => GameData.Load(files)).Errors, e => e.File == file && e.Key == key);
     }
 
+    /// <summary>Mùa đông ruộng nước rút cạn: cua đi, trồng được cây cạn và phải tưới. Có nước lại thì về như cũ, không ai mất gì.</summary>
+    [Fact]
+    public void Flooded_field_dries_up_in_winter_and_fills_again()
+    {
+        GameData data = GameData.Load(RealData.Files());
+        Simulation sim = Simulation.NewGame(data);
+        BanDo map = data.BanDo[sim.Region.BanDo];
+        Tile[] paddies = [.. map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => data.GroundOf(map.Nen[t.Y][t.X]).Ngap)];
+        SleepUntil(sim, "thu");
+        sim.State.RuongList.Clear();
+        sim.State.RuongList.Add(new TrangThaiRuong(paddies[0], "lua", data.Cay["lua"].SoDemChin, daTuoi: false));
+        SleepUntil(sim, "dong");
+        Assert.All(paddies, t => Assert.False(sim.Map.GroundAt(t).Ngap));
+        Assert.All(paddies, t => Assert.Null(sim.Map.ResourceAt(t)));
+        Assert.Equal("lua", Assert.Single(sim.State.Ruong).Cay);              // lúa chín vẫn chờ gặt
+        Check();
+
+        sim.State.NguoiChoi.TuiList.Add(new SoHang("hat_ca_chua", 2));
+        sim.State.DongList.Clear();
+        Tile plot = paddies.First(t => t != paddies[0] && sim.Map.IsWalkable(new Tile(t.X, t.Y - 1)));
+        sim.PutPlayer(plot.X, plot.Y - 1, Huong.Xuong);
+        Assert.Equal(RuleIds.Gieo, sim.PressE());
+        Assert.Equal(RuleIds.Tuoi, sim.PressE());
+        TrangThaiRuong tomato = sim.State.Ruong.Single(c => c.O == plot);
+        sim.State.RuongList.Add(new TrangThaiRuong(paddies[^1], "ca_chua", data.Cay["ca_chua"].SoDemChin, daTuoi: false));
+        Check();
+
+        int seeds = sim.State.NguoiChoi.Tui.Single(s => s.Mon == "hat_ca_chua").So;
+        while (sim.Season == "dong") (tomato.Lon, _) = (1, sim.Execute(new Sleep()));
+        Assert.All(paddies, t => Assert.True(sim.Map.GroundAt(t).Ngap));
+        Assert.Contains(paddies, t => sim.Map.ResourceAt(t) != null);         // cua lại về
+        Assert.DoesNotContain(sim.State.Ruong, c => c.O == plot);
+        Assert.Equal(seeds + 1, sim.State.NguoiChoi.Tui.Single(s => s.Mon == "hat_ca_chua").So);
+        Assert.Contains(sim.State.Ruong, c => c.O == paddies[^1]);            // cà chua chín chờ hái dù ruộng đã ngập
+        Check();
+
+        void Check() => StateCheck.Run(data, GameStateJson.FromJson(GameStateJson.ToJson(sim.Snapshot())));
+    }
+
+    /// <summary>Câu có <c>trong_mua</c> thì đếm ngày trong mùa, nên năm sau tới đúng hôm ấy lại được nghe.</summary>
+    [Fact]
+    public void Seasonal_lines_come_back_every_year()
+    {
+        Dictionary<string, string> files = RealData.Files();
+        GameData data = GameData.Load(files);
+        int year = data.ThoiTiet.SoNgayMotMua * data.ThoiTiet.CacMua.Count;
+        Simulation sim = Simulation.NewGame(data);
+        bool Tells(int day)
+        {
+            sim.State.Ngay = day;
+            TrangThaiDanLang elder = sim.State.DanLang.Single(v => v.Loai == "ba_to");
+            sim.PutPlayer(elder.O.X, elder.O.Y + 1, Huong.Len);
+            return sim.TalkHere()!.Lines.Contains("cuoi_xuan");
+        }
+        Assert.Equal([false, true, false, true], new[] { 12, 13, year + 12, year + 13 }.Select(Tells));
+
+        files["data/dan_lang/ba_to.json"] = files["data/dan_lang/ba_to.json"].Replace("\"trong_mua\": \"xuan\", \"tu_ngay\": 13, \"den_ngay\": 13", "\"trong_mua\": \"xuan\", \"tu_ngay\": 15, \"den_ngay\": 16");
+        Assert.Throws<DataException>(() => GameData.Load(files));
+    }
+
+    [Theory]
+    [InlineData("{\"dong\": \"ruong\"}", "{\"dong\": \"khong_co\"}")]
+    [InlineData("{\"dong\": \"ruong\"}", "{\"mua_ret\": \"ruong\"}")]
+    [InlineData("{\"dong\": \"ruong\"}", "{\"dong\": \"song\"}")]           // sang mùa mà không đi được nữa thì có người kẹt
+    public void Ground_may_only_change_how_wet_it_is(string find, string replace)
+    {
+        Dictionary<string, string> files = RealData.Files();
+        Assert.Contains(find, files["data/o_dat.json"]);
+        files["data/o_dat.json"] = files["data/o_dat.json"].Replace(find, replace);
+        Assert.Contains(Assert.Throws<DataException>(() => GameData.Load(files)).Errors, e => e.Key.Contains("theo_mua"));
+    }
+
     [Fact]
     public void Every_season_has_a_name_and_a_greeting()
     {

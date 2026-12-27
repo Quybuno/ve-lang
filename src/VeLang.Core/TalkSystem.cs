@@ -63,7 +63,8 @@ internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung st
         bool IsDone(TrangThaiCongTrinh c) => data.CongTrinh[c.Loai].IsFinished(c.DemDaQua);
         bool LivesHere(string id) => village.Any(v => v.DanLangList.Exists(p => p.Loai == id));
 
-        return !(game.Ngay < when.TuNgay) && !(game.Ngay > when.DenNgay)
+        int day = when.TrongMua == null ? game.Ngay : data.ThoiTiet.DayOfSeason(game.Ngay);
+        return !(day < when.TuNgay) && !(day > when.DenNgay)
             && (!when.Mua || calendar.IsRaining)
             && (!when.Thuyen || calendar.BoatIsHere)
             && (when.TrongMua is not { } season || season == calendar.Season)

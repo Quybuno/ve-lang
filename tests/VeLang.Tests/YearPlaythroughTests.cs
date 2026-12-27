@@ -5,12 +5,12 @@ using VeLang.Data;
 namespace VeLang.Tests;
 
 /// <summary>
-/// Máy chơi liền xuân, hạ, thu, 42 ngày, để giữ đích ở mục 6 của MILESTONE_3_PLAN.md và mục 4 của MILESTONE_4_PLAN.md: sang mùa nào cũng
+/// Máy chơi trọn một năm 56 ngày rồi sang xuân năm sau bốn ngày, để giữ đích ở mục 6 của MILESTONE_3_PLAN.md và mục 4 của MILESTONE_4_PLAN.md: sang mùa nào cũng
 /// vẫn có việc, có chuyện mới.
 /// </summary>
 public class YearPlaythroughTests
 {
-    private const int Season = 14, Seasons = 3;
+    private const int Season = 14, Seasons = 4, NextSpring = 4;
     private static readonly string[] BuildOrder =
         ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "nha_tranh", "kho_thoc", "kho_chung", "cong_lang", "nha_tranh", "quan_nuoc", "nha_tranh"];
     private static readonly GameData Data = GameData.Load(RealData.Files());
@@ -19,7 +19,7 @@ public class YearPlaythroughTests
     private static readonly Lazy<(List<PlayedDay> Days, AutoPlayer Player)> Year = new(() =>
     {
         AutoPlayer player = new(Data, PlaythroughTests.Newcomer, BuildOrder);
-        return (player.Play(Season * Seasons), player);
+        return (player.Play(Season * Seasons + NextSpring), player);
     });
 
     [Fact]
@@ -39,7 +39,23 @@ public class YearPlaythroughTests
     }
 
     [Fact]
-    public void The_village_is_still_sound_after_three_seasons()
+    public void Winter_keeps_the_newcomer_busy()
+    {
+        KeepsBusy(3, "gieo su_hao", "gieo bap_cai", "gieo ca_chua", "câu ca_troi", "câu ca_chien", "tặng chu_kha su_hao");
+        Stores(3, "bap_cai", "ca_chua");   // su hào về kho đúng ngày thuyền ghé nên bán hết trong ngày, chỉ còn thấy qua món quà
+    }
+
+    /// <summary>Hết đông thì có nước vào ruộng, lại cấy lúa như năm đầu.</summary>
+    [Fact]
+    public void Second_year_starts_like_the_first()
+    {
+        PlayedDay[] days = [.. Year.Value.Days.Skip(Season * Seasons)];
+        Assert.True(days.Length == NextSpring && days.All(d => d.Minutes >= 8), Report);
+        Assert.True(Year.Value.Player.Sim.State.Vung.SelectMany(v => v.Ruong).Any(c => c.Cay == "lua" && c.Lon > 0), Report);
+    }
+
+    [Fact]
+    public void The_village_is_still_sound_after_a_year()
     {
         GameState state = Year.Value.Player.Sim.State;
         StateCheck.Run(Data, state);
