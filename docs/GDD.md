@@ -274,7 +274,7 @@ Việc mới để lấp tuần hai, làm trước thân thiết và đồi tre.
 
 ## 9. Dân làng
 
-Bản đầu có 12 nhân vật: bà Tơ ở sẵn, 11 người về cùng 8 hộ. Mỗi hộ cần một căn nhà trống. Sáu người dưới đây đã có hồ sơ, sáu người còn lại `[mở]`.
+Bản đầu có 12 nhân vật: bà Tơ ở sẵn, 11 người về cùng 8 hộ. Mỗi hộ cần một căn nhà trống. Sáu người dưới đây đã có hồ sơ. Sáu người còn lại chưa được chủ dự án chốt; game đang dùng bác Điền, ông Chài, cô Nếp, cu Tí, chị Thắm, thầy Khuê `[đề xuất]`, xem `MILESTONE_4_PLAN.md` mục 7.2.
 
 - Mỗi hộ dọn về phải đỡ người chơi một việc: chú Kha dựng nhà (riêng Mốc 1 thì gánh hàng), cô Mây trông gà vịt, anh Đoàn gánh hàng, ông Gốm lo gạch ngói, chị Sen đem hàng đi bán.
 - Tưới là việc phải làm mỗi ngày mà chưa ai đỡ, nên một trong sáu người còn lại là người làm ruộng, nhận tưới và gặt. Mốc 3 tạm gọi là bác Điền, về khi có kho thóc `[đề xuất]`, xem `MILESTONE_3_PLAN.md` mục 7.2.
