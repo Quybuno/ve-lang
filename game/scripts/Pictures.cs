@@ -109,6 +109,12 @@ public sealed class Pictures
         on.DrawTextureRectRegion(picture, new Rect2(foot - new Vector2(size.X / 2, size.Y), size), new Rect2(column * size.X, 0, size));
     }
 
+    /// <summary>
+    /// Hình ghép của một ô nối với các ô kề, như mương, đường gạch: 16 hình cạnh nhau, số thứ tự là tổng các cạnh có nối,
+    /// trên 1, phải 2, dưới 4, trái 8.
+    /// </summary>
+    public static bool IsJoined(Texture2D picture) => IsFlat(picture) && Columns(picture) == 16;
+
     /// <summary>Vẽ hình có gốc là điểm giữa cạnh dưới, mục 1 của ART_UI_SPEC.md.</summary>
     /// <param name="foot">Chỗ đặt gốc hình.</param>
     public static void DrawStanding(CanvasItem on, Texture2D picture, Vector2 foot, Color tint) => on.DrawTexture(picture, CornerOf(picture, foot), tint);

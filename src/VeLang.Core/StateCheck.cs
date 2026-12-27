@@ -43,7 +43,8 @@ public static class StateCheck
         {
             Require(data.CongTrinh.TryGetValue(c.Loai, out CongTrinh? def) && def.FootprintAt(c.O).All(InMap) && InMap(def.AccessAt(c.O))
                 && c.DemDaQua >= 0 && (c.Ton == null) == (def.Kho == null)
-                && (c.Ton ?? new Dictionary<string, int>()).All(s => data.Mon.ContainsKey(s.Key) && s.Value >= 0), $"cong_trinh {c.Id}");
+                && (c.Ton ?? new Dictionary<string, int>()).All(s => data.Mon.ContainsKey(s.Key) && s.Value >= 0)
+                && (c.Me == null || def.CheBien != null && c.Me.Count > 0 && c.Me.All(s => IsAmount(data, s.Key, s.Value))), $"cong_trinh {c.Id}");
         }
         foreach (TrangThaiDong d in state.Dong) Require(InMap(d.O) && IsAmount(data, d.Mon, d.So), $"dong {d.Id}");
         foreach (TrangThaiRuong r in state.Ruong) Require(InMap(r.O) && data.Cay.ContainsKey(r.Cay) && r.Lon >= 0, $"ruong {r.O}");

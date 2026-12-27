@@ -324,7 +324,8 @@ internal sealed class CompanionSystem(
         TaiNguyen[] wanted = [.. data.TaiNguyen.Values.Where(r => r.Viec == activity && r.Ra.Keys.All(i => plans.Wants(i) && StorageFor(i) != null))];
         if (wanted.Length == 0) return [];
         // Chỗ hôm nay không có cua ốc thì không tính, kẻo phần chừa lại lớn hơn cả phần đang có.
-        return Leftover([.. Tiles(region).Where(t => region.Map.OriginalResourceAt(t) is { } r && wanted.Contains(r) && (r.MocLai?.Phan == null || region.Map.ResourceAt(t) != null))], t => region.Map.ResourceAt(t) != null);
+        return Leftover([.. Tiles(region).Where(t => region.Map.OriginalResourceAt(t) is { } r && wanted.Contains(r) && (r.MocLai?.Phan == null || region.Map.ResourceAt(t) != null))],
+            t => region.Map.ResourceAt(t) != null && !IsTaken(activity, region, t));   // chỗ có người đang tới cũng coi như đã lấy
     }
 
     private IEnumerable<Tile> FieldsToSow(Region region)

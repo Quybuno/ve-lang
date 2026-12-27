@@ -11,8 +11,9 @@ namespace VeLang.Tests;
 public class YearPlaythroughTests
 {
     private const int Season = 14, Seasons = 4, NextSpring = 4;
-    private static readonly string[] BuildOrder =
-        ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "nha_tranh", "kho_thoc", "kho_chung", "cong_lang", "nha_tranh", "quan_nuoc", "nha_tranh"];
+    internal static readonly string[] BuildOrder =
+        ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "nha_tranh", "kho_thoc", "kho_chung", "cong_lang", "nha_tranh", "quan_nuoc", "nha_tranh",
+         "xuong_moc", "chuong_heo", "lo_gach", "nha_tranh", "ao_ca", "coi_xay", "chuong_trau", .. Enumerable.Repeat("duong_gach", 12)];
     private static readonly GameData Data = GameData.Load(RealData.Files());
 
     // Một ván dài dùng chung cho mọi kiểm thử ở đây.
@@ -27,22 +28,22 @@ public class YearPlaythroughTests
     {
         Assert.True(Year.Value.Days.Take(Season).Any(d => d.News.Contains("bac_dien về")), $"Hộ làm ruộng phải về trước khi sang hạ.\n{Report}");
         KeepsBusy(1, "gieo rau_muong", "gieo dua_hau", "câu ca_me", "câu ca_qua", "mua ngo");
-        Stores(1, "rau_muong", "dua_hau");
+        Stores(1, 10, "rau_muong", "dua_hau");
     }
 
     [Fact]
     public void Autumn_keeps_the_newcomer_busy()
     {
         KeepsBusy(2, "gieo khoai_lang", "gieo bi_do", "câu ca_bong", "câu ca_chach");
-        Stores(2, "khoai_lang", "bi_do", "thoc");   // hạt lạc mua từ chuyến thuyền cuối hạ, nhưng bí và khoai đã kín ruộng cạn
+        Stores(2, 10, "khoai_lang", "bi_do", "thoc");   // hạt lạc mua từ chuyến thuyền cuối hạ, nhưng bí và khoai đã kín ruộng cạn
         Assert.Contains(Year.Value.Player.Sim.State.DanLang, v => v.Loai == "anh_doan");
     }
 
     [Fact]
     public void Winter_keeps_the_newcomer_busy()
     {
-        KeepsBusy(3, "gieo su_hao", "gieo bap_cai", "gieo ca_chua", "câu ca_troi", "câu ca_chien", "tặng chu_kha su_hao");
-        Stores(3, "bap_cai", "ca_chua");   // su hào về kho đúng ngày thuyền ghé nên bán hết trong ngày, chỉ còn thấy qua món quà
+        KeepsBusy(3, "gieo su_hao", "gieo bap_cai", "gieo ca_chua", "câu ca_troi", "câu ca_chien");
+        Stores(3, 1, "su_hao", "bap_cai", "ca_chua");   // cuối ngày chỉ còn vài món: thuyền mua, heo ăn, người làng nhận quà
     }
 
     /// <summary>Hết đông thì có nước vào ruộng, lại cấy lúa như năm đầu.</summary>
@@ -62,9 +63,23 @@ public class YearPlaythroughTests
         Assert.DoesNotContain(state.Vung.SelectMany(v => v.Ruong), c => !Data.Cay[c.Cay].Mua.Contains(Year.Value.Player.Sim.Season) && c.Lon < Data.Cay[c.Cay].SoDemChin);
     }
 
-    /// <summary>Có lúc trong mùa, món này về kho được ít nhất một gánh. Bác Điền hay gặt trước người chơi nên không đếm lượt gặt.</summary>
-    private static void Stores(int season, params string[] items) => Assert.All(items, item => Assert.True(
-        Year.Value.Days.Skip(season * Season).Take(Season).Any(d => Regex.Match(d.Stock, $@"\b{item} (\d+)") is { Success: true } m && int.Parse(m.Groups[1].Value) >= Data.CanBang.NguoiChoi.SucGanh),
+    /// <summary>Làng cấp 3: có đủ xưởng, ông Gốm, trâu, và nông sản dư có chỗ dùng nên không nằm đầy kho.</summary>
+    [Fact]
+    public void Level_three_is_reached_and_used()
+    {
+        (List<PlayedDay> days, AutoPlayer player) = Year.Value;
+        string[] news = [.. days.SelectMany(d => d.News)];
+        string[] expected = ["làng cấp 3", "ong_gom về", "xong ao_ca", "xong coi_xay", "xong chuong_trau", "làm xuong_moc", "bón phân"];
+        Assert.True(expected.All(news.Contains), $"Thiếu: {string.Join(", ", expected.Except(news))}.\n{Report}");
+        Stores(2, 10, "gao");   // bác Điền xay, không phải người chơi
+        Assert.Contains(player.Sim.State.Vung.SelectMany(v => v.VatNuoi), a => a.Loai == "trau");
+        string[] kiln = ["gach", "ngoi"];
+        Assert.All(kiln, item => Assert.True(player.Sim.InStock(item) <= 200, $"Dư {item}.\n{Report}"));
+    }
+
+    /// <summary>Có tối trong mùa, kho còn ít nhất chừng này món đó. Bác Điền hay gặt trước người chơi nên không đếm lượt gặt.</summary>
+    private static void Stores(int season, int atLeast, params string[] items) => Assert.All(items, item => Assert.True(
+        Year.Value.Days.Skip(season * Season).Take(Season).Any(d => Regex.Match(d.Stock, $@"\b{item} (\d+)") is { Success: true } m && int.Parse(m.Groups[1].Value) >= atLeast),
         $"Mùa này không có {item}.\n{Report}"));
 
     private static string Report => PlaythroughTests.Report(Year.Value.Days);

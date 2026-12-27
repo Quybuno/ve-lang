@@ -48,6 +48,9 @@ public class ArtTests
     [InlineData("chu_kha", 24, 32)]
     [InlineData("ga", 16, 16)]
     [InlineData("xe_trau", 32, 24)]
+    [InlineData("xe_day", 18, 11)]
+    [InlineData("muong_nuoc.xong", 256, 16)]
+    [InlineData("ao_ca.xong", 64, 48)]
     [InlineData("co", 48, 16)]
     [InlineData("ruong_uot", 16, 16)]
     [InlineData("cay_da", 96, 96)]
@@ -98,6 +101,7 @@ public class ArtTests
     [InlineData("dang.nhay_mua", 48, 96)]
     [InlineData("can_cau", 24, 48)]
     [InlineData("khoi_bep", 16, 24)]
+    [InlineData("gieng.xong", 256, 16)]
     [InlineData("khoi_bep", 64, 32)]
     public void Wrong_picture_is_reported(string name, int width, int height) => Assert.NotNull(Problem(name, width, height));
 
@@ -141,12 +145,13 @@ public class ArtTests
         if (name.Split('.') is [var id, var stage] && Data.CongTrinh.TryGetValue(id, out CongTrinh? building) && building.Hinh.Contains(stage))
         {
             int ground = building.KichThuoc.Cols * TilePx, depth = building.KichThuoc.Rows * TilePx;
+            if ((building.DanNuoc != null || building.DiNhanh > 1) && (width, height) == (16 * TilePx, TilePx)) return null;   // hình ghép theo các cạnh có nối
             int roof = building.CotDiQua == null ? TilePx : 2 * TilePx;   // cổng phải cao cho người đi lọt
             return width >= ground && width <= ground + 16 && height >= depth && height <= depth + roof
                 ? null : $"nền {ground} × {depth}, mái được đua ra tối đa 8 px mỗi bên và {roof} px phía trên";
         }
         if (Data.TaiNguyen.ContainsKey(name)) return width <= 3 * TilePx && height <= 4 * TilePx ? null : "cây không quá 48 × 64";
-        if (Data.VatNuoi.ContainsKey(name) || name == "xe_trau") return width <= 32 && height <= 24 ? null : "vật nuôi không quá 32 × 24";
+        if (Data.VatNuoi.ContainsKey(name) || name is "xe_trau" or "xe_day") return width <= 32 && height <= 24 ? null : "vật nuôi không quá 32 × 24";
         return "game không tìm hình nào tên này";
     }
 

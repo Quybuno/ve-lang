@@ -23,6 +23,8 @@
     {"id": "thu_thay_long", "khi": {"trong_mua": "thu", "tu_ngay": 7, "den_ngay": 8}},
     {"id": "dong_ga_sap", "khi": {"trong_mua": "dong", "tu_ngay": 7, "den_ngay": 8}},
     {"id": "mua", "khi": {"mua": true}},
+    {"id": "chuong_heo", "khi": {"co_cong_trinh": "chuong_heo"}},
+    {"id": "vit_ao", "khi": {"co_cong_trinh": "ao_ca"}},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},
     {"id": "gan_chuong", "khi": {"gan_thu_thich": true}},
     {"id": "than_con_ga", "khi": {"than_thiet": 1}},

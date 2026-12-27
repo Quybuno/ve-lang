@@ -49,6 +49,9 @@ public partial class Main : Node2D
     private CompanionLog? _log;
     private Replay? _replay;
 
+    /// <summary>Bậc kho lúc nãy, để kho vừa lên bậc thì báo.</summary>
+    private int _storeLevel;
+
     /// <summary>
     /// Bản cùng chơi thử: có người chơi máy, lưu ở ô riêng. Bật bằng thẻ <c>cung_choi</c> trong khuôn xuất bản,
     /// hoặc bằng <c>-- --cung-choi</c> khi chạy từ Godot.
@@ -86,6 +89,7 @@ public partial class Main : Node2D
         if ((_replay = Replay.FromCommandLine(_display, _hud)) != null) _sim = Simulation.NewGame(data);
         _own = _sim;
         if (_villageToVisit is { } village) _sim = Simulation.VisitTo(data, village, _own.State.NhanVat);
+        _storeLevel = _sim.StoreLevel;
         _pictures.SetSeason(_sim.Season);
         if (_sim.Visiting is { } visit) PlayerLook.Apply(_pictures, _display, visit.Host, StandingView.HostKey);
         PlayerLook.Apply(_pictures, _display, _sim.State.NhanVat);
@@ -394,6 +398,8 @@ public partial class Main : Node2D
             _pictures.SetSeason(season.Season);
             _hud.ShowNews(_display.Chu[$"tin.sang_mua.{season.Season}"]);
         }
+        if (_sim.StoreLevel > _storeLevel) _hud.ShowNews(_display.Chu[$"nang_kho.{_data.CanBang.NangKho![_sim.StoreLevel - 1].Id}"]);
+        _storeLevel = _sim.StoreLevel;
         if (morning && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
         if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())

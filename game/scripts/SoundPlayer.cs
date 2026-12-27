@@ -12,6 +12,9 @@ namespace VeLang.Game;
 /// </summary>
 public partial class SoundPlayer : Node
 {
+    /// <summary>Mới có tiếng gà, nên vuốt ve con khác thì im.</summary>
+    private const string PoultryWithVoice = "ga";
+
     private const float FadeSeconds = 3, SilentDb = -60, PitchSpread = 0.06f;
 
     /// <summary>Đi chừng này ô thì đặt chân một lần. Dáng đi một vòng 0,8 giây có hai bước chân.</summary>
@@ -123,7 +126,7 @@ public partial class SoundPlayer : Node
         if (events.Any(e => e is FishCaught)) Play(SoundData.CauDuoc);
         if (events.Any(e => e is LineCast)) Play(SoundData.ThaCau);
         if (events.Any(e => e is FishBit)) Play(SoundData.CaCan);
-        if (events.Any(e => e is AnimalPetted)) Play(SoundData.VuotVe);
+        if (events.OfType<AnimalPetted>().Any(e => _sim.Region.VatNuoi.Any(a => a.Id == e.Id && a.Loai == PoultryWithVoice))) Play(SoundData.VuotVe);
         if (events.Any(e => e is FriendshipRaised)) Play(SoundData.ThanHon);
         if (events.Any(e => e is ToolGiven)) Play(SoundData.DuocTang);
         if (events.Any(e => e is RuinLayerCleared { Relic: not null })) Play(SoundData.DoCu);

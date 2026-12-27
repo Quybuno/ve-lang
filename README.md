@@ -36,6 +36,8 @@ Game tự lưu mỗi khi sang ngày mới và khi đóng cửa sổ, nên cứ t
 - Việc đầu tiên: chặt cây lấy gỗ, cắt cỏ tranh lấy rơm, đem về kho, rồi bấm B đặt nhà tranh. Sáng hôm sau có người dọn về.
 - Dòng chữ ở trên cùng luôn nhắc việc lớn kế tiếp.
 - Thuyền buôn ghé bến ở bãi sông vài ngày một lần, bán hạt giống và mua hàng dư.
+- Làng lên cấp 3 thì dựng được lò gạch, cối xay, chuồng trâu, đào mương dẫn nước. Xưởng nào cũng ra cửa bấm E, sáng mai có hàng. Rau dư đem nuôi heo.
+- Lát đường gạch, đào mương thì giữ chuột rồi rê một mạch.
 - Người trong làng thích những món khác nhau. Ôm một món trên tay rồi lại bắt chuyện để tặng.
 
 ## Sang chơi làng của bạn

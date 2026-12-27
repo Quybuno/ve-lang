@@ -4,7 +4,7 @@ namespace VeLang.Core;
 
 /// <summary>Dân làng: hộ mới dọn về, đi từng ô một theo lịch và theo việc đang chở, theo mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class VillagerSystem(
-    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, CalendarSystem calendar, StorageSystem storage, AnimalSystem animals, HaulSystem hauls, FarmhandSystem farm, ChoreSystem chores, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, CalendarSystem calendar, StorageSystem storage, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, FarmhandSystem farm, ChoreSystem chores, List<IGameEvent> events)
 {
     public void Step()
     {
@@ -19,7 +19,7 @@ internal sealed class VillagerSystem(
             if (v.BuocDi == 0) Decide(v);
             if (v.OToi == v.O) continue;
             v.BuocDi++;
-            if (v.BuocDi < data.CanBang.BuocMoiO) continue;
+            if (v.BuocDi < data.CanBang.StepsPerTile(map.SpeedAt(v.OToi))) continue;
             v.O = v.OToi;
             v.BuocDi = 0;
         }
@@ -101,6 +101,8 @@ internal sealed class VillagerSystem(
         if (caring && animals.CanFeed(v.O)) animals.Feed(v.O);
         if (farming && v.Viec == null && game.BuocTrongNgay % data.CanBang.FieldWorkSteps == 0) farm.Work(v.O);
 
+        if (WaitingShop(v) == v.O) workshops.StartFor(v.Loai);
+
         if (!working) HaulSystem.StopPickingUp(v);
         if (hauls.Goal(v) == v.O)
         {
@@ -109,7 +111,7 @@ internal sealed class VillagerSystem(
         }
         // Cho ăn xong hết các chuồng rồi mới đi nhặt trứng, xong ruộng rồi mới đi gánh hàng.
         if (working && v.Viec == null && game.BuocTrongNgay % data.CanBang.DanLang.BuocTimViec == 0 && !(caring && animals.CoopDoors().Any(animals.CanFeed))
-            && !(farming && farm.NextTile(v.O) != null))
+            && !(farming && farm.NextTile(v.O) != null) && WaitingShop(v) == null)
             hauls.Find(v, caring ? animals.Products : null);
 
         Tile goal = Goal(v);
@@ -122,6 +124,7 @@ internal sealed class VillagerSystem(
         hauls.Goal(v) is { } job ? job
         : v.MoiVe ? HomeDoor(v)
         : WelcomeSpot(v) is { } spot ? spot
+        : WaitingShop(v) is { } shop ? shop
         : Doing(v) switch
         {
             RuleIds.LamViec => FreeTimeChore(v, RuleIds.LamViec)?.Place ?? storage.FirstDoor() ?? v.O, // không có việc vặt thì đứng chờ ở cửa kho
@@ -131,6 +134,20 @@ internal sealed class VillagerSystem(
             RuleIds.TuHop => chores.GatheringSeat(v),
             RuleIds.Nghi => chores.RestingSeat(v),
             _ => HomeDoor(v),
+        };
+
+    /// <summary>
+    /// Cửa xưởng mình trông, khi tới giờ làm và xưởng đang chờ người. Con đói và ruộng khô thì lo trước, gánh hàng thì để sau.
+    /// Null nếu không phải ra xưởng.
+    /// </summary>
+    private Tile? WaitingShop(TrangThaiDanLang v) =>
+        v.Viec != null || v.MoiVe || WelcomeSpot(v) != null ? null
+        : Doing(v) switch
+        {
+            RuleIds.LamViec => workshops.WaitingFor(v.Loai),
+            RuleIds.LamRuong when farm.NextTile(v.O) == null => workshops.WaitingFor(v.Loai),
+            RuleIds.ChamVatNuoi when !animals.CoopDoors().Any(animals.CanFeed) => workshops.WaitingFor(v.Loai),
+            _ => null,
         };
 
     /// <summary>Đang giờ làm mà không có việc thật thì làm việc vặt. Còn con đói cho ăn được, còn ruộng phải làm thì chưa rảnh.</summary>

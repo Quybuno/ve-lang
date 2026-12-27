@@ -143,9 +143,9 @@ public sealed class TrangThaiVung(
     public IReadOnlyList<TrangThaiDanLang> DanLang => DanLangList;
 
     internal TrangThaiVung Copy() => new(LangId, VungId, BanDo,
-        [.. CongTrinhList.Select(c => new TrangThaiCongTrinh(c.Id, c.Loai, c.O, c.DemDaQua, c.Ton))],
+        [.. CongTrinhList.Select(c => new TrangThaiCongTrinh(c.Id, c.Loai, c.O, c.DemDaQua, c.Ton, c.Me))],
         [.. DongList.Select(d => new TrangThaiDong(d.Id, d.O, d.Mon, d.So))],
-        [.. RuongList.Select(r => new TrangThaiRuong(r.O, r.Cay, r.Lon, r.DaTuoi))],
+        [.. RuongList.Select(r => new TrangThaiRuong(r.O, r.Cay, r.Lon, r.DaTuoi, r.DaBon))],
         DaLayList,
         NenHoangList,
         [.. VatNuoiList.Select(a => new TrangThaiVatNuoi(a.Id, a.Loai, a.Chuong, a.DaAn, a.Ten, a.DaVuotVe))],
@@ -241,7 +241,7 @@ public sealed record SoHang(string Mon, int So);
 /// <param name="BuocLam">Số bước đã làm.</param>
 public sealed record ViecDangLam(string Viec, Tile O, int BuocLam);
 
-public sealed class TrangThaiCongTrinh(int id, string loai, Tile o, int demDaQua, IReadOnlyDictionary<string, int>? ton = null)
+public sealed class TrangThaiCongTrinh(int id, string loai, Tile o, int demDaQua, IReadOnlyDictionary<string, int>? ton = null, IReadOnlyDictionary<string, int>? me = null)
 {
     internal readonly OrderedDictionary<string, int>? TonKho = ton == null ? null : new(ton);
 
@@ -252,6 +252,9 @@ public sealed class TrangThaiCongTrinh(int id, string loai, Tile o, int demDaQua
 
     /// <summary>Tồn kho theo món; món chưa cất lần nào thì không có khóa. Null nếu không phải kho.</summary>
     public IReadOnlyDictionary<string, int>? Ton => TonKho;
+
+    /// <summary>Xưởng đang làm: hàng sáng mai sẽ ra. Null khi hôm nay chưa làm, hoặc không phải xưởng.</summary>
+    public IReadOnlyDictionary<string, int>? Me { get; internal set; } = me;
 }
 
 /// <summary>Đống hàng trên đất, mỗi đống một món.</summary>
@@ -264,14 +267,17 @@ public sealed class TrangThaiDong(int id, Tile o, string mon, int so)
 }
 
 /// <summary>Một cây trên ô ruộng.</summary>
-public sealed class TrangThaiRuong(Tile o, string cay, int lon, bool daTuoi)
+public sealed class TrangThaiRuong(Tile o, string cay, int lon, bool daTuoi, bool daBon = false)
 {
     public Tile O { get; } = o;
     public string Cay { get; } = cay;
 
-    /// <summary>Số đêm đã được tưới, dừng ở <c>so_dem_chin</c>.</summary>
+    /// <summary>Số đêm đã được tưới, cộng những lần bón phân, dừng ở <c>so_dem_chin</c>.</summary>
     public int Lon { get; internal set; } = lon;
     public bool DaTuoi { get; internal set; } = daTuoi;
+
+    /// <summary>Hôm nay đã được bón phân.</summary>
+    public bool DaBon { get; internal set; } = daBon;
 }
 
 /// <summary>Một con vật; <c>Chuong</c> là id của công trình nó ở.</summary>

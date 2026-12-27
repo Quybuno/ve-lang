@@ -6,7 +6,7 @@
   "dung_moi_ngay": 2,
   "tranh_nguoi_choi": 3,
   "giay_ket": 60,
-  "giay_lam": {"chat_cay": 2, "cat_co": 1, "gieo": 1, "tuoi": 1, "gat": 1, "don_nen": 1, "cho_an": 1, "phoi": 1, "nhat": 0.5, "cat_kho": 0.5, "phu_dung": 3, "cham_ruong": 2},
+  "giay_lam": {"chat_cay": 2, "cat_co": 1, "gieo": 1, "tuoi": 1, "gat": 1, "don_nen": 1, "cho_an": 1, "phoi": 1, "che_bien": 6, "bon_phan": 3, "nhat": 0.5, "cat_kho": 0.5, "phu_dung": 3, "cham_ruong": 2},
   "giay_moc_lai": 10,
   "ban_dau": {"hat_ngo": 2},
   "cong_cu": ["can_cau"],

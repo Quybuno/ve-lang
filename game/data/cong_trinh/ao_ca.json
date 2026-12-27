@@ -1,0 +1,14 @@
+{
+  "id": "ao_ca",
+  "nhom": "chan_nuoi",
+  "kich_thuoc": [4, 3],
+  "cua": 1,
+  "chi_phi": {"da": 40},
+  "so_dem": 2,
+  "cap_lang": 2,
+  "nuoi": {"vit": 4},
+  "tha_tren_nen": true,
+  "nuoc": {"tam": 6, "them_o": 1},
+  "moi_sang": {"xuan": {"ca_chep": 1}, "ha": {"hoa_sen": 3}, "thu": {"ca_ro": 2}, "dong": {"ca_troi": 1}},
+  "hinh": ["nen", "khung", "xong"]
+}

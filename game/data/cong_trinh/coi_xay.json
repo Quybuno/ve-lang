@@ -1,0 +1,11 @@
+{
+  "id": "coi_xay",
+  "nhom": "san_xuat",
+  "kich_thuoc": [3, 3],
+  "cua": 1,
+  "chi_phi": {"go": 60, "da": 60},
+  "so_dem": 2,
+  "cap_lang": 3,
+  "che_bien": {"so_me": 10, "cong_thuc": [{"vao": {"thoc": 2}, "ra": {"gao": 2, "cam": 1}}]},
+  "hinh": ["nen", "khung", "xong"]
+}
