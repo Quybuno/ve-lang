@@ -243,7 +243,7 @@ Mở màn này thì giờ trong game dừng.
 | Tầm công trình | vòng `#FFDF66` | Ví dụ "Phạm vi giếng" |
 | Kho chung | (1588, 176) rộng 272 | Mỗi vật liệu một dòng: "Gỗ 120: Đủ" hoặc "Rơm 40: Thiếu 12" |
 | Nút | (1620, 740) rộng 272 | Đặt công trình; Xoay; Thu hồi (phím R) |
-| Thanh công trình | (332, 908) 1256 × 156 | 8 ô, ô đang chọn nền `#FFEDB0` viền `#FFCF1F`, ô thường nền `#F0CF98` viền `#B98350` |
+| Thanh công trình | (332, 908) 1256 × 156 | 8 ô mỗi trang, nhiều hơn thì sang trang bằng nút ở hai đầu hoặc phím Q, E `[đề xuất]`; ô đang chọn nền `#FFEDB0` viền `#FFCF1F`, ô thường nền `#F0CF98` viền `#B98350` |
 
 Trạng thái của bóng:
 
