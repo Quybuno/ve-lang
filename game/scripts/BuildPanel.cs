@@ -9,11 +9,13 @@ namespace VeLang.Game;
 /// <summary>Thanh công trình và nhãn của bóng, mục 6.5 của ART_UI_SPEC.md. Chỉ hiện khi màn dựng nhà mở.</summary>
 public partial class BuildPanel : Control
 {
-    private const int Slots = 8;
+    /// <summary>Số ô của một trang. Nhiều công trình hơn thì sang trang.</summary>
+    public const int Slots = 8;
 
     private static readonly Color Good = new("#A6EC66"), Bad = new("#FFA488");
 
-    private readonly List<Button> _slots = [];
+    private readonly List<Button> _slots = [], _fillers = [];
+    private int _page;
     private GameData _data = null!;
     private DisplayData _display = null!;
     private Icons _icons = null!;
@@ -41,22 +43,54 @@ public partial class BuildPanel : Control
 
         var bar = GetNode<Control>("Bar/Slots");
         IReadOnlyList<string> buildable = data.CanBang.DungDuoc;
-        for (int i = 0; i < Math.Max(Slots, buildable.Count); i++)
+        int pages = (buildable.Count + Slots - 1) / Slots;
+        if (pages > 1) bar.AddChild(PageButton("‹ Q", -1));
+        for (int i = 0; i < pages * Slots; i++)
         {
             // Không nhận tiêu điểm, để Enter và phím mũi tên luôn dành cho bóng.
             Button slot = new() { ThemeTypeVariation = "Slot", ToggleMode = true, FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill };
             bar.AddChild(slot);
             slot.Disabled = i >= buildable.Count;
-            if (slot.Disabled) continue;
+            if (slot.Disabled)
+            {
+                _fillers.Add(slot);
+                continue;
+            }
             int index = i;
             slot.Pressed += () => Picked?.Invoke(index);
             slot.AddChild(SlotContent(data.CongTrinh[buildable[i]]));
-            // Phím số để chọn, ở góc trên trái của ô. Ô thứ mười là phím 0.
-            Label number = SlotLabel($"{(i + 1) % 10}");
+            // Phím số để chọn, ở góc trên trái của ô, đếm lại từ 1 mỗi trang.
+            Label number = SlotLabel($"{i % Slots + 1}");
             number.Position = new Vector2(12, 4);
             slot.AddChild(number);
             _slots.Add(slot);
         }
+        if (pages > 1) bar.AddChild(PageButton("E ›", 1));
+        ShowPage(0);
+    }
+
+    /// <summary>Ô thứ mấy của trang đang hiện, đếm từ 0, là công trình thứ mấy. Null nếu ô trống.</summary>
+    public int? IndexAt(int slot) => _page * Slots + slot is var index && index < _slots.Count ? index : null;
+
+    /// <summary>Sang trang kế hoặc trang trước, hết thì vòng lại. Công trình đang cầm vẫn giữ.</summary>
+    public void TurnPage(int step)
+    {
+        int pages = (_slots.Count + Slots - 1) / Slots;
+        ShowPage((_page + step + pages) % pages);
+    }
+
+    private void ShowPage(int page)
+    {
+        _page = page;
+        for (int i = 0; i < _slots.Count; i++) _slots[i].Visible = i / Slots == page;
+        foreach (Button filler in _fillers) filler.Visible = (_slots.Count - 1) / Slots == page;
+    }
+
+    private Button PageButton(string text, int step)
+    {
+        Button button = new() { Text = text, ThemeTypeVariation = "Slot", FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(72, 0) };
+        button.Pressed += () => TurnPage(step);
+        return button;
     }
 
     /// <summary>Công trình của cấp sau vẫn hiện nhưng mờ đi, để biết làng còn lớn tới đâu.</summary>
@@ -69,6 +103,7 @@ public partial class BuildPanel : Control
     public void Select(int index)
     {
         for (int i = 0; i < _slots.Count; i++) _slots[i].SetPressedNoSignal(i == index);
+        ShowPage(index / Slots);
     }
 
     /// <param name="ground">Nền của công trình trên màn hình; nhãn nằm ngay phía trên nó.</param>

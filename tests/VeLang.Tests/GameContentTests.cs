@@ -89,13 +89,13 @@ public class GameContentTests
     public void First_storage_can_hold_the_cost_of_every_building() =>
         Assert.All(Data.CanBang.DungDuoc, id => Assert.True(Data.CongTrinh[id].ChiPhi.Values.Sum() <= Data.CongTrinh["kho_nho"].Kho!.SucChua, id));
 
-    /// <summary>Mục 3 của kế hoạch: hai hộ và kho thóc thì thành Xóm có khói bếp, và khi đó mới dựng được kho chung và cổng làng.</summary>
+    /// <summary>Mục 3 của kế hoạch: hai hộ và kho thóc thì thành Xóm có khói bếp, và khi đó mới dựng được kho chung, quán nước và cổng làng.</summary>
     [Fact]
-    public void Level_two_opens_the_common_storage_and_the_gate()
+    public void Level_two_opens_the_common_storage_the_tea_stall_and_the_gate()
     {
         Assert.Equal(("xom_co_khoi_bep", 2), (Data.CapLang[1].Id, Data.CapLang[1].HoMoi));
         Assert.Equal((1, 10, 20, 5), (Data.Thuyen.LotOf(Data.Mon["cay_giong_buoi"]), Data.Thuyen.LotOf(Data.Mon["tre"]), Data.Thuyen.LotOf(Data.Mon["gach"]), Data.Thuyen.LotOf(Data.Mon["ma_lua"])));
-        Assert.Equal(["kho_chung", "cong_lang"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
+        Assert.Equal(["kho_chung", "quan_nuoc", "cong_lang"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
     }
 
     /// <summary>Vật liệu nào của làng không tự làm ra được thì thuyền phải bán, không thì công trình ấy mãi không dựng được.</summary>

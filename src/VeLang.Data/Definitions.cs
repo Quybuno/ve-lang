@@ -159,7 +159,7 @@ public sealed record CapLang(string Id, int HoMoi, IReadOnlyDictionary<string, i
 
 /// <summary>
 /// Hành vi suy từ khóa có mặt: <c>Nguoi</c> là nhà đón hộ, <c>ChoNgu</c> là chỗ ngủ, <c>Nuoi</c> là chuồng,
-/// <c>Kho</c> là kho, <c>Phoi</c> là sân phơi, <c>Nuoc</c> là giếng.
+/// <c>Kho</c> là kho, <c>Phoi</c> là sân phơi, <c>Nuoc</c> là giếng, <c>TuHop</c> là quán, chỗ cả làng ra ngồi lúc nghỉ.
 /// </summary>
 /// <param name="Cua">Cột cửa đếm từ 0. Chỉ công trình đi qua được hoặc có cột đi qua mới không cần cửa.</param>
 /// <param name="CapLang">Làng phải tới cấp này mới dựng được.</param>
@@ -184,7 +184,8 @@ public sealed record CongTrinh(
     IReadOnlyDictionary<string, int>? Nuoi = null,
     Kho? Kho = null,
     IReadOnlyDictionary<string, string>? Phoi = null,
-    Nuoc? Nuoc = null) : IDefinition
+    Nuoc? Nuoc = null,
+    bool TuHop = false) : IDefinition
 {
     /// <summary>Ô cửa, nằm ngay dưới nền, khi ô trên trái của nền là <paramref name="origin"/>. Chỉ gọi khi có cửa.</summary>
     public Tile DoorAt(Tile origin) => new(origin.X + Cua!.Value, origin.Y + KichThuoc.Rows);

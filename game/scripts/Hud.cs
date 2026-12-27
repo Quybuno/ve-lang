@@ -19,14 +19,23 @@ public partial class Hud : CanvasLayer
     /// <summary>Đứng cách kho chừng này ô thì bảng kho mở ra đủ từng món.</summary>
     private const int StorageTiles = 4;
 
+    /// <summary>Bảng kho nhiều món hơn chừng này thì chia hai cột, không thì dài quá màn hình.</summary>
+    private const int GoodsPerColumn = 12;
+    private const int CellsPerGood = 3;
+    private const float StorageRight = 1860;
+
     private readonly Dictionary<string, Label> _amounts = [];
     private readonly Queue<string> _waitingNews = [];
+
+    /// <summary>Vật liệu mà ít nhất một công trình dựng được cần tới. Đang dựng nhà thì bảng kho chỉ kể các món này.</summary>
+    private readonly HashSet<string> _materials = [];
     private GameData _data = null!;
     private DisplayData _display = null!;
     private ISimulation? _sim;
     private PlayerView _player = null!;
     private Label _clock = null!, _day = null!, _money = null!, _hand = null!, _actionName = null!, _message = null!, _goal = null!, _news = null!, _question = null!;
-    private Control _storage = null!, _action = null!, _ask = null!, _goalPanel = null!, _newsPanel = null!, _storageTitle = null!, _storageItems = null!;
+    private Control _storage = null!, _action = null!, _ask = null!, _goalPanel = null!, _newsPanel = null!, _storageTitle = null!;
+    private GridContainer _storageItems = null!;
     private BuildPanel _build = null!;
     private BagBar _bag = null!;
     private ChoicePanel _choice = null!;
@@ -34,6 +43,7 @@ public partial class Hud : CanvasLayer
     private Button _yes = null!, _no = null!;
     private Action? _onYes;
     private double _messageLeft, _newsLeft;
+    private bool _onlyMaterials;
 
     /// <summary>Nhắc thêm sau các phím thường dùng, rỗng nếu không có gì.</summary>
     public string ExtraHelp { get; set; } = "";
@@ -48,7 +58,7 @@ public partial class Hud : CanvasLayer
         _money = GetNode<Label>("Top/Money/Label");
         _storage = GetNode<Control>("Storage");
         _storageTitle = GetNode<Control>("Storage/Rows/Titles/Title");
-        _storageItems = GetNode<Control>("Storage/Rows/Items");
+        _storageItems = GetNode<GridContainer>("Storage/Rows/Items");
         _hand = GetNode<Label>("Hand");
         _action = GetNode<Control>("Action");
         _actionName = GetNode<Label>("Action/Label");
@@ -77,6 +87,7 @@ public partial class Hud : CanvasLayer
     {
         (_data, _display, _sim, _player) = (data, display, sim, player);
         _no.Text = display.Chu["nut.thoi"];
+        _materials.UnionWith(data.CanBang.DungDuoc.SelectMany(id => data.CongTrinh[id].ChiPhi.Keys));
         AddStorageRows(_storageItems, icons);
         OnChanged();
         Show();
@@ -108,21 +119,32 @@ public partial class Hud : CanvasLayer
             title.GetNode<Label>("Name").Text = _display.Chu[$"cong_trinh.{storages[i].Loai}"];
             title.GetNode<Label>("Room").Text = $"{storages[i].Ton!.Values.Sum()}/{_data.CongTrinh[storages[i].Loai].Kho!.SucChua}";
         }
-        // Món nào hết thì ẩn cả dòng, để bảng ngắn và chỉ nói điều đang có.
+        LayOutGoods();
+    }
+
+    /// <summary>Món nào hết thì ẩn cả dòng, để bảng ngắn và chỉ nói điều đang có.</summary>
+    private void LayOutGoods()
+    {
+        int shown = 0;
         foreach ((string item, Label amount) in _amounts)
         {
             int left = _sim!.InStock(item);
+            bool visible = left > 0 && (!_onlyMaterials || _materials.Contains(item));
+            if (visible) shown++;
             amount.Text = left.ToString();
-            for (int i = amount.GetIndex() - 2; i <= amount.GetIndex(); i++) amount.GetParent().GetChild<Control>(i).Visible = left > 0;
+            for (int i = amount.GetIndex() - CellsPerGood + 1; i <= amount.GetIndex(); i++) _storageItems.GetChild<Control>(i).Visible = visible;
         }
+        _storageItems.Columns = shown > GoodsPerColumn ? 2 * CellsPerGood : CellsPerGood;
+        _storage.ResetSize();
+        _storage.Position = new Vector2(StorageRight - _storage.Size.X, _storage.Position.Y);
     }
 
     /// <summary>Ở xa kho thì bảng chỉ còn tên kho và chỗ đã dùng, cần gì thì nhìn biển gỗ và đống hàng.</summary>
-    private void ShowGoods(bool all)
+    private void ShowGoods(bool all, bool onlyMaterials)
     {
-        if (_storageItems.Visible == all) return;
-        _storageItems.Visible = all;
-        _storage.ResetSize();
+        if (_storageItems.Visible == all && _onlyMaterials == onlyMaterials) return;
+        (_storageItems.Visible, _onlyMaterials) = (all, onlyMaterials);
+        LayOutGoods();
     }
 
     private bool IsNearStorage() => _sim!.Region.CongTrinh.Any(c => c.Ton != null && _data.CongTrinh[c.Loai] is var def && def.IsFinished(c.DemDaQua)
@@ -259,7 +281,7 @@ public partial class Hud : CanvasLayer
         // Lời báo chỉ hiện khi phím E không làm được gì, nên dùng chung một khung với tên việc.
         _messageLeft -= delta;
         _bag.Visible = !building;
-        ShowGoods(building || _choice.Visible || IsNearStorage());
+        ShowGoods(building || _choice.Visible || IsNearStorage(), building);
         bool canWork = !Asking && !building && !_choice.Visible;
         Hint? hint = canWork ? _sim.PeekInteract() : null;
         _action.Visible = hint != null || (_messageLeft > 0 && canWork);

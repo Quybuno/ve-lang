@@ -20,6 +20,10 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
     /// <summary>Tối ngồi cách nhau trong chừng này ô thì nghe được nhau.</summary>
     private const int TalkingTiles = 4;
 
+    /// <summary>Các chỗ ngồi quanh nơi tụ họp, tính từ giữa ra, cách nhau một ô, ưu tiên ngồi thành hàng ngang.</summary>
+    private static readonly Tile[] SeatsFromCenter = [.. Around(new Tile(0, 0), 4).Where(t => (t.X + t.Y) % 2 == 0)
+        .OrderBy(t => Math.Abs(t.X) + 2 * Math.Abs(t.Y)).ThenBy(t => t.Y).ThenBy(t => t.X)];
+
     /// <summary>Lúc này rảnh thì đứng ở đâu, làm gì. Null nếu người này không có việc vặt nào làm được.</summary>
     public (Tile Place, Pose Pose)? ChoreFor(TrangThaiDanLang v)
     {
@@ -41,15 +45,24 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
         return null;
     }
 
-    /// <summary>Mỗi người một chỗ quanh nơi nghỉ của làng, cách nhau một ô, người ở làng lâu nhất ngồi giữa.</summary>
+    /// <summary>Mỗi người một chỗ trước quán, chưa có quán thì quanh nơi nghỉ của làng. Người ở làng lâu nhất ngồi giữa.</summary>
     public Tile GatheringSeat(TrangThaiDanLang v)
     {
-        Tile center = data.BanDo[state.BanDo].DiemNghi;
-        Tile[] seats = [.. Around(center, 4).Where(t => (t.X + t.Y - center.X - center.Y) % 2 == 0 && IsFree(t))
-            .OrderBy(t => Math.Abs(t.X - center.X) + 2 * Math.Abs(t.Y - center.Y)).ThenBy(t => t.Y).ThenBy(t => t.X)];
-        int index = state.DanLangList.IndexOf(v);
-        return index < seats.Length ? seats[index] : center;
+        Tile center = TeaStallDoor() ?? data.BanDo[state.BanDo].DiemNghi;
+        int before = state.DanLangList.IndexOf(v);
+        foreach (Tile offset in SeatsFromCenter)
+            if (new Tile(center.X + offset.X, center.Y + offset.Y) is var seat && IsFree(seat) && before-- == 0) return seat;
+        return center;
     }
+
+    /// <summary>Chỗ ngồi giờ nghỉ: có quán thì ra quán như buổi tối, chưa có thì mỗi người một chỗ quen quanh gốc đa.</summary>
+    public Tile RestingSeat(TrangThaiDanLang v) =>
+        TeaStallDoor() != null ? GatheringSeat(v)
+        : data.BanDo[state.BanDo].ChoNghi.TryGetValue(v.Loai, out Tile seat) ? seat : data.BanDo[state.BanDo].DiemNghi;
+
+    /// <summary>Quán đang dựng dở thì chưa tính.</summary>
+    private Tile? TeaStallDoor() => state.CongTrinhList.Find(c => data.CongTrinh[c.Loai] is { TuHop: true } def && def.IsFinished(c.DemDaQua)) is { } stall
+        ? data.CongTrinh[stall.Loai].DoorAt(stall.O) : null;
 
     /// <summary>Đang ngồi tụ họp mà có người ngồi gần thì hai người nói chuyện.</summary>
     public Pose? Chatting(TrangThaiDanLang v) => state.DanLangList

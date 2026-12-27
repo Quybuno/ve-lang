@@ -103,11 +103,10 @@ public partial class BuildView : Node2D
                 if (_moving != null) PutDown();
                 else Close();
                 return true;
-            case Key.Key0 when !key.Echo && _data.CanBang.DungDuoc.Count >= 10:
-                Pick(9);
-                return true;
-            case >= Key.Key1 and <= Key.Key9 when !key.Echo && key.PhysicalKeycode - Key.Key1 < _data.CanBang.DungDuoc.Count:
-                Pick((int)(key.PhysicalKeycode - Key.Key1));
+            case Key.Q when !key.Echo: _panel.TurnPage(-1); return true;
+            case Key.E when !key.Echo: _panel.TurnPage(1); return true;
+            case >= Key.Key1 and < Key.Key1 + BuildPanel.Slots when !key.Echo && _panel.IndexAt((int)(key.PhysicalKeycode - Key.Key1)) is { } index:
+                Pick(index);
                 return true;
             default: return false;
         }

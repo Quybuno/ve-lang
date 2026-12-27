@@ -68,6 +68,9 @@ public interface ISimulation
     /// <summary>Người này đang đứng làm gì, null khi đang đi, đang gánh hay chỉ đứng nghỉ.</summary>
     Pose? PoseOf(TrangThaiDanLang villager);
 
+    /// <summary>Chỗ người này ngồi lúc nghỉ: trước quán, chưa có quán thì quanh gốc đa.</summary>
+    Tile RestingSeat(TrangThaiDanLang villager);
+
     /// <summary>Ô con vật của vùng này đang đứng, null khi ở trong chuồng.</summary>
     Tile? PlaceOf(TrangThaiVatNuoi animal);
 
@@ -303,6 +306,8 @@ public sealed class Simulation : ISimulation
 
     public Pose? PoseOf(TrangThaiDanLang villager) =>
         _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.PoseOf(villager);
+
+    public Tile RestingSeat(TrangThaiDanLang villager) => _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.RestingSeat(villager);
 
     public Tile? PlaceOf(TrangThaiVatNuoi animal) => _here.Animals.PlaceOf(animal);
 

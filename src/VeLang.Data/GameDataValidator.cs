@@ -289,7 +289,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CongTrinh c = s.Def;
         Check(c.KichThuoc is { Cols: > 0, Rows: > 0 }, s.File, "kich_thuoc", "Mỗi cạnh phải lớn hơn 0.");
         Check(c.Cua is not { } door || door >= 0 && door < c.KichThuoc.Cols, s.File, "cua", $"Phải từ 0 tới nhỏ hơn số cột ({c.KichThuoc.Cols}).");
-        Check(c.Cua != null || c is { Nguoi: null, ChoNgu: false, Nuoi: null, Kho: null } && (c.DiQua || c.CotDiQua != null), s.File, "cua", "Chỉ công trình đi qua được, không phải nhà, kho hay chuồng, mới không cần cửa.");
+        Check(c.Cua != null || c is { Nguoi: null, ChoNgu: false, Nuoi: null, Kho: null, TuHop: false } && (c.DiQua || c.CotDiQua != null), s.File, "cua", "Chỉ công trình đi qua được, không phải nhà, kho, chuồng hay quán, mới không cần cửa.");
         Check(!c.DiQua || c is { ChoNgu: false, Nguoi: null, Nuoi: null, Kho: null }, s.File, "di_qua", "Nhà, kho và chuồng thì không đi qua được.");
         Check(c.CotDiQua is not { } gap || gap >= 0 && gap < c.KichThuoc.Cols && c is { DiQua: false, Cua: null }, s.File, "cot_di_qua", $"Phải từ 0 tới nhỏ hơn số cột ({c.KichThuoc.Cols}), và không đi cùng di_qua hay cua.");
         Check(c.SoDem >= 0, s.File, "so_dem", "Không được âm.");

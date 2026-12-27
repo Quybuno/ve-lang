@@ -6,7 +6,7 @@ Không có đánh nhau, không thua, không mất đồ, không hạn chót.
 
 ![Sang chơi làng của bạn](docs/anh/tham-lang.png)
 
-> Đây là bản đang làm, "Về Làng" cũng là tên tạm. Bản demo có mùa xuân và mùa hạ, hết hạ thì vòng lại xuân.
+> Đây là bản đang làm, "Về Làng" cũng là tên tạm. Bản này có mùa xuân, hạ, thu; hết thu thì vòng lại xuân.
 
 ## Mở game
 
@@ -25,7 +25,7 @@ Game tự lưu mỗi khi sang ngày mới và khi đóng cửa sổ, nên cứ t
 | WASD hoặc mũi tên | Đi |
 | E | Làm việc trước mặt: chặt, cuốc, tưới, gặt, nhặt, cất kho, cho ăn, câu cá, trò chuyện, đi ngủ. Giữ phím để làm tiếp |
 | B | Mở màn dựng nhà. Bấm chuột hoặc Enter để đặt; bấm vào nhà đã đặt để dời, không mất gì |
-| 1 tới 9 | Chọn hạt giống |
+| 1 tới 9 | Chọn hạt giống. Trong màn dựng nhà: 1 tới 8 chọn công trình, Q và E sang trang |
 | Q | Đặt hàng đang ôm xuống đất |
 | Esc | Cài đặt: âm lượng, đổi tên và dáng vẻ, gửi làng cho bạn |
 | F10 | Chơi lại từ đầu, có hỏi lại trước khi xóa |
@@ -75,4 +75,4 @@ godot --headless --path game --export-release Windows   # ra xuat/VeLang, cần 
 | Thiết kế game | [docs/GDD.md](docs/GDD.md) |
 | Quy chuẩn hình và màn hình | [docs/ART_UI_SPEC.md](docs/ART_UI_SPEC.md) |
 | Đang làm tới đâu | [docs/PROGRESS.md](docs/PROGRESS.md) |
-| Kế hoạch mốc hiện tại | [docs/MILESTONE_3_PLAN.md](docs/MILESTONE_3_PLAN.md) |
+| Kế hoạch mốc hiện tại | [docs/MILESTONE_4_PLAN.md](docs/MILESTONE_4_PLAN.md) |
