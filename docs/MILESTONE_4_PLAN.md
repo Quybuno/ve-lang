@@ -87,7 +87,33 @@ Cách làm và các kiểm thử chung như các mốc trước.
 - [ ] **M4-T4. Đo lại và xuất bản chơi thử.**
   - Xong khi: máy chơi thử 42 ngày, ngày nào của mùa thu cũng có ít nhất 8 phút việc và không có hai ngày liền không có gì mới; nhịp mùa xuân không lệch; bản Windows đã xuất.
 
-## 5. Rủi ro
+## 5. Đợt hai: mùa đông
+
+Cả mục này là `[đề xuất]`.
+
+### 5.1 Luật
+
+| Cây | Ruộng | Đêm chín | Cho | Riêng |
+|---|---|---|---|---|
+| `su_hao` | cạn | 4 | 2 su hào | Rẻ, nhanh; chú Kha thích |
+| `bap_cai` | cạn | 5 | 1 bắp cải | Bán được giá; cô Mây thích |
+| `ca_chua` | cạn | 6 | 3 cà chua | Hái xong ra quả tiếp sau 3 đêm |
+
+- Ruộng nước cạn trong mùa đông và trồng rau được như ruộng cạn, như vụ đông ngoài Bắc. Sang xuân nước vào lại, cây đông còn non thì trả hạt như mọi lần đổi mùa.
+- Ruộng cạn nước thì cua nghỉ theo, sang xuân có lại. Ốc ở bãi sông vẫn bắt được.
+- Cá: cá diếc buổi sáng, cá trôi cả ngày, cá ngạo từ 16:00, cá chiên ngày mưa. Cá rô nghỉ.
+- Mưa ba ngày, thuyền ghé bốn chuyến. Sương dày lúc sáng sớm, tan gần hết buổi trưa, từ 17:00 lại xuống, theo mục 4.3 của `ART_UI_SPEC.md`.
+- Bà Tơ kể chuyện nồi bánh chưng ngày trước, để dành chỗ cho chợ Tết ở đợt năm.
+- Hết đông là sang năm thứ hai: ngày vẫn đếm liền, màn hình ghi thêm năm. Câu chuyện theo mùa thì năm nào cũng nghe lại được.
+
+### 5.2 Đầu việc
+
+- [ ] **M4-T5. Mùa đông.**
+  - Xong khi: ngày 43 là ngày 1 mùa đông; ruộng nước cạn và gieo được rau, ngày 57 có nước lại; bản lưu cũ mở chơi tiếp được.
+- [ ] **M4-T6. Năm thứ hai, đo lại, xuất bản chơi thử.**
+  - Xong khi: máy chơi thử 60 ngày, ngày đông nào cũng có ít nhất 8 phút việc, không có hai ngày liền không có gì mới, sang xuân năm hai cấy lúa lại được; bản Windows đã xuất.
+
+## 6. Rủi ro
 
 | Rủi ro | Cách giữ |
 |---|---|
