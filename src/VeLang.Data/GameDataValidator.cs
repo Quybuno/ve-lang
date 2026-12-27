@@ -21,6 +21,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         foreach (Source<ODat> s in sources.ODat)
             foreach ((string season, string other) in s.Def.TheoMua ?? new Dictionary<string, string>())
             {
+            if (s.Def.Tren is { } below && Exists(data.ODat, below, s.File, s.Key("tren"), "ô đất"))
+                Check(data.ODat[below].Tren == null, s.File, s.Key("tren"), "Không chồng quá hai nền.");
                 string key = s.Key($"theo_mua.{season}");
                 OneOf(RuleIds.Seasons, season, s.File, key, "mùa");
                 if (Exists(data.ODat, other, s.File, key, "ô đất"))

@@ -15,6 +15,10 @@ public partial class StandingView : Node2D
 {
     private const int StockKindsShown = 3, ProgressWidth = 32;
     private static readonly Vector2I ScreenMargin = new(3, 4);
+
+    /// <summary>Cây lệch khỏi giữa ô nhiều nhất chừng này điểm ảnh. Cây che người chơi thì mờ tới mức này, mép hình thì không tính.</summary>
+    private const int MostOffGrid = 3, HidingEdge = 5;
+    private const float HidingAlpha = 0.5f;
     private const int DoorWidth = 8, DoorHeight = 10, DoorwayHeight = 17, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
 
     /// <summary>Hình công cụ và cần câu: tay cầm ở giữa khung. Tay cao hơn chân chừng này, lệch sang bên cho khỏi che mặt.</summary>
@@ -253,9 +257,19 @@ public partial class StandingView : Node2D
         Vector2I first = (Vector2I)(toMap * Vector2.Zero / WorldView.TilePx).Floor() - ScreenMargin, last = (Vector2I)(toMap * GetViewportRect().Size / WorldView.TilePx).Ceil() + ScreenMargin;
         for (int y = Math.Max(0, first.Y); y < Math.Min(map.Rows, last.Y); y++)
             for (int x = Math.Max(0, first.X); x < Math.Min(map.Cols, last.X); x++)
-                if (map.ResourceAt(new Tile(x, y)) is { } resource && (!resource.Di || _pictures.Find(resource.Id) is { } picture && !Pictures.IsFlat(picture)))
-                    AddThing(standing, new Vector2(x + 0.5f, y + 1) * WorldView.TilePx + _motion.ShakeAt(new Tile(x, y)), resource.Id, WorldView.TilePx);
+            {
+                Tile t = new(x, y);
+                string? kind = map.ResourceAt(t) is { } resource ? resource.Id : Scenery.At(map, _display.CanhVat, t);
+                if (kind == null) continue;
+                Texture2D? picture = _pictures.Find(kind);
+                // Bụi thấp nằm trong nền, còn cây chưa có hình thì vẫn phải hiện ô màu.
+                if (picture == null ? map.ResourceAt(t) is not { Di: false } : Pictures.IsFlat(picture)) continue;
+                AddThing(standing, new Vector2(x + 0.5f, y + 1) * WorldView.TilePx + OffGrid(t) + _motion.ShakeAt(t), _pictures.VariantAt(kind, t), WorldView.TilePx, seeThrough: true);
+            }
     }
+
+    /// <summary>Cây mọc lệch khỏi giữa ô mấy điểm ảnh, để rừng không thẳng hàng. Vẫn nằm trong ô của nó.</summary>
+    private static Vector2 OffGrid(Tile t) => new(Scatter.Of(t, 3) % (2 * MostOffGrid + 1) - MostOffGrid, -(Scatter.Of(t, 4) % (MostOffGrid + 2)));
 
     /// <summary>Hình cây trồng xếp từ lúc mới gieo tới lúc chín, hình cuối chỉ hiện khi đã chín. Chưa có hình thì ô màu nằm trong nền.</summary>
     private void AddCrops(List<(float, Action)> standing)
@@ -286,7 +300,7 @@ public partial class StandingView : Node2D
                 if (rows.Count == 0) continue;
                 int bottom = rows.Max(), top = fitting > 0 ? rows.Min() : bottom;
                 for (int y = bottom; y >= top; y -= RowsBetweenLandmarks)
-                    if (rows.Contains(y)) AddThing(standing, new Vector2(Mathf.Round((left + right) * WorldView.TilePx / 2f), (y + 1) * WorldView.TilePx), l.Id, WorldView.TilePx);
+                    if (rows.Contains(y)) AddThing(standing, new Vector2(Mathf.Round((left + right) * WorldView.TilePx / 2f), (y + 1) * WorldView.TilePx), l.Id, WorldView.TilePx, seeThrough: true);
             }
         }
     }
@@ -632,11 +646,18 @@ public partial class StandingView : Node2D
         return new Rect2(column % (picture.GetWidth() / FrameWidth) * FrameWidth, RowOf(facing) % (picture.GetHeight() / FrameHeight) * FrameHeight, FrameWidth, FrameHeight);
     }
 
-    private void AddThing(List<(float, Action)> standing, Vector2 foot, string id, int squarePx) => standing.Add((foot.Y, () =>
+    /// <param name="seeThrough">Tán cây che mất người chơi thì mờ đi, để vào rừng vẫn thấy mình ở đâu.</param>
+    private void AddThing(List<(float, Action)> standing, Vector2 foot, string id, int squarePx, bool seeThrough = false) => standing.Add((foot.Y, () =>
     {
-        if (_pictures.Find(id) is { } picture) Pictures.DrawStanding(this, picture, foot, Colors.White);
+        if (_pictures.Find(id) is { } picture) Pictures.DrawStanding(this, picture, foot, seeThrough && HidesPlayer(picture, foot) ? new Color(Colors.White, HidingAlpha) : Colors.White);
         else DrawSquare(foot - new Vector2(0, squarePx / 2f), squarePx, Color(id));
     }));
+
+    private bool HidesPlayer(Texture2D picture, Vector2 foot)
+    {
+        Vector2 feet = _player.Position + new Vector2(0, _feetPx);
+        return feet.Y < foot.Y && new Rect2(Pictures.CornerOf(picture, foot), picture.GetSize()).Grow(-HidingEdge).HasPoint(feet - new Vector2(0, FrameBodyPx / 2f));
+    }
 
     private Texture2D? PictureOf(TrangThaiCongTrinh c) => _pictures.Find($"{c.Loai}.{_data.CongTrinh[c.Loai].Hinh[c.DemDaQua]}");
 
