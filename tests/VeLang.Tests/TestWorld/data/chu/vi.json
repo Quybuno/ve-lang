@@ -41,5 +41,6 @@
   "xem.nha_nguoi_choi": "Nhà mình", "xem.kho_moc1": "Kho", "xem.chuong_ga": "Chuồng gà", "xem.luy_tre": "Lũy tre", "xem.song": "Sông", "xem.cay_da": "Cây đa",
   "xem.dang_dung": "Đang dựng", "xem.cay_dang_lon": "Cây đang lớn", "xem.ben_do": "Thuyền ghé ngày {ngay}", "nguon.go": "Gỗ: chặt cây", "nguon.rom": "Rơm: cắt cỏ",
   "nut.tang": "Tặng {mon}", "tin.than_hon": "{ten} quý bạn hơn", "viec.vuot_ve": "Vuốt ve {ten}", "hoi.dat_ten": "Đặt tên?", "nut.de_sau": "Để sau", "tin.dat_ten": "Tên là {ten}", "ten_goi.ga": "Mơ|Mận",
-  "chieu_lai.nhan": "{ten}: {viec} x{lan}"
+  "chieu_lai.nhan": "{ten}: {viec} x{lan}",
+  "xem.dang_lam_xuong": "Sáng mai có hàng", "viec.che_bien": "Làm việc ở xưởng", "viec.bon_phan": "Bón phân", "loi.THIEU_NGUYEN_LIEU": "Kho chưa đủ {mon}"
 }

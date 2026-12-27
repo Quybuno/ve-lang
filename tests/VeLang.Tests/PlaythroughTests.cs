@@ -10,13 +10,13 @@ namespace VeLang.Tests;
 public class PlaythroughTests
 {
     private const int TwoWeeks = 14;
-    private static readonly string[] BuildOrder = ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "nha_tranh", "kho_thoc", "kho_chung", "cong_lang"];
+    private static readonly string[] BuildOrder = ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "nha_tranh", "kho_thoc", "kho_chung", "cong_lang", "nha_tranh", "quan_nuoc", "nha_tranh", "xuong_moc", "chuong_heo"];
 
     /// <summary>Người mới: vừa đi vừa nghĩ, đi vòng, đọc kỹ, tới 21:00 thì về ngủ, dựng gì mới gom hàng cho món đó.</summary>
     internal static readonly PlayStyle Newcomer = new(ThinkSeconds: 3, Detour: 1.6, ReadSeconds: 12, BedHour: 21, PlansAhead: 1);
 
     /// <summary>Không ai chơi nhanh hơn được thế này: không nghĩ, không đi vòng, gom hàng trước cho mọi công trình.</summary>
-    internal static readonly PlayStyle Perfect = new(ThinkSeconds: 0, Detour: 1, ReadSeconds: 2, BedHour: 24, PlansAhead: BuildOrder.Length);
+    internal static readonly PlayStyle Perfect = new(ThinkSeconds: 0, Detour: 1, ReadSeconds: 2, BedHour: 24, PlansAhead: 8);
 
     [Fact]
     public void Newcomer_always_has_something_to_wake_up_for()

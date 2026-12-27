@@ -55,6 +55,9 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 Check(data.CongTrinh[s.Def.Chuong].Nuoi?.ContainsKey(s.Def.Id) == true, s.File, "chuong",
                     $"\"{s.Def.Chuong}\" không nuôi \"{s.Def.Id}\".");
             Amounts(s.Def.An, s.File, "an");
+            for (int i = 0; i < s.Def.AnThay?.Count; i++) Amounts(s.Def.AnThay[i], s.File, $"an_thay[{i}]");
+            Check(s.Def.Foods().All(food => food.Count > 0 && food.Keys.All(item => !IsLight(item) && !IsWet(item))), s.File, "an", "Thức ăn lấy từ kho nên phải là món kho nhận.");
+            Check(s.Def.CayThem >= 0, s.File, "cay_them", "Không được âm.");
             Amounts(s.Def.Ra, s.File, "ra");
         }
         foreach (Source<NenHoang> s in sources.NenHoang) CheckNenHoang(s);
@@ -164,6 +167,13 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         foreach ((string item, int amount) in c.BanDau.Where(g => data.Mon.ContainsKey(g.Key)))
             Check(IsLight(item) && amount <= c.Tui.MoiLoai, file, $"ban_dau.{item}", $"Phải là món \"{RuleIds.DoNhe}\", tối đa {c.Tui.MoiLoai}.");
         Amounts(c.GiuLai, file, "giu_lai");
+        if (c.PhanBon is { } dung) Check(IsLight(dung) && data.CropFrom(dung) == null, file, "phan_bon", $"Phải là món \"{RuleIds.DoNhe}\", không phải hạt giống.");
+        IReadOnlyList<BacKho> steps = c.NangKho ?? [];
+        for (int i = 0; i < steps.Count; i++)
+        {
+            Check(steps[i].Can.Count > 0 && steps[i].Can.All(n => n.Value > 0 && (c.DungDuoc.Contains(n.Key) || data.Thuyen.BanVatNuoi.ContainsKey(n.Key))), file, $"nang_kho[{i}].can", "Phải là công trình dựng được hoặc con vật mua được, số lượng lớn hơn 0.");
+            Check(steps[i].HeSo >= (i == 0 ? 1 : steps[i - 1].HeSo) && steps[i].Tam >= (i == 0 ? 0 : steps[i - 1].Tam) && steps[i].SucGanh >= (i == 0 ? c.DanLang.SucGanh : steps[i - 1].SucGanh), file, $"nang_kho[{i}]", "Bậc sau không được kém bậc trước.");
+        }
         for (int i = 0; i < c.DungDuoc.Count; i++) Exists(data.CongTrinh, c.DungDuoc[i], file, $"dung_duoc[{i}]", "công trình");
     }
 
@@ -328,6 +338,29 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 if (Exists(data.Mon, dry, s.File, $"phoi.{wet}", "món")) Check(!IsWet(dry) && !IsLight(dry), s.File, $"phoi.{wet}", $"\"{dry}\" phải là món kho nhận được.");
             }
         }
+        if (c.CheBien is { } work)
+        {
+            Positive(work.SoMe, s.File, "che_bien.so_me");
+            Check(work.CongThuc.Count > 0, s.File, "che_bien.cong_thuc", "Phải làm được ít nhất một món.");
+            for (int i = 0; i < work.CongThuc.Count; i++)
+            {
+                (IReadOnlyDictionary<string, int> from, IReadOnlyDictionary<string, int> into) = work.CongThuc[i];
+                Amounts(from, s.File, $"che_bien.cong_thuc[{i}].vao");
+                Amounts(into, s.File, $"che_bien.cong_thuc[{i}].ra");
+                Check(from.Count > 0 && into.Count > 0 && from.Keys.Concat(into.Keys).All(item => !IsLight(item) && !IsWet(item)), s.File, $"che_bien.cong_thuc[{i}]", "Nguyên liệu lấy từ kho, hàng làm ra lại về kho, nên đều phải là món kho nhận.");
+            }
+            Check(work.DuLaNghi is not <= 0, s.File, "che_bien.du_la_nghi", "Phải lớn hơn 0.");
+            Amounts(work.DeLai ?? new Dictionary<string, int>(), s.File, "che_bien.de_lai");
+        }
+        foreach ((string season, IReadOnlyDictionary<string, int> gifts) in c.MoiSang ?? new Dictionary<string, IReadOnlyDictionary<string, int>>())
+        {
+            OneOf(RuleIds.Seasons, season, s.File, $"moi_sang.{season}", "mùa");
+            Amounts(gifts, s.File, $"moi_sang.{season}");
+        }
+        Check(c.Cua != null || c is { CheBien: null, MoiSang: null }, s.File, "cua", "Hàng làm ra nằm ở cửa, nên phải có cửa.");
+        Check(!c.ThaTrenNen || c.Nuoi != null, s.File, "tha_tren_nen", "Chỉ dùng cho chỗ nuôi con vật.");
+        Check(c.DanNuoc is null || c is { DanNuoc: > 0, DiQua: true }, s.File, "dan_nuoc", "Phải lớn hơn 0, và mương thì bước qua được.");
+        Check(c.DiNhanh >= 1 && (c.DiNhanh == 1 || c.DiQua), s.File, "di_nhanh", "Không được nhỏ hơn 1, và chỉ đường đi qua được mới có.");
         if (c.Nuoc is { } water)
         {
             Positive(water.Tam, s.File, "nuoc.tam");
@@ -375,6 +408,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         IReadOnlyList<string> likes = s.Def.Thich ?? [];
         for (int i = 0; i < likes.Count; i++) Exists(data.Mon, likes[i], s.File, $"thich[{i}]", "món");
         if (s.Def.ThichGan is { } near) Exists(data.CongTrinh, near, s.File, "thich_gan", "công trình");
+        if (s.Def.TrongXuong is { } shop && Exists(data.CongTrinh, shop, s.File, "trong_xuong", "công trình"))
+            Check(data.CongTrinh[shop].CheBien != null && data.DanLang.Values.Count(d => d.TrongXuong == shop) == 1, s.File, "trong_xuong", "Phải là xưởng, và mỗi loại xưởng một người trông.");
         IReadOnlyList<QuaCongCu> tools = s.Def.Tang ?? [];
         Check(tools.Count == 0 || s.Def.Loi != null, s.File, "loi", "Người tặng công cụ thì phải bắt chuyện được.");
         for (int i = 0; i < tools.Count; i++)

@@ -1,7 +1,7 @@
 {
   "id": "anh_doan",
   "ve_khi": {"cong_trinh": "kho_chung", "thu_tu": 4},
-  "thich": ["ca_ro", "ca_me", "ca_bong", "ca_troi"],
+  "thich": ["gao", "ca_ro", "ca_me", "ca_bong", "ca_troi"],
   "thich_gan": "kho_chung",
   "lich": [
     {"tu": "06:00", "lam": "lam_viec"},
@@ -25,6 +25,7 @@
     {"id": "than_vac_thue", "khi": {"than_thiet": 1}},
     {"id": "than_o_lai", "khi": {"than_thiet": 2}},
     {"id": "quan_nuoc", "khi": {"co_cong_trinh": "quan_nuoc"}},
+    {"id": "duong_gach", "khi": {"co_cong_trinh": "duong_gach"}},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},
     {"id": "dong_am_nguoi", "khi": {"trong_mua": "dong"}},
     {"id": "gom_chuyen"},

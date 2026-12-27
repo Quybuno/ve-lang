@@ -10,7 +10,8 @@ public sealed class VillageMap
     private readonly TrangThaiVung _state;
     private readonly ODat[,] _ground;
     private readonly TaiNguyen?[,] _original, _resources;
-    private readonly bool[,] _walkable;
+    private readonly bool[,] _walkable, _irrigated;
+    private readonly TrangThaiCongTrinh?[,] _buildings;
     private readonly List<Ruin> _ruins = [];
 
     internal VillageMap(GameData data, GameState game, TrangThaiVung state)
@@ -24,6 +25,8 @@ public sealed class VillageMap
         _original = new TaiNguyen?[Cols, Rows];
         _resources = new TaiNguyen?[Cols, Rows];
         _walkable = new bool[Cols, Rows];
+        _irrigated = new bool[Cols, Rows];
+        _buildings = new TrangThaiCongTrinh?[Cols, Rows];
 
         for (int y = 0; y < Rows; y++)
         {
@@ -64,7 +67,13 @@ public sealed class VillageMap
 
     /// <summary>Công trình có nền phủ lên ô này, kể cả khi đang dựng.</summary>
     public TrangThaiCongTrinh? BuildingOn(Tile t) =>
-        _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(t));
+        Contains(t) ? _buildings[t.X, t.Y] : null;
+
+    /// <summary>Đi trên ô này nhanh gấp mấy lần đất thường.</summary>
+    public double SpeedAt(Tile t) => BuildingOn(t) is { } road ? _data.CongTrinh[road.Loai].DiNhanh : 1;
+
+    /// <summary>Có mương đưa nước tới, nên khỏi tưới.</summary>
+    public bool IsIrrigated(Tile t) => _irrigated[t.X, t.Y];
 
     /// <summary>Món này trải trên ô này thì khô thành món gì; null nếu đây không phải sân phơi đã xong, hoặc món không cần phơi.</summary>
     internal string? DriesInto(Tile t, string item) =>
@@ -74,7 +83,7 @@ public sealed class VillageMap
     internal bool IsOpen(Tile t) => Contains(t) && GroundAt(t).Di && ResourceAt(t)?.Di != false && RuinOn(t) == null;
 
     /// <summary>Công trình đã xong có ô cửa ở đây. Không bao giờ có hai, vì ô ngay trên cửa thuộc nền của chính công trình đó.</summary>
-    internal TrangThaiCongTrinh? BuildingAtDoor(Tile t) =>
+    public TrangThaiCongTrinh? BuildingAtDoor(Tile t) =>
         _state.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai] is { Cua: not null } def && def.IsFinished(c.DemDaQua) && def.DoorAt(c.O) == t);
 
     /// <summary>Gọi sau khi công trình, <c>da_lay</c>, <c>nen_hoang</c> hoặc mùa thay đổi.</summary>
@@ -101,8 +110,33 @@ public sealed class VillageMap
         for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Cols; x++)
                 _walkable[x, y] = IsOpen(new Tile(x, y));
+        Array.Clear(_buildings);
         foreach (TrangThaiCongTrinh c in _state.CongTrinh)
-            foreach (Tile t in _data.CongTrinh[c.Loai].BlockedAt(c.O))
-                _walkable[t.X, t.Y] = false;
+        {
+            foreach (Tile t in _data.CongTrinh[c.Loai].FootprintAt(c.O)) _buildings[t.X, t.Y] = c;
+            foreach (Tile t in _data.CongTrinh[c.Loai].BlockedAt(c.O)) _walkable[t.X, t.Y] = false;
+        }
+        Irrigate();
     }
+
+    /// <summary>Nước chảy từ sông, ao, giếng, ruộng ngập vào các ô mương kề nhau, rồi thấm sang ruộng hai bên.</summary>
+    private void Irrigate()
+    {
+        Array.Clear(_irrigated);
+        Dictionary<Tile, int> ditches = _state.CongTrinh.Where(c => _data.CongTrinh[c.Loai] is { DanNuoc: not null } def && def.IsFinished(c.DemDaQua))
+            .SelectMany(c => _data.CongTrinh[c.Loai].FootprintAt(c.O).Select(t => (t, _data.CongTrinh[c.Loai].DanNuoc!.Value))).ToDictionary();
+        Queue<Tile> flow = new(ditches.Keys.Where(t => Paths.Neighbors(t).Any(HasWater)));
+        HashSet<Tile> filled = [.. flow];
+        while (flow.TryDequeue(out Tile t))
+        {
+            int range = ditches[t];
+            foreach (Tile near in new TileSize(2 * range + 1, 2 * range + 1).TilesFrom(new Tile(t.X - range, t.Y - range)).Where(Contains)) _irrigated[near.X, near.Y] = true;
+            foreach (Tile next in Paths.Neighbors(t))
+                if (ditches.ContainsKey(next) && filled.Add(next)) flow.Enqueue(next);
+        }
+    }
+
+    /// <summary>Ô này cho nước vào mương được: sông, ruộng đang ngập, giếng, ao, chum.</summary>
+    public bool HasWater(Tile t) => Contains(t)
+        && (GroundAt(t) is { Cau: true } or { Ngap: true } || BuildingOn(t) is { } well && _data.CongTrinh[well.Loai] is { Nuoc: not null } def && def.IsFinished(well.DemDaQua));
 }

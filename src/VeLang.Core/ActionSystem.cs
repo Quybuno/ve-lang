@@ -6,7 +6,7 @@ namespace VeLang.Core;
 /// <param name="ownSeconds">Mỗi việc mất mấy giây, thay cho <c>giay_lam</c> chung.</param>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
-    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, HaulSystem hauls, TradeSystem trade, TalkSystem talk, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds = null)
+    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds = null)
 {
     /// <summary>Người chơi là khách ở làng bạn: chỉ trò chuyện, để lại quà ở <see cref="_giftDoor"/> và lên đò về.</summary>
     private bool _isGuest;
@@ -24,7 +24,7 @@ internal sealed class ActionSystem(
         if (player.CauCa is { } line) return new Hint(line.IsBiting() ? RuleIds.GiatCan : RuleIds.ChoCa, line.O);
         foreach (Tile t in TilesInReach())
             if (ActionsAt(t).FirstOrDefault() is { } action)
-                return new Hint(action, t, action == RuleIds.Gieo ? fields.SeedFor(t) : null, action == RuleIds.NoiChuyen ? talk.PersonAt(t)!.Loai : null);
+                return new Hint(action, t, action switch { RuleIds.Gieo => fields.SeedFor(t), RuleIds.LamXuong => workshops.Product(t), _ => null }, action == RuleIds.NoiChuyen ? talk.PersonAt(t)!.Loai : null);
         if (_isGuest) return null;
         // Sau mọi việc khác, để đứng ở bến ngày thuyền ghé thì vẫn mua bán được.
         foreach (Tile t in TilesInReach())
@@ -52,6 +52,7 @@ internal sealed class ActionSystem(
         : TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
         : TilesInReach().Any(storage.Refuses) ? Result.KHO_KHONG_NHAN
         : TilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
+        : TilesInReach().Any(workshops.LacksGoods) ? Result.THIEU_NGUYEN_LIEU
         : TilesInReach().Any(storage.BagIsFull) ? Result.TUI_DAY
         : TilesInReach().Any(ruins.IsResting) ? Result.DE_QUA_DEM
         : TilesInReach().Any(fields.HasSeedForLater) ? Result.SAI_MUA
@@ -70,7 +71,7 @@ internal sealed class ActionSystem(
     {
         if (!map.Contains(t)) return null;
         if ((map.BuildingAtDoor(t) ?? map.BuildingOn(t)) is { } building)
-            return data.CongTrinh[building.Loai].IsFinished(building.DemDaQua) ? building.Loai : RuleIds.DangDung;
+            return building.Me != null ? RuleIds.DangLamXuong : data.CongTrinh[building.Loai].IsFinished(building.DemDaQua) ? building.Loai : RuleIds.DangDung;
         if (fields.IsGrowing(t)) return RuleIds.CayDangLon;
         if (trade.IsPier(t)) return RuleIds.BenDo;
         return map.GroundAt(t) is { Di: false } ground ? ground.Id : null;
@@ -186,12 +187,14 @@ internal sealed class ActionSystem(
         if (storage.CanTakeOut(t)) yield return RuleIds.LayHang;
         if (trade.CanTrade(t)) yield return RuleIds.MuaBan;
         if (animals.CanFeed(t)) yield return RuleIds.ChoAn;
+        if (workshops.CanStart(t)) yield return RuleIds.LamXuong;
         if (map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai].ChoNgu) yield return RuleIds.Ngu;
         if (map.Contains(t) && map.ResourceAt(t) is { } resource) yield return resource.Viec;
         if (ruins.CanDig(t)) yield return RuleIds.DonNen;
         if (fields.CanSow(t)) yield return RuleIds.Gieo;
         if (fields.CanHarvest(t)) yield return RuleIds.Gat;
         if (fields.CanWater(t)) yield return RuleIds.Tuoi;
+        if (fields.CanFertilize(t)) yield return RuleIds.BonPhan;
         if (talk.PersonAt(t) != null) yield return RuleIds.NoiChuyen;   // sau cùng, để người đứng trước kho không chắn việc cất hàng
     }
 
@@ -203,9 +206,11 @@ internal sealed class ActionSystem(
             case RuleIds.Nhat: storage.PickUp(t); break;
             case RuleIds.CatKho: storage.Store(t); break;
             case RuleIds.ChoAn: animals.Feed(t); break;
+            case RuleIds.LamXuong: workshops.Start(t); break;
             case RuleIds.Gieo: fields.Sow(t); break;
             case RuleIds.Gat: fields.Harvest(t); break;
             case RuleIds.Tuoi: fields.Water(t); break;
+            case RuleIds.BonPhan: fields.Fertilize(t); break;
             case RuleIds.DonNen: ruins.Dig(t); break;
             default: resources.Gather(t); break; // Việc trên tài nguyên lấy tên từ JSON.
         }

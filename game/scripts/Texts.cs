@@ -21,9 +21,16 @@ public static class Texts
             ? display.Text($"viec.{hint.ActionId}", ("lop", display.Chu[$"lop.{ruin.Layer.Id}"]), ("nhat", ruin.HitsLeft))
         : hint.VillagerId is { } person ? display.Text($"viec.{hint.ActionId}", ("ten", display.Chu[$"dan_lang.{person}"]))
         : hint.Animal is { } animal ? display.Text($"viec.{hint.ActionId}", ("ten", display.NameOf(animal)))
+        : hint.ActionId == RuleIds.ChoAn ? display.Text($"viec.{hint.ActionId}", ("con", display.Chu[$"vat_nuoi.{data.CongTrinh[map.BuildingAtDoor(hint.Tile)!.Loai].Nuoi!.Keys.First()}"].ToLowerInvariant()))
+        : hint.ActionId == RuleIds.LamXuong ? display.Text($"{hint.ActionId}.{map.BuildingAtDoor(hint.Tile)!.Loai}", ("mon", display.Item(hint.ItemId!)))
         : hint.ItemId is { } seed && data.CropFrom(seed) is { } crop
             ? display.Text(crop.MocLaiSau != null ? "viec.gieo_moc_lai" : $"viec.{hint.ActionId}", ("mon", display.Item(seed)), ("dem", crop.SoDemChin), ("ra", display.Goods(crop.Ra)))
             : display.Chu[$"viec.{hint.ActionId}"];
+
+    /// <summary>Kho thiếu gì để làm việc ở công trình này: thức ăn của con vật, hoặc nguyên liệu của xưởng.</summary>
+    public static string Needs(this DisplayData display, CongTrinh def, GameData data) =>
+        def.CheBien is { } work ? string.Join(" hoặc ", work.CongThuc.Select(r => display.Goods(r.Vao)).Distinct())
+        : string.Join(", ", def.Nuoi!.Keys.SelectMany(id => data.VatNuoi[id].Foods()).SelectMany(food => food.Keys).Distinct().Select(display.Item));
 
     /// <summary>Tên người chơi đặt, chưa đặt thì gọi theo loài.</summary>
     public static string NameOf(this DisplayData display, TrangThaiVatNuoi animal) => animal.Ten ?? display.Chu[$"vat_nuoi.{animal.Loai}"].ToLowerInvariant();

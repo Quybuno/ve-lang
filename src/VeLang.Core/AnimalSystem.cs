@@ -30,7 +30,7 @@ internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung 
     }
 
     /// <summary>Ô cửa chuồng, có con chưa ăn và kho còn đủ cho ít nhất một con.</summary>
-    public bool CanFeed(Tile t) => HungryAt(t).Any(a => storage.Has(Food(a)));
+    public bool CanFeed(Tile t) => HungryAt(t).Any(a => Food(a) != null);
 
     /// <summary>Có con chưa ăn nhưng kho không đủ thức ăn cho con nào.</summary>
     public bool LacksFood(Tile t) => HungryAt(t).Any() && !CanFeed(t);
@@ -40,8 +40,8 @@ internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung 
     {
         foreach (TrangThaiVatNuoi animal in HungryAt(t))
         {
-            if (!storage.Has(Food(animal))) continue;
-            storage.Take(Food(animal));
+            if (Food(animal) is not { } food) continue;
+            storage.Take(food);
             animal.DaAn = true;
             events.Add(new AnimalFed(animal.Id));
         }
@@ -63,7 +63,7 @@ internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung 
         if (calendar.IsRaining || data.CanBang.TimeAt(game.BuocTrongNgay) >= data.CanBang.GioLenDen) return null;
         // Chỉ đi về phía trước chuồng, để không con nào khuất sau mái.
         Tile door = def.DoorAt(coop.O);
-        Tile[] yard = [.. new TileSize(2 * WanderTiles + 1, WanderTiles + 1).TilesFrom(new Tile(door.X - WanderTiles, door.Y))
+        Tile[] yard = def.ThaTrenNen ? [.. def.FootprintAt(coop.O)] : [.. new TileSize(2 * WanderTiles + 1, WanderTiles + 1).TilesFrom(new Tile(door.X - WanderTiles, door.Y))
             .Where(t => t != door && map.IsWalkable(t) && !map.GroundAt(t).Gieo && map.ResourceAt(t) == null && !state.DongList.Exists(d => d.O == t))];
         // Mỗi con đổi chỗ vào một lúc khác nhau.
         int turn = (game.BuocTrongNgay + animal.Id * 97) / (WanderSeconds * data.CanBang.BuocMoiGiay);
@@ -105,7 +105,9 @@ internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung 
         data.CongTrinh[c.Loai] is var def && def.IsFinished(c.DemDaQua)
         && state.VatNuoiList.Count(a => a.Chuong == c.Id && a.Loai == animal) < def.Nuoi?.GetValueOrDefault(animal));
 
-    private IReadOnlyDictionary<string, int> Food(TrangThaiVatNuoi animal) => data.VatNuoi[animal.Loai].An;
+    /// <summary>Con này sẽ ăn gì: thứ kho đang dư nhất, tính theo số bữa. Null nếu kho không có gì nó ăn được.</summary>
+    private IReadOnlyDictionary<string, int>? Food(TrangThaiVatNuoi animal) =>
+        data.VatNuoi[animal.Loai].Foods().Where(storage.Has).MaxBy(food => food.Min(f => storage.InStock(f.Key) / f.Value));
 
     private IEnumerable<TrangThaiVatNuoi> HungryAt(Tile t) =>
         map.BuildingAtDoor(t) is { } coop ? state.VatNuoiList.Where(a => a.Chuong == coop.Id && !a.DaAn) : [];

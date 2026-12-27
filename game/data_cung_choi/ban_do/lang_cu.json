@@ -6,7 +6,7 @@
   "loi_vao": [0, 13],
   "loi_di": [{"o": [31, 45], "vung": "bai_song", "toi": [20, 1]}],
   "diem_nghi": [26, 9],
-  "cho_nghi": {"ba_to": [24, 8], "co_may": [28, 9]},
+  "cho_nghi": {"ba_to": [24, 8], "co_may": [28, 9], "bac_dien": [25, 10], "anh_doan": [28, 11], "ong_gom": [23, 11]},
   "nen_hoang": [{"loai": "nen_nha_cu", "o": [3, 4], "do_cu": "gach_hoa"}, {"loai": "nen_nha_sap", "o": [16, 5], "do_cu": "chum_sanh"}, {"loai": "nen_nha_lon", "o": [24, 19], "do_cu": "noi_dong"}],
   "cong_trinh": [{"loai": "nha_nguoi_choi", "o": [8, 8]}, {"loai": "kho_nho", "o": [16, 15], "ton": {}}, {"loai": "nha_ba_to", "o": [29, 6], "dan_lang": ["ba_to"]}],
   "nen": [

@@ -7,7 +7,7 @@ namespace VeLang.Core;
 /// Gánh hàng ở mục 3 của MILESTONE_3_PLAN.md.
 /// Nhận việc là giữ chỗ cả hàng trong đống lẫn chỗ trong kho, để hai người không lấy trùng.
 /// </summary>
-internal sealed class HaulSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage)
+internal sealed class HaulSystem(GameData data, TrangThaiVung state, VillageMap map, StorageSystem storage, HelpSystem help)
 {
     /// <summary>Một chuyến ghé nhiều nhất chừng này đống.</summary>
     private const int MaxStops = 3;
@@ -33,7 +33,7 @@ internal sealed class HaulSystem(GameData data, TrangThaiVung state, VillageMap 
                where map.DriesInto(pile.O, pile.Mon) == null   // đang phơi thì để yên
                from s in storage.Destinations(pile.Mon)
                where MayBring(pile, s, only)
-               let amount = Math.Min(data.CanBang.DanLang.SucGanh, Math.Min(pile.So - Reserved(pile.Id), storage.RoomToPromise(s)))
+               let amount = Math.Min(help.HaulLimit(state.LangId), Math.Min(pile.So - Reserved(pile.Id), storage.RoomToPromise(s)))
                where amount > 0
                select (pile, s, amount),
         ];
@@ -54,7 +54,7 @@ internal sealed class HaulSystem(GameData data, TrangThaiVung state, VillageMap 
         List<ChangGhe> stops = [.. job.Stops()];
         while (stops.Count < MaxStops)
         {
-            int room = Math.Min(data.CanBang.DanLang.SucGanh - stops.Sum(s => s.So), storage.RoomToPromise(to));
+            int room = Math.Min(help.HaulLimit(state.LangId) - stops.Sum(s => s.So), storage.RoomToPromise(to));
             TrangThaiDong[] more = [.. state.DongList.Where(d => d.Mon == job.Mon && !stops.Exists(s => s.Dong == d.Id) && d.So > Reserved(d.Id)
                 && map.DriesInto(d.O, d.Mon) == null && MayBring(d, to, only))];
             if (room <= 0 || more.Length == 0) return;
@@ -68,7 +68,7 @@ internal sealed class HaulSystem(GameData data, TrangThaiVung state, VillageMap 
 
     /// <summary>Sân phơi nhận hàng ở khắp vùng, kho thì chỉ trong tầm.</summary>
     private bool MayBring(TrangThaiDong pile, TrangThaiCongTrinh to, IReadOnlySet<string>? only) =>
-        only?.Contains(pile.Mon) ?? (data.CongTrinh[to.Loai] is var def && (def.Kho == null || def.Reaches(to.O, pile.O, def.Kho.Tam)));
+        only?.Contains(pile.Mon) ?? (data.CongTrinh[to.Loai] is var def && (def.Kho == null || def.Reaches(to.O, pile.O, help.Upgraded(def.Kho, state.LangId).Tam)));
 
     /// <summary>Thôi không ghé đống nào nữa: vai đang có hàng thì gánh về, chưa có gì thì bỏ việc.</summary>
     public static void StopPickingUp(TrangThaiDanLang v)

@@ -95,6 +95,12 @@ public interface ISimulation
     /// <summary>Người chơi mang được tối đa chừng này mỗi chuyến.</summary>
     int CarryLimit { get; }
 
+    /// <summary>Kho của làng đang ở bậc mấy, 0 là như lúc mới dựng.</summary>
+    int StoreLevel { get; }
+
+    /// <summary>Sức chứa và tầm thật của một kho, tính theo bậc hiện giờ.</summary>
+    Kho Upgraded(Kho storage);
+
     /// <summary>Số đêm để dựng xong công trình này, đã tính cả người giúp.</summary>
     int NightsToBuild(string defId);
 
@@ -158,6 +164,8 @@ public sealed class Simulation : ISimulation
     public int Level => _levels.LevelOf(Region.LangId);
     public LevelGap? NextLevel => _levels.Next(Region.LangId);
     public int CarryLimit => _help.CarryLimit;
+    public int StoreLevel => _help.StoreLevel(Region.LangId);
+    public Kho Upgraded(Kho storage) => _help.Upgraded(storage, Region.LangId);
 
     /// <summary>Ván mới trên bản đồ đầu tiên có chỗ ngủ, người chơi đứng ở ô cửa nhà mình.</summary>
     public static Simulation NewGame(GameData data, bool withCompanions = false)

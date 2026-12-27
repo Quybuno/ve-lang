@@ -20,12 +20,13 @@ public class RandomPlayTests
     private readonly Dictionary<string, int> _expected = [];
     private int _fed, _harvests, _eggs, _moves, _hauls;
     private int _gifts, _petted, _named, _fedByPeople, _talks, _relics, _putDowns;
+    private readonly List<(CongThuc Recipe, int Batches)> _coming = [];
     private bool _sunny;
-    private int _reloads, _crossings, _takes, _gathers, _regrown, _layers, _money, _trades, _drying, _dried, _fish, _tools;
+    private int _reloads, _batches, _fertilized, _crossings, _takes, _gathers, _regrown, _layers, _money, _trades, _drying, _dried, _fish, _tools;
 
     [Theory]
     [InlineData(1, 500, false)]
-    [InlineData(2, 500, true)]
+    [InlineData(5, 500, true)]
     [InlineData(3, 30, false)] // kho nhỏ để gặp cả lúc kho đầy
     public void Twenty_random_days_lose_nothing_and_survive_reloading(int seed, int capacity, bool twoRegions)
     {
@@ -41,6 +42,7 @@ public class RandomPlayTests
             DryingTests.AddYard(files);
             WellTests.AddWell(files);
             PeopleTests.AddPeople(files);
+            LevelThreeTests.AddWorkshop(files);
             files["data/dan_lang/ba_to.json"] = files["data/dan_lang/ba_to.json"].Replace("\"lich\"", "\"dap_le\": {\"gach_hoa\": {\"hat_ngo\": 12}}, \"lich\"");
             files[TwoRegions.Village] = files[TwoRegions.Village].Replace("\"cong_trinh\": [", "\"cong_trinh\": [{\"loai\": \"nha_tranh\", \"o\": [1, 3]}, {\"loai\": \"nha_tranh\", \"o\": [6, 3]}, {\"loai\": \"san_phoi\", \"o\": [20, 18]},");   // có sẵn hai nhà trống và sân phơi, để dân về sớm và lúa có chỗ phơi
             files["data/cay/ngo.json"] = files["data/cay/ngo.json"].Replace("\"ngo\": 3", "\"ngo\": 3, \"lua_tuoi\": 4");   // để có thứ mà phơi
@@ -48,7 +50,7 @@ public class RandomPlayTests
             files["data/tai_nguyen.json"] = files["data/tai_nguyen.json"].Replace("{\"go\": 10}}", "{\"go\": 10}, \"moc_lai\": {\"so_dem\": 3}}")
                 .Replace("{\"rom\": 2}}", "{\"rom\": 2}, \"moc_lai\": {\"sau_mua\": true}}")
                 .Replace("\n]", ",\n{\"ky_hieu\": \"o\", \"id\": \"cho_oc\", \"di\": true, \"nen\": \"co\", \"viec\": \"bat\", \"ra\": {\"trung\": 1}, \"moc_lai\": {\"so_dem\": 1, \"phan\": 0.4}, \"can_cong_cu\": \"gio\"}\n]");
-            files["data/can_bang.json"] = files["data/can_bang.json"].Replace("\"phoi\": 0.4}", "\"phoi\": 0.4, \"bat\": 0.6}");
+            files["data/can_bang.json"] = files["data/can_bang.json"].Replace("\"phoi\": 0.4,", "\"phoi\": 0.4, \"bat\": 0.6,");
             files["data/ban_choi.json"] = files["data/ban_choi.json"].Replace("\"phoi\": 1,", "\"phoi\": 1, \"bat\": 1,");
             files["data/cong_cu.json"] = files["data/cong_cu.json"].Replace("\n]", ",\n{\"id\": \"gio\", \"co_san\": false}\n]");
             files["data/dan_lang/ba_to.json"] = files["data/dan_lang/ba_to.json"].Replace("\"lich\"", "\"tang\": [{\"cong_cu\": \"gio\", \"sau_ngay\": 2}], \"lich\"");
@@ -85,6 +87,7 @@ public class RandomPlayTests
         GameState state = _played.State;
         Assert.True(_gathers > 15, $"Chỉ chặt, cắt {_gathers} lần.");
         if (twoRegions) Assert.True(_crossings >= 15 && _regrown > 3 && _layers == 2 && _trades > 5 && _dried > 10, $"Sang vùng bên {_crossings} lần, {_regrown} đêm có cây mọc lại, dọn {_layers} lớp nền, mua bán {_trades} lần, phơi {_dried} thóc.");
+        if (twoRegions) Assert.True(_batches > 5 && _fertilized > 3, $"Xưởng làm {_batches} mẻ, bón phân {_fertilized} lần.");
         if (twoRegions) Assert.True(_talks > 3 && _relics == 1 && _fedByPeople > 5 && _played.CarryLimit == 20, $"Trò chuyện {_talks} lần, đưa {_relics} món đồ cũ, dân cho ăn {_fedByPeople} lần, sức gánh {_played.CarryLimit}.");
         Assert.True(_fish > 1 && _tools == (twoRegions ? 1 : 0), $"Câu {_fish} con, được tặng {_tools} công cụ.");
         Assert.True(_petted > 1 && _named > 0 && (!twoRegions || _gifts > 1), $"Vuốt ve {_petted} lần, đặt tên {_named} lần, tặng {_gifts} món.");
@@ -228,6 +231,16 @@ public class RandomPlayTests
                 Add(_data.VatNuoi["ga"].An, -1);
                 _fed++;
                 break;
+            case WorkshopStarted(_, var product, var batches):
+                CongThuc recipe = _data.CongTrinh.Values.SelectMany(c => c.CheBien?.CongThuc ?? []).First(r => r.Ra.ContainsKey(product));
+                Add(recipe.Vao, -batches);
+                _coming.Add((recipe, batches));
+                _batches += batches;
+                break;
+            case ActionDone(RuleIds.BonPhan, _):
+                _expected[_data.CanBang.PhanBon!]--;
+                _fertilized++;
+                break;
             case ActionDone(var action, var t) when !RuleIds.TimedActions.Contains(action):
                 _gathers++;
                 Add(_data.TaiNguyen.Values.First(r => r.KyHieu == map.Nen[t.Y][t.X]).Ra, 1);
@@ -251,6 +264,8 @@ public class RandomPlayTests
                 Add(_data.VatNuoi["ga"].Ra, _fed);
                 _eggs += _fed;
                 _fed = 0;
+                foreach ((CongThuc made, int times) in _coming) Add(made.Ra, times);
+                _coming.Clear();
                 int dried = _expected.GetValueOrDefault("lua_tuoi") - _played.State.Total("lua_tuoi");
                 if (dried < _drying || (!_sunny && dried > 0)) Assert.Fail($"Khô {dried} lúa, trên sân có {_drying}, {(_sunny ? "nắng" : "mưa")}.");
                 if (dried == 0) break;

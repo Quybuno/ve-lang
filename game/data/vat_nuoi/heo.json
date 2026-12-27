@@ -1,0 +1,7 @@
+{
+  "id": "heo",
+  "chuong": "chuong_heo",
+  "an": {"cam": 1},
+  "an_thay": [{"ca_chua": 2}, {"khoai_lang": 1}, {"rau_muong": 2}, {"su_hao": 1}, {"bi_do": 1}],
+  "ra": {"phan_bon": 1}
+}
