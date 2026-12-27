@@ -15,7 +15,7 @@ public class DataTests
     public void Loads_every_file()
     {
         Dictionary<string, string> files = TestWorld.Files();
-        Assert.Equal(22, files.Count);
+        Assert.Equal(23, files.Count);
 
         GameData data = GameData.Load(files);
         DisplayData display = DisplayData.Load(files, data);

@@ -310,6 +310,7 @@ public partial class Main : Node2D
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.Ngu: _hud.Ask("hoi.ngu", "nut.ngu", () => Work()); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.LayHang: ChooseGoods(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.MuaBan: Trade(); break;
+            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.XemLoiNho: ReadRequests(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.VeLang: GoHome(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.GuiQua: LeaveGift(_sim.Visiting!); break;
             case Key.E when _sim.TalkHere() is { } talk:
@@ -366,6 +367,19 @@ public partial class Main : Node2D
             .. helpers.Select(b => new Choice(_display.Chu[CompanionLook.Key(b.Id)], NameOf(b.Nho), () => { },
                 Adjust: change => Execute(new AskHelpers(b.Id, wishes[(System.Array.IndexOf(wishes, b.Nho) + change + wishes.Length) % wishes.Length])))),
         ], stays: true, note: () => _display.Chu["nho.ghi_chu"]);
+    }
+
+    /// <summary>Bảng ở quán: mỗi dòng một lời nhờ, chọn thì đọc cả mảnh giấy. Muốn giúp thì tìm gặp người đó.</summary>
+    private void ReadRequests()
+    {
+        _sound.Play(SoundData.MoBang);
+        LoiNho? reading = _sim!.Requests.FirstOrDefault();
+        _choice.Open(_display.Chu["hoi.loi_nho"], _display.Chu["nut.thoi"],
+            () => [.. _sim.Requests.Select(r => new Choice(NameAndGoods(r), _display.Chu[IsReady(r) ? "loi_nho.du" : "loi_nho.thieu"], () => reading = r))], stays: true,
+            note: () => reading == null ? _display.Chu["hoi.chua_co_loi_nho"] : $"“{_display.Chu[$"loi_nho.{reading.Id}"]}”\n\n{_display.Text("hoi.loi_nho_cach_giup", ("ten", _display.Chu[$"dan_lang.{reading.Nguoi}"]))}");
+
+        string NameAndGoods(LoiNho r) => $"{_display.Chu[$"dan_lang.{r.Nguoi}"]}: {_display.Goods(r.Mon)}";
+        bool IsReady(LoiNho r) => r.Mon.All(m => _sim.InStock(m.Key) >= m.Value);
     }
 
     private string KeepText(int left, int keep) => keep == 0 ? left.ToString() : _display.Text("kho.de_danh", ("con", left), ("so", keep));
@@ -439,6 +453,8 @@ public partial class Main : Node2D
             _hud.ShowNews(_display.Text("tin.bieu", ("ten", _display.Chu[$"dan_lang.{left.VillagerId}"]), ("mon", _display.Goods(left.Goods))));
         foreach (NeighborWillCall caller in events.OfType<NeighborWillCall>())
             _hud.ShowNews(_display.Text("tin.toi_sang_choi", ("ten", _display.Chu[$"dan_lang.{caller.VillagerId}"])));
+        foreach (RequestPosted posted in events.OfType<RequestPosted>())
+            _hud.ShowNews(_display.Text("tin.loi_nho", ("ten", _display.Chu[$"dan_lang.{_data.LoiNho[posted.RequestId].Nguoi}"])));
         if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
         if (events.OfType<StoryCompleted>().Any()) TellEnding();
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
