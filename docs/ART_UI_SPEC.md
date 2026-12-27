@@ -75,6 +75,8 @@ Phân khu vùng `lang_cu` khi làng đã lớn. Khu và thứ bắt buộc có l
 - Nhà mình (8, 8); kho nhỏ (16, 15), sân kho chạy ngang hàng 17 và 18; cây đa (25, 5); nhà bà Tơ (29, 6).
 - Ruộng cạn (6, 14) 6 × 4; ruộng nước (1, 20) 8 × 3. Sông bắt đầu từ cột 35 tới 37, uốn theo từng hàng.
 - Chừa đất: đình làng (14, 3) 9 × 5; kho thóc và kho chung bên phải kho nhỏ, hàng 14 tới 16; xóm mới hàng 19 tới 21, quay mặt ra đường hàng 22.
+- Từ đợt ba của Mốc 4, bản đồ dài thêm 14 hàng về phía nam (40 × 38 ô) để đủ chỗ cho công trình cấp 2 và 3: đường đất cột 14 đi xuống, đường ngang hàng 29 `[đề xuất]`. 24 hàng đầu giữ nguyên.
+- Mương và đường gạch vẽ thành một dải 16 hình 16 × 16, số thứ tự là tổng các cạnh có nối: trên 1, phải 2, dưới 4, trái 8 `[đề xuất]`.
 - Mép lũy tre lượn theo bậc ba ô, vì hình lũy tre rộng ba ô.
 
 Trục chính là đường gạch hàng 13, cột 0 tới 31, dẫn thẳng ra cầu. Mương nước ở hàng 22, từ sông vào ruộng.
