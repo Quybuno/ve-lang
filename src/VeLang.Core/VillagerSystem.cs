@@ -74,10 +74,10 @@ internal sealed class VillagerSystem(
         }
 
         Tile entrance = data.BanDo[state.BanDo].LoiVao;
-        foreach (TrangThaiCongTrinh house in state.CongTrinhList)
+        foreach (TrangThaiCongTrinh house in state.OfVillage)
         {
             CongTrinh def = data.CongTrinh[house.Loai];
-            if (def.Nguoi == null || !def.IsFinished(house.DemDaQua) || state.DanLangList.Exists(v => v.Nha == house.Id) || game.BanChoiList.Exists(b => b.Nha == house.Id)) continue;
+            if (def.Nguoi == null || !def.IsFinished(house.DemDaQua) || state.DanLangList.Exists(v => v.Nha == house.Id)) continue;
             DanLang? newcomer = data.DanLang.Values
                 .Where(d => d.VeKhi is { OCung: null } when && (data.CongTrinh[when.CongTrinh].BacCau ? VillageHas(when.CongTrinh) : Has(state, when.CongTrinh)) && IsAway(d))
                 .OrderBy(d => d.VeKhi!.ThuTu).ThenBy(d => d.Id, StringComparer.Ordinal).FirstOrDefault();
@@ -207,7 +207,7 @@ internal sealed class VillagerSystem(
         data.DanLang[v.Loai].DoingAt(time.Now, calendar.IsRaining) is var doing && doing == RuleIds.DungNha && Site() == null ? RuleIds.LamViec : doing;
 
     /// <summary>Công trình đang dựng, đặt trước thì làm trước.</summary>
-    private TrangThaiCongTrinh? Site() => state.CongTrinhList.Find(c => !data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
+    private TrangThaiCongTrinh? Site() => state.OfVillage.FirstOrDefault(c => !data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
 
     /// <summary>Chuồng gần nhất đang có con đói mà kho còn thức ăn. Không có chuồng nào như vậy thì chuồng gần nhất.</summary>
     private Tile? CoopToVisit(Tile from)
@@ -223,7 +223,7 @@ internal sealed class VillagerSystem(
     /// <summary>Làng có một công trình loại này đã dựng xong, ở vùng nào cũng được.</summary>
     private bool VillageHas(string building) => game.VungList.Exists(r => r.LangId == state.LangId && Has(r, building));
 
-    private bool Has(TrangThaiVung region, string building) => region.CongTrinhList.Exists(c => c.Loai == building && data.CongTrinh[building].IsFinished(c.DemDaQua));
+    private bool Has(TrangThaiVung region, string building) => region.OfVillage.Any(c => c.Loai == building && data.CongTrinh[building].IsFinished(c.DemDaQua));
 
     private Tile HomeDoor(TrangThaiDanLang v)
     {

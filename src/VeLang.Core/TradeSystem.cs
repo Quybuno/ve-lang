@@ -37,7 +37,7 @@ internal sealed class TradeSystem(
     }
 
     /// <summary>Làng có chợ, và hôm nay họp phiên.</summary>
-    public bool IsMarketDay => regions.Where(r => r.State.LangId == here.LangId).SelectMany(r => r.State.CongTrinhList)
+    public bool IsMarketDay => regions.Where(r => r.State.LangId == here.LangId).SelectMany(r => r.State.OfVillage)
         .Any(c => data.CongTrinh[c.Loai] is { PhienCho: { } market } def && def.IsFinished(c.DemDaQua) && calendar.IsMarketDay(market));
 
     /// <summary>Id chợ có cửa ở ô này.</summary>

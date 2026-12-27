@@ -6,11 +6,11 @@ namespace VeLang.Core;
 /// Việc ruộng của dân làng, mục 7.2 của MILESTONE_3_PLAN.md: tưới từng ô cây cạn, gặt từng ô đã chín. Không gieo, vì trồng gì là
 /// việc người chơi chọn. Không giữ trạng thái riêng: ô nào cần làm thì nhìn ruộng là biết.
 /// </summary>
-internal sealed class FarmhandSystem(GameState game, TrangThaiVung state, VillageMap map, FieldSystem fields)
+internal sealed class FarmhandSystem(GameData data, GameState game, TrangThaiVung state, VillageMap map, FieldSystem fields)
 {
     /// <summary>Việc cần làm ở ô này, <c>gat</c> hoặc <c>tuoi</c>. Null nếu không có gì, hoặc người chơi đang làm dở ở đó.</summary>
     public string? WorkAt(Tile t) =>
-        IsTaken(t) ? null
+        IsTaken(t) || game.IsOnPlot(data, state, t) ? null
         : fields.CanHarvest(t) ? RuleIds.Gat
         : fields.CanWater(t) ? RuleIds.Tuoi
         : null;

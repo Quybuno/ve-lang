@@ -35,16 +35,25 @@ public static class Paths
         for (int x = 0; x < cols; x++)
             for (int y = 0; y < rows; y++)
                 steps[x, y] = -1;
-        steps[goal.X, goal.Y] = 0;
-        Queue<Tile> queue = new([goal]);
-        while (queue.TryDequeue(out Tile t))
+        Tile[] queue = new Tile[cols * rows + 1];
+        (int head, int tail) = (0, 1);
+        (queue[0], steps[goal.X, goal.Y]) = (goal, 0);
+
+        void Reach(Tile next, int step)
         {
-            foreach (Tile next in Neighbors(t))
-            {
-                if (!walkable(next) || steps[next.X, next.Y] >= 0) continue;
-                steps[next.X, next.Y] = steps[t.X, t.Y] + 1;
-                queue.Enqueue(next);
-            }
+            if (!walkable(next) || steps[next.X, next.Y] >= 0) return;
+            steps[next.X, next.Y] = step;
+            queue[tail++] = next;
+        }
+
+        while (head < tail)
+        {
+            Tile t = queue[head++];
+            int step = steps[t.X, t.Y] + 1;
+            Reach(new Tile(t.X, t.Y - 1), step);
+            Reach(new Tile(t.X + 1, t.Y), step);
+            Reach(new Tile(t.X, t.Y + 1), step);
+            Reach(new Tile(t.X - 1, t.Y), step);
         }
         return steps;
     }

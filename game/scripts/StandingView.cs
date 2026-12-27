@@ -13,6 +13,8 @@ namespace VeLang.Game;
 /// </summary>
 public partial class StandingView : Node2D
 {
+    private const int StockKindsShown = 3, ProgressWidth = 32;
+    private static readonly Vector2I ScreenMargin = new(3, 4);
     private const int DoorWidth = 8, DoorHeight = 10, DoorwayHeight = 17, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
 
     /// <summary>Hình công cụ và cần câu: tay cầm ở giữa khung. Tay cao hơn chân chừng này, lệch sang bên cho khỏi che mặt.</summary>
@@ -187,6 +189,7 @@ public partial class StandingView : Node2D
             if (IsFlat(c)) DrawBuilding(c);
         _pileFeet.Clear();
         foreach (IGrouping<Tile, TrangThaiDong> piles in _sim.Region.Dong.GroupBy(d => d.O)) DrawPiles(piles.Key, [.. piles]);
+        DrawOwnStocks();
 
         List<(float Foot, Action Draw)> standing = [];
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
@@ -215,6 +218,7 @@ public partial class StandingView : Node2D
         foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
             if (_smoke.RisesFrom(c, HasPeople(c))) _smoke.Draw(this, _pictures.Find("khoi_bep"), c.Id, WithRoof(c), Color("khoi_bep"));
+        foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh) DrawProgress(c);
         // Hàng đang nảy ở trên không nên không ai che.
         foreach ((TrangThaiDong pile, Vector2 offset) in _motion.Flying(_part)) DrawLoad(pile.Mon, _pileFeet[pile.Id] + offset);
     }
@@ -232,8 +236,11 @@ public partial class StandingView : Node2D
     private void AddTrees(List<(float, Action)> standing)
     {
         VillageMap map = _sim!.Map;
-        for (int y = 0; y < map.Rows; y++)
-            for (int x = 0; x < map.Cols; x++)
+        // Bản đồ rộng có hàng nghìn bụi cây, nên chỉ xét phần đang thấy và chừng một cây quanh đó.
+        Transform2D toMap = GetViewport().GetCanvasTransform().AffineInverse();
+        Vector2I first = (Vector2I)(toMap * Vector2.Zero / WorldView.TilePx).Floor() - ScreenMargin, last = (Vector2I)(toMap * GetViewportRect().Size / WorldView.TilePx).Ceil() + ScreenMargin;
+        for (int y = Math.Max(0, first.Y); y < Math.Min(map.Rows, last.Y); y++)
+            for (int x = Math.Max(0, first.X); x < Math.Min(map.Cols, last.X); x++)
                 if (map.ResourceAt(new Tile(x, y)) is { } resource && (!resource.Di || _pictures.Find(resource.Id) is { } picture && !Pictures.IsFlat(picture)))
                     AddThing(standing, new Vector2(x + 0.5f, y + 1) * WorldView.TilePx + _motion.ShakeAt(new Tile(x, y)), resource.Id, WorldView.TilePx);
     }
@@ -684,6 +691,33 @@ public partial class StandingView : Node2D
             // Từ nửa bề ngang khi còn ít tới gần đầy khi đạt ngưỡng cao nhất.
             else DrawSquare(center, width * (3 + 4f * level / _data.CanBang.BacDong.Count) / 8, ItemColor(piles[i].Mon));
         }
+    }
+
+    /// <summary>Hàng riêng của người chơi máy chất ở một ô trên đất của họ: ba món nhiều nhất, xếp cạnh nhau.</summary>
+    private void DrawOwnStocks()
+    {
+        if (!_data.HasBed(_data.BanDo[_sim!.Region.BanDo])) return;
+        foreach (TrangThaiBanChoi b in _sim.State.BanChoi ?? [])
+        {
+            if (b.Kho is not { } stock || _data.BanChoi.PlotOf(b.Id) is not { } plot) continue;
+            KeyValuePair<string, int>[] most = [.. stock.OrderByDescending(s => s.Value).Take(StockKindsShown)];
+            for (int i = 0; i < most.Length; i++)
+            {
+                Vector2 foot = new((plot.Kho.X + (i + 1f) / (most.Length + 1)) * WorldView.TilePx, (plot.Kho.Y + 1) * WorldView.TilePx);
+                int level = _data.CanBang.StackHeight(most[i].Value);
+                if (_pictures.Find($"mon.{most[i].Key}") is { } picture) Pictures.DrawItem(this, picture, foot.Round(), level);
+                else DrawSquare(foot - new Vector2(0, WorldView.TilePx / 2f), 4 + level, ItemColor(most[i].Key));
+            }
+        }
+    }
+
+    /// <summary>Thanh nhỏ trên công trình còn dở: người chơi máy đã đóng được mấy phần của nấc này.</summary>
+    private void DrawProgress(TrangThaiCongTrinh c)
+    {
+        if (c.Cong is not { } done) return;
+        Rect2 roof = WithRoof(c), bar = new(new Vector2(roof.GetCenter().X - ProgressWidth / 2f, roof.Position.Y - 5).Round(), new Vector2(ProgressWidth, 4));
+        DrawRect(bar, new Color("#2A1A12"));
+        DrawRect(new Rect2(bar.Position + Vector2.One, new Vector2((ProgressWidth - 2f) * done / _data.BanChoi.CongMoiNac, 2)), new Color("#FFD65A"));
     }
 
     private void DrawSquare(Vector2 center, float size, Color color) => DrawRect(new Rect2(center - new Vector2(size, size) / 2, size, size), color);

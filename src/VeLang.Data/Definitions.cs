@@ -430,28 +430,44 @@ public sealed record MoKhi(int? CapLang = null, string? CongTrinh = null);
 public sealed record CongTrinhCoSan(
     string Loai, Tile O, IReadOnlyDictionary<string, int>? Ton = null, IReadOnlyList<string>? VatNuoi = null, IReadOnlyList<string>? DanLang = null);
 
-/// <summary>Những người chơi máy trong bản cùng chơi thử, và mức họ nhường phần cho người chơi.</summary>
-/// <param name="ChuaLai">Phần cây cỏ và ruộng trống mà họ không đụng tới, từ 0 tới 1.</param>
-/// <param name="DuTru">Ngoài phần cần để dựng nhà, mỗi ngày họ kiếm thêm chừng này mỗi món thuyền thu mua, để dành bán chuyến tới.</param>
+/// <summary>
+/// Những người chơi máy trong bản cùng chơi thử. Ai có <see cref="NguoiBanChoi.Dat"/> thì tự lập cơ ngơi trên mảnh đất của mình, có
+/// kho và tiền riêng. Ai không có thì ở lại làng giúp người chơi.
+/// </summary>
+/// <param name="ChuaLai">Phần cây cỏ và ruộng trống trong làng mà người giúp không đụng tới, từ 0 tới 1.</param>
+/// <param name="GiuKho">Người giúp giữ cho kho làng luôn có sẵn chừng này mỗi món, ngoài phần gom cho công trình kế tiếp.</param>
+/// <param name="DuTru">Mỗi ngày người giúp kiếm thêm chừng này mỗi món thuyền thu mua, để dành bán chuyến tới.</param>
+/// <param name="DuTruRieng">Người tự lập để dành nhiều nhất chừng này mỗi món đem bán.</param>
 /// <param name="ChuaXu">Chỉ mua vật liệu và con giống khi sau đó làng còn ít nhất chừng này xu, để luôn có tiền mua hạt.</param>
-/// <param name="DungMoiNgay">Mỗi ngày họ đặt nhiều nhất mấy công trình.</param>
 /// <param name="TranhNguoiChoi">Không giành việc trong khoảng này quanh người chơi, tính bằng ô.</param>
 /// <param name="GiayKet">Định một việc mà chừng này giây chưa tới nơi thì coi là kẹt.</param>
 /// <param name="DuXu">Làng đã có chừng này xu thì họ thôi bán hàng.</param>
-/// <param name="GiayLam">Họ làm mỗi việc mất mấy giây. Lâu hơn người chơi nhiều, để thấy rõ họ đang làm gì và việc đủ chia cho cả đám tới tối.</param>
+/// <param name="GiayLam">Họ làm mỗi việc mất mấy giây. Lâu hơn người chơi, để kịp nhìn thấy họ đang làm gì.</param>
+/// <param name="CongMoiNac">Đóng đục đủ chừng này lần thì công trình cao thêm một nấc ngay trong ngày, không phải chờ qua đêm.</param>
 /// <param name="GiayMocLai">Có họ trong làng thì cứ chừng này giây, thứ bị lấy lâu nhất mọc lại, vì cây cỏ của một người không đủ cho cả đám.</param>
 /// <param name="BanDau">Đồ nhẹ mỗi người có sẵn trong túi.</param>
+/// <param name="KhoDau">Hàng người tự lập mang theo tới đất mới.</param>
 /// <param name="CongCu">Công cụ họ mang theo, không phải chờ ai tặng.</param>
-/// <param name="NhaBan">Loại nhà mỗi nhóm dựng để ở.</param>
-/// <param name="DuDinh">Những thứ họ cùng dựng, theo thứ tự: id công trình, hoặc <c>nha_ban</c> là nhà cho một nhóm.</param>
+/// <param name="DuDinh">Những công trình làng nên có, theo thứ tự. Người giúp gom hàng trước cho chúng, còn đặt ở đâu là việc của người chơi.</param>
+/// <param name="Nho">Những điều người chơi nhờ được, mỗi điều gồm các việc phải làm.</param>
+/// <param name="DatLang">Phần đất của làng trên bản đồ có nhà người chơi. Người tự lập không lấy cây cỏ ở đây.</param>
 public sealed record BanChoi(
-    double ChuaLai, int DuTru, int ChuaXu, int DuXu, int DungMoiNgay, int TranhNguoiChoi, double GiayKet, IReadOnlyDictionary<string, double> GiayLam, double GiayMocLai, IReadOnlyDictionary<string, int> BanDau,
-    IReadOnlyList<string> CongCu, string NhaBan, IReadOnlyList<string> DuDinh, IReadOnlyList<NhomBan> Nhom, IReadOnlyList<NguoiBanChoi> Nguoi);
+    double ChuaLai, IReadOnlyDictionary<string, int> GiuKho, int DuTru, int DuTruRieng, int ChuaXu, int DuXu, int TranhNguoiChoi, double GiayKet, IReadOnlyDictionary<string, double> GiayLam, int CongMoiNac, double GiayMocLai,
+    IReadOnlyDictionary<string, int> BanDau, IReadOnlyDictionary<string, int> KhoDau, IReadOnlyList<string> CongCu, IReadOnlyList<string> DuDinh, IReadOnlyDictionary<string, IReadOnlyList<string>> Nho, KhuDat DatLang, IReadOnlyList<ManhDat> Dat, IReadOnlyList<NguoiBanChoi> Nguoi)
+{
+    /// <summary>Mảnh đất của người này. Null là người ở lại giúp làng.</summary>
+    public ManhDat? PlotOf(string id) => Nguoi.FirstOrDefault(n => n.Id == id)?.Dat is { } plot ? Dat[plot - 1] : null;
+}
 
-/// <summary>Phần đất của một nhóm người chơi máy. Bản đồ không có sẵn chỗ này thì họ tự tìm chỗ khác.</summary>
-/// <param name="DatNha">Ô trên trái của nền nhà.</param>
-/// <param name="Ruong">Ruộng nhóm này gieo trước và gieo hết.</param>
-public sealed record NhomBan(Tile DatNha, KhuDat Ruong);
+/// <summary>Mảnh đất của một người chơi máy tự lập, nằm trên bản đồ có nhà người chơi.</summary>
+/// <param name="Khu">Cả mảnh. Cây trồng và hàng rơi trong này là của chủ đất.</param>
+/// <param name="Ruong">Phần ruộng trong mảnh.</param>
+/// <param name="Kho">Ô chất hàng riêng, phải để trống.</param>
+/// <param name="Dung">Những thứ người này định dựng, theo thứ tự.</param>
+public sealed record ManhDat(KhuDat Khu, KhuDat Ruong, Tile Kho, IReadOnlyList<DuKien> Dung);
+
+/// <param name="O">Ô trên trái của nền.</param>
+public sealed record DuKien(string Loai, Tile O);
 
 /// <param name="O">Ô trên trái.</param>
 public sealed record KhuDat(Tile O, TileSize KichThuoc)
@@ -460,12 +476,12 @@ public sealed record KhuDat(Tile O, TileSize KichThuoc)
 }
 
 /// <param name="GiayNghi">Đứng nghĩ từ mấy tới mấy giây giữa hai việc.</param>
-/// <param name="Nhom">Số thứ tự của nhóm trong <see cref="BanChoi.Nhom"/>, đếm từ 1. Cùng nhóm thì ở chung một nhà.</param>
+/// <param name="Dat">Số thứ tự mảnh đất trong <see cref="BanChoi.Dat"/>, đếm từ 1. Null là ở lại làng giúp người chơi.</param>
 /// <param name="Thich">
 /// Thích việc nào hơn thì số lớn hơn: việc trên tài nguyên, một trong <see cref="RuleIds.CompanionWork"/>, hoặc một thú vui.
 /// Việc không ghi ở đây vẫn làm khi việc mình thích đã hết.
 /// </param>
-public sealed record NguoiBanChoi(string Id, int Nhom, IReadOnlyList<double> GiayNghi, IReadOnlyDictionary<string, double> Thich) : IDefinition;
+public sealed record NguoiBanChoi(string Id, IReadOnlyList<double> GiayNghi, IReadOnlyDictionary<string, double> Thich, int? Dat = null) : IDefinition;
 
 /// <summary>Các id mà mã biết tới vì chúng là luật, không phải nội dung.</summary>
 public static class RuleIds
@@ -532,8 +548,8 @@ public static class RuleIds
     public static IReadOnlyList<string> HaulingShifts { get; } = [LamViec, DungNha, LamRuong];
 
     /// <summary>
-    /// Việc người chơi máy làm khi mọi việc khác đã hết, chỉ để nhìn, không làm đổi gì trong làng: <c>phu_dung</c> là đóng đục ở
-    /// công trình còn dở hoặc sửa sang nhà cửa, <c>cham_ruong</c> là nhổ cỏ, vun gốc cho cây đang lớn.
+    /// Việc không qua phím E: <c>phu_dung</c> là người chơi máy đóng đục ở công trình còn dở cho nó cao lên, <c>cham_ruong</c> là
+    /// dân làng nhổ cỏ, vun gốc, chỉ để nhìn.
     /// </summary>
     public const string PhuDung = "phu_dung", ChamRuong = "cham_ruong";
     public static IReadOnlyList<string> SideWork { get; } = [PhuDung, ChamRuong];
@@ -546,9 +562,7 @@ public static class RuleIds
     public static IReadOnlyList<string> CompanionPastimes { get; } = [DiDao, NgoiChoi, TimBan];
 
     /// <summary>Việc người chơi máy làm được ngoài việc trên tài nguyên.</summary>
-    public static IReadOnlyList<string> CompanionWork { get; } = [DungNha, Gieo, Tuoi, Gat, DonNen, ChoAn, MuaBan, Nhat, CauCa, .. SideWork];
+    public static IReadOnlyList<string> CompanionWork { get; } = [DungNha, PhuDung, Gieo, Tuoi, Gat, DonNen, ChoAn, MuaBan, Nhat, CauCa];
 
-    /// <summary>Trong <c>du_dinh</c>: nhà cho một nhóm người chơi máy.</summary>
-    public const string NhaBan = "nha_ban";
     public static IReadOnlyList<string> Seasons { get; } = ["xuan", "ha", "thu", "dong"];
 }

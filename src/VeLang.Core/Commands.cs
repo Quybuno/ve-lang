@@ -52,6 +52,11 @@ public sealed record TakeTool(string ToolId) : ICommand;
 /// <summary>Đặt hết hàng trên tay xuống ô đang đứng, để tay không bao giờ kẹt khi kho đầy.</summary>
 public sealed record PutDown : ICommand;
 
+/// <summary>Nhờ người chơi máy ở lại giúp làng làm một loại việc trước mọi việc khác, tới khi nhờ việc khác hoặc thôi.</summary>
+/// <param name="CompanionId">Null là nhờ tất cả.</param>
+/// <param name="Wish">Một khóa của <c>nho</c> trong <c>ban_choi.json</c>. Null là để họ tự chọn việc.</param>
+public sealed record AskHelpers(string? CompanionId, string? Wish) : ICommand;
+
 /// <summary>Đổi tên và dáng vẻ của người chơi, lúc nào cũng được.</summary>
 public sealed record ChangeLook(NhanVat Look) : ICommand;
 
@@ -152,12 +157,23 @@ public sealed record RuinLayerCleared(Tile Origin, int Layer, string? Relic) : I
 /// <param name="What">Sự kiện mà việc đó sinh ra.</param>
 public sealed record CompanionDid(string CompanionId, string RegionId, IGameEvent What) : IGameEvent;
 
-/// <summary>Một người chơi máy vừa đặt móng một công trình.</summary>
-/// <param name="ForThem">Nhà cho chính nhóm của người đó.</param>
-public sealed record CompanionBuilt(string CompanionId, string DefId, bool ForThem) : IGameEvent;
+/// <summary>Một người chơi máy vừa đặt móng một công trình trên đất của mình.</summary>
+public sealed record CompanionBuilt(string CompanionId, string DefId) : IGameEvent;
 
-/// <summary>Nhà của nhóm người chơi máy này sáng nay đã xong.</summary>
-public sealed record CompanionHouseReady(int BuildingId) : IGameEvent;
+/// <summary>Người chơi máy vừa đóng xong một công trình, của mình hoặc của làng.</summary>
+/// <param name="CompanionId">Người gõ nhát cuối.</param>
+/// <param name="Helpers">Mọi người đang cùng đóng, kể cả người gõ nhát cuối.</param>
+public sealed record CompanionFinished(string CompanionId, int BuildingId, string DefId, string? Owner, IReadOnlyList<string> Helpers) : IGameEvent;
+
+/// <summary>Người chơi máy vừa cất hàng.</summary>
+/// <param name="ForVillage">Vào kho làng, không phải kho riêng.</param>
+public sealed record CompanionStored(string CompanionId, string ItemId, int Amount, bool ForVillage) : IGameEvent;
+
+/// <summary>Người chơi máy vừa buôn bán xong một chuyến ở bến.</summary>
+/// <param name="Earned">Bán được mấy xu.</param>
+/// <param name="Spent">Mua hết mấy xu.</param>
+/// <param name="ForVillage">Tiền vào ví chung của làng, không phải tiền riêng.</param>
+public sealed record CompanionTraded(string CompanionId, int Earned, int Spent, bool ForVillage) : IGameEvent;
 
 /// <summary>Một thứ bị lấy đi vừa mọc lại giữa ngày.</summary>
 public sealed record ResourceGrown(string RegionId, Tile Tile) : IGameEvent;

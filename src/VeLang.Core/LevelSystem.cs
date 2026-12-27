@@ -24,7 +24,7 @@ internal sealed class LevelSystem(GameData data, GameState game)
         TrangThaiVung[] regions = [.. game.VungList.Where(v => v.LangId == village)];
         int households = regions.Sum(v => v.DanLang.Where(p => data.DanLang[p.Loai].VeKhi != null).DistinctBy(p => p.Nha).Count());
         IEnumerable<KeyValuePair<string, int>> missing = level.CongTrinh
-            .Select(need => KeyValuePair.Create(need.Key, need.Value - regions.Sum(v => v.CongTrinh.Count(c => c.Loai == need.Key && data.CongTrinh[c.Loai].IsFinished(c.DemDaQua)))));
+            .Select(need => KeyValuePair.Create(need.Key, need.Value - regions.Sum(v => v.OfVillage.Count(c => c.Loai == need.Key && data.CongTrinh[c.Loai].IsFinished(c.DemDaQua)))));
         return new LevelGap(level.Id, Math.Max(0, level.HoMoi - households), new OrderedDictionary<string, int>(missing.Where(m => m.Value > 0)));
     }
 }

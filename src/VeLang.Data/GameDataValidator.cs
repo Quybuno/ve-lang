@@ -78,25 +78,37 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Check(b.ChuaLai is >= 0 and <= 1, file, "chua_lai", "Phải từ 0 tới 1.");
         Check(b.DuTru >= 0, file, "du_tru", "Không được âm.");
         Check(b.ChuaXu >= 0, file, "chua_xu", "Không được âm.");
-        Positive(b.DungMoiNgay, file, "dung_moi_ngay");
+        Check(b.DuTruRieng >= 0, file, "du_tru_rieng", "Không được âm.");
+        Amounts(b.GiuKho, file, "giu_kho");
+        Amounts(b.KhoDau, file, "kho_dau");
+        Positive(b.CongMoiNac, file, "cong_moi_nac");
         Check(b.DuXu >= 0, file, "du_xu", "Không được âm.");
-        foreach (string action in RuleIds.TimedActions.Concat(data.TaiNguyen.Values.Select(t => t.Viec)).Concat(RuleIds.SideWork).Distinct())
+        foreach (string action in RuleIds.TimedActions.Concat(data.TaiNguyen.Values.Select(t => t.Viec)).Append(RuleIds.PhuDung).Distinct())
             Check(b.GiayLam.GetValueOrDefault(action) > 0, file, $"giay_lam.{action}", "Phải có và lớn hơn 0.");
         Positive(b.GiayMocLai, file, "giay_moc_lai");
         foreach (string item in b.BanDau.Keys)
             Check(data.Mon.TryGetValue(item, out Mon? light) && light.Loai == RuleIds.DoNhe, file, $"ban_dau.{item}", "Phải là một món đồ nhẹ.");
-        Check(data.CongTrinh.TryGetValue(b.NhaBan, out CongTrinh? house) && house.Nguoi != null && data.CanBang.DungDuoc.Contains(b.NhaBan), file, "nha_ban", "Phải là một loại nhà dựng được.");
-        for (int i = 0; i < b.DuDinh.Count; i++) OneOf([.. data.CanBang.DungDuoc, RuleIds.NhaBan], b.DuDinh[i], file, $"du_dinh[{i}]", "công trình");
+        for (int i = 0; i < b.DuDinh.Count; i++) OneOf([.. data.CanBang.DungDuoc], b.DuDinh[i], file, $"du_dinh[{i}]", "công trình");
+        for (int i = 0; i < b.Dat.Count; i++)
+        {
+            string key = $"dat[{i}]";
+            ManhDat plot = b.Dat[i];
+            Check(new TileSize(plot.Ruong.KichThuoc.Cols, plot.Ruong.KichThuoc.Rows).TilesFrom(plot.Ruong.O).Append(plot.Kho).All(plot.Khu.Contains), file, key, "Ruộng và kho phải nằm trong mảnh đất.");
+            string[] fit = [.. data.CanBang.DungDuoc.Where(id => data.CongTrinh.GetValueOrDefault(id) is { Kho: null })];   // hàng riêng không vào kho
+            for (int j = 0; j < plot.Dung.Count; j++) OneOf(fit, plot.Dung[j].Loai, file, $"{key}.dung[{j}].loai", "công trình");
+        }
         for (int i = 0; i < b.CongCu.Count; i++) Exists(data.CongCu, b.CongCu[i], file, $"cong_cu[{i}]", "công cụ");
         Check(b.TranhNguoiChoi >= 0, file, "tranh_nguoi_choi", "Không được âm.");
         Positive(b.GiayKet, file, "giay_ket");
         string[] activities = [.. data.TaiNguyen.Values.Select(t => t.Viec), .. RuleIds.CompanionWork, .. RuleIds.CompanionPastimes];
+        foreach ((string wish, IReadOnlyList<string> work) in b.Nho)
+            for (int i = 0; i < work.Count; i++) OneOf(activities, work[i], file, $"nho.{wish}[{i}]", "việc");
         for (int i = 0; i < b.Nguoi.Count; i++)
         {
             NguoiBanChoi p = b.Nguoi[i];
             string key = $"nguoi[{i}]";
             Check(b.Nguoi.Count(other => other.Id == p.Id) == 1, file, $"{key}.id", $"Id \"{p.Id}\" bị trùng.");
-            Check(p.Nhom >= 1 && p.Nhom <= b.Nhom.Count, file, $"{key}.nhom", $"Phải từ 1 tới {b.Nhom.Count}.");
+            Check(p.Dat == null || p.Dat >= 1 && p.Dat <= b.Dat.Count && b.Nguoi.Count(other => other.Dat == p.Dat) == 1, file, $"{key}.dat", $"Phải từ 1 tới {b.Dat.Count}, mỗi người một mảnh.");
             Check(p.GiayNghi is [>= 0, _] && p.GiayNghi[0] <= p.GiayNghi[1], file, $"{key}.giay_nghi", "Phải là hai số giây, số sau không nhỏ hơn số trước.");
             Check(p.Thich.Count > 0, file, $"{key}.thich", "Phải có ít nhất một thứ.");
             foreach ((string activity, double weight) in p.Thich)
