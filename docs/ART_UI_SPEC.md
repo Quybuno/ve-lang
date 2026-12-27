@@ -78,6 +78,12 @@ Phân khu vùng `lang_cu` khi làng đã lớn. Khu và thứ bắt buộc có l
 - Từ đợt ba của Mốc 4, bản đồ dài thêm 14 hàng về phía nam (40 × 38 ô) để đủ chỗ cho công trình cấp 2 và 3: đường đất cột 14 đi xuống, đường ngang hàng 29 `[đề xuất]`. 24 hàng đầu giữ nguyên.
 - Mương và đường gạch vẽ thành một dải 16 hình 16 × 16, số thứ tự là tổng các cạnh có nối: trên 1, phải 2, dưới 4, trái 8 `[đề xuất]`.
 - Mép lũy tre lượn theo bậc ba ô, vì hình lũy tre rộng ba ô.
+- Rừng, suối, cây cối `[đề xuất]`:
+  - Cùng một thứ có nhiều hình thì đặt tên `cay_go.2.png`, `cay_go.3.png`; hình theo mùa là `cay_go.2.xuan.png`. Game tự chọn hình theo tọa độ ô, không ghi vào bản đồ và bản lưu.
+  - `cay_gao`, `cay_co_thu` làm mốc nhận đường, `cay_chuoi` trồng bên nhà. `suoi` câu cá được; `cau_tre` và `da_loi` nằm trên suối, đi qua được.
+  - Cây và bụi vẽ lệch khỏi tâm ô một chút cho khỏi thẳng hàng. Cây che người chơi thì mờ đi.
+  - Cảnh vật chỉ để ngắm (dương xỉ, lau, hoa dại, lá súng) khai ở `canh_vat.json`, hình là `canh.<tên>.png`, không chặn đường.
+- Bản chơi cùng bot có bản đồ rộng 120 × 96 ô, ghép cả ba phương án quy hoạch theo lựa chọn của chủ dự án ngày 27/12/2026: đầm ở giữa, suối uốn có cầu tre, đường cong với ngõ nhỏ, 15 mảnh đất khác cỡ, không chia ô đều. Làng của người chơi giữ nguyên ở góc trên phải.
 
 Trục chính là đường gạch hàng 13, cột 0 tới 31, dẫn thẳng ra cầu. Mương nước ở hàng 22, từ sông vào ruộng.
 
@@ -135,7 +141,19 @@ Người: da `#8A4A30` `#C67C52` `#EBAC7C` `#FFD3A6`; nón lá `#865A2B` `#BD8A4
 | Đông | 0.95, 0.97, 1.00 | Sương `#EEF1EA`, ba lớp, mỗi lớp 12 tới 14 % |
 | Chiều muộn | Từ 1.13, 0.95, 0.66 (mép tây) tới 0.96, 0.79, 0.78 (mép đông), chia khoảng 9 nấc | Nước đổi sang `#33466E` `#48608A` `#6480A4` `#9FB2BE` `#F0CD9C` `#FFEDBE`; cửa nhà có người sáng `#FFDC82` `#FBBE55` `#E8963A`; khói bếp |
 
-`[mở]` Bảng màu ban đêm.
+**Màu trời theo giờ `[đề xuất]`.** Số đang chạy nằm trong `game/data/anh_sang.json`; giữa hai mốc thì chuyển dần. Mọi thứ trên bản đồ nhân với màu này; chữ, bảng, bản đồ nhỏ, lưới và bóng nhà đang đặt thì không.
+
+| Giờ | Màu | Giờ | Màu |
+|---|---|---|---|
+| 06:00 | `#E3D0D8` | 18:00 | `#F5BC90` |
+| 07:00 | `#FFF3E4` | 18:45 | `#B78CA0` |
+| 08:00 tới 16:00 | `#FFFFFF` | 19:30 | `#7F7FB2` |
+| 17:00 | `#FFE6BE` | 20:30 | `#6070AC` |
+| | | từ 22:00 | `#54649F` |
+
+- Đèn màu `#FFE3B0`, quầng bẹt, bốn nấc phẳng màu, không chuyển mịn. Bán kính tính bằng ô: nhà có người 3.5, quán nước 4.5, đèn ngày hội 2.5, quanh người chơi 3 và mờ hơn.
+- Đèn nhà, quán và hội lên từ `gio_len_den`. Quầng quanh người chơi để đêm vẫn làm việc được.
+- Game dùng một màu cho cả màn hình thay cho chín nấc từ tây sang đông ở dòng Chiều muộn, và chưa đổi màu nước riêng.
 
 ## 5. Kích thước ô lưới
 
