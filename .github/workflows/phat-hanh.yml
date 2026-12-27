@@ -19,6 +19,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  kiem-thu:
+    name: Kiểm thử
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/VeLang.Tests
+
   dong-goi:
     name: Đóng gói
     runs-on: ubuntu-latest
@@ -36,8 +47,6 @@ jobs:
           dotnet-version: 10.0.x
       - name: Biên dịch
         run: dotnet build VeLang.sln
-      - name: Chạy kiểm thử
-        run: dotnet test tests/VeLang.Tests --no-build
 
       # Gói khuôn nặng 1,2 GB nhưng chỉ cần khuôn Windows, nên lọc ra rồi giữ lại cho lần sau.
       - uses: actions/cache@v6
@@ -46,7 +55,7 @@ jobs:
           path: |
             ~/godot
             ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT }}-mono-windows-x86_64-1
+          key: godot-${{ env.GODOT }}-mono-windows-x86_64-2
       - name: Tải Godot và khuôn xuất bản
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -63,7 +72,7 @@ jobs:
 
       - name: Xuất bản Windows
         run: |
-          godot=$(echo ~/godot/Godot_v*_x86_64)
+          godot=$(echo ~/godot/Godot_v*.x86_64)
           mkdir -p xuat/VeLang
           "$godot" --headless --path game --import
           "$godot" --headless --path game --export-release Windows
@@ -107,7 +116,7 @@ jobs:
 
   day-len-itch:
     name: Đẩy lên itch.io
-    needs: [dong-goi, mo-thu]
+    needs: [kiem-thu, dong-goi, mo-thu]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
