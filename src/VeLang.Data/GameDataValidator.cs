@@ -361,6 +361,18 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Check(!c.ThaTrenNen || c.Nuoi != null, s.File, "tha_tren_nen", "Chỉ dùng cho chỗ nuôi con vật.");
         Check(c.DanNuoc is null || c is { DanNuoc: > 0, DiQua: true }, s.File, "dan_nuoc", "Phải lớn hơn 0, và mương thì bước qua được.");
         Check(c.DiNhanh >= 1 && (c.DiNhanh == 1 || c.DiQua), s.File, "di_nhanh", "Không được nhỏ hơn 1, và chỉ đường đi qua được mới có.");
+        Check(!c.BacCau || c is { DiQua: true, Cua: null }, s.File, "bac_cau", "Cầu thì đi qua được và không có cửa.");
+        if (c.PhienCho is { } market)
+        {
+            Check(c.Cua != null, s.File, "cua", "Mua bán ở cửa chợ, nên phải có cửa.");
+            CheckDays(market.NgayHop, s.File, "phien_cho.ngay_hop");
+            Check(market.GiaHon >= 1, s.File, "phien_cho.gia_hon", "Không được nhỏ hơn 1.");
+            Amounts(market.ThuMua, s.File, "phien_cho.thu_mua");
+            Amounts(market.Ban, s.File, "phien_cho.ban");
+            foreach (string item in market.ThuMua.Keys) Check(!data.Thuyen.ThuMua.ContainsKey(item), s.File, $"phien_cho.thu_mua.{item}", "Thuyền đã mua món này, chợ lấy theo giá ấy.");
+            foreach (string item in market.ThuMua.Keys.Where(data.Mon.ContainsKey))
+                Check(!IsLight(item) && !IsWet(item), s.File, $"phien_cho.thu_mua.{item}", "Hàng bán lấy từ kho, nên phải là món kho nhận.");
+        }
         if (c.Nuoc is { } water)
         {
             Positive(water.Tam, s.File, "nuoc.tam");
@@ -387,6 +399,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             if (Exists(data.CongTrinh, building, s.File, "ve_khi.cong_trinh", "công trình"))
                 Check(data.CanBang.DungDuoc.Contains(building), s.File, "ve_khi.cong_trinh", $"\"{building}\" không có trong dung_duoc nên người này không bao giờ về được.");
             Check(homes.Length == 0, s.File, "ve_khi", "Người đã có nhà sẵn trên bản đồ thì không dọn về nữa.");
+            if (s.Def.VeKhi.OCung is { } host && Exists(data.DanLang, host, s.File, "ve_khi.o_cung", "dân làng"))
+                Check(data.DanLang[host].VeKhi?.OCung == null, s.File, "ve_khi.o_cung", "Phải là người đứng đầu hộ, không phải người ở cùng ai khác.");
         }
         else Check(homes.Length == 1, s.File, "ve_khi", $"Không có ve_khi thì phải ở sẵn trong đúng một căn nhà trên bản đồ, đang có {homes.Length}.");
 
@@ -410,6 +424,12 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         if (s.Def.ThichGan is { } near) Exists(data.CongTrinh, near, s.File, "thich_gan", "công trình");
         if (s.Def.TrongXuong is { } shop && Exists(data.CongTrinh, shop, s.File, "trong_xuong", "công trình"))
             Check(data.CongTrinh[shop].CheBien != null && data.DanLang.Values.Count(d => d.TrongXuong == shop) == 1, s.File, "trong_xuong", "Phải là xưởng, và mỗi loại xưởng một người trông.");
+        if (s.Def.NgoiCho is { } market && Exists(data.CongTrinh, market, s.File, "ngoi_cho", "công trình")) Check(data.CongTrinh[market].PhienCho != null, s.File, "ngoi_cho", "Phải là chợ.");
+        foreach ((string season, IReadOnlyDictionary<string, int> gifts) in s.Def.MoiSang ?? new Dictionary<string, IReadOnlyDictionary<string, int>>())
+        {
+            OneOf(RuleIds.Seasons, season, s.File, $"moi_sang.{season}", "mùa");
+            Amounts(gifts, s.File, $"moi_sang.{season}");
+        }
         IReadOnlyList<QuaCongCu> tools = s.Def.Tang ?? [];
         Check(tools.Count == 0 || s.Def.Loi != null, s.File, "loi", "Người tặng công cụ thì phải bắt chuyện được.");
         for (int i = 0; i < tools.Count; i++)
@@ -419,7 +439,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
 
         IReadOnlyList<ViecVat> chores = s.Def.ViecVat ?? [];
-        for (int i = 0; i < chores.Count; i++) OneOf(RuleIds.ChorePlaces, chores[i].Gan, s.File, $"viec_vat[{i}].gan", "nơi làm việc vặt");
+        for (int i = 0; i < chores.Count; i++) OneOf([.. RuleIds.ChorePlaces, .. data.CongTrinh.Keys], chores[i].Gan, s.File, $"viec_vat[{i}].gan", "nơi làm việc vặt");
         CheckSchedule(s, s.Def.Lich, "lich");
         if (s.Def.LichMua is { } rainy) CheckSchedule(s, rainy, "lich_mua");
     }
@@ -473,9 +493,18 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 Fail(s.File, $"{key}.vung", $"Làng này không có vùng nào khác tên \"{way.Vung}\".");
                 continue;
             }
+            if (way.MoKhi is { } when)
+            {
+                Check(when != new MoKhi(), s.File, $"{key}.mo_khi", "Không có điều kiện nào thì bỏ hẳn khóa mo_khi.");
+                Check(when.CapLang is null || when.CapLang >= 1 && when.CapLang <= data.CapLang.Count, s.File, $"{key}.mo_khi.cap_lang", $"Phải từ 1 tới {data.CapLang.Count}.");
+                if (when.CongTrinh is { } bridge && Exists(data.CongTrinh, bridge, s.File, $"{key}.mo_khi.cong_trinh", "công trình"))
+                    Check(data.CongTrinh[bridge].BacCau && data.CanBang.DungDuoc.Contains(bridge), s.File, $"{key}.mo_khi.cong_trinh", "Phải là cầu, và dựng được.");
+            }
             Check(target.LoiDi.Any(back => back.Vung == s.Def.VungId), s.File, $"{key}.vung", $"Vùng \"{way.Vung}\" không có lối quay lại.");
             // Bản đồ kia có lỗi thì chưa biết chỗ nào đi được; lỗi đó đã được báo riêng.
-            if (_reached.TryGetValue(target, out IReadOnlyDictionary<Tile, int>? reached))
+            // Đường về đi lên một cây cầu thì lúc chưa có cầu cũng chưa tới được.
+            if (target.LoiDi.Any(back => back.Vung == s.Def.VungId && back.MoKhi?.CongTrinh != null)) Check(target.LoiDi.All(other => other.O != way.Toi), s.File, $"{key}.toi", "Không được là một lối đi.");
+            else if (_reached.TryGetValue(target, out IReadOnlyDictionary<Tile, int>? reached))
                 Check(reached.ContainsKey(way.Toi) && target.LoiDi.All(other => other.O != way.Toi), s.File, $"{key}.toi",
                     $"Ô [{way.Toi.X}, {way.Toi.Y}] của vùng \"{way.Vung}\" phải đi tới được và không phải là một lối đi.");
         }
@@ -535,7 +564,12 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             ruins.Add(([.. ground.SelectMany(Paths.Neighbors)], $"{key}.o"));
         }
 
-        for (int i = 0; i < map.LoiDi.Count; i++) places.Add((map.LoiDi[i].O, $"loi_di[{i}].o"));
+        for (int i = 0; i < map.LoiDi.Count; i++)
+        {
+            (Tile exit, _, _, MoKhi? when) = map.LoiDi[i];
+            if (when?.CongTrinh == null) places.Add((exit, $"loi_di[{i}].o"));   // chờ cầu thì chưa đi tới được
+            else Check(InMap(exit), s.File, $"loi_di[{i}].o", "Nằm ngoài bản đồ.");
+        }
 
         if (map.BenDo is { } pier) places.Add((pier, "ben_do"));
         foreach ((string person, Tile seat) in map.ChoNghi)

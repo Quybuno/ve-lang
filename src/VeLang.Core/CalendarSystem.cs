@@ -15,15 +15,13 @@ internal sealed class CalendarSystem(GameData data, GameState state)
     public bool BoatIsHere => IsListed(data.Thuyen.NgayGhe, state.Ngay);
 
     /// <summary>Ngày thuyền ghé kế tiếp, không tính hôm nay. Null nếu thuyền không bao giờ ghé.</summary>
-    public int? NextBoatDay
-    {
-        get
-        {
-            for (int day = state.Ngay + 1; day <= state.Ngay + data.ThoiTiet.SoNgayMotMua * data.ThoiTiet.CacMua.Count; day++)
-                if (IsListed(data.Thuyen.NgayGhe, day)) return day;
-            return null;
-        }
-    }
+    public int? NextBoatDay => NextListed(data.Thuyen.NgayGhe);
+
+    /// <summary>Hôm nay chợ này họp phiên.</summary>
+    public bool IsMarketDay(PhienCho market) => IsListed(market.NgayHop, state.Ngay);
+
+    /// <summary>Ngày họp phiên kế tiếp của chợ này, không tính hôm nay.</summary>
+    public int? NextMarketDay(PhienCho market) => NextListed(market.NgayHop);
 
     /// <summary>Hôm nay là ngày thứ mấy kể từ chuyến thuyền gần nhất, hoặc từ đầu ván; ngày thuyền ghé là 1.</summary>
     public int DaysSinceBoat
@@ -50,6 +48,13 @@ internal sealed class CalendarSystem(GameData data, GameState state)
 
     /// <summary>Gieo ngày này, đêm nào cũng đủ nước thì chín trước khi hết mùa của nó.</summary>
     private bool CanRipen(Cay crop, int day) => Enumerable.Range(day, crop.SoDemChin).All(d => crop.Mua.Contains(data.ThoiTiet.SeasonOf(d)));
+
+    private int? NextListed(IReadOnlyDictionary<string, IReadOnlyList<int>> daysOfSeasons)
+    {
+        for (int day = state.Ngay + 1; day <= state.Ngay + data.ThoiTiet.SoNgayMotMua * data.ThoiTiet.CacMua.Count; day++)
+            if (IsListed(daysOfSeasons, day)) return day;
+        return null;
+    }
 
     /// <summary>Ngày trong mùa đếm từ 1. Hết mùa thì đếm lại.</summary>
     private bool IsListed(IReadOnlyDictionary<string, IReadOnlyList<int>> daysOfSeasons, int day) =>

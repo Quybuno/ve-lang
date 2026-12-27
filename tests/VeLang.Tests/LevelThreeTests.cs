@@ -201,7 +201,7 @@ public class LevelThreeTests
         Assert.Equal((2, shed.SucChua * 6), (sim.StoreLevel, sim.Upgraded(shed).SucChua));
     }
 
-    /// <summary>Làng cấp 3 có đủ đất: mọi công trình cấp 2 và 3 cùng nhà cho bốn hộ đều đặt được trên bản đồ thật.</summary>
+    /// <summary>Làng cấp 3 có đủ đất: mọi công trình cấp 2 và 3 cùng nhà cho bốn hộ đều đặt được trên bản đồ thật, gần kho trước.</summary>
     [Fact]
     public void There_is_room_for_everything_of_level_three()
     {
@@ -209,7 +209,7 @@ public class LevelThreeTests
         string[] plan = ["nha_tranh", "chuong_ga", "san_phoi", "gieng", "nha_tranh", "kho_thoc", "nha_tranh", "kho_chung", "quan_nuoc", "nha_tranh", "chuong_heo", "ao_ca", "xuong_moc", "lo_gach", "coi_xay", "chuong_trau"];
         foreach (string id in plan)
         {
-            Tile[] free = [.. new TileSize(sim.Map.Cols, sim.Map.Rows).TilesFrom(new Tile(0, 0)).Where(t => sim.Check(new PlaceBuilding(id, t)) is Result.OK or Result.CHUA_DU_CAP or Result.THIEU_VAT_LIEU && FitsFree(sim, id, t))];
+            Tile[] free = [.. new TileSize(sim.Map.Cols, sim.Map.Rows).TilesFrom(new Tile(0, 0)).OrderBy(t => Math.Abs(t.X - 16) + Math.Abs(t.Y - 15)).Where(t => sim.Check(new PlaceBuilding(id, t)) is Result.OK or Result.CHUA_DU_CAP or Result.THIEU_VAT_LIEU && FitsFree(sim, id, t))];
             Assert.True(free.Length > 0, $"Hết chỗ cho {id}, đã đặt {sim.State.CongTrinh.Count}.");
             Put(sim, id, free[0]);
         }
@@ -247,17 +247,17 @@ public class LevelThreeTests
         files[keeper] = files[keeper].Replace("\"lich\"", "\"trong_xuong\": \"xuong\", \"lich\"");
     }
 
-    private static int StepAt(int hour) => (hour - 6) * 60 * Data.CanBang.BuocMoiPhutGame;
+    internal static int StepAt(int hour) => (hour - 6) * 60 * Data.CanBang.BuocMoiPhutGame;
 
     /// <summary>Ván mới, kho nhỏ chỉ có đúng những món này.</summary>
-    private static Simulation Stocked(params (string Item, int Amount)[] goods)
+    internal static Simulation Stocked(params (string Item, int Amount)[] goods)
     {
         Simulation sim = Simulation.NewGame(Data);
         Fill(sim, goods);
         return sim;
     }
 
-    private static void Fill(Simulation sim, params (string Item, int Amount)[] goods)
+    internal static void Fill(Simulation sim, params (string Item, int Amount)[] goods)
     {
         OrderedDictionary<string, int> stock = sim.State.CongTrinh[1].TonKho!;
         stock.Clear();
@@ -265,26 +265,26 @@ public class LevelThreeTests
     }
 
     /// <summary>Một công trình đã xong, đặt thẳng xuống, không qua lệnh.</summary>
-    private static TrangThaiCongTrinh Put(Simulation sim, string id, Tile origin)
+    internal static TrangThaiCongTrinh Put(Simulation sim, string id, Tile origin)
     {
         CongTrinh def = Data.CongTrinh[id];
         TrangThaiCongTrinh building = new(sim.State.IdKe++, id, origin, def.SoDem, def.Kho == null ? null : new Dictionary<string, int>());
-        sim.State.CongTrinhList.Add(building);
+        sim.Region.CongTrinhList.Add(building);
         foreach (Tile t in def.FootprintAt(origin))
-            if (sim.Map.ResourceAt(t) != null) sim.State.DaLayList.Add(new TaiNguyenDaLay(t, 1));
+            if (sim.Map.ResourceAt(t) != null) sim.Region.DaLayList.Add(new TaiNguyenDaLay(t, 1));
         sim.Map.Refresh();
         return building;
     }
 
-    private static bool FitsFree(Simulation sim, string id, Tile origin)
+    internal static bool FitsFree(Simulation sim, string id, Tile origin)
     {
         CongTrinh def = Data.CongTrinh[id];
         return def.FootprintAt(origin).Append(def.AccessAt(origin)).All(t => sim.Map.Contains(t) && sim.Map.BuildingOn(t) == null && sim.Map.RuinOn(t) == null && sim.Map.GroundAt(t).Di && !sim.Map.GroundAt(t).Gieo
-            && !sim.State.CongTrinh.Any(c => Data.CongTrinh[c.Loai].AccessAt(c.O) == t)) && def.FootprintAt(origin).All(t => def.FitsOn(sim.Map.GroundAt(t)));
+            && !sim.Region.CongTrinh.Any(c => Data.CongTrinh[c.Loai].AccessAt(c.O) == t)) && def.FootprintAt(origin).All(t => def.FitsOn(sim.Map.GroundAt(t)));
     }
 
-    private static void Move(Simulation sim, string villager, TrangThaiCongTrinh house) =>
-        sim.State.DanLangList.Add(new TrangThaiDanLang(villager, house.Id, Door(house), Door(house), 0, moiVe: false, viec: null, ngayVe: 1));
+    internal static void Move(Simulation sim, string villager, TrangThaiCongTrinh house) =>
+        sim.Region.DanLangList.Add(new TrangThaiDanLang(villager, house.Id, Door(house), Door(house), 0, moiVe: false, viec: null, ngayVe: 1));
 
     private static TrangThaiRuong Plant(Simulation sim, Tile t)
     {
@@ -295,7 +295,7 @@ public class LevelThreeTests
 
     private static void Give(Simulation sim, string item, int amount) => sim.State.NguoiChoi.TuiList.Add(new SoHang(item, amount));
 
-    private static Tile Door(TrangThaiCongTrinh c) => Data.CongTrinh[c.Loai].DoorAt(c.O);
+    internal static Tile Door(TrangThaiCongTrinh c) => Data.CongTrinh[c.Loai].DoorAt(c.O);
 
-    private static void StandAtDoor(Simulation sim, TrangThaiCongTrinh c) => sim.PutPlayer(Door(c).X, Door(c).Y, Huong.Len);
+    internal static void StandAtDoor(Simulation sim, TrangThaiCongTrinh c) => sim.PutPlayer(Door(c).X, Door(c).Y, Huong.Len);
 }

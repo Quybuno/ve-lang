@@ -1,0 +1,11 @@
+{
+  "id": "bep_lang",
+  "nhom": "san_xuat",
+  "kich_thuoc": [4, 3],
+  "cua": 1,
+  "chi_phi": {"go": 40, "gach": 60},
+  "so_dem": 2,
+  "cap_lang": 4,
+  "che_bien": {"so_me": 4, "cong_thuc": [{"vao": {"gao": 2}, "ra": {"com_trang": 2}}, {"vao": {"gao": 2, "dau_nanh": 1}, "ra": {"banh_chung": 1}}, {"vao": {"dau_nanh": 3}, "ra": {"tuong": 1}}], "de_lai": {"gao": 10, "dau_nanh": 6}, "du_la_nghi": 20},
+  "hinh": ["nen", "khung", "xong"]
+}

@@ -101,14 +101,24 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
     /// <summary>Đi ngang qua được. Ô lối đi thì không: chân chạm vào là đã sang vùng khác.</summary>
     protected bool IsPassable(Tile t) => _sim.Map.IsWalkable(t) && !_data.BanDo[Here.BanDo].LoiDi.Any(way => way.O == t);
 
+    /// <summary>Vùng phải sang ngay để tới vùng kia: các vùng khác đều nối qua làng.</summary>
+    private string NextRegion(string region) => _data.BanDo[Here.BanDo].LoiDi.Any(way => way.Vung == region) ? region : Main;
+
+    /// <summary>Đã có đường tới vùng này.</summary>
+    protected bool CanReach(string region) => region == Main || _data.BanDo[Village.BanDo].LoiDi.Any(way => way.Vung == region && !(_sim.Level < way.MoKhi?.CapLang)
+        && (way.MoKhi?.CongTrinh is not { } bridge || Finished(Village).Any(c => c.Loai == bridge)));
+
     /// <summary>Ô đứng khi vừa bước sang vùng kia.</summary>
-    protected Tile Entrance(string region) => _data.BanDo[Here.BanDo].LoiDi.First(way => way.Vung == region).Toi;
+    protected Tile Entrance(string region) => _data.BanDo[Here.BanDo].LoiDi.First(way => way.Vung == NextRegion(region)).Toi;
 
     protected bool Go(string region, Tile goal)
     {
         if (Here.VungId != region)
         {
-            Go(Here.VungId, _data.BanDo[Here.BanDo].LoiDi.First(way => way.Vung == region).O);
+            if (!CanReach(region)) return false;
+            string next = NextRegion(region);
+            Go(Here.VungId, _data.BanDo[Here.BanDo].LoiDi.First(way => way.Vung == next).O);
+            if (next != region && Here.VungId == next) return Go(region, goal);
             if (Here.VungId != region) return false;
         }
         TrangThaiVung start = Here;

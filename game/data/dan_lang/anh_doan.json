@@ -1,7 +1,7 @@
 {
   "id": "anh_doan",
   "ve_khi": {"cong_trinh": "kho_chung", "thu_tu": 4},
-  "thich": ["gao", "ca_ro", "ca_me", "ca_bong", "ca_troi"],
+  "thich": ["com_trang", "banh_chung", "gao", "ca_ro", "ca_me", "ca_bong", "ca_troi"],
   "thich_gan": "kho_chung",
   "lich": [
     {"tu": "06:00", "lam": "lam_viec"},

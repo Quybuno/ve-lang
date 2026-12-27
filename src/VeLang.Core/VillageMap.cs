@@ -80,7 +80,7 @@ public sealed class VillageMap
         BuildingOn(t) is { } yard && _data.CongTrinh[yard.Loai] is var def && def.IsFinished(yard.DemDaQua) ? def.Phoi?.GetValueOrDefault(item) : null;
 
     /// <summary>Đi được nếu không tính công trình.</summary>
-    internal bool IsOpen(Tile t) => Contains(t) && GroundAt(t).Di && ResourceAt(t)?.Di != false && RuinOn(t) == null;
+    internal bool IsOpen(Tile t) => Contains(t) && (GroundAt(t).Di || IsBridge(t)) && ResourceAt(t)?.Di != false && RuinOn(t) == null;
 
     /// <summary>Công trình đã xong có ô cửa ở đây. Không bao giờ có hai, vì ô ngay trên cửa thuộc nền của chính công trình đó.</summary>
     public TrangThaiCongTrinh? BuildingAtDoor(Tile t) =>
@@ -107,15 +107,14 @@ public sealed class VillageMap
                 _resources[x, y] = _original[x, y] is { } resource && resource.Nen == _ground[x, y].Id ? resource : null;
             }
         foreach (TaiNguyenDaLay taken in _state.DaLay) _resources[taken.O.X, taken.O.Y] = null;
+        Array.Clear(_buildings);
+        foreach (TrangThaiCongTrinh c in _state.CongTrinh)
+            foreach (Tile t in _data.CongTrinh[c.Loai].FootprintAt(c.O)) _buildings[t.X, t.Y] = c;
         for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Cols; x++)
                 _walkable[x, y] = IsOpen(new Tile(x, y));
-        Array.Clear(_buildings);
         foreach (TrangThaiCongTrinh c in _state.CongTrinh)
-        {
-            foreach (Tile t in _data.CongTrinh[c.Loai].FootprintAt(c.O)) _buildings[t.X, t.Y] = c;
             foreach (Tile t in _data.CongTrinh[c.Loai].BlockedAt(c.O)) _walkable[t.X, t.Y] = false;
-        }
         Irrigate();
     }
 
@@ -135,6 +134,9 @@ public sealed class VillageMap
                 if (ditches.ContainsKey(next) && filled.Add(next)) flow.Enqueue(next);
         }
     }
+
+    /// <summary>Có cầu đã xong bắc qua ô này.</summary>
+    private bool IsBridge(Tile t) => BuildingOn(t) is { } bridge && _data.CongTrinh[bridge.Loai] is { BacCau: true } def && def.IsFinished(bridge.DemDaQua);
 
     /// <summary>Ô này cho nước vào mương được: sông, ruộng đang ngập, giếng, ao, chum.</summary>
     public bool HasWater(Tile t) => Contains(t)

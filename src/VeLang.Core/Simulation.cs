@@ -26,6 +26,12 @@ public interface ISimulation
     /// <summary>Ngày thuyền ghé kế tiếp, không tính hôm nay.</summary>
     int? NextBoatDay { get; }
 
+    /// <summary>Làng có chợ, và hôm nay chợ họp phiên.</summary>
+    bool IsMarketDay { get; }
+
+    /// <summary>Ngày phiên kế tiếp của loại chợ này, không tính hôm nay.</summary>
+    int? NextMarketDay(string defId);
+
     /// <summary>Cấp của làng đang đứng, đếm từ 1.</summary>
     int Level { get; }
 
@@ -48,7 +54,7 @@ public interface ISimulation
     Hint? PeekInteract();
 
     /// <summary>
-    /// Thứ trước mặt khi phím E không có việc gì: id công trình, id ô đất chặn đường, hoặc một trong <see cref="RuleIds.Sights"/>;
+    /// Thứ trước mặt khi phím E không có việc gì: id công trình, id ô đất chặn đường, một trong <see cref="RuleIds.Sights"/>, hoặc <see cref="RuleIds.LoiDong"/> kèm vùng chưa sang được;
     /// null nếu chẳng có gì.
     /// </summary>
     string? LookingAt();
@@ -58,6 +64,9 @@ public interface ISimulation
 
     /// <summary>Hàng trong kho mà phím E đang mở để lấy; null nếu không đứng ở cửa kho hoặc tay đang bận.</summary>
     IReadOnlyDictionary<string, int>? StockHere();
+
+    /// <summary>Chỗ mua bán mà phím E đang mở, null nếu không có.</summary>
+    Shop? ShopHere();
 
     /// <summary>Người mà phím E đang mở lời bắt chuyện, và những điều người đó muốn nói; null nếu trước mặt không có ai.</summary>
     Conversation? TalkHere();
@@ -161,6 +170,8 @@ public sealed class Simulation : ISimulation
     public bool BoatIsHere => _calendar.BoatIsHere;
     public string Season => _calendar.Season;
     public int? NextBoatDay => _calendar.NextBoatDay;
+    public bool IsMarketDay => _here.Actions.IsMarketDay;
+    public int? NextMarketDay(string defId) => _data.CongTrinh[defId].PhienCho is { } market ? _calendar.NextMarketDay(market) : null;
     public int Level => _levels.LevelOf(Region.LangId);
     public LevelGap? NextLevel => _levels.Next(Region.LangId);
     public int CarryLimit => _help.CarryLimit;
@@ -307,6 +318,8 @@ public sealed class Simulation : ISimulation
     public IReadOnlyDictionary<string, int>? StockHere() =>
         PeekInteract() is { ActionId: RuleIds.LayHang, Tile: var door } ? Map.BuildingAtDoor(door)!.Ton : null;
 
+    public Shop? ShopHere() => _here.Actions.Shop();
+
     public Conversation? TalkHere() => _here.Actions.Talk();
 
     public bool IsHome(TrangThaiDanLang villager) =>
@@ -435,7 +448,7 @@ public sealed class Simulation : ISimulation
     {
         _here.Movement.Step(move);
         Tile feet = _here.Movement.StandingTile();
-        if (_data.BanDo[Region.BanDo].LoiDi.FirstOrDefault(way => way.O == feet) is not { } exit) return;
+        if (_here.Ways.OpenAt(feet) is not { } exit) return;
         PutPlayer(Region.LangId, exit.Vung, exit.Toi);
         _events.Add(new RegionEntered(Region.LangId, Region.VungId));
     }

@@ -9,7 +9,7 @@
   "dan_lang": {"toc_do": 2.5, "suc_ganh": 10, "buoc_tim_viec": 30, "giay_viec_vat": 20, "tam_viec_vat": 2, "tam_ghe_them": 6, "giay_don_nguoi": 8, "giay_lam_ruong": 2},
   "ban_kinh_gop_dong": 2,
   "bac_dong": [1, 20, 50, 100],
-  "giay_lam": {"chat_cay": 1.5, "cat_co": 0.6, "dao_dat": 0.8, "gieo": 0.4, "tuoi": 0.4, "gat": 0.5, "nhat": 0.3, "cat_kho": 0.3, "cho_an": 0.4, "don_nen": 0.8, "phoi": 0.4, "che_bien": 1.5, "bon_phan": 0.4, "bat": 0.6},
+  "giay_lam": {"chat_cay": 1.5, "cat_co": 0.6, "dao_dat": 0.8, "gieo": 0.4, "tuoi": 0.4, "gat": 0.5, "nhat": 0.3, "cat_kho": 0.3, "cho_an": 0.4, "don_nen": 0.8, "phoi": 0.4, "che_bien": 1.5, "bon_phan": 0.4, "bat": 0.6, "chat_tre": 1.2, "duc_da": 1.8, "hai_rau": 0.5},
   "can_cong_cu": {"tuoi": "gau", "don_nen": "cuoc", "cau_ca": "can_cau"},
   "cau_ca": {"giay_cho": [3, 8], "giay_can": 1},
   "tui": {"so_loai": 12, "moi_loai": 99},
@@ -22,5 +22,5 @@
     {"id": "xe_day", "can": {"xuong_moc": 1}, "he_so": 2.5, "tam": 18, "suc_ganh": 20},
     {"id": "xe_trau", "can": {"trau": 1, "duong_gach": 12}, "he_so": 6, "tam": 26, "suc_ganh": 40}
   ],
-  "dung_duoc": ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "kho_thoc", "kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc", "lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cay_buoi", "hang_rao_tre", "chum_nuoc"]
+  "dung_duoc": ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "kho_thoc", "kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc", "lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cau_go", "bep_lang", "nha_ngoi_ba_gian", "cho_lang", "dinh_lang", "cay_buoi", "hang_rao_tre", "chum_nuoc"]
 }

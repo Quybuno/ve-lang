@@ -51,10 +51,15 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 
 | M4-T8. Heo, vịt, trâu, ông Gốm, xe chở hàng | Xong 27/12/2026, đã xem trong game thật trên Linux | Vật nuôi có `an_thay`: heo ăn cám hoặc món dư nào trong kho nhiều nhất. Heo, trâu chỉ cho phân bón, không bán lại, không thịt. Trâu cày: gieo một nhát ba ô. Người có `trong_xuong` tự chạy xưởng: chú Kha, bác Điền, ông Gốm; chú Kha chừa 100 gỗ, ông Gốm nghỉ khi đã có 150 gạch hoặc ngói. `nang_kho`: có xưởng mộc thì có xe đẩy, có trâu và 12 ô đường gạch thì có xe trâu |
 | M4-T9. Hình cấp 3 | Xong 27/12/2026 | 33 hình vẽ bằng mã trong `tools/hinh/cap3.js`, không dùng lượt vẽ. Mương, đường gạch là 16 hình ghép theo cạnh có nối (`Pictures.IsJoined`) |
 | M4-T10. Đo lại đợt ba | Xong 27/12/2026 | `AutoPlayer` 60 ngày: cấp 3 ngày 13, xưởng mộc 14, chuồng heo 17, lò gạch 21, ông Gốm 22, ao 25, cối xay 31, chuồng trâu 35, mua trâu 38; ngày nào cũng có việc. Từ mùa hạ tới hết đông lúc nào cũng dư dưới 340 xu, cà chua thừa thì heo ăn. Sửa máy chơi: trước đây nó mua gạch cả khi kho đang thừa, nên số xu dư bị che. Hai chỗ yếu: sau ngày 38 không còn gì lớn để dựng, và chuyến thuyền đầu xuân năm hai đưa số dư lên 659 xu; cả hai chờ cấp 4, 5 |
+| M4-T11. Đồi tre, bên kia sông, cầu | Xong 27/12/2026, đã xem trong game thật trên Linux | Hai vùng mới là hai tệp `doi_tre.json`, `dong_ben_song.json`. Lối đi có `mo_khi`: đợi cấp làng, hoặc đợi một công trình (`WaySystem`); lối chưa mở thì bấm E đọc được vì sao. `cau_go` mang `bac_cau`, chỉ đặt được đúng chỗ bản đồ chờ sẵn (`SAI_CHO_CAU`), xong rồi mới đi qua được. Vật liệu xây lấy chung kho cả làng, nhưng ai làm việc bên nào thì nhà phải ở bên ấy mới về. Bản lưu 11 không đổi cấu trúc, chỉ để bản game cũ biết mà từ chối (`LevelFiveTests`) |
+| M4-T12. Công trình cấp 4, 5, chợ phiên, đình | Xong 27/12/2026, đã xem trong game thật trên Linux | `bep_lang` là xưởng như cối xay. `cho_lang` có `phien_cho`: ngày phiên bán được thêm một phần tư giá, ngày thường phải có người ngồi chợ (`ngoi_cho`) mới bán được, theo giá thuyền; bảng mua bán dùng chung `TradeMenu`. `dinh_lang` mang `ket_truyen`: sáng xong đình thì hiện lời kết một lần, rồi chơi tiếp |
+| M4-T13. Sáu người mới | Xong 27/12/2026; năm người do Claude đề xuất, chủ dự án chưa duyệt | Ông Chài, Cô Nếp, Cu Tí, Chị Thắm, Thầy Khuê là `[đề xuất]`; Chị Sen theo GDD. Tên, nghề, lịch ở `game/data/dan_lang`, mọi câu nói ở `game/data/chu/vi.json`, sửa ở đó là đủ. Người nhà ghi `o_cung` thì về ở chung, không chiếm thêm nhà và không tính thêm hộ. Ông Chài mỗi sáng để cá ở cửa (`moi_sang`) |
+| M4-T14. Hình cấp 4, 5 | Xong 27/12/2026 | Vẽ bằng mã trong `tools/hinh/cap5.js`, bảy đồ cầm tay mới trong `moc3.js`, không dùng lượt vẽ |
+| M4-T15. Đo lại đợt bốn | Xong 27/12/2026 | `AutoPlayer` 60 ngày: cầu ngày 22, cấp 4 ngày 24, bếp 25, chợ 36, cấp 5 ngày 41, đủ 12 người ngày 41, xong đình ngày 52 (cuối mùa đông); `YearPlaythroughTests` giữ điều này. Người thật sẽ chậm hơn. Chỗ yếu: xong đình rồi thì xu dồn lên khoảng 1.700 mà không còn gì lớn để mua, chờ lễ hội ở đợt năm |
 
 ## Hình tạm
 
-Bản 27/12/2026. `game/art` có 189 hình. Không còn hình tạm nào chờ sửa; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
+Bản 27/12/2026. `game/art` có 228 hình. Không còn hình tạm nào chờ sửa; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
 
 | Hình | Số hình | Trạng thái |
 |---|---|---|
@@ -69,6 +74,7 @@ Bản 27/12/2026. `game/art` có 189 hình. Không còn hình tạm nào chờ s
 | `nha_tranh.nen`, `.khung`; `kho_thoc.nen`, `.khung`; `kho_chung.nen`, `.khung`, `.mai`; `chuong_ga.nen`; `san_phoi.nen`; `gieng.nen` | 10 | Đã sửa tay: mỗi nơi có vật liệu, cột kê, rui mè riêng |
 | `ruong_nuoc`, `ruong_uot`, `bo_dat_set`, `san_phoi.xong` | 4 | Đã sửa tay |
 | `bai_cat` | 1 | Đã xem trong game, giữ |
+| Hình của Mốc 4, làng cấp 4 và 5: năm công trình, đồi tre, bốn món, sáu người, đồ cầm tay | 39 | Vẽ bằng mã trong `tools/hinh/cap5.js` và `moc3.js`, xong |
 | Hình của Mốc 4, làng cấp 3: tám công trình, ba con vật, ông Gốm, xe đẩy, sáu món | 33 | Vẽ bằng mã trong `tools/hinh/cap3.js`, xong |
 | Hình của Mốc 4, mùa đông: ba cây, chín món | 12 | Vẽ bằng mã trong `tools/hinh/moc4.js`, xong |
 | Hình của Mốc 4, mùa thu: ba cây, chín món, quán nước (hai hình), anh Đoàn | 15 | Vẽ bằng mã trong `tools/hinh/moc4.js`, xong |

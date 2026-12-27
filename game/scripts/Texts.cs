@@ -23,6 +23,7 @@ public static class Texts
         : hint.Animal is { } animal ? display.Text($"viec.{hint.ActionId}", ("ten", display.NameOf(animal)))
         : hint.ActionId == RuleIds.ChoAn ? display.Text($"viec.{hint.ActionId}", ("con", display.Chu[$"vat_nuoi.{data.CongTrinh[map.BuildingAtDoor(hint.Tile)!.Loai].Nuoi!.Keys.First()}"].ToLowerInvariant()))
         : hint.ActionId == RuleIds.LamXuong ? display.Text($"{hint.ActionId}.{map.BuildingAtDoor(hint.Tile)!.Loai}", ("mon", display.Item(hint.ItemId!)))
+        : hint.ActionId == RuleIds.MuaBan && map.BuildingAtDoor(hint.Tile) != null ? display.Chu["viec.mua_ban_cho"]
         : hint.ItemId is { } seed && data.CropFrom(seed) is { } crop
             ? display.Text(crop.MocLaiSau != null ? "viec.gieo_moc_lai" : $"viec.{hint.ActionId}", ("mon", display.Item(seed)), ("dem", crop.SoDemChin), ("ra", display.Goods(crop.Ra)))
             : display.Chu[$"viec.{hint.ActionId}"];
@@ -36,12 +37,13 @@ public static class Texts
     public static string NameOf(this DisplayData display, TrangThaiVatNuoi animal) => animal.Ten ?? display.Chu[$"vat_nuoi.{animal.Loai}"].ToLowerInvariant();
 
     /// <summary>Một câu về thứ đang nhìn. Công trình dựng được thì dùng lại câu mô tả ở màn dựng nhà.</summary>
-    public static string Sight(this DisplayData display, string id, string nextBoatDay) =>
-        display.Text(display.Chu.ContainsKey($"xem.{id}") ? $"xem.{id}" : $"mo_ta.{id}", ("ngay", nextBoatDay));
+    public static string Sight(this DisplayData display, string id, GameData data, ISimulation sim) =>
+        display.Text(display.Chu.ContainsKey($"xem.{id}") ? $"xem.{id}" : $"mo_ta.{id}",
+            ("ngay", (data.CongTrinh.ContainsKey(id) ? sim.NextMarketDay(id) : sim.NextBoatDay) is { } day ? display.DayName(data, sim, day) : ""));
 
-    /// <summary>Ngày trong mùa của chuyến thuyền kế tiếp. Rơi vào mùa sau thì nói rõ, ví dụ "2 mùa hạ".</summary>
-    public static string NextBoat(this DisplayData display, GameData data, ISimulation sim) =>
-        sim.NextBoatDay is not { } day ? "" : data.ThoiTiet.DayOfSeason(day) is var date && data.ThoiTiet.SeasonOf(day) is var season && season == sim.Season ? $"{date}"
+    /// <summary>Ngày thứ mấy trong mùa. Rơi vào mùa sau thì nói rõ, ví dụ "2 mùa hạ".</summary>
+    public static string DayName(this DisplayData display, GameData data, ISimulation sim, int day) =>
+        data.ThoiTiet.DayOfSeason(day) is var date && data.ThoiTiet.SeasonOf(day) is var season && season == sim.Season ? $"{date}"
         : display.Text("ngay.mua_sau", ("ngay", date), ("mua", display.Chu[$"mua.{season}"].ToLowerInvariant()));
 
     /// <summary>Ví dụ "60 gỗ, 40 rơm".</summary>

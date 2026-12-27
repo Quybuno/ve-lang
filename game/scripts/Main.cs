@@ -347,7 +347,14 @@ public partial class Main : Node2D
     {
         _sound.Play(SoundData.MoBang);
         TradeMenu menu = new(_data, _display, _sim!, Execute);
-        _choice.Open(_display.Chu["hoi.mua_ban"], _display.Chu["nut.thoi"], menu.Choices, stays: true, menu.Note);
+        _choice.Open(_display.Chu[_sim!.ShopHere()?.IsMarket == true ? "tin.cho_lang" : "hoi.mua_ban"], _display.Chu["nut.thoi"], menu.Choices, stays: true, menu.Note);
+    }
+
+    /// <summary>Đình làng vừa xong: một lời khép lại cốt truyện chính, đóng bảng là chơi tiếp.</summary>
+    private void TellEnding()
+    {
+        TrangThaiDanLang[] people = [.. _sim!.State.Vung.SelectMany(v => v.DanLang)];
+        _choice.Open(_display.Chu["ket.tieu_de"], _display.Chu["ket.xong"], () => [], note: () => _display.Text("ket.loi", ("ngay", _sim.State.Ngay), ("nguoi", people.Length), ("ho", people.Select(p => p.Nha).Distinct().Count())));
     }
 
     /// <summary>Con vật chưa có tên thì hỏi tên, vài tên chưa con nào dùng.</summary>
@@ -402,6 +409,8 @@ public partial class Main : Node2D
         _storeLevel = _sim.StoreLevel;
         if (morning && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
         if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
+        if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
+        if (events.OfType<StoryCompleted>().Any()) TellEnding();
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
             if (cleared.Relic is { } relic) _hud.ShowRelic(relic);
         foreach (FriendshipRaised raised in events.OfType<FriendshipRaised>())

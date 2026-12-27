@@ -1,0 +1,11 @@
+{
+  "id": "dinh_lang",
+  "nhom": "doi_song",
+  "kich_thuoc": [9, 5],
+  "cua": 4,
+  "chi_phi": {"go": 200, "gach": 150, "ngoi": 120},
+  "so_dem": 6,
+  "cap_lang": 5,
+  "ket_truyen": true,
+  "hinh": ["nen", "nen", "khung", "khung", "mai", "mai", "xong"]
+}

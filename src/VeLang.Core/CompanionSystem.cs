@@ -484,7 +484,7 @@ internal sealed class CompanionSystem(
         MoveInput move = new(Math.Abs(dx) < close ? 0 : Math.Sign(dx), Math.Abs(dy) < close ? 0 : Math.Sign(dy));
         if (move == default) return false;
         Hands.Movement.Step(move);
-        if (data.BanDo[Here.State.BanDo].LoiDi.FirstOrDefault(way => way.O == Standing) is { } exit) PutAt(Find(regions, Body.LangId, exit.Vung), exit.Toi);
+        if (Here.Ways.OpenAt(Standing) is { } exit) PutAt(Find(regions, Body.LangId, exit.Vung), exit.Toi);
         return true;
     }
 
@@ -582,7 +582,7 @@ internal sealed class CompanionSystem(
 
     /// <summary>Các vùng đi tới được ngay, vùng đang đứng trước.</summary>
     private IEnumerable<Region> VillageRegions() =>
-        [Here, .. data.BanDo[Here.State.BanDo].LoiDi.Select(way => Find(regions, Here.State.LangId, way.Vung)).Distinct()];
+        [Here, .. Here.Ways.Open.Select(way => Find(regions, Here.State.LangId, way.Vung)).Distinct()];
 
     private Tile ExitTo(string region) => data.BanDo[Here.State.BanDo].LoiDi.First(way => way.Vung == region).O;
 

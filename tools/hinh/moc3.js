@@ -62,7 +62,14 @@ const held = (rows, colors, spill) => tool(({ f, hit, row }) => { const p = from
 const bucket = held(['waaaaw', 'gcccbg', 'gccbbg', '.gcbg.'], { w: G[1], a: M.nuoc[3], g: G[2], b: G[3], c: G[4] }, M.nuoc[4]);
 const basket = held(['yYyYyYy', 'bcbcbca', 'cbcbcba', '.bcbca.'], { y: M.thoc[3], Y: M.thoc[4], a: M.treKho[1], b: M.treKho[3], c: M.treKho[4] }, M.thoc[3]);
 const creel = held(['.b...b.', '.bbbbb.', 'cbcbcba', 'bcbcbca', '.bcbca.'], { a: M.treKho[1], b: M.treKho[2], c: M.treKho[4] }, null);
-const USES = { chat_cay: axe, cat_co: sickle, gat: sickle, dao_dat: hoe, don_nen: hoe, cham_ruong: hoe, tuoi: bucket, gieo: basket, cho_an: basket, rai_thoc: basket, bat: creel, phoi: rake, deo_go: hammer, phu_dung: hammer, dung_nha: hammer, quet_san: broom };
+// Đồ của dân làng lúc rảnh, và của việc lên đồi: cần câu tre, con diều, quyển sách, cái muôi.
+const rod = tool(t => { handle(t, 1, -5); t.bar(2, 12, 0, 0, M.treKho[4]); });
+const kite = tool(({ f, hit, row }) => { const x = row === 3 ? 12 : 9, y = hit ? 1 : 0; for (let i = 0; i < 4; i++) f.set(x + 3, 13 - i + y, M.vua[4]);
+  f.put(from(['b.........b', 'bbyyyyyyybb', '.byyyryyyb.', '..bbyyybb..', '....bbb....', '.....t.....'], { r: M.ngoi[3], y: M.thoc[4], b: M.nuoc[3], t: M.vua[4] }), x - 2, y + 4); });
+const book = held(['wwwbwww', 'wlwbwlw', 'wwwbwww', 'wlwbwlw', 'ccccccc'], { w: M.vua[5], l: M.vua[2], b: M.vua[1], c: M.ngoi[1] }, null);
+const ladle = tool(t => { handle(t, 6, -2); t.bar(7, 9, -1.5, 1.5, S[2]); t.bar(7, 7.5, -1, 1, S[4]); });
+const pick = tool(t => { handle(t, 9); t.bar(8.5, 9.5, -4, 4, S[2]); t.bar(9.5, 9.5, -3, 3, S[4]); t.bar(7.8, 8.3, -5, -4, S[2]); t.bar(7.8, 8.3, 4, 5, S[2]); });
+const USES = { chat_cay: axe, cat_co: sickle, gat: sickle, dao_dat: hoe, don_nen: hoe, cham_ruong: hoe, tuoi: bucket, gieo: basket, cho_an: basket, rai_thoc: basket, bat: creel, phoi: rake, deo_go: hammer, phu_dung: hammer, dung_nha: hammer, quet_san: broom, chat_tre: axe, duc_da: pick, hai_rau: creel, cau_ca: rod, tha_dieu: kite, doc_sach: book, nau_an: ladle };
 for (const [action, p] of Object.entries(USES)) save(p, 'dang.' + action);
 
 // Cần câu, mỗi khung 24 × 48, tay cầm ở (12, 24): quay xuống, lên, trái, phải. Ngọn cần ở đúng chỗ mã buộc dây, StandingView.RodTip.
