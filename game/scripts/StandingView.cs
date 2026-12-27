@@ -86,6 +86,9 @@ public partial class StandingView : Node2D
     /// <summary>Ngày hội: quầng sáng quanh đèn, đuôi dây kéo co thò ra sau người cuối, đèn cầm lệch sang bên chừng này.</summary>
     private const int GlowPx = 22, RopeTail = 8, HeldSide = 8;
 
+    /// <summary>Quầng sáng quanh người chơi mờ hơn đèn nhà, để đi tới gần nhà vẫn thấy ấm hơn.</summary>
+    private const float PlayerLight = 0.55f;
+
     /// <summary>Khóa của người chơi trong <c>mau_tam.json</c> và <c>res://art</c>.</summary>
     public const string PlayerKey = "nguoi_choi", HostKey = "chu_lang";
 
@@ -506,6 +509,30 @@ public partial class StandingView : Node2D
             AddThing(standing, foot, $"hoi.{thing.Def.Hinh}", LoadPx);
         }
         AddRope(standing);
+    }
+
+    /// <summary>
+    /// Những chỗ có đèn trong khung nhìn, để <see cref="NightView"/> soi sáng: cửa nhà có người, quán nước, đèn ngày hội, và quanh người chơi.
+    /// </summary>
+    /// <param name="seen">Phần bản đồ đang thấy, đã nới rộng bằng quầng sáng to nhất.</param>
+    public IEnumerable<(Vector2 Center, double Tiles, float Strength)> LightsIn(Rect2 seen, QuangSang sizes)
+    {
+        yield return (_player.Position, sizes.NguoiChoi, PlayerLight);
+        if (_data.CanBang.TimeAt(_sim!.State.BuocTrongNgay) < _data.CanBang.GioLenDen) yield break;
+        foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
+        {
+            CongTrinh def = _data.CongTrinh[c.Loai];
+            Rect2 ground = GroundOf(c);
+            if (!seen.Intersects(ground)) continue;
+            if (def.TuHop && def.IsFinished(c.DemDaQua)) yield return (FootOf(ground), sizes.TuHop, 1);
+            else if (def.Cua != null && IsLivedIn(c, def)) yield return (DoorwayRect(def, c.O).GetCenter(), sizes.Nha, 1);
+        }
+        if (_sim.Festival is not { } festival) yield break;
+        foreach (ThingOnShow thing in festival.Things)
+            if (thing.Def.Sang) yield return (CenterOf(thing.Tile), thing.Def.Tren ? sizes.Hoi / 2 : sizes.Hoi, 1);
+        if (festival.Now?.Cam == null) yield break;
+        foreach (TrangThaiDanLang v in _sim.Region.DanLang)
+            if (!_sim.IsHome(v) && _sim.IsCelebrating(v)) yield return (PositionOf(v), sizes.Hoi / 2, 1);
     }
 
     /// <summary>Hai vòng phẳng màu, chập chờn rất nhẹ.</summary>
