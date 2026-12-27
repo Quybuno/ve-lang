@@ -245,9 +245,28 @@ Ngày chọn sao cho không trùng mưa và không trùng ngày thuyền ghé.
   - Xong khi: đủ công trình thì cả làng dự hội đúng giờ, ai cũng có chỗ; thiếu thì là ngày thường; góp một thứ thì trừ đúng một lần và chỗ hội bày thêm; lưu giữa chừng không lệch.
 - [x] **M4-T17. Hình và lời ngày hội.**
 - [x] **M4-T18. Đo lại đợt năm, phần ngày hội.**
-- [ ] **M4-T19. Thân thiết đủ năm mức.**
-- [ ] **M4-T20. Lời nhờ dán ở quán nước.**
+- [x] **M4-T19. Thân thiết đủ năm mức.** Luật ở mục 8.5.
+- [ ] **M4-T20. Lời nhờ dán ở quán nước.** Luật ở mục 8.6.
 - [ ] **M4-T21. Cân lại cả năm.**
+
+### 8.5 Thân thiết năm mức `[đề xuất]`
+
+| Mức | Điểm `[tạm]` | Thay đổi thấy được, ngoài một chuyện riêng |
+|---|---|---|
+| 1 | 3 | Người đó cất tiếng chào khi lại gần |
+| 2 | 9 | Trồng hoa hai bên cửa nhà mình |
+| 3 | 21 | Cứ 8 ngày để quà một lần trước cửa nhà người chơi |
+| 4 | 36 | Cứ 8 ngày sang ngồi trước cửa nhà người chơi một tối; mưa hoặc có hội thì thôi |
+| 5 | 54 | Tặng một kỷ vật, bày trên kệ cạnh nhà người chơi |
+
+Điểm chỉ tăng, không quà cáp gì cũng không giảm. Công cụ đỡ việc hơn (gàu đôi, liềm gặt ba ô) chưa làm.
+
+### 8.6 Lời nhờ ở quán nước `[đề xuất]`
+
+- Cạnh quán có một tấm bảng. Làng có quán thì hai ngày thêm một mảnh giấy, nhiều nhất ba mảnh cùng lúc `[tạm]`. Bấm E ở bảng để đọc.
+- Mỗi mảnh là một người đang ở làng cần vài món trong kho, có lý do riêng. Gặp đúng người đó thì đưa, hàng lấy từ kho như khi góp hội.
+- Giúp xong được nhiều điểm thân hơn tặng quà, có khi được đáp lại một món.
+- Không hạn chót, không trừ điểm, không nhắc nhở. Giấy cứ dán đó tới khi giúp xong.
 
 ## 9. Rủi ro
 
