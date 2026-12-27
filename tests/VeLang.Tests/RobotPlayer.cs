@@ -58,6 +58,7 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
     {
         BanDo map = _data.BanDo[Village.BanDo];
         return map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => _data.GroundOf(map.Nen[t.Y][t.X], _sim.Season) is { Gieo: true } ground && ground.Ngap == flooded && !IsNeighbours(Village, t)
+            && (_sim.State.BanChoi == null || _data.BanChoi.DatLang.Contains(t))   // bản đồ rộng còn ruộng hoang ở xa, đi gieo thì hết ngày
             && !Village.Ruong.Any(c => c.O == t) && !Village.Dong.Any(d => d.O == t));
     }
 

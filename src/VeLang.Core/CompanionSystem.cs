@@ -311,8 +311,8 @@ internal sealed class CompanionSystem(
     /// <summary>Ô này nằm trên đất của mình.</summary>
     private bool IsMyLand(Region region, Tile t) => region == _own?.Home && _own.Plot.Khu.Contains(t);
 
-    /// <summary>Ruộng mình chăm: ruộng riêng, hoặc mọi ruộng của làng với người ở lại giúp.</summary>
-    private bool IsMyField(Region region, Tile t) => _own != null ? IsMyLand(region, t) && _own.Plot.Ruong.Contains(t) : !game.IsOnPlot(data, region.State, t);
+    /// <summary>Ruộng mình chăm: ruộng riêng, hoặc ruộng của làng với người ở lại giúp. Ruộng hoang ngoài làng thì xa, để người chơi tự tính.</summary>
+    private bool IsMyField(Region region, Tile t) => _own != null ? IsMyLand(region, t) && _own.Plot.Ruong.Contains(t) : region != HomeRegion(data, game, regions) || IsVillageLand(region, t);
 
     /// <summary>Đất làng, chỉ có trên bản đồ có nhà người chơi. Người tự lập không lấy cây cỏ, không nhặt hàng ở đây.</summary>
     private bool IsVillageLand(Region region, Tile t) => region == HomeRegion(data, game, regions) && data.BanChoi.DatLang.Contains(t);
