@@ -264,7 +264,7 @@ public class CompanionTests
         Assert.Equal(Result.VUONG, sim.Check(new PlaceBuilding("nha_tranh", plot.Dung[0].O)));
 
         Tile ripe = plot.Ruong.O, young = ripe with { X = ripe.X + 1 };
-        sim.State.RuongList.Add(new TrangThaiRuong(ripe, "ngo", lon: 2, daTuoi: false));
+        sim.State.RuongList.Add(new TrangThaiRuong(ripe, "ngo", lon: Real.Cay["ngo"].SoDemChin, daTuoi: false));
         sim.State.RuongList.Add(new TrangThaiRuong(young, "ngo", lon: 0, daTuoi: false));
         sim.PutPlayer(ripe.X, ripe.Y + 1, Huong.Len);
         Assert.Null(sim.PeekInteract());
