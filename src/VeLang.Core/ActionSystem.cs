@@ -7,7 +7,7 @@ namespace VeLang.Core;
 /// <param name="isNeighbours">Đất của người chơi máy: chỉ tưới giúp, nhặt lại hàng đã đặt xuống và chào hỏi, không gặt hay gieo hộ.</param>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
-    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours)
+    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours)
 {
     /// <summary>Người chơi là khách ở làng bạn: chỉ trò chuyện, để lại quà ở <see cref="_giftDoor"/> và lên đò về.</summary>
     private bool _isGuest;
@@ -43,7 +43,7 @@ internal sealed class ActionSystem(
 
     public Result Check() =>
         IsBusy ? Result.DANG_BAN
-        : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan or RuleIds.NoiChuyen or RuleIds.GuiQua or RuleIds.VeLang } ? Result.CHON_MON
+        : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan or RuleIds.NoiChuyen or RuleIds.XemLoiNho or RuleIds.GuiQua or RuleIds.VeLang } ? Result.CHON_MON
         : Peek() != null ? Result.OK
         : Refusal();
 
@@ -105,7 +105,7 @@ internal sealed class ActionSystem(
 
     public Conversation? Talk() =>
         Peek() is not { ActionId: RuleIds.NoiChuyen } hint ? null
-        : _isGuest ? new Conversation(hint.VillagerId!, Lines: [], Relic: null, Tool: null, Gift: null, FestivalGifts: [])
+        : _isGuest ? new Conversation(hint.VillagerId!, Lines: [], Relic: null, Tool: null, Gift: null, FestivalGifts: [], Requests: [])
         : talk.At(hint.Tile);
 
     public Result CheckGive(string item) =>
@@ -123,6 +123,17 @@ internal sealed class ActionSystem(
         Tile person = Peek()!.Value.Tile;
         player.Tay = player.Tay is { So: > 1 } hand ? hand with { So = hand.So - 1 } : null;
         talk.Gift(person, item);
+    }
+
+    public Result CheckHelp(string id) =>
+        IsBusy ? Result.DANG_BAN : Talk()?.Requests.FirstOrDefault(r => r.Id == id) is { } request ? requests.CheckHelp(request) : Result.KHONG_CO_GI;
+
+    /// <summary>Chỉ gọi khi <see cref="CheckHelp"/> cho phép.</summary>
+    public void Help(string id)
+    {
+        LoiNho request = data.LoiNho[id];
+        requests.Help(request);
+        storage.Receive(request.Tra ?? new Dictionary<string, int>(), movement.StandingTile());
     }
 
     public Result CheckTakeTool(string tool) =>
@@ -212,6 +223,7 @@ internal sealed class ActionSystem(
         if (fields.CanHarvest(t)) yield return RuleIds.Gat;
         if (fields.CanWater(t)) yield return RuleIds.Tuoi;
         if (fields.CanFertilize(t)) yield return RuleIds.BonPhan;
+        if (requests.Board == t) yield return RuleIds.XemLoiNho;
         if (talk.PersonAt(t) != null) yield return RuleIds.NoiChuyen;   // sau cùng, để người đứng trước kho không chắn việc cất hàng
     }
 

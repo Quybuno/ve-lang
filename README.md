@@ -43,6 +43,7 @@ Game tự lưu mỗi khi sang ngày mới và khi đóng cửa sổ, nên cứ t
 - Mỗi mùa có một ngày hội: hội làng (8 xuân, cần đình), đêm hoa sen (12 hạ, cần ao cá), rước đèn Trung thu (14 thu, cần quán nước), chợ Tết (14 đông, cần chợ và bếp làng). Từ hôm trước, ghé bà Tơ để góp thêm đồ bày hội nếu muốn. Bỏ lỡ cũng không sao, năm sau lại có.
 - Lát đường gạch, đào mương thì giữ chuột rồi rê một mạch.
 - Người trong làng thích những món khác nhau. Ôm một món trên tay rồi lại bắt chuyện để tặng. Thân có năm mức, càng thân càng có chuyện mới: có người trồng hoa, để quà trước cửa, tối sang nhà bạn ngồi chơi.
+- Làng có quán nước thì cạnh quán có bảng lời nhờ. Đọc xong, đủ hàng trong kho thì gặp người đó mà đưa. Không có hạn, không giúp cũng không sao.
 
 ## Sang chơi làng của bạn
 

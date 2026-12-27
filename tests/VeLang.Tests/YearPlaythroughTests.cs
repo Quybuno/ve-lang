@@ -89,13 +89,23 @@ public class YearPlaythroughTests
     }
 
     /// <summary>
-    /// Ngày hội là chỗ tiêu phần dư sau khi đã dựng đình. Hai hội trước còn đang để dành vật liệu nên người chơi máy chưa góp gì.
+    /// Hàng dư có chỗ dùng: giúp theo lời nhờ suốt năm, góp hội sau khi đã dựng đình. Hai hội trước còn đang để dành vật liệu nên người
+    /// chơi máy chưa góp gì.
     /// </summary>
     [Fact]
-    public void Festivals_take_the_surplus()
+    public void Requests_and_festivals_take_the_surplus()
     {
-        string[] gifts = [.. Year.Value.Days.SelectMany(d => d.News).Where(n => n.StartsWith("góp "))];
-        Assert.True(gifts.Length >= 2, $"Chỉ góp: {string.Join(", ", gifts)}.\n{Report}");
+        string[] news = [.. Year.Value.Days.SelectMany(d => d.News)], gifts = [.. news.Where(n => n.StartsWith("góp "))], helps = [.. news.Where(n => n.StartsWith("giúp "))];
+        Assert.True(gifts.Length >= 1 && helps.Length >= 6, $"Chỉ có: {string.Join(", ", gifts.Concat(helps))}.\n{Report}");
+    }
+
+    /// <summary>Thân dần suốt năm: cuối thu đã có người thân nhất, sang đông vẫn còn người lên mức.</summary>
+    [Fact]
+    public void Friendship_grows_all_year()
+    {
+        int[] days = [.. Year.Value.Days.Index().Where(d => d.Item.News.Any(n => n.Contains(" thân mức "))).Select(d => d.Index + 1)];
+        int[] closest = [.. Year.Value.Days.Index().Where(d => d.Item.News.Any(n => n.EndsWith(" thân mức 5"))).Select(d => d.Index + 1)];
+        Assert.True(closest is [> Season and <= 3 * Season, ..] && days.Any(d => d > 3 * Season), $"Lên mức ngày {string.Join(", ", days)}, thân nhất ngày {string.Join(", ", closest)}.\n{Report}");
     }
 
     /// <summary>Có tối trong mùa, kho còn ít nhất chừng này món đó. Bác Điền hay gặt trước người chơi nên không đếm lượt gặt.</summary>

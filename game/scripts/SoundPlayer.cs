@@ -127,7 +127,7 @@ public partial class SoundPlayer : Node
         if (events.Any(e => e is LineCast)) Play(SoundData.ThaCau);
         if (events.Any(e => e is FishBit)) Play(SoundData.CaCan);
         if (events.OfType<AnimalPetted>().Any(e => _sim.Region.VatNuoi.Any(a => a.Id == e.Id && a.Loai == PoultryWithVoice))) Play(SoundData.VuotVe);
-        if (events.Any(e => e is FriendshipRaised)) Play(SoundData.ThanHon);
+        if (events.Any(e => e is FriendshipRaised or RequestDone)) Play(SoundData.ThanHon);
         if (events.Any(e => e is ToolGiven)) Play(SoundData.DuocTang);
         if (events.Any(e => e is RuinLayerCleared { Relic: not null })) Play(SoundData.DoCu);
         if (events.Any(e => e is BuildingChanged)) Play(SoundData.DatNha);

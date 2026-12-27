@@ -28,6 +28,8 @@ internal sealed class PlayTrace(string title)
         BuyAnimal c => $"l BuyAnimal {c.AnimalId}",
         GiveRelic c => $"l GiveRelic {c.ItemId}",
         GiveGift c => $"l GiveGift {c.ItemId}",
+        GiveToFestival c => $"l GiveToFestival {c.GiftId}",
+        HelpRequest c => $"l HelpRequest {c.RequestId}",
         NameAnimal c => $"l NameAnimal {c.AnimalId} {c.Name}",
         TakeTool c => $"l TakeTool {c.ToolId}",
         SetKeep c => $"l SetKeep {c.ItemId} {c.Amount}",

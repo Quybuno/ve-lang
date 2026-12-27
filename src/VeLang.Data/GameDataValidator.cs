@@ -63,6 +63,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         foreach (Source<NenHoang> s in sources.NenHoang) CheckNenHoang(s);
         foreach (Source<DanLang> s in sources.DanLang) CheckDanLang(s);
         CheckNgayHoi();
+        CheckLoiNho();
         Check(sources.BanDo.Count > 0, GameData.BanDoFolder, "", "Phải có ít nhất một bản đồ.");
         Check(data.BanDo.Values.Any(data.HasBed), GameData.BanDoFolder, "",
             "Phải có một bản đồ đặt sẵn công trình có cho_ngu, để ván mới bắt đầu ở đó.");
@@ -303,6 +304,28 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 if (Exists(data.CongTrinh, id, s.File, s.Key($"cong_trinh.{id}"), "công trình"))
                     Check(data.CongTrinh[id].CapLang <= i && data.CanBang.DungDuoc.Contains(id), s.File, s.Key($"cong_trinh.{id}"), "Phải dựng được từ cấp trước.");
             }
+        }
+    }
+
+    private void CheckLoiNho()
+    {
+        const string file = GameData.LoiNhoFile;
+        if (data.CanBang.LoiNho is { } rules)
+        {
+            Positive(rules.NhieuNhat, GameData.CanBangFile, "loi_nho.nhieu_nhat");
+            Positive(rules.CachNgay, GameData.CanBangFile, "loi_nho.cach_ngay");
+            Positive(rules.Diem, GameData.CanBangFile, "loi_nho.diem");
+        }
+        foreach (Source<LoiNho> s in sources.LoiNho)
+        {
+            LoiNho r = s.Def;
+            if (Exists(data.DanLang, r.Nguoi, file, s.Key("nguoi"), "dân làng")) Check(data.DanLang[r.Nguoi].Loi != null, file, s.Key("nguoi"), "Phải bắt chuyện được thì mới đưa hàng được.");
+            Check(r.Mon.Count > 0, file, s.Key("mon"), "Phải nhờ ít nhất một món.");
+            Amounts(r.Mon, file, s.Key("mon"));
+            Check(r.Mon.Keys.All(item => !data.Mon.TryGetValue(item, out Mon? def) || def.Loai != RuleIds.DoNhe), file, s.Key("mon"), "Đồ nhẹ nằm trong túi, không lấy từ kho được.");
+            Amounts(r.Tra ?? new Dictionary<string, int>(), file, s.Key("tra"));
+            foreach (string season in r.Mua ?? []) OneOf(data.ThoiTiet.CacMua, season, file, s.Key("mua"), "mùa đã có trong game");
+            if (r.Can is { } building) Exists(data.CongTrinh, building, file, s.Key("can"), "công trình");
         }
     }
 

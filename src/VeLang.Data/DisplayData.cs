@@ -25,7 +25,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         "chieu_lai.nhan", "hud.xa_kho", "kho.de_danh", "kho.ghi_chu", "thuyen.de_danh",
     ];
     private static readonly string[] OtherColors =
-        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "xe_day", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao", "chau_hoa", "hoa", "ke_ky_vat", "khoi_bep", "day_thung"];
+        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "xe_day", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao", "chau_hoa", "hoa", "ke_ky_vat", "bang_loi_nho", "manh_giay", "khoi_bep", "day_thung"];
 
     /// <summary>Màu của một công trình: tìm theo <c>id.hinh</c> trước, không có thì theo <c>id</c>.</summary>
     public string? BuildingColor(string id, string stage) =>
@@ -72,6 +72,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.BanChoi.Nho.Keys.Select(wish => $"nho.{wish}"),
             .. data.TaiNguyen.Values.Select(r => r.Viec).Concat(RuleIds.CompanionWork).Concat(RuleIds.CompanionPastimes).Concat([RuleIds.CatKho, RuleIds.Phoi]).Distinct().SelectMany(id => (string[])[$"ban_choi_noi.{id}", $"dang.{id}"]),
             .. data.NgayHoi.Values.SelectMany(f => (string[])[$"tin.truoc_hoi.{f.Id}", $"tin.ngay_hoi.{f.Id}", $"reo.{f.Id}"]),
+            .. data.LoiNho.Keys.SelectMany(id => (string[])[$"loi_nho.{id}", $"giup_xong.{id}"]),
+            .. data.CanBang.LoiNho == null ? [] : (string[])["hoi.loi_nho", "hoi.chua_co_loi_nho", "hoi.loi_nho_cach_giup", "nut.giup", "loi_nho.du", "loi_nho.thieu", "tin.loi_nho"],
             .. data.NgayHoi.Values.SelectMany(f => f.Gop).SelectMany(g => (string[])[$"gop.{g.Id}", $"cam_on.{g.Id}"]),
             .. ErrorCodes.Select(code => $"loi.{code}"),
             .. data.DanLang.Values.Where(d => d.ViecVat?.Any(c => c.Gan == RuleIds.GanNguoi) == true || d.Lich.Any(l => l.Lam == RuleIds.TuHop)).Select(d => $"{RuleIds.TanGau}.{d.Id}"),

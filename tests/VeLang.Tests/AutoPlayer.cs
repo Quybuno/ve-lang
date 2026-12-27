@@ -141,6 +141,8 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         if (!MeetPerson(person.Loai)) return true;
         Read();
         if (_sim.TalkHere()?.Tool is { } tool && _sim.Execute(new TakeTool(tool)) == Result.OK) See($"được {tool}");
+        foreach (LoiNho request in _sim.TalkHere()?.Requests ?? [])
+            if (Spare(request.Mon) && _sim.Execute(new HelpRequest(request.Id)) == Result.OK) See($"giúp {request.Id}");
         foreach (GopHoi gift in _sim.TalkHere()?.FestivalGifts ?? [])
             if (CanSpare(gift) && _sim.Execute(new GiveToFestival(gift.Id)) == Result.OK) See($"góp {gift.Id}");
         // Chuyện chỉ kể ngày mưa là chuyện mới; các câu khác nhắc việc nên không tính.
@@ -149,11 +151,10 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     }
 
     /// <summary>Chỉ góp cho hội phần dư, sau khi để dành cho các công trình sắp dựng.</summary>
-    private bool CanSpare(GopHoi gift)
-    {
-        return _sim.State.Xu - SavingsForBuildings() >= gift.Xu
-            && (gift.Mon ?? new Dictionary<string, int>()).All(m => _sim.InStock(m.Key) - _toBuild.Take(KeepForBuildings).Sum(id => _data.CongTrinh[id].ChiPhi.GetValueOrDefault(m.Key)) >= m.Value);
-    }
+    private bool CanSpare(GopHoi gift) => _sim.State.Xu - SavingsForBuildings() >= gift.Xu && Spare(gift.Mon ?? new Dictionary<string, int>());
+
+    private bool Spare(IReadOnlyDictionary<string, int> goods) =>
+        goods.All(m => _sim.InStock(m.Key) - _toBuild.Take(KeepForBuildings).Sum(id => _data.CongTrinh[id].ChiPhi.GetValueOrDefault(m.Key)) >= m.Value);
 
     /// <summary>Số xu cần giữ để mua ở thuyền phần vật liệu còn thiếu của các công trình sắp dựng.</summary>
     private int SavingsForBuildings() =>

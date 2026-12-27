@@ -38,6 +38,7 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
         if (sim.TalkHere() is not { } talk) return choices;
         if (talk.Relic is { } relic) choices.Add(new Choice(display.Text("nut.dua", ("mon", display.Item(relic))), "", () => Give(relic), $"mon.{relic}"));
         if (talk.Gift is { } gift) choices.Add(new Choice(display.Text("nut.tang", ("mon", display.Item(gift))), "", () => GiveGift(gift), $"mon.{gift}"));
+        choices.AddRange(talk.Requests.Select(r => new Choice(display.Text("nut.giup", ("mon", display.Goods(r.Mon))), "", () => Help(r))));
         choices.AddRange(talk.FestivalGifts.Select(g => new Choice(display.Text("nut.gop", ("ten", display.Chu[$"gop.{g.Id}"]), ("gia", PriceOf(g))), "", () => GiveToFestival(g))));
         if (talk.Lines.Count > 1) choices.Add(new Choice(display.Chu["nut.nghe_tiep"], "", () => SayNext(talk)));
         return choices;
@@ -92,6 +93,15 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
         Result.THIEU_XU => display.Text("hoi.thieu_gop", ("mon", display.Text("hud.xu", ("xu", gift.Xu - sim.State.Xu)))),
         _ => display.Text("hoi.thieu_gop", ("mon", display.Goods(gift.Mon!.Where(g => sim.InStock(g.Key) < g.Value).ToDictionary(g => g.Key, g => g.Value - sim.InStock(g.Key))))),
     };
+
+    /// <summary>Chưa đủ hàng thì đọc lại lời nhờ và nói còn thiếu gì, không mất gì.</summary>
+    private void Help(LoiNho request)
+    {
+        bool done = execute(new HelpRequest(request.Id)) == Result.OK;
+        _text = display.Chu[$"{(done ? "giup_xong" : "loi_nho")}.{request.Id}"];
+        if (!done) _text += "\n\n" + display.Text("hoi.thieu_gop", ("mon", display.Goods(request.Mon.Where(m => sim.InStock(m.Key) < m.Value).ToDictionary(m => m.Key, m => m.Value - sim.InStock(m.Key)))));
+        else if (request.Tra is { } gifts) _text += "\n\n" + display.Text("tin.duoc_cho", ("mon", display.Goods(gifts)));
+    }
 
     private void Give(string relic)
     {

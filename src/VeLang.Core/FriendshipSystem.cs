@@ -16,11 +16,19 @@ internal sealed class FriendshipSystem(GameData data, GameState game, List<IGame
     {
         ChiSoThanThiet rules = data.CanBang.ThanThiet;
         bool liked = data.DanLang[person].Thich?.Contains(item) == true;
+        events.Add(new GiftGiven(person, item, liked));
+        Raise(person, liked ? rules.DiemThich : rules.DiemKhac, game.Ngay);
+    }
+
+    /// <summary>Thân thêm nhờ việc khác, không tính là đã tặng quà hôm nay.</summary>
+    public void AddPoints(string person, int points) => Raise(person, points, Of(person)?.NgayTang ?? 0);
+
+    private void Raise(string person, int points, int giftDay)
+    {
         int before = LevelOf(person), index = game.ThanThietList.FindIndex(t => t.Nguoi == person);
-        ThanThiet bond = new(person, (index < 0 ? 0 : game.ThanThietList[index].Diem) + (liked ? rules.DiemThich : rules.DiemKhac), game.Ngay);
+        ThanThiet bond = new(person, (index < 0 ? 0 : game.ThanThietList[index].Diem) + points, giftDay);
         if (index < 0) game.ThanThietList.Add(bond);
         else game.ThanThietList[index] = bond;
-        events.Add(new GiftGiven(person, item, liked));
         if (LevelOf(person) > before) events.Add(new FriendshipRaised(person, LevelOf(person)));
     }
 

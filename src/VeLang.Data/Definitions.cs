@@ -11,6 +11,7 @@ public interface IDefinition
 /// <param name="CanCongCu">Việc nào cần công cụ gì. Việc trên tài nguyên thì ghi ở chính tài nguyên đó; không ghi là làm tay không.</param>
 /// <param name="NangKho">Các bậc nâng kho, bậc đầu là kho mới dựng nên không ghi ở đây.</param>
 /// <param name="PhanBon">Món trong túi đem bón cho cây.</param>
+/// <param name="LoiNho">Lời nhờ dán ở quán. Null thì làng không có bảng lời nhờ.</param>
 /// <param name="GioKhoiBep">Nhà có dân ở lên khói bếp trong khoảng giờ này.</param>
 public sealed record CanBang(
     int BuocMoiGiay,
@@ -33,7 +34,8 @@ public sealed record CanBang(
     ChiSoSangTham SangTham,
     IReadOnlyList<string> DungDuoc,
     IReadOnlyList<BacKho>? NangKho = null,
-    string? PhanBon = null)
+    string? PhanBon = null,
+    ChiSoLoiNho? LoiNho = null)
 {
     /// <summary>Số bước từ <c>gio_day</c> tới <c>gio_dung</c>.</summary>
     public int BuocMoiNgay => (GioDung.Minutes - GioDay.Minutes) * BuocMoiPhutGame;
@@ -86,6 +88,11 @@ public sealed record ChiSoThanThiet(int DiemThich, int DiemKhac, IReadOnlyList<i
 {
     public int LevelAt(int points) => Muc.Count(needed => points >= needed);
 }
+
+/// <param name="NhieuNhat">Số mảnh giấy đúng mùa dán cùng lúc.</param>
+/// <param name="CachNgay">Cứ chừng này ngày thì thêm một mảnh, nếu còn chỗ.</param>
+/// <param name="Diem">Giúp xong một lời nhờ thì thân thêm chừng này điểm.</param>
+public sealed record ChiSoLoiNho(int NhieuNhat, int CachNgay, int Diem);
 
 /// <summary>Từ mức nào thì có thay đổi thấy được nào.</summary>
 /// <param name="TrongHoa">Người đó trồng hoa trước cửa nhà mình.</param>
@@ -394,6 +401,12 @@ public sealed record BuoiHoi(ClockTime Tu, string Kieu, string? Dang = null, IRe
 /// <summary>Một thứ người chơi góp cho hội, lấy từ kho của làng hoặc từ tiền. Đổi lại chỗ hội bày đẹp hơn, ngoài ra không được gì.</summary>
 public sealed record GopHoi(string Id, IReadOnlyDictionary<string, int>? Mon = null, int Xu = 0);
 
+/// <summary>Một lời nhờ của dân làng: cần vài món trong kho. Không có hạn, bỏ qua không mất gì.</summary>
+/// <param name="Mua">Chỉ dán trong các mùa này. Null là mùa nào cũng được.</param>
+/// <param name="Can">Công trình phải có trước, vì nhờ nó mới có món này.</param>
+/// <param name="Tra">Món người ấy đưa lại.</param>
+public sealed record LoiNho(string Id, string Nguoi, IReadOnlyDictionary<string, int> Mon, IReadOnlyList<string>? Mua = null, string? Can = null, IReadOnlyDictionary<string, int>? Tra = null) : IDefinition;
+
 /// <param name="Hinh">Tên hình, chỉ phần hình dùng.</param>
 /// <param name="O">Lệch khỏi giữa chỗ hội chừng này ô; vướng thì bày ở ô trống gần đó.</param>
 /// <param name="Tai">Bày trước công trình này thay vì chỗ hội.</param>
@@ -541,7 +554,7 @@ public static class RuleIds
 {
     /// <summary>Việc phím E có sẵn. Việc trên tài nguyên lấy thêm từ <see cref="TaiNguyen.Viec"/>.</summary>
     public const string Nhat = "nhat", CatKho = "cat_kho", ChoAn = "cho_an", Ngu = "ngu", Gieo = "gieo", Gat = "gat", Tuoi = "tuoi",
-        LayHang = "lay_hang", DonNen = "don_nen", MuaBan = "mua_ban", Phoi = "phoi", NoiChuyen = "noi_chuyen", LamXuong = "che_bien", BonPhan = "bon_phan";
+        LayHang = "lay_hang", DonNen = "don_nen", MuaBan = "mua_ban", Phoi = "phoi", NoiChuyen = "noi_chuyen", LamXuong = "che_bien", BonPhan = "bon_phan", XemLoiNho = "xem_loi_nho";
 
     /// <summary>
     /// Câu cá, mỗi lần bấm là một việc xong ngay: thả câu, đang chờ phao chìm mà bấm thì thả lại, phao chìm mà bấm thì được cá.
@@ -608,7 +621,7 @@ public static class RuleIds
     public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi, DonNen, Phoi, LamXuong, BonPhan];
 
     /// <summary>Những việc phải hỏi người chơi trước khi làm, nên giữ phím E không làm tới.</summary>
-    public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang, MuaBan, NoiChuyen, GuiQua, VeLang];
+    public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang, MuaBan, NoiChuyen, XemLoiNho, GuiQua, VeLang];
     public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, DungNha, ChamVatNuoi, LamRuong, ViecRieng, Nghi, TuHop, ONha];
 
     /// <summary>Những buổi mà người đó gánh hàng trong tầm kho về, khi không có việc riêng của buổi ấy.</summary>
