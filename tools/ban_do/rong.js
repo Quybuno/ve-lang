@@ -1,10 +1,10 @@
 // Bản đồ rộng của bản cùng chơi: giữ nguyên làng của bản chơi một mình ở góc trên phải, thêm phía tây và phía nam các xóm nhỏ quanh ao,
 // ruộng nước, suối và rừng cho mười lăm người chơi máy tự lập.
 // Sửa game/data/ban_do/*.json thì chạy lại: node tools/ban_do/rong.js. Tệp này ghi đè bốn bản đồ trong game/data_cung_choi/ban_do và hai
-// khóa dat_lang, dat của game/data/ban_choi.json. Hình của làng nằm trong quy_hoach.js; "--phuong-an=B --ra=thư mục" thì chỉ ghi nháp ra đó.
+// khóa dat_lang, dat của game/data/ban_choi.json. Hình của làng nằm trong quy_hoach.js; thêm "--ra=thư mục" thì chỉ ghi nháp ra đó.
 const fs = require('fs'), path = require('path');
 const option = name => process.argv.find(a => a.startsWith(`--${name}=`))?.split('=')[1];
-const PLANS = require('./quy_hoach.js'), plan = PLANS[option('phuong-an') ?? PLANS.dung], draft = option('ra');
+const plan = require('./quy_hoach.js'), draft = option('ra');
 const root = path.join(__dirname, '../../game'), read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 
 const village = read('data/ban_do/lang_cu.json'), [VW, VH] = village.kich_thuoc, [W, H] = plan.co, OX = W - VW;   // làng ở sát góc trên phải
@@ -47,11 +47,12 @@ for (const [cx, cy, rx, ry] of plan.ruong) for (let y = cy - ry; y <= cy + ry; y
 
 // ---- Mảnh đất: mỗi xóm vài nhà quây quanh một chỗ, mảnh nào cũng khác cỡ, khác cách xếp ----
 const SIZE = { nha_tranh: [4, 3, 1], nha_ngoi_ba_gian: [5, 3, 2], chuong_ga: [3, 2, 1], gieng: [2, 2, 0], hang_rao_tre: [3, 1, 1], cay_buoi: [2, 2, 0], chum_nuoc: [1, 1, 0] };
-const SHAPES = [[12, 9], [10, 11], [13, 8], [11, 10], [14, 8], [10, 12], [12, 10]], FIELDS = [[4, 3], [3, 4], [6, 2]];
+const SHAPES = { nho: [[11, 8], [9, 10], [12, 8], [10, 9]], vua: [[12, 9], [10, 12], [13, 9], [11, 11]], to: [[17, 10], [14, 13], [13, 14], [16, 11]] }, FIELDS = [[4, 3], [3, 4], [6, 2]];
 const ORDERS = [['nha_tranh', 'chuong_ga', 'gieng', 'hang_rao_tre', 'cay_buoi', 'nha_ngoi_ba_gian'], ['nha_tranh', 'hang_rao_tre', 'chuong_ga', 'gieng', 'nha_ngoi_ba_gian', 'cay_buoi'], ['nha_tranh', 'gieng', 'chuong_ga', 'hang_rao_tre', 'cay_buoi', 'nha_ngoi_ba_gian'], ['nha_tranh', 'chuong_ga', 'hang_rao_tre', 'gieng', 'nha_ngoi_ba_gian', 'cay_buoi']];
 const plots = [], pick = list => list[Math.floor(random() * list.length)];
 const free = (x0, y0, w, h) => { for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) if (get(x, y) !== '.' || isVillage(x, y) || plots.some(p => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h)) return false; return true; };
 // Xếp ngẫu nhiên trong mảnh, thử tới khi nhà với chuồng cách mọi thứ một ô và ô cửa nào cũng thông ra ngoài.
+const EXTRA = { nho: [], vua: ['chum_nuoc', 'hang_rao_tre'], to: ['chum_nuoc', 'hang_rao_tre', 'cay_buoi', 'hang_rao_tre', 'cay_buoi'] };   // nhà đất hẹp thì không dựng nhà ngói
 const furnish = (w, h, order) => {
   for (let attempt = 0; attempt < 6000; attempt++) {
     const used = Array.from({ length: h }, () => Array(w).fill(0)), out = {}, blocked = [];
@@ -59,7 +60,7 @@ const furnish = (w, h, order) => {
     const place = (cw, ch, gap, mark, spot) => { for (let t = 0; t < 14; t++) { const [x, y] = spot ? spot(cw, ch) : [Math.floor(random() * (w - cw + 1)), Math.floor(random() * (h - ch))]; if (y + ch >= h + (mark === 2 ? 1 : 0) || !fits(x, y, cw, ch, gap)) continue; for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) used[y + j][x + i] = mark; return [x, y]; } return null; };
     const field = pick(FIELDS), f = place(field[0], field[1], 0, 2); if (!f) continue;
     const store = place(1, 1, 0, 3, () => [Math.max(0, Math.min(w - 1, f[0] + (random() < 0.5 ? -1 : field[0]))), f[1]]); if (!store) continue;
-    const all = [...order, 'chum_nuoc', 'hang_rao_tre', 'cay_buoi'], places = [];
+    const all = [...order], places = [];
     let ok = true;
     for (const id of [...all.keys()].sort((a, b) => SIZE[all[b]][0] * SIZE[all[b]][1] - SIZE[all[a]][0] * SIZE[all[a]][1])) {
       const [cw, ch, door] = SIZE[all[id]], gap = cw * ch >= 6 ? 1 : 0, edge = all[id] === 'hang_rao_tre' ? () => [Math.floor(random() * (w - 2)), pick([0, h - 2])] : null, at = place(cw, ch, gap, 1, edge);
@@ -71,14 +72,14 @@ const furnish = (w, h, order) => {
   }
   return null;
 };
-for (const [cx, cy, count] of plan.xom) for (let k = 0; k < count; k++) {
+for (const [cx, cy, ...sizes] of plan.xom) for (const [k, size] of sizes.entries()) {
   let best = null;
-  for (const [w, h] of SHAPES) for (let y = 3; y + h < H - 1; y++) for (let x = 1; x + w < W; x++) {
+  for (const [w, h] of SHAPES[size]) for (let y = 3; y + h < H - 1; y++) for (let x = 1; x + w < W; x++) {
     const far = Math.hypot(x + w / 2 - cx, (y + h / 2 - cy) * 1.15) + random() * 3;
     if ((!best || far < best.far) && free(x, y, w, h)) best = { x, y, w, h, far };
   }
   if (!best) throw new Error(`Xóm ở ${cx}, ${cy} hết chỗ cho nhà thứ ${k + 1}`);
-  let inner = null; while (!(inner = furnish(best.w, best.h, ORDERS[plots.length % 4]))) { if (best.h < 12 && free(best.x, best.y, best.w, best.h + 1)) best.h++; else if (free(best.x, best.y, best.w + 1, best.h)) best.w++; else throw new Error('Mảnh đất chật quá'); }
+  let inner = null; while (!(inner = furnish(best.w, best.h, [...ORDERS[plots.length % 4].filter(id => size !== 'nho' || id !== 'nha_ngoi_ba_gian'), ...EXTRA[size]]))) { if (best.h < 12 && free(best.x, best.y, best.w, best.h + 1)) best.h++; else if (free(best.x, best.y, best.w + 1, best.h)) best.w++; else throw new Error('Mảnh đất chật quá'); }
   const at = ([a, b]) => [best.x + a, best.y + b]; plots.push(best);
   for (let j = 0; j < inner.field[1]; j++) for (let i = 0; i < inner.field[0]; i++) put(best.x + inner.f[0] + i, best.y + inner.f[1] + j, '#');
   best.dat = { khu: { o: [best.x, best.y], kich_thuoc: [best.w, best.h] }, ruong: { o: at(inner.f), kich_thuoc: inner.field }, kho: at(inner.store), dung: inner.places.map(p => ({ loai: p.loai, o: at(p.o) })) };
