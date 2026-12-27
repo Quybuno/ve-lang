@@ -150,7 +150,7 @@ public partial class StandingView : Node2D
     public Vector2 PositionOf(TrangThaiDanLang v)
     {
         // Vừa tới một ô thì BuocDi về 0, phần này âm: hình còn đi nốt bước cuối vào tâm ô đó.
-        float walked = (v.BuocDi - 1 + _part) / _data.CanBang.BuocMoiO;
+        float walked = (v.BuocDi - 1 + _part) / _data.CanBang.StepsPerTile(_sim!.Map.SpeedAt(v.OToi));
         return _player.Snap((new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f) + WayOf(v) * walked) * WorldView.TilePx);
     }
 
@@ -182,15 +182,15 @@ public partial class StandingView : Node2D
     public override void _Draw()
     {
         if (_sim == null) return;
-        // Đồ nằm sát đất không che ai: công trình đi qua được, rồi hàng để trên đó.
+        // Đồ nằm sát đất không che ai: công trình đi qua được, ao, rồi hàng để trên đó.
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
-            if (_data.CongTrinh[c.Loai].DiQua) DrawBuilding(c);
+            if (IsFlat(c)) DrawBuilding(c);
         _pileFeet.Clear();
         foreach (IGrouping<Tile, TrangThaiDong> piles in _sim.Region.Dong.GroupBy(d => d.O)) DrawPiles(piles.Key, [.. piles]);
 
         List<(float Foot, Action Draw)> standing = [];
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
-            if (!_data.CongTrinh[c.Loai].DiQua) standing.Add((GroundOf(c).End.Y, () => DrawBuilding(c)));
+            if (!IsFlat(c)) standing.Add((GroundOf(c).End.Y, () => DrawBuilding(c)));
         AddTrees(standing);
         AddCrops(standing);
         AddLandmarks(standing);
@@ -218,6 +218,15 @@ public partial class StandingView : Node2D
         // Hàng đang nảy ở trên không nên không ai che.
         foreach ((TrangThaiDong pile, Vector2 offset) in _motion.Flying(_part)) DrawLoad(pile.Mon, _pileFeet[pile.Id] + offset);
     }
+
+    /// <summary>Các cạnh mà ô mương hoặc ô đường này nối sang, xem <see cref="Pictures.IsJoined"/>. Mương còn nối vào chỗ có nước.</summary>
+    private int JoinsOf(TrangThaiCongTrinh c, CongTrinh def)
+    {
+        Tile[] around = [new(c.O.X, c.O.Y - 1), new(c.O.X + 1, c.O.Y), new(c.O.X, c.O.Y + 1), new(c.O.X - 1, c.O.Y)];
+        return around.Index().Where(side => _sim!.Map.BuildingOn(side.Item)?.Loai == c.Loai || def.DanNuoc != null && _sim.Map.HasWater(side.Item)).Sum(side => 1 << side.Index);
+    }
+
+    private bool IsFlat(TrangThaiCongTrinh c) => _data.CongTrinh[c.Loai] is { DiQua: true } or { ThaTrenNen: true };
 
     /// <summary>Tài nguyên chặn đường như cây gỗ, và bụi cỏ nào có hình cao hơn một ô. Còn lại thì nằm trong nền.</summary>
     private void AddTrees(List<(float, Action)> standing)
@@ -372,8 +381,27 @@ public partial class StandingView : Node2D
         }
         Huong facing = facingWay.X > 0 ? Huong.Phai : facingWay.X < 0 ? Huong.Trai : facingWay.Y < 0 ? Huong.Len : Huong.Xuong;
         int stride = StrideOf(v);
-        AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, v.Viec is { } job && job.OnShoulder() > 0 ? job.Mon : null,
+        string? load = v.Viec is { } job && job.OnShoulder() > 0 ? job.Mon : null;
+        if (load != null && _sim!.StoreLevel > 0)
+        {
+            AddCart(standing, center, facing, load);
+            load = null;
+        }
+        AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, load,
             work: pose is { } p && IsWork(p) ? SwingOf(p.Kind, facing, stride) : null, seated: pose is { Seated: true });
+    }
+
+    /// <summary>Kho đã lên bậc thì dân chở bằng xe, hàng nằm trên xe: xe đẩy đi trước người, xe trâu theo sau.</summary>
+    private void AddCart(List<(float, Action)> standing, Vector2 center, Huong facing, string load)
+    {
+        string cart = _data.CanBang.NangKho![_sim!.StoreLevel - 1].Id;
+        Vector2 foot = center + new Vector2(0, _feetPx) + WorkMotion.Ahead(facing) * WorldView.TilePx * (_sim.StoreLevel == 1 ? 1 : -1.5f);
+        standing.Add((foot.Y, () =>
+        {
+            float bed = _pictures.Find(cart) is { } picture ? picture.GetHeight() / 2f : CartPx;
+            DrawLoad(load, foot - new Vector2(0, bed));
+        }));
+        AddThing(standing, foot, cart, CartPx);
     }
 
     /// <summary>Ngồi và nói chuyện thì đứng yên, còn lại là đang làm gì đó bằng tay.</summary>
@@ -507,7 +535,8 @@ public partial class StandingView : Node2D
         bool lit = _data.CanBang.TimeAt(_sim!.State.BuocTrongNgay) >= _data.CanBang.GioLenDen && IsLivedIn(c, def);
         if (PictureOf(c) is { } picture)
         {
-            Pictures.DrawStanding(this, picture, FootOf(ground), new Color(1, 1, 1, alpha));
+            if (Pictures.IsJoined(picture)) Pictures.DrawColumn(this, picture, JoinsOf(c, def), FootOf(ground));
+            else Pictures.DrawStanding(this, picture, FootOf(ground), new Color(1, 1, 1, alpha));
             if (lit) DrawRect(DoorwayRect(def, c.O), new Color(Color("cua_so_sang"), alpha));
         }
         else

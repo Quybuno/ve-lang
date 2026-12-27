@@ -17,10 +17,11 @@ internal sealed class Region
         Storage = new StorageSystem(data, game, game.NguoiChoi, state, Map, bag, help, events);
         Access = new AccessSystem(data, state, Map);
         Animals = new AnimalSystem(data, game, state, Map, calendar, Storage, events);
-        Hauls = new HaulSystem(data, state, Map, Storage);
+        Hauls = new HaulSystem(data, state, Map, Storage, help);
         Stock = new VillageStock(data, game, state, all);
-        Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Hauls,
-            new FarmhandSystem(game, state, Map, new FieldSystem(data, game.NguoiChoi, state, Map, Storage, bag, calendar)), new ChoreSystem(data, game, state, Map, Storage, Animals), events);
+        Workshops = new WorkshopSystem(data, state, Map, Storage, Stock, calendar, events);
+        Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Workshops, Hauls,
+            new FarmhandSystem(game, state, Map, new FieldSystem(data, game.NguoiChoi, state, Map, Storage, bag, calendar)), new ChoreSystem(data, game, state, Map, Storage, Animals, Workshops), events);
         _player = new Hands(data, game, this, game.NguoiChoi, calendar, help, all, events);
         Buildings = new BuildingSystem(data, game, state, Map, Access, Movement, Stock, levels, help, Villagers, events);
     }
@@ -31,6 +32,7 @@ internal sealed class Region
     public AccessSystem Access { get; }
     public VillageStock Stock { get; }
     public AnimalSystem Animals { get; }
+    public WorkshopSystem Workshops { get; }
     public HaulSystem Hauls { get; }
     public VillagerSystem Villagers { get; }
 
@@ -56,6 +58,7 @@ internal sealed class Region
         Buildings.Night();
         _player.Fields.Night();
         Animals.Night();
+        Workshops.Night();
         _player.Resources.Night();
     }
 }

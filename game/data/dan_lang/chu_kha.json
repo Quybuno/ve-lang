@@ -3,7 +3,8 @@
   "ve_khi": {"cong_trinh": "nha_tranh", "thu_tu": 1},
   "bot_dem": 1,
   "them_suc_ganh": 10,
-  "thich": ["go", "su_hao"],
+  "thich": ["go", "gao", "su_hao"],
+  "trong_xuong": "xuong_moc",
   "thich_gan": "hang_rao_tre",
   "lich": [
     {"tu": "06:00", "lam": "dung_nha"},
@@ -18,7 +19,7 @@
     {"tu": "13:00", "lam": "lam_viec"},
     {"tu": "17:00", "lam": "o_nha"}
   ],
-  "viec_vat": [{"dang": "deo_go", "gan": "kho"}, {"dang": "noi_chuyen", "gan": "nguoi"}, {"dang": "quet_san", "gan": "kho"}],
+  "viec_vat": [{"dang": "deo_go", "gan": "xuong"}, {"dang": "deo_go", "gan": "kho"}, {"dang": "noi_chuyen", "gan": "nguoi"}, {"dang": "quet_san", "gan": "kho"}],
   "tang": [{"cong_cu": "can_cau", "sau_ngay": 2}],
   "loi": [
     {"id": "ha_ranh_trua", "khi": {"trong_mua": "ha", "tu_ngay": 4, "den_ngay": 5}},
@@ -27,6 +28,7 @@
     {"id": "dong_nom_su_hao", "khi": {"trong_mua": "dong", "tu_ngay": 10, "den_ngay": 11}},
     {"id": "dang_dung", "khi": {"dang_dung": true}},
     {"id": "mua", "khi": {"mua": true}},
+    {"id": "xuong_moc", "khi": {"co_cong_trinh": "xuong_moc"}},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},
     {"id": "gan_rao", "khi": {"gan_thu_thich": true}},
     {"id": "than_nghe_moc", "khi": {"than_thiet": 1}},

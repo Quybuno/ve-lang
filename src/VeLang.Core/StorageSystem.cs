@@ -235,7 +235,7 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiNguo
     /// <summary>Sân phơi thì mỗi ô vừa một gánh của dân làng.</summary>
     private int Capacity(TrangThaiCongTrinh building)
     {
-        if (building.TonKho is { } stock) return data.CongTrinh[building.Loai].Kho!.SucChua - stock.Values.Sum();
+        if (building.TonKho is { } stock) return help.Upgraded(data.CongTrinh[building.Loai].Kho!, state.LangId).SucChua - stock.Values.Sum();
         Tile[] yard = [.. data.CongTrinh[building.Loai].FootprintAt(building.O)];
         return yard.Length * data.CanBang.DanLang.SucGanh - state.DongList.Where(d => yard.Contains(d.O)).Sum(d => d.So);
     }

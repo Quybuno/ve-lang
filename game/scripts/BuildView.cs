@@ -77,6 +77,9 @@ public partial class BuildView : Node2D
         if (!Active) return;
         switch (@event)
         {
+            case InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Left) != 0 && _moving == null && _data.CongTrinh[_defId].KichThuoc == new TileSize(1, 1):
+                PaveTo(TileUnder(@event));
+                break;
             case InputEventMouseMotion:
                 PointAt(TileUnder(@event));
                 break;
@@ -159,6 +162,19 @@ public partial class BuildView : Node2D
             PutDown();
             _justPlaced = true;
             Refresh();
+        }
+    }
+
+    /// <summary>Giữ chuột rê đi thì đặt liền một mạch, như đường gạch, mương. Chuột đi nhanh cũng không sót ô nào.</summary>
+    private void PaveTo(Tile goal)
+    {
+        while (_pointer != goal)
+        {
+            Tile before = _pointer;
+            int dx = goal.X - _pointer.X, dy = goal.Y - _pointer.Y;
+            PointAt(Math.Abs(dx) >= Math.Abs(dy) ? _pointer with { X = _pointer.X + Math.Sign(dx) } : _pointer with { Y = _pointer.Y + Math.Sign(dy) });
+            if (_pointer == before) return;   // ra tới mép bản đồ
+            if (MovableUnderPointer() == null && _sim!.Check(GhostCommand()) == Result.OK) Confirm();
         }
     }
 
@@ -246,7 +262,7 @@ public partial class BuildView : Node2D
         Color edge = _good ? GoodEdge : BadEdge;
         Color tint = new(_display.MauTam[_good ? "bong_duoc" : "bong_hong"]);
         Texture2D? picture = _pictures.Find($"{_shown.Id}.{_shown.Hinh[_shownNights]}");
-        if (picture == null) DrawRect(ground, new Color(tint, 0.45f));
+        if (picture == null || Pictures.IsJoined(picture)) DrawRect(ground, new Color(tint, 0.45f));
         else Pictures.DrawStanding(this, picture, new Vector2(ground.GetCenter().X, ground.End.Y), new Color(tint, 0.8f));
         foreach (Tile t in _shown.FootprintAt(_shownAt).Union([_shown.AccessAt(_shownAt)]))
         {

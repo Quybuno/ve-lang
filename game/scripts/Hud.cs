@@ -117,7 +117,7 @@ public partial class Hud : CanvasLayer
             title.Visible = i < storages.Length;
             if (!title.Visible) continue;
             title.GetNode<Label>("Name").Text = _display.Chu[$"cong_trinh.{storages[i].Loai}"];
-            title.GetNode<Label>("Room").Text = $"{storages[i].Ton!.Values.Sum()}/{_data.CongTrinh[storages[i].Loai].Kho!.SucChua}";
+            title.GetNode<Label>("Room").Text = $"{storages[i].Ton!.Values.Sum()}/{_sim!.Upgraded(_data.CongTrinh[storages[i].Loai].Kho!).SucChua}";
         }
         LayOutGoods();
     }
@@ -198,7 +198,8 @@ public partial class Hud : CanvasLayer
         string item = _sim!.State.NguoiChoi.Tay?.Mon ?? "";
         bool wet = result == Result.KHO_KHONG_NHAN && _data.Mon[item].Loai == RuleIds.DoUot;
         if (!_display.Chu.ContainsKey($"loi.{result}")) return false;
-        ShowMessage(_display.Text(wet ? "loi.CON_UOT" : $"loi.{result}", ("mon", item == "" ? "" : _display.Item(item))));
+        string what = result is Result.THIEU_THUC_AN or Result.THIEU_NGUYEN_LIEU ? _display.Needs(_data.CongTrinh[_sim.LookingAt()!], _data) : item == "" ? "" : _display.Item(item);
+        ShowMessage(_display.Text(wet ? "loi.CON_UOT" : $"loi.{result}", ("mon", what)));
         return true;
     }
 

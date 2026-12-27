@@ -75,7 +75,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     /// <summary>Việc gấp nhất lúc này. False là hôm nay hết việc.</summary>
     private bool DoSomething() =>
-        FillHand() || PutAway() || LayDown() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Feed() || Place() || Trade() || Gift() || Dig() || Haul() || Gather() || Catch() || Fish() || WaitForHelper() || Place();
+        FillHand() || PutAway() || LayDown() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Fertilize() || Feed() || RunWorkshops() || Place() || Trade() || Gift() || Dig() || Haul() || Gather() || Catch() || Fish() || WaitForHelper() || Place();
 
     // ---- Từng việc ----
 
@@ -113,8 +113,14 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private bool Sow() => _data.Cay.Values.Any(crop => crop.Mua.Contains(_sim.Season) && InBag(crop.Hat) > 0 && FreeFields(crop.Ngap).Any(t =>
         _sim.Execute(new SelectItem(crop.Hat)) == Result.OK && Do(RuleIds.Gieo, Main, t) && See($"gieo {crop.Id}")));
 
-    private bool Feed() => _sim.State.Vung.Any(v => v.VatNuoi.Any(a => !a.DaAn)) && _sim.InStock(Corn) > 0
-        && Finished(Village).Where(c => Village.VatNuoi.Any(a => a.Chuong == c.Id && !a.DaAn)).Any(c => Do(RuleIds.ChoAn, Main, _data.CongTrinh[c.Loai].DoorAt(c.O)));
+    private bool Fertilize() => _data.CanBang.PhanBon is { } manure && InBag(manure) > 0
+        && Crops().Where(c => !IsRipe(c) && !c.DaBon).Any(c => Do(RuleIds.BonPhan, Main, c.O) && See("bón phân"));
+
+    /// <summary>Món nào làng đã dư tới mức người trông xưởng cũng nghỉ thì không làm thêm.</summary>
+    private bool RunWorkshops() => Finished(Village).Where(c => _data.CongTrinh[c.Loai].CheBien != null && c.Me == null).OrderBy(c => Distance(c.O))
+        .Any(c => _data.CongTrinh[c.Loai].CheBien!.CongThuc.Any(r => !(_sim.InStock(r.Ra.Keys.First()) >= _data.CongTrinh[c.Loai].CheBien!.DuLaNghi) && r.Vao.All(g => _sim.InStock(g.Key) >= g.Value)) && Do(RuleIds.LamXuong, Main, _data.CongTrinh[c.Loai].DoorAt(c.O)) && See($"làm {c.Loai}"));
+
+    private bool Feed() => Finished(Village).Where(c => Village.VatNuoi.Any(a => a.Chuong == c.Id && !a.DaAn && _data.VatNuoi[a.Loai].Foods().Any(f => f.All(g => _sim.InStock(g.Key) >= g.Value)))).Any(c => Do(RuleIds.ChoAn, Main, _data.CongTrinh[c.Loai].DoorAt(c.O)));
 
     private bool Dig() => _data.BanDo[Village.BanDo].NenHoang.Where(n => Village.NenHoang.FirstOrDefault(p => p.O == n.O) is not { } dug
             || dug.Lop < _data.NenHoang[n.Loai].Lop.Count && !(_data.NenHoang[n.Loai].QuaDem && dug.NgayXongLop == _sim.State.Ngay))
@@ -212,24 +218,30 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         int saving = _toBuild.Take(KeepForBuildings).Sum(id => _data.CongTrinh[id].ChiPhi.Sum(c => boat.GetValueOrDefault(c.Key) * Math.Max(0, c.Value - Owned(c.Key))));
         bool Buy(string item) => _sim.State.Xu - saving >= boat[item] * _data.Thuyen.LotOf(_data.Mon[item])
             && _sim.Execute(new BuyItem(item, _data.Thuyen.LotOf(_data.Mon[item]))) == Result.OK && See($"mua {item}");
+        // Có sẵn nhiều hơn phần mọi thứ sắp dựng cần thì khỏi mua.
+        bool IsSpare(string item, int amount) => _sim.InStock(item) >= amount + _toBuild.Sum(id => _data.CongTrinh[id].ChiPhi.GetValueOrDefault(item));
 
         foreach (string liked in _data.DanLang.Values.SelectMany(d => d.Thich ?? []).Where(boat.ContainsKey).Distinct())
             for (int i = 0; i < TreatsPerTrip; i++) Buy(liked);
         for (int i = 0; i < TreatsPerTrip; i++)
-            foreach (string id in _data.CanBang.DungDuoc.Where(id => _data.CongTrinh[id] is { SoDem: 0 } def && def.ChiPhi.Keys.All(boat.ContainsKey)))
-                if (_data.CongTrinh[id].ChiPhi.Keys.All(Buy)) _toBuild.Insert(0, id);
+            foreach (string id in _data.CanBang.DungDuoc.Where(id => _data.CongTrinh[id] is { SoDem: 0 } def && def.CapLang <= _sim.Level && def.ChiPhi.Keys.All(boat.ContainsKey)))
+                if (_data.CongTrinh[id].ChiPhi.All(cost => IsSpare(cost.Key, cost.Value) || Buy(cost.Key))) _toBuild.Insert(0, id);
     }
 
     /// <summary>Gom món còn thiếu cho công trình kế tiếp, rồi các công trình sau nữa tùy người chơi tính xa tới đâu.</summary>
     private bool Gather()
     {
         for (int ahead = 1; ahead <= style.PlansAhead; ahead++)
-            foreach (string item in Shortage(ahead).Keys)
+            foreach (string item in Shortage(ahead).Keys.Concat(ahead == style.PlansAhead ? ForWorkshops() : []))
                 foreach (TaiNguyen resource in _data.TaiNguyen.Values.Where(r => r.Ra.ContainsKey(item)))
                     foreach (TrangThaiVung region in _sim.State.Vung.OrderBy(v => v != _sim.Region))
                         if (Nearest(region, resource).Any(t => Do(resource.Viec, region.VungId, t))) return true;
         return false;
     }
+
+    /// <summary>Nguyên liệu nhặt ngoài đất được mà xưởng đang thiếu cho một ngày làm, như đất sét cho lò gạch.</summary>
+    private IEnumerable<string> ForWorkshops() => Finished(Village).Select(c => _data.CongTrinh[c.Loai].CheBien).OfType<CheBien>()
+        .SelectMany(work => work.CongThuc.SelectMany(r => r.Vao).Where(g => Owned(g.Key) < g.Value * work.SoMe)).Select(g => g.Key).Distinct();
 
     /// <summary>Cua ốc: gần trước, hết vùng này thì sang vùng kia.</summary>
     private bool Catch() => Hand == null && _sim.State.Vung.OrderBy(v => v != _sim.Region).Any(region =>

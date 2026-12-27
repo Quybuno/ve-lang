@@ -84,6 +84,9 @@ public enum Result
     /// <summary>Việc này cần một công cụ chưa có, xem <see cref="ISimulation.MissingTool"/>.</summary>
     THIEU_CONG_CU,
 
+    /// <summary>Đứng ở cửa xưởng mà kho không đủ nguyên liệu cho mẻ nào.</summary>
+    THIEU_NGUYEN_LIEU,
+
     /// <summary>Tay đang ôm hàng nên chưa câu được.</summary>
     TAY_BAN,
 
@@ -191,6 +194,10 @@ public sealed record MoneyChanged(int Amount) : IGameEvent;
 
 /// <summary>Một con vật vừa được ăn, dù ai cho.</summary>
 public sealed record AnimalFed(int Id) : IGameEvent;
+
+/// <summary>Xưởng này vừa bắt đầu làm, dù ai làm.</summary>
+/// <param name="ItemId">Món chính sáng mai sẽ có.</param>
+public sealed record WorkshopStarted(int BuildingId, string ItemId, int Batches) : IGameEvent;
 
 /// <summary>Con vật mới về chuồng.</summary>
 public sealed record AnimalArrived(string AnimalId, int CoopId) : IGameEvent;

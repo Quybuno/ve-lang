@@ -12,7 +12,7 @@ public readonly record struct Pose(string Kind, Tile Toward, bool Seated = false
 /// Việc vặt lúc rảnh trong giờ làm và chỗ ngồi khi tối tụ họp. Chỉ để nhìn: không sinh hàng, không giữ trạng thái riêng, chỗ đứng
 /// suy từ ngày và giờ nên lưu rồi nạp vẫn như cũ.
 /// </summary>
-internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung state, VillageMap map, StorageSystem storage, AnimalSystem animals)
+internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung state, VillageMap map, StorageSystem storage, AnimalSystem animals, WorkshopSystem workshops)
 {
     /// <summary>Chỉ ghé nói chuyện với người đứng gần chỗ mình làm, để có việc thật thì về kịp.</summary>
     private const int NearbyTiles = 6;
@@ -40,7 +40,7 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
             {
                 if (FieldEdge(turn) is var (edge, crop)) return (edge, new Pose(chore.Dang, crop));
             }
-            else if (Anchor(chore.Gan) is { } anchor && Spot(v, anchor, turn) is { } spot) return (spot, new Pose(chore.Dang, anchor));
+            else if (Anchor(chore.Gan, v) is { } anchor && Spot(v, anchor, turn) is { } spot) return (spot, new Pose(chore.Dang, anchor));
         }
         return null;
     }
@@ -70,7 +70,12 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
         .OrderBy(o => Distance(o.O, v.O)).Select(o => (Pose?)new Pose(RuleIds.TanGau, o.O, Seated: true)).FirstOrDefault();
 
     /// <summary>Nơi làm việc vặt; id này là loại nơi, không phải công trình cụ thể.</summary>
-    private Tile? Anchor(string place) => place == RuleIds.GanKho ? storage.FirstDoor() : animals.CoopDoors().Select(t => (Tile?)t).FirstOrDefault();
+    private Tile? Anchor(string place, TrangThaiDanLang v) => place switch
+    {
+        RuleIds.GanKho => storage.FirstDoor(),
+        RuleIds.GanXuong => workshops.DoorFor(v.Loai),
+        _ => animals.CoopDoors().Select(t => (Tile?)t).FirstOrDefault(),
+    };
 
     /// <summary>Lượt nào cũng sang một ô khác lượt trước. Thứ tự các ô xáo lại mỗi ngày.</summary>
     private Tile? Spot(TrangThaiDanLang v, Tile anchor, int turn)

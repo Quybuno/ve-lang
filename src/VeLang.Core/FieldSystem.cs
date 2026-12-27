@@ -13,10 +13,18 @@ internal sealed class FieldSystem(GameData data, TrangThaiNguoiChoi player, Tran
     /// <summary>Có hạt hợp với ô này, nhưng chưa tới mùa của nó.</summary>
     public bool HasSeedForLater(Tile t) => LacksSeed(t) && player.TuiList.Exists(s => data.CropFrom(s.Mon) is { } crop && crop.Ngap == map.GroundAt(t).Ngap);
 
-    /// <summary>Gieo hạt đang chọn; hạt đó không hợp ô này thì gieo hạt hợp đầu tiên trong túi.</summary>
+    /// <summary>Gieo hạt đang chọn; hạt đó không hợp ô này thì gieo hạt hợp đầu tiên trong túi. Có trâu kéo cày thì được cả luống.</summary>
     public void Sow(Tile t)
     {
         string seed = SeedFor(t)!;
+        Plant(t, seed);
+        int extra = state.VatNuoiList.Where(a => a.DaAn).Select(a => data.VatNuoi[a.Loai].CayThem).DefaultIfEmpty(0).Max();
+        foreach (Tile side in BesideInFront(t, extra))
+            if (CanSow(side) && SeedFor(side) == seed) Plant(side, seed);
+    }
+
+    private void Plant(Tile t, string seed)
+    {
         bag.Take(seed, 1);
         state.RuongList.Add(new TrangThaiRuong(t, data.CropFrom(seed)!.Id, lon: 0, daTuoi: false));
     }
@@ -28,7 +36,7 @@ internal sealed class FieldSystem(GameData data, TrangThaiNguoiChoi player, Tran
     {
         TrangThaiRuong crop = CropAt(t)!;
         Cay def = data.Cay[crop.Cay];
-        if (def.MocLaiSau is { } nights && calendar.IsInSeason(def)) (crop.Lon, crop.DaTuoi) = (def.SoDemChin - nights, false);
+        if (def.MocLaiSau is { } nights && calendar.IsInSeason(def)) (crop.Lon, crop.DaTuoi, crop.DaBon) = (def.SoDemChin - nights, false, false);
         else state.RuongList.Remove(crop);
         storage.Drop(def.Ra, t);
     }
@@ -51,10 +59,31 @@ internal sealed class FieldSystem(GameData data, TrangThaiNguoiChoi player, Tran
     public void Water(Tile t)
     {
         WaterOnly(t);
+        foreach (Tile side in BesideInFront(t, ExtraTilesAt(t)))
+            if (CanWater(side)) CropAt(side)!.DaTuoi = true;
+    }
+
+    /// <summary>Cây còn non, hôm nay chưa bón, và trong túi có phân.</summary>
+    public bool CanFertilize(Tile t) => data.CanBang.PhanBon is { } dung && bag.Has(dung) && CropAt(t) is { DaBon: false } crop && !IsRipe(crop);
+
+    /// <summary>Bón một lần thì cây lớn ngay bằng một đêm.</summary>
+    public void Fertilize(Tile t)
+    {
+        bag.Take(data.CanBang.PhanBon!, 1);
+        TrangThaiRuong crop = CropAt(t)!;
+        crop.Lon++;
+        crop.DaBon = true;
+    }
+
+    /// <summary>Các ô hai bên ô này, trải ngang trước mặt người chơi, mỗi bên chừng đó ô.</summary>
+    private IEnumerable<Tile> BesideInFront(Tile t, int each)
+    {
         (int dx, int dy) = player.Huong is Huong.Len or Huong.Xuong ? (1, 0) : (0, 1);
-        for (int i = ExtraTilesAt(t); i > 0; i--)
-            foreach (Tile side in (Tile[])[new(t.X - i * dx, t.Y - i * dy), new(t.X + i * dx, t.Y + i * dy)])
-                if (CanWater(side)) CropAt(side)!.DaTuoi = true;
+        for (int i = each; i > 0; i--)
+        {
+            yield return new Tile(t.X - i * dx, t.Y - i * dy);
+            yield return new Tile(t.X + i * dx, t.Y + i * dy);
+        }
     }
 
     /// <summary>Tưới đúng một ô, có giếng gần đó cũng vậy.</summary>
@@ -66,7 +95,7 @@ internal sealed class FieldSystem(GameData data, TrangThaiNguoiChoi player, Tran
         foreach (TrangThaiRuong crop in state.RuongList)
         {
             if ((crop.DaTuoi || IsWetAnyway(crop.O)) && !IsRipe(crop)) crop.Lon++;
-            crop.DaTuoi = false;
+            (crop.DaTuoi, crop.DaBon) = (false, false);
         }
     }
 
@@ -76,8 +105,8 @@ internal sealed class FieldSystem(GameData data, TrangThaiNguoiChoi player, Tran
     /// <summary>Hạt sẽ gieo xuống ô này, null nếu không có hạt nào hợp.</summary>
     public string? SeedFor(Tile t) => bag.Pick(item => data.CropFrom(item) is { } crop && crop.Ngap == map.GroundAt(t).Ngap && calendar.IsInSeason(crop));
 
-    /// <summary>Hôm nay mưa, hoặc ruộng ngập sẵn: khỏi tưới.</summary>
-    private bool IsWetAnyway(Tile t) => calendar.IsRaining || map.GroundAt(t).Ngap;
+    /// <summary>Hôm nay mưa, ruộng ngập sẵn, hoặc có mương dẫn nước tới: khỏi tưới.</summary>
+    private bool IsWetAnyway(Tile t) => calendar.IsRaining || map.GroundAt(t).Ngap || map.IsIrrigated(t);
 
     /// <summary>Tưới ô này thì mỗi bên được thêm mấy ô, nhờ giếng rộng nước nhất có ô này trong tầm.</summary>
     private int ExtraTilesAt(Tile t) => state.CongTrinhList
