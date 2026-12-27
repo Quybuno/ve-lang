@@ -113,10 +113,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 24
 
 [node name="Storage" type="PanelContainer" parent="Hud"]
+custom_minimum_size = Vector2(272, 0)
 offset_left = 1588.0
 offset_top = 176.0
 offset_right = 1860.0
 offset_bottom = 176.0
+grow_horizontal = 0
 
 [node name="Rows" type="VBoxContainer" parent="Hud/Storage"]
 layout_mode = 2

@@ -1,14 +1,7 @@
 // Hình của Mốc 3, vẽ hẳn bằng mã: cá, cua, ốc, cần câu, phao, biển gỗ, chậu hoa, ghế, và công cụ trên tay khi làm việc.
 // Chạy: node tools/hinh/moc3.js, rồi mở Godot để nhập hình. Chỉ ghi những tệp có tên ở dưới, không đụng hình nào khác.
-const P = require('./png.js'), M = require('./mau.js'), path = require('path'), O = M.vien[0], S = M.stone, G = M.go;
+const P = require('./png.js'), M = require('./mau.js'), { from, outline, levels, sheet, seedBag } = require('./khung.js'), path = require('path'), O = M.vien[0], S = M.stone, G = M.go;
 const save = (p, n) => p.save(path.join(__dirname, '../../game/art', n + '.png'));
-
-// Vẽ từ chữ: mỗi ký tự một điểm ảnh, dấu chấm là trống.
-const from = (rows, colors) => { const p = new P(Math.max(...rows.map(r => r.length)), rows.length); rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') p.set(x, y, c === '#' ? O : colors[c]); })); return p; };
-// Viền 1 px quanh mọi thứ đã vẽ.
-const outline = p => { const o = new P(p.w, p.h).put(p, 0, 0); for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (!p.get(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => p.get(x + a, y + b))) o.set(x, y, O); return o; };
-// Bốn mức của đống hàng cạnh nhau: mỗi mức là danh sách góc trên trái của từng con, vẽ từ sau ra trước.
-const levels = (one, places) => { const s = new P(64, 16); places.forEach((list, i) => list.forEach(([x, y]) => s.put(one, i * 16 + x, y))); return s; };
 
 // Cá: đầu quay trái. d lưng, m thân, l bụng, e mắt, f vây.
 const FISH = {
@@ -103,8 +96,6 @@ const H = M.laHa;
 const shrimp = from(['#......##.', '.#.####bb#', '..#abab#c#', '.#abab##..', '#ea##.....', '.##.......'], { a: M.ngoi[4], b: M.ngoi[5], c: M.ngoi[3], e: M.vien[0] });
 save(levels(shrimp, [[[3, 10]], [[0, 10], [6, 9]], [[0, 10], [6, 10], [3, 6]], [[0, 10], [6, 10], [0, 6], [6, 5], [3, 2]]]), 'mon.tom');
 
-// Cây ngoài ruộng: mỗi hình một khung 16 px, lá viền bằng bậc tối của dải lá như các cây khác.
-const sheet = (columns, h, draw) => { const s = new P(columns * 16, h); for (let c = 0; c < columns; c++) { const f = new P(16, h); draw(c, f); s.put(f, c * 16, 0); } return s; };
 const LEAVES = { a: H[1], b: H[2], c: H[3], d: H[4], e: H[5] };
 
 // Rau muống trên ruộng nước, bốn hình: mới cấy, gốc vừa cắt, đang lên, cắt được. Lá hình mũi tên, có gợn nước dưới gốc.
@@ -129,12 +120,7 @@ save(levels(melon, [[[3, 8]], [[0, 8], [6, 8]], [[0, 8], [6, 8], [3, 3]], [[0, 8
 // Mớ rau muống buộc lạt.
 const bunch = from(['.##.##.##.', '#cb#bc#cb#', '#bcbcbbcb#', '.#bbabbb#.', '..#tttt#..', '..#dede#..', '.#dedede#.', '..######..'], { a: H[1], b: H[3], c: H[4], t: M.treKho[4], d: H[2], e: H[5] });
 save(levels(bunch, [[[3, 8]], [[0, 8], [6, 8]], [[0, 8], [6, 8], [3, 4]], [[0, 8], [6, 8], [0, 3], [6, 3], [3, 0]]]), 'mon.rau_muong');
-// Túi hạt: dùng lại túi hạt đậu, đổi màu miếng vải dán.
-for (const [id, patch, seed] of [['hat_rau_muong', H[3], H[4]], ['hat_dua_hau', M.ngoi[3], M.vien[0]]]) {
-  const p = P.load(path.join(__dirname, '../../game/art/mon.hat_dau_nanh.png')), green = ['#96C480', '#639A64'];
-  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const i = green.indexOf(p.get(x, y)); if (i >= 0) p.set(x, y, [patch, seed][i]); }
-  save(p, 'mon.' + id);
-}
+for (const [id, patch, seed] of [['hat_rau_muong', H[3], H[4]], ['hat_dua_hau', M.ngoi[3], M.vien[0]]]) save(seedBag(patch, seed), 'mon.' + id);
 
 const art = n => P.load(path.join(__dirname, '../../game/art', n + '.png')), may = art('co_may'), FW = 24, FH = 32;
 // Đội nón của cô Mây lên một khung hình người. Nâng nón lên cho hở mặt, và bỏ bớt hai hàng giữa nón để người không cao thêm.

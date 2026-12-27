@@ -29,6 +29,9 @@ internal sealed class VillagerSystem(
     public bool IsHome(TrangThaiDanLang v) =>
         !v.MoiVe && v.Viec == null && v.BuocDi == 0 && Doing(v) == RuleIds.ONha && v.O == HomeDoor(v);
 
+    /// <summary>Chỗ người này ngồi lúc nghỉ.</summary>
+    public Tile RestingSeat(TrangThaiDanLang v) => chores.RestingSeat(v);
+
     public Pose? PoseOf(TrangThaiDanLang v)
     {
         if (v.MoiVe || v.Viec != null || v.BuocDi != 0 || v.OToi != v.O || v.NoiChuyen != null || WelcomeSpot(v) != null) return null;
@@ -126,7 +129,7 @@ internal sealed class VillagerSystem(
             RuleIds.ChamVatNuoi => FreeTimeChore(v, RuleIds.ChamVatNuoi)?.Place ?? CoopToVisit(v.O) ?? v.O,
             RuleIds.LamRuong => farm.NextTile(v.O) ?? FreeTimeChore(v, RuleIds.LamRuong)?.Place ?? storage.FirstDoor() ?? v.O,
             RuleIds.TuHop => chores.GatheringSeat(v),
-            RuleIds.Nghi => data.BanDo[state.BanDo].ChoNghi.TryGetValue(v.Loai, out Tile seat) ? seat : data.BanDo[state.BanDo].DiemNghi,
+            RuleIds.Nghi => chores.RestingSeat(v),
             _ => HomeDoor(v),
         };
 

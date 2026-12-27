@@ -1,0 +1,32 @@
+{
+  "id": "anh_doan",
+  "ve_khi": {"cong_trinh": "kho_chung", "thu_tu": 4},
+  "thich": ["ca_ro", "ca_me", "ca_bong"],
+  "thich_gan": "kho_chung",
+  "lich": [
+    {"tu": "06:00", "lam": "lam_viec"},
+    {"tu": "11:00", "lam": "nghi"},
+    {"tu": "13:00", "lam": "lam_viec"},
+    {"tu": "17:00", "lam": "tu_hop"},
+    {"tu": "20:00", "lam": "o_nha"}
+  ],
+  "lich_mua": [
+    {"tu": "06:00", "lam": "lam_viec"},
+    {"tu": "11:00", "lam": "nghi"},
+    {"tu": "13:00", "lam": "lam_viec"},
+    {"tu": "17:00", "lam": "o_nha"}
+  ],
+  "viec_vat": [{"dang": "quet_san", "gan": "kho"}, {"dang": "noi_chuyen", "gan": "nguoi"}, {"dang": "cham_ruong", "gan": "ruong"}],
+  "loi": [
+    {"id": "thu_ganh_lua", "khi": {"trong_mua": "thu", "tu_ngay": 36, "den_ngay": 37}},
+    {"id": "mua", "khi": {"mua": true}},
+    {"id": "gan_kho", "khi": {"gan_thu_thich": true}},
+    {"id": "than_vac_thue", "khi": {"than_thiet": 1}},
+    {"id": "than_o_lai", "khi": {"than_thiet": 2}},
+    {"id": "quan_nuoc", "khi": {"co_cong_trinh": "quan_nuoc"}},
+    {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},
+    {"id": "gom_chuyen"},
+    {"id": "thich_ca"},
+    {"id": "ve_lang"}
+  ]
+}

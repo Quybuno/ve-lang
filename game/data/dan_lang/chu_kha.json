@@ -22,6 +22,7 @@
   "tang": [{"cong_cu": "can_cau", "sau_ngay": 2}],
   "loi": [
     {"id": "ha_ranh_trua", "khi": {"trong_mua": "ha", "tu_ngay": 18, "den_ngay": 19}},
+    {"id": "thu_phoi_bao", "khi": {"trong_mua": "thu", "tu_ngay": 31, "den_ngay": 32}},
     {"id": "dang_dung", "khi": {"dang_dung": true}},
     {"id": "mua", "khi": {"mua": true}},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},
@@ -29,6 +30,7 @@
     {"id": "than_nghe_moc", "khi": {"than_thiet": 1}},
     {"id": "than_cai_ban", "khi": {"than_thiet": 2}},
     {"id": "ha_go_kho", "khi": {"trong_mua": "ha"}},
+    {"id": "thu_trat_vach", "khi": {"trong_mua": "thu"}},
     {"id": "thich_go"},
     {"id": "quang_ganh"},
     {"id": "ganh_hang"},
