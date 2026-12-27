@@ -13,6 +13,8 @@ namespace VeLang.Game;
 /// </summary>
 public partial class StandingView : Node2D
 {
+    private const int StockKindsShown = 3, ProgressWidth = 32;
+    private static readonly Vector2I ScreenMargin = new(3, 4);
     private const int DoorWidth = 8, DoorHeight = 10, DoorwayHeight = 17, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
 
     /// <summary>Hình công cụ và cần câu: tay cầm ở giữa khung. Tay cao hơn chân chừng này, lệch sang bên cho khỏi che mặt.</summary>
@@ -64,6 +66,9 @@ public partial class StandingView : Node2D
 
     /// <summary>Chậu hoa đứng cách giữa cửa chừng này.</summary>
     private const int FlowerPx = 13;
+
+    /// <summary>Ngày hội: quầng sáng quanh đèn, đuôi dây kéo co thò ra sau người cuối, đèn cầm lệch sang bên chừng này.</summary>
+    private const int GlowPx = 22, RopeTail = 8, HeldSide = 8;
 
     /// <summary>Khóa của người chơi trong <c>mau_tam.json</c> và <c>res://art</c>.</summary>
     public const string PlayerKey = "nguoi_choi", HostKey = "chu_lang";
@@ -187,6 +192,7 @@ public partial class StandingView : Node2D
             if (IsFlat(c)) DrawBuilding(c);
         _pileFeet.Clear();
         foreach (IGrouping<Tile, TrangThaiDong> piles in _sim.Region.Dong.GroupBy(d => d.O)) DrawPiles(piles.Key, [.. piles]);
+        DrawOwnStocks();
 
         List<(float Foot, Action Draw)> standing = [];
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
@@ -197,6 +203,7 @@ public partial class StandingView : Node2D
         AddBoat(standing);
         AddAnimals(standing);
         AddFlowers(standing);
+        AddFestival(standing);
         foreach (TrangThaiDanLang v in _sim.Region.DanLang)
             if (!_sim.IsHome(v)) AddVillager(standing, v);
         foreach ((int i, TrangThaiBanChoi b) in (_sim.State.BanChoi ?? []).Index())
@@ -215,6 +222,7 @@ public partial class StandingView : Node2D
         foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
             if (_smoke.RisesFrom(c, HasPeople(c))) _smoke.Draw(this, _pictures.Find("khoi_bep"), c.Id, WithRoof(c), Color("khoi_bep"));
+        foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh) DrawProgress(c);
         // Hàng đang nảy ở trên không nên không ai che.
         foreach ((TrangThaiDong pile, Vector2 offset) in _motion.Flying(_part)) DrawLoad(pile.Mon, _pileFeet[pile.Id] + offset);
     }
@@ -232,8 +240,11 @@ public partial class StandingView : Node2D
     private void AddTrees(List<(float, Action)> standing)
     {
         VillageMap map = _sim!.Map;
-        for (int y = 0; y < map.Rows; y++)
-            for (int x = 0; x < map.Cols; x++)
+        // Bản đồ rộng có hàng nghìn bụi cây, nên chỉ xét phần đang thấy và chừng một cây quanh đó.
+        Transform2D toMap = GetViewport().GetCanvasTransform().AffineInverse();
+        Vector2I first = (Vector2I)(toMap * Vector2.Zero / WorldView.TilePx).Floor() - ScreenMargin, last = (Vector2I)(toMap * GetViewportRect().Size / WorldView.TilePx).Ceil() + ScreenMargin;
+        for (int y = Math.Max(0, first.Y); y < Math.Min(map.Rows, last.Y); y++)
+            for (int x = Math.Max(0, first.X); x < Math.Min(map.Cols, last.X); x++)
                 if (map.ResourceAt(new Tile(x, y)) is { } resource && (!resource.Di || _pictures.Find(resource.Id) is { } picture && !Pictures.IsFlat(picture)))
                     AddThing(standing, new Vector2(x + 0.5f, y + 1) * WorldView.TilePx + _motion.ShakeAt(new Tile(x, y)), resource.Id, WorldView.TilePx);
     }
@@ -388,8 +399,57 @@ public partial class StandingView : Node2D
             load = null;
         }
         AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, load,
-            work: pose is { } p && IsWork(p) ? SwingOf(p.Kind, facing, stride) : null, seated: pose is { Seated: true });
+            work: pose is not { } p || !IsWork(p) ? null : p.Kind == RuleIds.KeoCo ? new Swing(p.Kind, new Vector2(TugSway(), 0), Hit: false) : SwingOf(p.Kind, facing, stride), seated: pose is { Seated: true });
+        if (_sim!.Festival?.Now?.Cam is { } held && _sim.IsCelebrating(v) && _pictures.Find($"hoi.{held}") is { } lantern)
+        {
+            Vector2 foot = center + new Vector2(0, _feetPx);
+            standing.Add((foot.Y, () => Pictures.DrawStanding(this, lantern, (foot + new Vector2(facing == Huong.Trai ? -HeldSide : HeldSide, -HandHeight + Mathf.Sin((_steps + stride) / 14f))).Round(), Colors.White)));
+        }
     }
+
+    /// <summary>Đồ bày của ngày hội. Tối thì dưới mỗi ngọn đèn có một quầng sáng, nằm sát đất nên không phủ lên ai.</summary>
+    private void AddFestival(List<(float, Action)> standing)
+    {
+        if (_sim!.Festival is not { } festival) return;
+        bool lit = _data.CanBang.TimeAt(_sim.State.BuocTrongNgay) >= _data.CanBang.GioLenDen;
+        foreach ((int i, ThingOnShow thing) in festival.Things.Index())
+        {
+            Vector2 foot = new Vector2(thing.Tile.X + 0.5f, thing.Tile.Y + 1) * WorldView.TilePx;
+            // Thả trên mặt nước thì mỗi ngọn lệch một chỗ và trôi nhẹ.
+            if (thing.Def.Tren) foot = (foot + new Vector2(i * 5 % 13 - 6 + Mathf.Sin(_steps / 90f + i), i * 3 % 7 - 1 + Mathf.Sin(_steps / 60f + i))).Round();
+            if (lit && thing.Def.Sang) DrawGlow(foot - new Vector2(0, 2), thing.Def.Tren ? GlowPx / 2 : GlowPx, i);
+            AddThing(standing, foot, $"hoi.{thing.Def.Hinh}", LoadPx);
+        }
+        AddRope(standing);
+    }
+
+    /// <summary>Hai vòng phẳng màu, chập chờn rất nhẹ.</summary>
+    private void DrawGlow(Vector2 center, int size, int offset)
+    {
+        float radius = size + (_steps / 12 + offset) % 3;
+        DrawSetTransform(center, 0, new Vector2(1, 0.6f));
+        DrawCircle(Vector2.Zero, radius, new Color(Color("cua_so_sang"), 0.16f));
+        DrawCircle(Vector2.Zero, radius * 0.6f, new Color(Color("cua_so_sang"), 0.2f));
+        DrawSetTransform(Vector2.Zero);
+    }
+
+    /// <summary>Dây kéo co nối từ người đầu tới người cuối của hàng, nhích qua nhích lại, giữa dây buộc một dải đỏ.</summary>
+    private void AddRope(List<(float, Action)> standing)
+    {
+        TrangThaiDanLang[] pulling = [.. _sim!.Region.DanLang.Where(v => _sim.PoseOf(v) is { Kind: RuleIds.KeoCo })];
+        if (pulling.Length < 2) return;
+        float y = CenterOf(pulling[0].O).Y + _feetPx - HandHeight;
+        Vector2 from = new(CenterOf(pulling.MinBy(v => v.O.X)!.O).X - RopeTail, y), to = new(CenterOf(pulling.MaxBy(v => v.O.X)!.O).X + RopeTail, y);
+        float sway = TugSway();
+        standing.Add((y + HandHeight + 0.1f, () =>
+        {
+            DrawLine(from + new Vector2(sway, 0), to + new Vector2(sway, 0), Color("day_thung"), 2);
+            DrawRect(new Rect2(((from + to) / 2 + new Vector2(sway - 1, -1)).Round(), 3, 6), Color("hoa"));
+        }));
+    }
+
+    /// <summary>Dây co đang lệch về bên nào, tính bằng px. Không bên nào thắng.</summary>
+    private float TugSway() => Mathf.Round(3 * Mathf.Sin(_steps / 40f) + Mathf.Sin(_steps / 11f));
 
     /// <summary>Kho đã lên bậc thì dân chở bằng xe, hàng nằm trên xe: xe đẩy đi trước người, xe trâu theo sau.</summary>
     private void AddCart(List<(float, Action)> standing, Vector2 center, Huong facing, string load)
@@ -684,6 +744,33 @@ public partial class StandingView : Node2D
             // Từ nửa bề ngang khi còn ít tới gần đầy khi đạt ngưỡng cao nhất.
             else DrawSquare(center, width * (3 + 4f * level / _data.CanBang.BacDong.Count) / 8, ItemColor(piles[i].Mon));
         }
+    }
+
+    /// <summary>Hàng riêng của người chơi máy chất ở một ô trên đất của họ: ba món nhiều nhất, xếp cạnh nhau.</summary>
+    private void DrawOwnStocks()
+    {
+        if (!_data.HasBed(_data.BanDo[_sim!.Region.BanDo])) return;
+        foreach (TrangThaiBanChoi b in _sim.State.BanChoi ?? [])
+        {
+            if (b.Kho is not { } stock || _data.BanChoi.PlotOf(b.Id) is not { } plot) continue;
+            KeyValuePair<string, int>[] most = [.. stock.OrderByDescending(s => s.Value).Take(StockKindsShown)];
+            for (int i = 0; i < most.Length; i++)
+            {
+                Vector2 foot = new((plot.Kho.X + (i + 1f) / (most.Length + 1)) * WorldView.TilePx, (plot.Kho.Y + 1) * WorldView.TilePx);
+                int level = _data.CanBang.StackHeight(most[i].Value);
+                if (_pictures.Find($"mon.{most[i].Key}") is { } picture) Pictures.DrawItem(this, picture, foot.Round(), level);
+                else DrawSquare(foot - new Vector2(0, WorldView.TilePx / 2f), 4 + level, ItemColor(most[i].Key));
+            }
+        }
+    }
+
+    /// <summary>Thanh nhỏ trên công trình còn dở: người chơi máy đã đóng được mấy phần của nấc này.</summary>
+    private void DrawProgress(TrangThaiCongTrinh c)
+    {
+        if (c.Cong is not { } done) return;
+        Rect2 roof = WithRoof(c), bar = new(new Vector2(roof.GetCenter().X - ProgressWidth / 2f, roof.Position.Y - 5).Round(), new Vector2(ProgressWidth, 4));
+        DrawRect(bar, new Color("#2A1A12"));
+        DrawRect(new Rect2(bar.Position + Vector2.One, new Vector2((ProgressWidth - 2f) * done / _data.BanChoi.CongMoiNac, 2)), new Color("#FFD65A"));
     }
 
     private void DrawSquare(Vector2 center, float size, Color color) => DrawRect(new Rect2(center - new Vector2(size, size) / 2, size, size), color);

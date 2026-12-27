@@ -29,7 +29,11 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
     protected Tile Standing => new((int)Math.Floor(_sim.State.NguoiChoi.X), (int)Math.Floor(_sim.State.NguoiChoi.Y));
 
     protected int Distance(Tile t) => Math.Abs(t.X - Standing.X) + Math.Abs(t.Y - Standing.Y);
-    protected IEnumerable<TrangThaiCongTrinh> Finished(TrangThaiVung region) => region.CongTrinh.Where(c => _data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
+    protected IEnumerable<TrangThaiCongTrinh> Finished(TrangThaiVung region) => region.CongTrinh.Where(c => c.Chu == null && _data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
+
+    /// <summary>Đất của người chơi máy tự lập, không phải việc của người chơi.</summary>
+    private bool IsNeighbours(TrangThaiVung region, Tile t) => region == Village && _sim.State.BanChoi != null && _data.BanChoi.Dat.Any(d => d.Khu.Contains(t));
+
     protected IEnumerable<TrangThaiCongTrinh> Yards() => Finished(Village).Where(c => _data.CongTrinh[c.Loai].Phoi != null);
     protected IEnumerable<TrangThaiCongTrinh> Storages(string item) => Finished(Village).Where(c => c.Ton is { } stock
         && _data.CongTrinh[c.Loai].Kho!.Loai.Contains(_data.Mon[item].Loai) && stock.Values.Sum() < _data.CongTrinh[c.Loai].Kho!.SucChua);
@@ -42,10 +46,10 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
     };
 
     /// <summary>Các đống nhặt được: hàng đang phơi thì để yên.</summary>
-    protected IEnumerable<TrangThaiDong> Piles(TrangThaiVung region) => region.Dong.Where(d =>
+    protected IEnumerable<TrangThaiDong> Piles(TrangThaiVung region) => region.Dong.Where(d => !IsNeighbours(region, d.O)).Where(d =>
         _data.Mon[d.Mon].Loai != RuleIds.DoUot || !Yards().Any(c => region == Village && _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(d.O)));
 
-    protected TrangThaiRuong[] Crops() => [.. Village.Ruong.OrderBy(c => c.O.Y).ThenBy(c => c.O.Y % 2 == 0 ? c.O.X : -c.O.X)];
+    protected TrangThaiRuong[] Crops() => [.. Village.Ruong.Where(c => !IsNeighbours(Village, c.O)).OrderBy(c => c.O.Y).ThenBy(c => c.O.Y % 2 == 0 ? c.O.X : -c.O.X)];
     protected bool IsRipe(TrangThaiRuong crop) => crop.Lon >= _data.Cay[crop.Cay].SoDemChin;
     protected int InBag(string item) => _sim.State.NguoiChoi.Tui.Where(s => s.Mon == item).Sum(s => s.So);
     protected string? Collector(string item) => _data.DanLang.Values.FirstOrDefault(d => d.NhanDoCu?.Contains(item) == true)?.Id;
@@ -53,7 +57,7 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
     protected IEnumerable<Tile> FreeFields(bool flooded)
     {
         BanDo map = _data.BanDo[Village.BanDo];
-        return map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => _data.GroundOf(map.Nen[t.Y][t.X], _sim.Season) is { Gieo: true } ground && ground.Ngap == flooded
+        return map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => _data.GroundOf(map.Nen[t.Y][t.X], _sim.Season) is { Gieo: true } ground && ground.Ngap == flooded && !IsNeighbours(Village, t)
             && !Village.Ruong.Any(c => c.O == t) && !Village.Dong.Any(d => d.O == t));
     }
 

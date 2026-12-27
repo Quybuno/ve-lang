@@ -16,8 +16,11 @@ internal sealed class AccessSystem(GameData data, TrangThaiVung state, VillageMa
     {
         TrangThaiCongTrinh[] others = [.. state.CongTrinhList.Where(c => c != moving)];
         HashSet<Tile> closed = [.. blocked, .. others.SelectMany(c => data.CongTrinh[c.Loai].BlockedAt(c.O))];
-        IReadOnlyDictionary<Tile, int> reached = Paths.DistancesFrom(data.BanDo[state.BanDo].LoiVao, t => map.IsOpen(t) && !closed.Contains(t));
-        return Needed(others, oldSave).Concat(alsoNeeded).All(reached.ContainsKey);
+        bool IsOpen(Tile t) => map.IsOpen(t) && !closed.Contains(t);
+        Tile entrance = data.BanDo[state.BanDo].LoiVao;
+        if (!IsOpen(entrance)) return false;
+        int[,] steps = Paths.StepsTo(entrance, map.Cols, map.Rows, IsOpen);
+        return Needed(others, oldSave).Concat(alsoNeeded).All(t => map.Contains(t) && steps[t.X, t.Y] >= 0);
     }
 
     /// <summary>Ô luôn phải để trống: cửa, chỗ nghỉ, lối vào, lối sang vùng khác và ô từ vùng khác sang tới.</summary>

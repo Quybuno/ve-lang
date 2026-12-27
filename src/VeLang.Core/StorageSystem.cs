@@ -129,7 +129,7 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiNguo
 
     /// <summary>Mọi nơi dân làng mang món này tới được: kho nhận nó, hoặc sân phơi nếu nó còn ướt.</summary>
     public IEnumerable<TrangThaiCongTrinh> Destinations(string item) => Accepting(item).Concat(
-        state.CongTrinhList.Where(c => data.CongTrinh[c.Loai] is var def && def.Phoi?.ContainsKey(item) == true && def.IsFinished(c.DemDaQua)));
+        state.OfVillage.Where(c => data.CongTrinh[c.Loai] is var def && def.Phoi?.ContainsKey(item) == true && def.IsFinished(c.DemDaQua)));
 
     /// <summary>Chỗ còn hứa được cho một chuyến chở mới: trừ mọi chuyến đang đi lấy và đang gánh về.</summary>
     public int RoomToPromise(TrangThaiCongTrinh storage) => RoomIn(storage) - Coming(storage, job => job.ToPickUp());

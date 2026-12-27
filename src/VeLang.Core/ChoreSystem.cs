@@ -27,7 +27,7 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
     private int _shoresFor = -1;
 
     /// <summary>Các chỗ ngồi quanh nơi tụ họp, tính từ giữa ra, cách nhau một ô, ưu tiên ngồi thành hàng ngang.</summary>
-    private static readonly Tile[] SeatsFromCenter = [.. Around(new Tile(0, 0), 4).Where(t => (t.X + t.Y) % 2 == 0)
+    public static readonly Tile[] SeatsFromCenter = [.. Around(new Tile(0, 0), 4).Where(t => (t.X + t.Y) % 2 == 0)
         .OrderBy(t => Math.Abs(t.X) + 2 * Math.Abs(t.Y)).ThenBy(t => t.Y).ThenBy(t => t.X)];
 
     /// <summary>Lúc này rảnh thì đứng ở đâu, làm gì. Null nếu người này không có việc vặt nào làm được.</summary>
@@ -55,10 +55,13 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
         return null;
     }
 
+    /// <summary>Giữa chỗ cả làng hay tụ: trước quán, chưa có quán thì nơi nghỉ của làng.</summary>
+    public Tile GatheringPlace => TeaStallDoor() ?? data.BanDo[state.BanDo].DiemNghi;
+
     /// <summary>Mỗi người một chỗ trước quán, chưa có quán thì quanh nơi nghỉ của làng. Người ở làng lâu nhất ngồi giữa.</summary>
     public Tile GatheringSeat(TrangThaiDanLang v)
     {
-        Tile center = TeaStallDoor() ?? data.BanDo[state.BanDo].DiemNghi;
+        Tile center = GatheringPlace;
         int before = state.DanLangList.IndexOf(v);
         foreach (Tile offset in SeatsFromCenter)
             if (new Tile(center.X + offset.X, center.Y + offset.Y) is var seat && IsFree(seat) && before-- == 0) return seat;
@@ -71,12 +74,12 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
         : data.BanDo[state.BanDo].ChoNghi.TryGetValue(v.Loai, out Tile seat) ? seat : data.BanDo[state.BanDo].DiemNghi;
 
     /// <summary>Quán đang dựng dở thì chưa tính.</summary>
-    private Tile? TeaStallDoor() => state.CongTrinhList.Find(c => data.CongTrinh[c.Loai] is { TuHop: true } def && def.IsFinished(c.DemDaQua)) is { } stall
+    private Tile? TeaStallDoor() => state.OfVillage.FirstOrDefault(c => data.CongTrinh[c.Loai] is { TuHop: true } def && def.IsFinished(c.DemDaQua)) is { } stall
         ? data.CongTrinh[stall.Loai].DoorAt(stall.O) : null;
 
     /// <summary>Đang ngồi tụ họp mà có người ngồi gần thì hai người nói chuyện.</summary>
     public Pose? Chatting(TrangThaiDanLang v) => state.DanLangList
-        .Where(o => o != v && o.O == o.OToi && o.O == GatheringSeat(o) && Distance(o.O, v.O) <= TalkingTiles)
+        .Where(o => o != v && o.O == o.OToi && o.O == GatheringSeat(o) && CanTalk(o.O, v.O))
         .OrderBy(o => Distance(o.O, v.O)).Select(o => (Pose?)new Pose(RuleIds.TanGau, o.O, Seated: true)).FirstOrDefault();
 
     /// <summary>Nơi làm việc vặt; id này là loại nơi, không phải công trình cụ thể.</summary>
@@ -85,7 +88,7 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
         RuleIds.GanKho => storage.FirstDoor(),
         RuleIds.GanXuong => workshops.DoorFor(v.Loai),
         RuleIds.GanChuong => animals.CoopDoors().Select(t => (Tile?)t).FirstOrDefault(),
-        _ => state.CongTrinhList.Find(c => c.Loai == place && data.CongTrinh[place].IsFinished(c.DemDaQua)) is { } building ? data.CongTrinh[place].AccessAt(building.O) : null,
+        _ => state.OfVillage.FirstOrDefault(c => c.Loai == place && data.CongTrinh[place].IsFinished(c.DemDaQua)) is { } building ? data.CongTrinh[place].AccessAt(building.O) : null,
     };
 
     /// <summary>Lượt nào cũng sang một ô khác lượt trước. Thứ tự các ô xáo lại mỗi ngày.</summary>
@@ -138,8 +141,11 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
     private bool IsFree(Tile t) =>
         map.Contains(t) && map.IsWalkable(t) && !map.GroundAt(t).Gieo && map.ResourceAt(t) == null && !state.DongList.Exists(d => d.O == t);
 
-    private static IEnumerable<Tile> Around(Tile center, int range) =>
+    public static IEnumerable<Tile> Around(Tile center, int range) =>
         new TileSize(2 * range + 1, 2 * range + 1).TilesFrom(new Tile(center.X - range, center.Y - range));
 
-    private static int Distance(Tile a, Tile b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
+    /// <summary>Hai người ngồi ở hai ô này nghe được nhau.</summary>
+    public static bool CanTalk(Tile a, Tile b) => Distance(a, b) <= TalkingTiles;
+
+    public static int Distance(Tile a, Tile b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
 }

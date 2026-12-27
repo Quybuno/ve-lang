@@ -10,6 +10,7 @@ internal sealed class BuildingSystem(
     {
         CongTrinh def = Buildable(defId);
         if (def.CapLang > levels.LevelOf(state.LangId)) return Result.CHUA_DU_CAP;
+        if (IsOnPlot(def, origin)) return Result.VUONG;
         Result result = CheckGround(def, origin, moving: null);
         return result == Result.OK && !stock.Has(def.ChiPhi) ? Result.THIEU_VAT_LIEU : result;
     }
@@ -24,11 +25,38 @@ internal sealed class BuildingSystem(
         OnChanged(building);
     }
 
+    /// <summary>Người chơi máy đặt móng trên đất riêng. Vật liệu do họ tự trả, và không xét cấp làng.</summary>
+    public bool FitsFor(string defId, Tile origin) => CheckGround(Buildable(defId), origin, moving: null) == Result.OK;
+
+    /// <summary>Chỉ gọi khi <see cref="FitsFor"/>.</summary>
+    public TrangThaiCongTrinh PlaceFor(string owner, string defId, Tile origin)
+    {
+        TrangThaiCongTrinh building = new(game.IdKe++, defId, origin, demDaQua: 0, chu: owner);
+        state.CongTrinhList.Add(building);
+        OnChanged(building);
+        return building;
+    }
+
+    /// <summary>Đóng đục một lần. Đủ công thì công trình cao thêm một nấc ngay, không phải chờ qua đêm.</summary>
+    public void Hammer(TrangThaiCongTrinh c)
+    {
+        CongTrinh def = data.CongTrinh[c.Loai];
+        c.Cong = (c.Cong ?? 0) + 1;
+        if (c.Cong < data.BanChoi.CongMoiNac) return;
+        c.Cong = null;
+        c.DemDaQua++;
+        OnChanged(c);
+        if (def.KetTruyen && def.IsFinished(c.DemDaQua)) events.Add(new StoryCompleted(def.Id));
+    }
+
     public Result CheckMove(int buildingId, Tile origin)
     {
         TrangThaiCongTrinh building = Movable(buildingId);
-        return CheckGround(data.CongTrinh[building.Loai], origin, building);
+        CongTrinh def = data.CongTrinh[building.Loai];
+        return IsOnPlot(def, origin) ? Result.VUONG : CheckGround(def, origin, building);
     }
+
+    private bool IsOnPlot(CongTrinh def, Tile origin) => def.FootprintAt(origin).Any(t => game.IsOnPlot(data, state, t));
 
     /// <summary>Miễn phí, giữ nguyên số đêm đã dựng. Người đang ở trong nhà thì đi theo nhà.</summary>
     public void Move(int buildingId, Tile origin)
@@ -57,6 +85,7 @@ internal sealed class BuildingSystem(
             CongTrinh def = data.CongTrinh[c.Loai];
             if (def.IsFinished(c.DemDaQua)) continue;
             c.DemDaQua = c.DemDaQua + 1 >= help.NightsToBuild(def, state.LangId) ? def.SoDem : c.DemDaQua + 1;
+            c.Cong = null;
             OnChanged(c);
             if (def.KetTruyen && def.IsFinished(c.DemDaQua)) events.Add(new StoryCompleted(def.Id));
         }
@@ -94,7 +123,7 @@ internal sealed class BuildingSystem(
 
     private TrangThaiCongTrinh Movable(int buildingId)
     {
-        TrangThaiCongTrinh building = state.CongTrinhList.Find(c => c.Id == buildingId)
+        TrangThaiCongTrinh building = state.CongTrinhList.Find(c => c.Id == buildingId && c.Chu == null)
             ?? throw new ArgumentException($"Không có công trình {buildingId}.", nameof(buildingId));
         Buildable(building.Loai);
         return building;

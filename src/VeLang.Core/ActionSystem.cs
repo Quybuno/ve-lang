@@ -4,9 +4,10 @@ namespace VeLang.Core;
 
 /// <summary>Phím E, mục 3 của MILESTONE_1_PLAN.md: chọn việc, đếm thời gian, làm xong mới tính kết quả.</summary>
 /// <param name="ownSeconds">Mỗi việc mất mấy giây, thay cho <c>giay_lam</c> chung.</param>
+/// <param name="isNeighbours">Đất của người chơi máy: chỉ tưới giúp, nhặt lại hàng đã đặt xuống và chào hỏi, không gặt hay gieo hộ.</param>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
-    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds = null)
+    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours)
 {
     /// <summary>Người chơi là khách ở làng bạn: chỉ trò chuyện, để lại quà ở <see cref="_giftDoor"/> và lên đò về.</summary>
     private bool _isGuest;
@@ -51,12 +52,12 @@ internal sealed class ActionSystem(
         _isGuest ? Result.KHONG_CO_GI
         : TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
         : TilesInReach().Any(storage.Refuses) ? Result.KHO_KHONG_NHAN
-        : TilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
+        : OwnTilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
         : TilesInReach().Any(workshops.LacksGoods) ? Result.THIEU_NGUYEN_LIEU
         : TilesInReach().Any(storage.BagIsFull) ? Result.TUI_DAY
         : TilesInReach().Any(ruins.IsResting) ? Result.DE_QUA_DEM
-        : TilesInReach().Any(fields.HasSeedForLater) ? Result.SAI_MUA
-        : TilesInReach().Any(fields.LacksSeed) ? Result.HET_HAT
+        : OwnTilesInReach().Any(fields.HasSeedForLater) ? Result.SAI_MUA
+        : OwnTilesInReach().Any(fields.LacksSeed) ? Result.HET_HAT
         : MissingTool() != null ? Result.THIEU_CONG_CU
         : TilesInReach().Any(fishing.IsWater) && fishing.HandIsInTheWay ? Result.TAY_BAN
         : Result.KHONG_CO_GI;
@@ -104,7 +105,7 @@ internal sealed class ActionSystem(
 
     public Conversation? Talk() =>
         Peek() is not { ActionId: RuleIds.NoiChuyen } hint ? null
-        : _isGuest ? new Conversation(hint.VillagerId!, Lines: [], Relic: null, Tool: null, Gift: null)
+        : _isGuest ? new Conversation(hint.VillagerId!, Lines: [], Relic: null, Tool: null, Gift: null, FestivalGifts: [])
         : talk.At(hint.Tile);
 
     public Result CheckGive(string item) =>
@@ -169,6 +170,8 @@ internal sealed class ActionSystem(
     /// <summary>Ô trước mặt trước, không có gì để làm mới tới ô đang đứng.</summary>
     private Tile[] TilesInReach() => [movement.FacedTile(), movement.StandingTile()];
 
+    private IEnumerable<Tile> OwnTilesInReach() => TilesInReach().Where(t => !isNeighbours(t));
+
     /// <summary>Thả câu được ở ô này. Không nằm trong <see cref="ActionsAt"/> vì chỉ xét khi chẳng còn việc gì khác.</summary>
     private bool CanCast(Tile t) => fishing.CanCast(t) && tools.Has(ToolFor(RuleIds.CauCa, t));
 
@@ -185,6 +188,13 @@ internal sealed class ActionSystem(
         {
             if (t == _giftDoor) yield return RuleIds.GuiQua;
             if (trade.IsPier(t)) yield return RuleIds.VeLang;
+            if (talk.PersonAt(t) != null) yield return RuleIds.NoiChuyen;
+            yield break;
+        }
+        if (isNeighbours(t))
+        {
+            if (storage.CanPickUp(t)) yield return RuleIds.Nhat;
+            if (fields.CanWater(t)) yield return RuleIds.Tuoi;
             if (talk.PersonAt(t) != null) yield return RuleIds.NoiChuyen;
             yield break;
         }

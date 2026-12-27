@@ -11,6 +11,14 @@
     {"tu": "20:00", "lam": "o_nha"}
   ],
   "loi": [
+    {"id": "hoi_lang", "khi": {"hoi": "hoi_lang"}},
+    {"id": "hoi_dem_sen", "khi": {"hoi": "dem_sen"}},
+    {"id": "hoi_trung_thu", "khi": {"hoi": "trung_thu"}},
+    {"id": "hoi_cho_tet", "khi": {"hoi": "cho_tet"}},
+    {"id": "truoc_hoi_lang", "khi": {"truoc_hoi": "hoi_lang"}},
+    {"id": "truoc_dem_sen", "khi": {"truoc_hoi": "dem_sen"}},
+    {"id": "truoc_trung_thu", "khi": {"truoc_hoi": "trung_thu"}},
+    {"id": "truoc_cho_tet", "khi": {"truoc_hoi": "cho_tet"}},
     {"id": "moi_ve", "khi": {"den_ngay": 2, "chua_co_cong_trinh": "nha_tranh"}},
     {"id": "gieo_ngo", "khi": {"den_ngay": 2}},
     {"id": "cuoi_xuan", "khi": {"trong_mua": "xuan", "tu_ngay": 13, "den_ngay": 13}},
@@ -22,7 +30,7 @@
     {"id": "thu_ca_bong", "khi": {"trong_mua": "thu", "tu_ngay": 5, "den_ngay": 6}},
     {"id": "thu_com", "khi": {"trong_mua": "thu", "tu_ngay": 9, "den_ngay": 10}},
     {"id": "cuoi_thu", "khi": {"trong_mua": "thu", "tu_ngay": 13, "den_ngay": 13}},
-    {"id": "thu_pha_co", "khi": {"trong_mua": "thu", "tu_ngay": 13, "den_ngay": 14}},
+    {"id": "thu_pha_co", "khi": {"trong_mua": "thu", "tu_ngay": 13, "den_ngay": 14, "chua_co_cong_trinh": "quan_nuoc"}},
     {"id": "dong_bep_lua", "khi": {"trong_mua": "dong", "tu_ngay": 1, "den_ngay": 2}},
     {"id": "dong_vai_dua", "khi": {"trong_mua": "dong", "tu_ngay": 5, "den_ngay": 6}},
     {"id": "dong_banh_chung", "khi": {"trong_mua": "dong", "tu_ngay": 8, "den_ngay": 9}},

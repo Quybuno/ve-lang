@@ -1,0 +1,101 @@
+[
+  {
+    "id": "hoi_lang", "mua": "xuan", "ngay": 8, "chu_tri": "ba_to", "can": ["dinh_lang"], "tai": "dinh_lang",
+    "buoi": [
+      {"tu": "06:00", "kieu": "quanh", "dang": "quet_san", "rieng": {"chu_kha": "dung_nha", "co_nep": "nau_an", "thay_khue": "viet_chu", "chi_sen": "bay_mam", "cu_ti": "tha_dieu"}},
+      {"tu": "11:00", "kieu": "ngoi"},
+      {"tu": "13:00", "kieu": "keo_co"},
+      {"tu": "17:00", "kieu": "ngoi", "rieng": {"chi_tham": "hat"}},
+      {"tu": "21:00", "kieu": "o_nha"}
+    ],
+    "gop": [
+      {"id": "mam_xoi", "mon": {"gao": 10}},
+      {"id": "co_hoi", "xu": 150},
+      {"id": "trong_hoi", "xu": 400}
+    ],
+    "bay": [
+      {"hinh": "den_long", "o": [-5, 0], "sang": true}, {"hinh": "den_long", "o": [5, 0], "sang": true},
+      {"hinh": "cau_doi", "o": [-1, 0], "tu": "09:00"}, {"hinh": "cau_doi", "o": [1, 0], "tu": "09:00"},
+      {"hinh": "cot_co", "o": [5, 3], "tu": "09:00"},
+      {"hinh": "sap_hang", "o": [-6, 2], "tu": "09:00"}, {"hinh": "sap_hang", "o": [-6, 4], "tu": "09:00"},
+      {"hinh": "cay_du", "o": [7, 2], "tu": "11:00"},
+      {"hinh": "duoc", "o": [-3, 4], "tu": "17:00", "sang": true}, {"hinh": "duoc", "o": [3, 4], "tu": "17:00", "sang": true}, {"hinh": "duoc", "o": [-3, 0], "tu": "17:00", "sang": true}, {"hinh": "duoc", "o": [3, 0], "tu": "17:00", "sang": true},
+      {"hinh": "mam_xoi", "o": [2, 0], "gop": "mam_xoi", "tu": "09:00"}, {"hinh": "mam_xoi", "o": [-2, 0], "gop": "mam_xoi", "tu": "09:00"},
+      {"hinh": "co_hoi", "o": [-5, 1], "gop": "co_hoi"}, {"hinh": "co_hoi", "o": [5, 1], "gop": "co_hoi"}, {"hinh": "co_hoi", "o": [-5, 5], "gop": "co_hoi"}, {"hinh": "co_hoi", "o": [5, 5], "gop": "co_hoi"},
+      {"hinh": "trong_hoi", "o": [0, 5], "gop": "trong_hoi"}
+    ]
+  },
+  {
+    "id": "dem_sen", "mua": "ha", "ngay": 12, "chu_tri": "ba_to", "can": ["ao_ca"], "tai": "ao_ca",
+    "buoi": [
+      {"tu": "06:00", "kieu": "quanh", "dang": "quet_san", "rieng": {"ong_chai": "hai_sen", "cu_ti": "hai_sen", "ba_to": "nau_an", "co_nep": "nau_an", "chu_kha": "dung_nha"}},
+      {"tu": "11:00", "kieu": "ngoi"},
+      {"tu": "17:00", "kieu": "quanh", "dang": "tha_den"},
+      {"tu": "19:00", "kieu": "ngoi"},
+      {"tu": "21:00", "kieu": "o_nha"}
+    ],
+    "gop": [
+      {"id": "am_che", "mon": {"che": 2}},
+      {"id": "chieu_coi", "mon": {"rom": 20}},
+      {"id": "den_hoa_dang", "xu": 200}
+    ],
+    "bay": [
+      {"hinh": "den_long", "o": [-3, 0], "sang": true}, {"hinh": "den_long", "o": [3, 0], "sang": true},
+      {"hinh": "den_sen", "o": [1, 1], "tren": true, "tu": "17:00", "sang": true}, {"hinh": "den_sen", "o": [2, 0], "tren": true, "tu": "17:00", "sang": true}, {"hinh": "den_sen", "o": [2, 1], "tren": true, "tu": "17:00", "sang": true},
+      {"hinh": "am_che", "o": [0, 1], "gop": "am_che", "tu": "11:00"},
+      {"hinh": "chieu_coi", "o": [-2, 1], "gop": "chieu_coi"}, {"hinh": "chieu_coi", "o": [2, 1], "gop": "chieu_coi"},
+      {"hinh": "den_sen", "o": [1, 0], "tren": true, "gop": "den_hoa_dang", "tu": "17:00", "sang": true}, {"hinh": "den_sen", "o": [1, 1], "tren": true, "gop": "den_hoa_dang", "tu": "17:00", "sang": true},
+      {"hinh": "den_sen", "o": [2, 0], "tren": true, "gop": "den_hoa_dang", "tu": "17:00", "sang": true}, {"hinh": "den_sen", "o": [2, 1], "tren": true, "gop": "den_hoa_dang", "tu": "17:00", "sang": true}
+    ]
+  },
+  {
+    "id": "trung_thu", "mua": "thu", "ngay": 14, "chu_tri": "ba_to", "can": ["quan_nuoc"], "tai": "quan_nuoc",
+    "buoi": [
+      {"tu": "06:00", "kieu": "quanh", "dang": "lam_den", "rieng": {"bac_dien": "chat_tre", "anh_doan": "chat_tre", "co_nep": "nau_an", "ba_to": "quet_san"}},
+      {"tu": "11:00", "kieu": "ngoi"},
+      {"tu": "13:00", "kieu": "quanh", "dang": "bay_mam", "rieng": {"cu_ti": "lam_den", "chu_kha": "lam_den"}},
+      {"tu": "17:00", "kieu": "ruoc", "cam": "den_ong_sao", "dan_dau": "cu_ti"},
+      {"tu": "19:30", "kieu": "ngoi"},
+      {"tu": "21:00", "kieu": "o_nha"}
+    ],
+    "gop": [
+      {"id": "banh_deo", "mon": {"gao": 5, "trung": 5}},
+      {"id": "day_den", "xu": 120},
+      {"id": "den_ca_chep", "xu": 300}
+    ],
+    "bay": [
+      {"hinh": "den_long", "o": [-3, 0], "sang": true}, {"hinh": "den_long", "o": [3, 0], "sang": true},
+      {"hinh": "sao_lon", "o": [-3, 3], "sang": true},
+      {"hinh": "mam_qua", "o": [1, 1], "tu": "13:00"}, {"hinh": "mam_qua", "o": [-1, 1], "tu": "13:00"},
+      {"hinh": "mam_banh", "o": [0, 2], "gop": "banh_deo", "tu": "13:00"},
+      {"hinh": "den_long", "o": [-5, 1], "gop": "day_den", "sang": true}, {"hinh": "den_long", "o": [5, 1], "gop": "day_den", "sang": true}, {"hinh": "den_long", "o": [-5, 4], "gop": "day_den", "sang": true}, {"hinh": "den_long", "o": [5, 4], "gop": "day_den", "sang": true},
+      {"hinh": "den_ca_chep", "o": [3, 3], "gop": "den_ca_chep", "sang": true}
+    ]
+  },
+  {
+    "id": "cho_tet", "mua": "dong", "ngay": 14, "chu_tri": "ba_to", "can": ["cho_lang", "bep_lang"], "tai": "cho_lang",
+    "buoi": [
+      {"tu": "06:00", "kieu": "quanh", "rieng": {"chi_sen": "bay_mam", "chu_kha": "dung_nha", "thay_khue": "viet_chu"}},
+      {"tu": "11:00", "kieu": "ngoi"},
+      {"tu": "13:00", "kieu": "quanh", "dang": "goi_banh", "rieng": {"co_nep": "nau_an", "anh_doan": "chat_cay"}, "tai": "bep_lang"},
+      {"tu": "17:00", "kieu": "ngoi", "rieng": {"co_nep": "nau_an"}, "tai": "bep_lang"},
+      {"tu": "21:00", "kieu": "o_nha"}
+    ],
+    "gop": [
+      {"id": "chong_banh", "mon": {"gao": 12, "dau_nanh": 4}},
+      {"id": "cui_kho", "mon": {"go": 20}},
+      {"id": "cay_quat", "xu": 300}
+    ],
+    "bay": [
+      {"hinh": "den_long", "o": [-3, 0], "sang": true}, {"hinh": "den_long", "o": [3, 0], "sang": true},
+      {"hinh": "cau_doi", "o": [-1, 0], "tu": "09:00"}, {"hinh": "cau_doi", "o": [1, 0], "tu": "09:00"},
+      {"hinh": "sap_hang", "o": [-3, 2], "tu": "06:00"}, {"hinh": "sap_hang", "o": [3, 2], "tu": "06:00"},
+      {"hinh": "noi_banh", "o": [0, 2], "tai": "bep_lang", "tu": "13:00", "sang": true},
+      {"hinh": "chong_banh", "o": [-2, 1], "tai": "bep_lang", "gop": "chong_banh", "tu": "13:00"}, {"hinh": "chong_banh", "o": [2, 1], "tai": "bep_lang", "gop": "chong_banh", "tu": "13:00"},
+      {"hinh": "dong_lua", "o": [-3, 3], "tai": "bep_lang", "gop": "cui_kho", "tu": "17:00", "sang": true}, {"hinh": "dong_lua", "o": [3, 3], "tai": "bep_lang", "gop": "cui_kho", "tu": "17:00", "sang": true},
+      {"hinh": "cay_quat", "o": [-4, 0], "gop": "cay_quat"}, {"hinh": "cay_quat", "o": [4, 0], "gop": "cay_quat"},
+      {"hinh": "cay_quat", "o": [-3, 0], "tai": "bep_lang", "gop": "cay_quat"}, {"hinh": "cay_quat", "o": [3, 0], "tai": "bep_lang", "gop": "cay_quat"}
+    ],
+    "moi_nha": {"banh_chung": 1}
+  }
+]

@@ -15,7 +15,15 @@ public class ArtTests
 
     /// <summary>Việc nào làm bằng tay thì được có hình công cụ.</summary>
     private static readonly HashSet<string> Actions =
-        [.. Data.CanBang.GiayLam.Keys, .. RuleIds.SideWork, RuleIds.DungNha, .. Data.DanLang.Values.SelectMany(d => d.ViecVat ?? []).Select(c => c.Dang)];
+        [.. Data.CanBang.GiayLam.Keys, .. RuleIds.SideWork, RuleIds.DungNha, .. Data.DanLang.Values.SelectMany(d => d.ViecVat ?? []).Select(c => c.Dang),
+            .. Data.NgayHoi.Values.SelectMany(f => f.Buoi).SelectMany(part => (part.Rieng?.Values ?? []).Append(part.Dang)).OfType<string>()];
+
+    /// <summary>Đồ bày và đồ cầm trên tay trong các ngày hội.</summary>
+    private static readonly HashSet<string> Festive = [.. Data.NgayHoi.Values.SelectMany(f => f.Bay.Select(d => d.Hinh).Concat(f.Buoi.Select(part => part.Cam).OfType<string>()))];
+
+    [Fact]
+    public void Everything_shown_at_a_festival_has_a_picture() =>
+        Assert.All(Festive, name => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", $"hoi.{name}.png")), name));
 
     /// <summary>Mọi dáng vẻ người chơi chọn được. Màu tóc, màu áo thì game tự đổi.</summary>
     private static readonly HashSet<string> Looks =
@@ -141,6 +149,8 @@ public class ArtTests
         if (Data.DanLang.ContainsKey(name) || name == "nguoi_choi")
             return width is 24 or 96 && height is 32 or 128 ? null : "mỗi hình người 24 × 32, xếp 1 hoặc 4 cột, 1 hoặc 4 hàng";
         if (Looks.Contains(name)) return (width, height) == (96, 128) ? null : "dáng người chơi đủ 4 cột, 4 hàng khung 24 × 32";
+        if (name.StartsWith("hoi."))
+            return !Festive.Contains(name["hoi.".Length..]) ? "không ngày hội nào bày hay cầm thứ này" : width % 2 == 0 && width <= 3 * TilePx && height <= 5 * TilePx ? null : "đồ ngày hội có bề ngang chẵn, không quá 48 × 80";
         if (width % 2 != 0) return "bề ngang phải chẵn, để gốc hình rơi đúng giữa";
         if (name.Split('.') is [var id, var stage] && Data.CongTrinh.TryGetValue(id, out CongTrinh? building) && building.Hinh.Contains(stage))
         {

@@ -44,6 +44,8 @@ public partial class Main : Node2D
     private LookPanel _look = null!;
     private FriendFiles _files = null!;
     private CompanionTags? _tags;
+    private CompanionFeed? _feed;
+    private CompanionBoard? _board;
     private readonly Pictures _pictures = new();
     private VillagerTalk _chat = null!;
     private CompanionLog? _log;
@@ -245,10 +247,17 @@ public partial class Main : Node2D
         CompanionLook.AddTo(_pictures, _data, _display);
         _tags = new CompanionTags();
         GetNode("Sky").AddChild(_tags);
-        _tags.Setup(_display, _sim!, _standing, _player);
+        _tags.Setup(_data, _display, _sim!, _standing, _player);
+        _feed = new CompanionFeed();
+        GetNode("Sky").AddChild(_feed);
+        _feed.Setup(_display);
+        _board = new CompanionBoard();
+        _hud.AddChild(_board);
+        _board.Setup(_data, _display, _sim!, _feed);
         _log = new CompanionLog(_data, _display, _sim!);
         _hud.ExtraHelp = "    " + _display.Chu["hud.phim_bot"];
-        _hud.ShowNews(_display.Text("tin.cung_choi", ("so", _sim!.State.BanChoi?.Count ?? 0)));
+        int settlers = _sim!.State.BanChoi?.Count(b => _data.BanChoi.PlotOf(b.Id) != null) ?? 0;
+        _hud.ShowNews(_display.Text("tin.cung_choi", ("giup", (_sim.State.BanChoi?.Count ?? 0) - settlers), ("tu_lap", settlers)));
     }
 
     /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
@@ -309,8 +318,11 @@ public partial class Main : Node2D
                 break;
             case Key.E: if (!Work()) _sound.Play(SoundData.KhongDuoc); break;
             case Key.Q when !_build.Active: if (Execute(new PutDown()) == Result.OK) _sound.Play(SoundData.DatXuong); break;
+            case Key.Escape when _board is { Visible: true }: _board.Hide(); break;
             case Key.Escape when !_build.Active: _volume.Open(); break;
             case >= Key.Key1 and <= Key.Key9 when !_build.Active: _bag.PickSlot((int)(key.PhysicalKeycode - Key.Key1)); break;
+            case Key.Tab when _board != null && !_build.Active: _board.Toggle(); break;
+            case Key.T when _board != null && !_build.Active: AskHelpers(); break;
             case Key.F9 when _log != null:
                 _log.Mark(GetViewport());
                 _hud.ShowNews(_display.Chu["tin.da_ghi"]);
@@ -339,6 +351,21 @@ public partial class Main : Node2D
             .. _data.Mon.Keys.Where(item => stock.GetValueOrDefault(item) > 0).Select(item => new Choice(_display.Chu[$"mon.{item}"], KeepText(stock[item], _sim.KeepOf(item)),
                 () => Execute(new TakeGoods(item)), $"mon.{item}", Adjust: change => Execute(new SetKeep(item, Mathf.Max(0, _sim.KeepOf(item) + change * KeepStep))))),
         ], note: () => _display.Chu["kho.ghi_chu"]);
+    }
+
+    /// <summary>Nhờ người giúp làng: mấy dòng đầu là nhờ cả nhóm, mấy dòng sau là riêng từng người, bấm bớt thêm để đổi việc.</summary>
+    private void AskHelpers()
+    {
+        _sound.Play(SoundData.MoBang);
+        string?[] wishes = [.. _data.BanChoi.Nho.Keys, null];
+        TrangThaiBanChoi[] helpers = [.. (_sim!.State.BanChoi ?? []).Where(b => _data.BanChoi.PlotOf(b.Id) == null)];
+        string NameOf(string? wish) => _display.Chu[wish == null ? "nho.tu_do" : $"nho.{wish}"];
+        _choice.Open(_display.Chu["hoi.nho"], _display.Chu["nut.xong"], () =>
+        [
+            .. wishes.Select(wish => new Choice($"{_display.Chu["nho.ca_nhom"]}: {NameOf(wish).ToLowerInvariant()}", helpers.All(b => b.Nho == wish) ? "✓" : "", () => Execute(new AskHelpers(null, wish)))),
+            .. helpers.Select(b => new Choice(_display.Chu[CompanionLook.Key(b.Id)], NameOf(b.Nho), () => { },
+                Adjust: change => Execute(new AskHelpers(b.Id, wishes[(System.Array.IndexOf(wishes, b.Nho) + change + wishes.Length) % wishes.Length])))),
+        ], stays: true, note: () => _display.Chu["nho.ghi_chu"]);
     }
 
     private string KeepText(int left, int keep) => keep == 0 ? left.ToString() : _display.Text("kho.de_danh", ("con", left), ("so", keep));
@@ -396,10 +423,8 @@ public partial class Main : Node2D
         // Tin vui lớn nhất hiện trước, cùng lúc với nhạc mừng của nó.
         foreach (VillageLevelUp up in events.OfType<VillageLevelUp>()) _hud.ShowLevelUp(up.Level);
         foreach (VillagerArrived arrived in events.OfType<VillagerArrived>()) _hud.ShowArrival(arrived.VillagerId);
-        foreach (CompanionHouseReady ready in events.OfType<CompanionHouseReady>())
-            _hud.ShowNews(_display.Text("tin.ban_co_nha", ("ten", string.Join(", ", _sim.State.BanChoi!.Where(b => b.Nha == ready.BuildingId).Select(b => _display.Chu[CompanionLook.Key(b.Id)])))));
-        foreach (CompanionBuilt built in events.OfType<CompanionBuilt>())
-            _hud.ShowNews(_display.Text("tin.ban_dat_nha", ("ten", _display.Chu[CompanionLook.Key(built.CompanionId)]), ("nha", _display.Chu[$"cong_trinh.{built.DefId}"].ToLowerInvariant())));
+        foreach (CompanionFinished done in events.OfType<CompanionFinished>().Where(d => d.Owner == null))
+            _hud.ShowNews(_display.Text("tin.ban_dung_giup", ("ten", string.Join(", ", done.Helpers.Select(id => _display.Chu[CompanionLook.Key(id)]))), ("nha", _display.Chu[$"cong_trinh.{done.DefId}"].ToLowerInvariant())));
         foreach (SeasonStarted season in events.OfType<SeasonStarted>())
         {
             _pictures.SetSeason(season.Season);
@@ -409,6 +434,7 @@ public partial class Main : Node2D
         _storeLevel = _sim.StoreLevel;
         if (morning && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
         if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
+        if (morning && _sim.Festival is { } festival) _hud.ShowNews(_display.Chu[$"{(festival.Now == null ? "tin.truoc_hoi" : "tin.ngay_hoi")}.{festival.Def.Id}"]);
         if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
         if (events.OfType<StoryCompleted>().Any()) TellEnding();
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
@@ -427,8 +453,10 @@ public partial class Main : Node2D
         _sound.OnEvents(events);
         _motion.OnEvents(events);
         _log?.OnEvents(events);
+        _tags?.OnEvents(events);
+        _feed?.OnEvents(events);
         // Đồ trên đất và người thì StandingView vẽ lại từng khung hình, nên nền chỉ cần vẽ lại khi một việc ở ngay vùng này vừa xong.
-        if (events.Any(e => e is not (CompanionStuck or CompanionDid) || e is CompanionDid { What: ActionDone } did && did.RegionId == _sim.Region.VungId)) _world.QueueRedraw();
+        if (events.Any(e => e is not (CompanionStuck or CompanionDid or CompanionStored or CompanionTraded) || e is CompanionDid { What: ActionDone } did && did.RegionId == _sim.Region.VungId)) _world.QueueRedraw();
         _hud.OnChanged();
     }
 

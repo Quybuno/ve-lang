@@ -18,11 +18,13 @@ internal sealed class Region
         Access = new AccessSystem(data, state, Map);
         Ways = new WaySystem(data, state, levels);
         Animals = new AnimalSystem(data, game, state, Map, calendar, Storage, events);
-        Hauls = new HaulSystem(data, state, Map, Storage, help);
+        Hauls = new HaulSystem(data, game, state, Map, Storage, help);
         Stock = new VillageStock(data, game, state, all);
         Workshops = new WorkshopSystem(data, state, Map, Storage, Stock, calendar, events);
+        ChoreSystem chores = new(data, game, state, Map, Storage, Animals, Workshops);
+        Festivals = new FestivalSystem(data, game, state, Map, time, Storage, Stock, chores, events);
         Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Workshops, Hauls,
-            new FarmhandSystem(game, state, Map, new FieldSystem(data, game.NguoiChoi, state, Map, Storage, bag, calendar)), new ChoreSystem(data, game, state, Map, Storage, Animals, Workshops), events);
+            new FarmhandSystem(data, game, state, Map, new FieldSystem(data, game.NguoiChoi, state, Map, Storage, bag, calendar)), chores, Festivals, events);
         _player = new Hands(data, game, this, game.NguoiChoi, calendar, help, all, events);
         Buildings = new BuildingSystem(data, game, state, Map, Access, Movement, Stock, levels, help, Villagers, events);
     }
@@ -37,6 +39,7 @@ internal sealed class Region
     public WorkshopSystem Workshops { get; }
     public HaulSystem Hauls { get; }
     public VillagerSystem Villagers { get; }
+    public FestivalSystem Festivals { get; }
 
     // Ba hệ thống dưới đây làm theo lệnh của người chơi, nên chỉ dùng ở vùng người chơi đang đứng.
     public MovementSystem Movement => _player.Movement;

@@ -27,6 +27,7 @@ public static class StateCheck
         Require(state.GiuLai.All(k => data.Mon.ContainsKey(k.Mon) && k.So >= 0) && state.GiuLai.DistinctBy(k => (k.LangId, k.Mon)).Count() == state.GiuLai.Count, "giu_lai");
         Require(state.ThanThiet.All(t => data.DanLang.ContainsKey(t.Nguoi) && t.Diem >= 0 && t.NgayTang <= state.Ngay) && state.ThanThiet.DistinctBy(t => t.Nguoi).Count() == state.ThanThiet.Count, "than_thiet");
         Require((state.MaLang == null || QuaTham.IsCode(state.MaLang)) && state.QuaDaMoList.All(QuaTham.IsCode), "ma_lang, qua_da_mo");
+        Require(state.GopHoiList.All(g => data.NgayHoi.Values.Any(f => f.Gop.Any(gift => gift.Id == g.Gop))) && state.GopHoiList.Distinct().Count() == state.GopHoiList.Count, "gop_hoi");
         foreach (TrangThaiVung region in state.Vung) CheckRegion(data, state, region);
         Require(state.Vung.Any(v => v.CongTrinh.Any(c => data.CongTrinh[c.Loai].ChoNgu)), "cong_trinh: không có chỗ ngủ");
         CheckPlayer(data, state, state.NguoiChoi, "nguoi_choi");
@@ -44,7 +45,8 @@ public static class StateCheck
             Require(data.CongTrinh.TryGetValue(c.Loai, out CongTrinh? def) && def.FootprintAt(c.O).All(InMap) && InMap(def.AccessAt(c.O))
                 && c.DemDaQua >= 0 && (c.Ton == null) == (def.Kho == null)
                 && (c.Ton ?? new Dictionary<string, int>()).All(s => data.Mon.ContainsKey(s.Key) && s.Value >= 0)
-                && (c.Me == null || def.CheBien != null && c.Me.Count > 0 && c.Me.All(s => IsAmount(data, s.Key, s.Value))), $"cong_trinh {c.Id}");
+                && (c.Me == null || def.CheBien != null && c.Me.Count > 0 && c.Me.All(s => IsAmount(data, s.Key, s.Value)))
+                && (c.Chu == null || data.BanChoi.Nguoi.Any(n => n.Id == c.Chu && n.Dat != null)) && c.Cong is not < 0, $"cong_trinh {c.Id}");
         }
         foreach (TrangThaiDong d in state.Dong) Require(InMap(d.O) && IsAmount(data, d.Mon, d.So), $"dong {d.Id}");
         foreach (TrangThaiRuong r in state.Ruong) Require(InMap(r.O) && data.Cay.ContainsKey(r.Cay) && r.Lon >= 0, $"ruong {r.O}");
@@ -109,6 +111,8 @@ public static class StateCheck
         Require(data.BanChoi.Nguoi.Any(n => n.Id == companion.Id) && companion is { Hat: > 0, Cho: >= 0, SoViec: >= 0 }, where);
         CheckPlayer(data, state, companion.Than, where);
         Require(companion.Nha == null || state.VungList.Exists(v => v.CongTrinhList.Exists(c => c.Id == companion.Nha && data.CongTrinh[c.Loai].Nguoi != null)), $"{where}: nha");
+        Require((companion.Kho ?? new Dictionary<string, int>()).All(s => IsAmount(data, s.Key, s.Value)) && companion.Xu is not < 0, $"{where}: kho, xu");
+        Require(companion.Nho == null || data.BanChoi.Nho.ContainsKey(companion.Nho), $"{where}: nho");
         Require(companion.Than.DangLam == null || companion.YDinh != null, $"{where}: dang_lam");
         if (companion.YDinh is not { } plan) return;
         BanDo? map = data.BanDo.Values.FirstOrDefault(m => (m.LangId, m.VungId) == (companion.Than.LangId, plan.VungId));

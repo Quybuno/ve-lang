@@ -21,16 +21,17 @@ public sealed record GameData(
     IReadOnlyDictionary<string, DanLang> DanLang,
     IReadOnlyDictionary<string, BanDo> BanDo,
     BanChoi BanChoi,
-    DangNguoi DangNguoi)
+    DangNguoi DangNguoi,
+    IReadOnlyDictionary<string, NgayHoi> NgayHoi)
 {
     internal const string CanBangFile = "data/can_bang.json", MonFile = "data/mon.json",
         ODatFile = "data/o_dat.json", TaiNguyenFile = "data/tai_nguyen.json", ThoiTietFile = "data/thoi_tiet.json", ThuyenFile = "data/thuyen.json",
-        CapLangFile = "data/cap_lang.json", BanChoiFile = "data/ban_choi.json", CongCuFile = "data/cong_cu.json", CaFile = "data/ca.json", DangNguoiFile = "data/dang_nguoi.json";
+        CapLangFile = "data/cap_lang.json", BanChoiFile = "data/ban_choi.json", CongCuFile = "data/cong_cu.json", CaFile = "data/ca.json", DangNguoiFile = "data/dang_nguoi.json", NgayHoiFile = "data/ngay_hoi.json";
     internal const string CongTrinhFolder = "data/cong_trinh/", CayFolder = "data/cay/", NenHoangFolder = "data/nen_hoang/", VatNuoiFolder = "data/vat_nuoi/",
         DanLangFolder = "data/dan_lang/", BanDoFolder = "data/ban_do/";
 
     private static readonly string[] KnownFiles =
-        [CanBangFile, ThoiTietFile, ThuyenFile, CapLangFile, BanChoiFile, DangNguoiFile, MonFile, CongCuFile, CaFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile, SoundData.File];
+        [CanBangFile, ThoiTietFile, ThuyenFile, CapLangFile, BanChoiFile, DangNguoiFile, NgayHoiFile, MonFile, CongCuFile, CaFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile, SoundData.File];
     private static readonly string[] KnownFolders = [CongTrinhFolder, CayFolder, NenHoangFolder, VatNuoiFolder, DanLangFolder, BanDoFolder];
 
     /// <summary>Bản đồ có sẵn chỗ ngủ cho người chơi hay không.</summary>
@@ -89,7 +90,8 @@ public sealed record GameData(
             json.ReadFolder<DanLang>(DanLangFolder),
             json.ReadFolder<BanDo>(BanDoFolder),
             json.Read<BanChoi>(BanChoiFile)!,
-            json.Read<DangNguoi>(DangNguoiFile)!);
+            json.Read<DangNguoi>(DangNguoiFile)!,
+            json.ReadList<NgayHoi>(NgayHoiFile));
         // Thiếu một tệp thì kiểm chéo chỉ sinh ra lỗi giả, nên dừng ở đây.
         if (errors.Count > 0) throw new DataException(errors);
 
@@ -98,7 +100,8 @@ public sealed record GameData(
             Index(sources.Mon, errors), Index(sources.CongCu, errors), [.. sources.Ca.Select(s => s.Def)],
             Index(sources.ODat, errors), Index(sources.TaiNguyen, errors),
             Index(sources.CongTrinh, errors), Index(sources.Cay, errors), Index(sources.NenHoang, errors), Index(sources.VatNuoi, errors),
-            Index(sources.DanLang, errors), Index(sources.BanDo, errors), sources.BanChoi, sources.DangNguoi);
+            Index(sources.DanLang, errors), Index(sources.BanDo, errors), sources.BanChoi, sources.DangNguoi,
+            Index(sources.NgayHoi, errors));
         new GameDataValidator(data, sources, errors).Run();
         if (errors.Count > 0) throw new DataException(errors);
         return data;
@@ -136,4 +139,5 @@ internal sealed record DataSources(
     List<Source<DanLang>> DanLang,
     List<Source<BanDo>> BanDo,
     BanChoi BanChoi,
-    DangNguoi DangNguoi);
+    DangNguoi DangNguoi,
+    List<Source<NgayHoi>> NgayHoi);
