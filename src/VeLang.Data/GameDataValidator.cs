@@ -173,6 +173,11 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Check(bond.DiemKhac > 0 && bond.DiemThich >= bond.DiemKhac, file, "than_thiet.diem_thich", "Món nào cũng phải được điểm, và món thích không ít hơn món khác.");
         Check(bond.Muc.Count > 0 && bond.Muc[0] > 0 && bond.Muc.Zip(bond.Muc.Skip(1)).All(p => p.First < p.Second), file, "than_thiet.muc", "Phải là các số dương tăng dần.");
         Positive(bond.TamThichGan, file, "than_thiet.tam_thich_gan");
+        if (bond.Moc is { } marks)
+        {
+            Check(new[] { marks.TrongHoa, marks.BieuQua, marks.SangChoi, marks.KyVat }.All(level => level >= 1 && level <= bond.Muc.Count), file, "than_thiet.moc", $"Mức phải từ 1 tới {bond.Muc.Count}.");
+            Positive(marks.CachNgay, file, "than_thiet.moc.cach_ngay");
+        }
         Positive(c.Tui.SoLoai, file, "tui.so_loai");
         Positive(c.Tui.MoiLoai, file, "tui.moi_loai");
         Amounts(c.BanDau, file, "ban_dau");
@@ -499,6 +504,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Check(tools[i].SauNgay >= 0, s.File, $"tang[{i}].sau_ngay", "Không được âm.");
         }
 
+        Amounts(s.Def.Bieu ?? new Dictionary<string, int>(), s.File, "bieu");
         IReadOnlyList<ViecVat> chores = s.Def.ViecVat ?? [];
         for (int i = 0; i < chores.Count; i++) OneOf([.. RuleIds.ChorePlaces, .. data.CongTrinh.Keys], chores[i].Gan, s.File, $"viec_vat[{i}].gan", "nơi làm việc vặt");
         CheckSchedule(s, s.Def.Lich, "lich");

@@ -2,6 +2,7 @@
   "id": "co_may",
   "ve_khi": {"cong_trinh": "chuong_ga", "thu_tu": 2},
   "thich": ["thoc", "trung", "rau_muong", "bap_cai"],
+  "bieu": {"trung": 3},
   "thich_gan": "chuong_ga",
   "lich": [
     {"tu": "06:00", "lam": "cham_vat_nuoi"},
@@ -33,6 +34,9 @@
     {"id": "gan_chuong", "khi": {"gan_thu_thich": true}},
     {"id": "than_con_ga", "khi": {"than_thiet": 1}},
     {"id": "than_o_lai", "khi": {"than_thiet": 2}},
+    {"id": "than_dem_dau", "khi": {"than_thiet": 3}},
+    {"id": "than_qua_trung", "khi": {"than_thiet": 4}},
+    {"id": "than_ga_dat", "khi": {"than_thiet": 5}},
     {"id": "ha_mua_ngo", "khi": {"trong_mua": "ha"}},
     {"id": "thu_lot_o", "khi": {"trong_mua": "thu"}},
     {"id": "dong_bap_cai", "khi": {"trong_mua": "dong"}},

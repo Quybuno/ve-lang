@@ -435,12 +435,16 @@ public partial class Main : Node2D
         if (morning && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
         if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
         if (morning && _sim.Festival is { } festival) _hud.ShowNews(_display.Chu[$"{(festival.Now == null ? "tin.truoc_hoi" : "tin.ngay_hoi")}.{festival.Def.Id}"]);
+        foreach (NeighborGiftLeft left in events.OfType<NeighborGiftLeft>())
+            _hud.ShowNews(_display.Text("tin.bieu", ("ten", _display.Chu[$"dan_lang.{left.VillagerId}"]), ("mon", _display.Goods(left.Goods))));
+        foreach (NeighborWillCall caller in events.OfType<NeighborWillCall>())
+            _hud.ShowNews(_display.Text("tin.toi_sang_choi", ("ten", _display.Chu[$"dan_lang.{caller.VillagerId}"])));
         if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
         if (events.OfType<StoryCompleted>().Any()) TellEnding();
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
             if (cleared.Relic is { } relic) _hud.ShowRelic(relic);
         foreach (FriendshipRaised raised in events.OfType<FriendshipRaised>())
-            _hud.ShowNews(_display.Text("tin.than_hon", ("ten", _display.Chu[$"dan_lang.{raised.VillagerId}"])));
+            _hud.ShowNews(_display.Text(FriendshipNews(raised.Level), ("ten", _display.Chu[$"dan_lang.{raised.VillagerId}"]), ("mon", _display.Chu.GetValueOrDefault($"ky_vat.{raised.VillagerId}", ""))));
         foreach (AnimalPetted petted in events.OfType<AnimalPetted>())
         {
             _standing.Hop(petted.Id);
@@ -459,6 +463,16 @@ public partial class Main : Node2D
         if (events.Any(e => e is not (CompanionStuck or CompanionDid or CompanionStored or CompanionTraded) || e is CompanionDid { What: ActionDone } did && did.RegionId == _sim.Region.VungId)) _world.QueueRedraw();
         _hud.OnChanged();
     }
+
+    /// <summary>Mức nào có thay đổi thì nói rõ thay đổi đó, để người chơi biết mà chờ.</summary>
+    private string FriendshipNews(int level) => _data.CanBang.ThanThiet.Moc switch
+    {
+        { } steps when level == steps.TrongHoa => "tin.than.trong_hoa",
+        { } steps when level == steps.BieuQua => "tin.than.bieu_qua",
+        { } steps when level == steps.SangChoi => "tin.than.sang_choi",
+        { } steps when level == steps.KyVat => "tin.than.ky_vat",
+        _ => "tin.than_hon",
+    };
 
     private static int Axis(Key minus, Key minusArrow, Key plus, Key plusArrow) =>
         (Pressed(plus, plusArrow) ? 1 : 0) - (Pressed(minus, minusArrow) ? 1 : 0);

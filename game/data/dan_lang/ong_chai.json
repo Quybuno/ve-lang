@@ -2,6 +2,7 @@
   "id": "ong_chai",
   "ve_khi": {"cong_trinh": "cau_go", "thu_tu": 6},
   "thich": ["ca_qua", "che", "luon"],
+  "bieu": {"ca_ro": 2},
   "thich_gan": "cau_go",
   "moi_sang": {"xuan": {"ca_ro": 2}, "ha": {"ca_qua": 1}, "thu": {"ca_bong": 2}, "dong": {"ca_troi": 2}},
   "lich": [
@@ -29,6 +30,9 @@
     {"id": "gan_cau", "khi": {"gan_thu_thich": true}},
     {"id": "than_con_ca", "khi": {"than_thiet": 1}},
     {"id": "than_con_do", "khi": {"than_thiet": 2}},
+    {"id": "than_ngu_quen", "khi": {"than_thiet": 3}},
+    {"id": "than_dung_do", "khi": {"than_thiet": 4}},
+    {"id": "than_vay_ca", "khi": {"than_thiet": 5}},
     {"id": "co_dinh", "khi": {"co_cong_trinh": "dinh_lang"}},
     {"id": "ca_sang"},
     {"id": "ca_song"},

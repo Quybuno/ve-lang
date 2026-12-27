@@ -143,6 +143,8 @@ public class ArtTests
         if (name == "can_cau") return (width, height) == (24, 192) ? null : "cần câu 24 × 48, bốn hàng như hình người";
         if (name == "phao") return (width, height) == (12, 6) ? null : "phao 6 × 6, hai hình: nổi và chìm";
         if (name == "bien_go") return (width, height) == (24, 22) ? null : "biển gỗ 24 × 22: mép 4, giữa 16, mép 4";
+        if (name == "ke_ky_vat") return (width, height) == (44, 38) ? null : "44 × 38, bốn cột ba tầng như StandingView.DrawShelf";
+        if (name.StartsWith("ky_vat.")) return (width, height) == (8, 8) ? null : "8 × 8, vừa một ngăn kệ";
         if (name is "chau_hoa" or "ghe") return width <= 16 && height <= 16 && width % 2 == 0 ? null : "đồ nhỏ, bề ngang chẵn, không quá 16 × 16";
         if (name == "khoi_bep") return width % TilePx == 0 && width >= 2 * TilePx && width <= 8 * TilePx && height == 24 ? null : "khói bếp xếp 2 tới 8 hình 16 × 24";
         if (name == "thuyen") return width == 5 * TilePx && height >= 2 * TilePx && height <= 4 * TilePx ? null : "thuyền rộng 80, cao 32 tới 64";

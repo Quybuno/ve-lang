@@ -2,6 +2,7 @@
   "id": "ong_gom",
   "ve_khi": {"cong_trinh": "lo_gach", "thu_tu": 5},
   "thich": ["dat_set", "che", "go", "tuong"],
+  "bieu": {"gach": 6},
   "thich_gan": "lo_gach",
   "trong_xuong": "lo_gach",
   "lich": [
@@ -28,6 +29,9 @@
     {"id": "gan_lo", "khi": {"gan_thu_thich": true}},
     {"id": "than_mon_dau", "khi": {"than_thiet": 1}},
     {"id": "than_dau_tay", "khi": {"than_thiet": 2}},
+    {"id": "than_mo_lo", "khi": {"than_thiet": 3}},
+    {"id": "than_it_noi", "khi": {"than_thiet": 4}},
+    {"id": "than_cai_bat", "khi": {"than_thiet": 5}},
     {"id": "duong_gach", "khi": {"co_cong_trinh": "duong_gach"}},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}},
     {"id": "dat_set"},

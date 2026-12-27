@@ -2,6 +2,7 @@
   "id": "co_nep",
   "ve_khi": {"cong_trinh": "bep_lang", "thu_tu": 8},
   "thich": ["gao", "rau_rung", "ca_qua"],
+  "bieu": {"com_trang": 2},
   "thich_gan": "bep_lang",
   "trong_xuong": "bep_lang",
   "lich": [
@@ -28,6 +29,9 @@
     {"id": "gan_bep", "khi": {"gan_thu_thich": true}},
     {"id": "than_noi_com", "khi": {"than_thiet": 1}},
     {"id": "than_phan_com", "khi": {"than_thiet": 2}},
+    {"id": "than_hay_mang", "khi": {"than_thiet": 3}},
+    {"id": "than_bat_thu_hai", "khi": {"than_thiet": 4}},
+    {"id": "than_cai_muoi", "khi": {"than_thiet": 5}},
     {"id": "co_coi", "khi": {"co_cong_trinh": "coi_xay"}},
     {"id": "co_dinh", "khi": {"co_cong_trinh": "dinh_lang"}},
     {"id": "nau_gi"},

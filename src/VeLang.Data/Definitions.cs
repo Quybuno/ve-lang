@@ -81,10 +81,19 @@ public sealed record ChiSoCauCa(IReadOnlyList<double> GiayCho, double GiayCan);
 /// <param name="DiemKhac">Điểm của mọi món khác. Không món nào bị trừ.</param>
 /// <param name="Muc">Tổng điểm để lên từng mức, tăng dần.</param>
 /// <param name="TamThichGan">Nhà cách thứ mình thích nhiều nhất chừng này ô thì coi là ở gần, đo từ cửa tới cửa.</param>
-public sealed record ChiSoThanThiet(int DiemThich, int DiemKhac, IReadOnlyList<int> Muc, int TamThichGan)
+/// <param name="Moc">Thân tới mức nào thì có thay đổi gì. Null thì chỉ mở chuyện.</param>
+public sealed record ChiSoThanThiet(int DiemThich, int DiemKhac, IReadOnlyList<int> Muc, int TamThichGan, MocThan? Moc = null)
 {
     public int LevelAt(int points) => Muc.Count(needed => points >= needed);
 }
+
+/// <summary>Từ mức nào thì có thay đổi thấy được nào.</summary>
+/// <param name="TrongHoa">Người đó trồng hoa trước cửa nhà mình.</param>
+/// <param name="BieuQua">Lâu lâu sáng ra có quà của người đó trước cửa nhà người chơi, món ghi ở <c>bieu</c>.</param>
+/// <param name="SangChoi">Lâu lâu buổi tối người đó sang ngồi trước cửa nhà người chơi.</param>
+/// <param name="KyVat">Người đó tặng một kỷ vật, bày trên kệ cạnh nhà người chơi.</param>
+/// <param name="CachNgay">Biếu quà và sang chơi cách nhau chừng này ngày, mỗi người lệch nhau một ngày. Không để chia hết số ngày một mùa, kẻo có người lần nào cũng gặp đúng ngày mưa.</param>
+public sealed record MocThan(int TrongHoa, int BieuQua, int SangChoi, int KyVat, int CachNgay);
 
 /// <param name="SoLoai">Số món khác nhau đựng được.</param>
 /// <param name="MoiLoai">Số đơn vị tối đa của mỗi món.</param>
@@ -313,6 +322,7 @@ public sealed record VatNuoi(
 /// <param name="ViecVat">Việc làm cho có lúc rảnh trong giờ làm, lần lượt từng dòng. Null thì đứng chờ việc.</param>
 /// <param name="LichMua">Lịch của ngày mưa. Null thì như ngày thường.</param>
 /// <param name="Thich">Những món người này thích được tặng.</param>
+/// <param name="Bieu">Quà người này để trước cửa nhà người chơi khi đã thân.</param>
 /// <param name="ThichGan">Loại công trình mà người này thích ở gần.</param>
 /// <param name="TrongXuong">Loại xưởng người này trông: trong giờ làm, đủ nguyên liệu thì tự ra làm.</param>
 /// <param name="NgoiCho">Loại chợ người này ngồi bán: nhờ vậy ngày thường ra chợ cũng mua bán được.</param>
@@ -336,7 +346,8 @@ public sealed record DanLang(
     bool DonNguoiMoi = false,
     string? TrongXuong = null,
     string? NgoiCho = null,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>>? MoiSang = null) : IDefinition
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>>? MoiSang = null,
+    IReadOnlyDictionary<string, int>? Bieu = null) : IDefinition
 {
     /// <summary>Việc trong lịch lúc này: dòng cuối cùng đã tới giờ.</summary>
     public string DoingAt(ClockTime time, bool raining) => (raining && LichMua != null ? LichMua : Lich).Last(l => l.Tu <= time).Lam;
@@ -579,6 +590,9 @@ public static class RuleIds
 
     /// <summary>Đang đứng nói chuyện với người bên cạnh.</summary>
     public const string TanGau = "tan_gau";
+
+    /// <summary>Đang ngồi chơi trước cửa nhà người chơi.</summary>
+    public const string SangChoi = "sang_choi";
 
     /// <summary>Đang ngồi nghỉ một mình.</summary>
     public const string Ngoi = "ngoi";

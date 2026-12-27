@@ -4,6 +4,7 @@
   "bot_dem": 1,
   "them_suc_ganh": 10,
   "thich": ["go", "tre", "com_trang", "gao", "su_hao"],
+  "bieu": {"go": 10},
   "trong_xuong": "xuong_moc",
   "thich_gan": "hang_rao_tre",
   "lich": [
@@ -37,6 +38,9 @@
     {"id": "gan_rao", "khi": {"gan_thu_thich": true}},
     {"id": "than_nghe_moc", "khi": {"than_thiet": 1}},
     {"id": "than_cai_ban", "khi": {"than_thiet": 2}},
+    {"id": "than_cai_ghe", "khi": {"than_thiet": 3}},
+    {"id": "than_cay_keo", "khi": {"than_thiet": 4}},
+    {"id": "than_trau_go", "khi": {"than_thiet": 5}},
     {"id": "ha_go_kho", "khi": {"trong_mua": "ha"}},
     {"id": "thu_trat_vach", "khi": {"trong_mua": "thu"}},
     {"id": "dong_mai_nha", "khi": {"trong_mua": "dong"}},

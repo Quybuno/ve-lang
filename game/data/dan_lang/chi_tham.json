@@ -2,6 +2,7 @@
   "id": "chi_tham",
   "ve_khi": {"cong_trinh": "chuong_trau", "o_cung": "bac_dien"},
   "thich": ["dua_hau", "hoa_sen", "rau_muong"],
+  "bieu": {"rau_rung": 3},
   "thich_gan": "chuong_trau",
   "lich": [
     {"tu": "06:00", "lam": "cham_vat_nuoi"},
@@ -27,6 +28,9 @@
     {"id": "gan_chuong", "khi": {"gan_thu_thich": true}},
     {"id": "than_bai_hat", "khi": {"than_thiet": 1}},
     {"id": "than_ve_voi_bo", "khi": {"than_thiet": 2}},
+    {"id": "than_tieng_ech", "khi": {"than_thiet": 3}},
+    {"id": "than_cau_cuoi", "khi": {"than_thiet": 4}},
+    {"id": "than_cay_sao", "khi": {"than_thiet": 5}},
     {"id": "co_may"},
     {"id": "co_vit", "khi": {"co_cong_trinh": "ao_ca"}},
     {"id": "co_heo", "khi": {"co_cong_trinh": "chuong_heo"}},

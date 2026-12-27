@@ -2,6 +2,7 @@
   "id": "thay_khue",
   "ve_khi": {"cong_trinh": "cho_lang", "o_cung": "chi_sen"},
   "thich": ["che", "hoa_sen", "banh_chung"],
+  "bieu": {"che": 1},
   "thich_gan": "dinh_lang",
   "lich": [
     {"tu": "06:00", "lam": "viec_rieng"},
@@ -28,6 +29,9 @@
     {"id": "gan_dinh", "khi": {"gan_thu_thich": true}},
     {"id": "than_cai_kinh", "khi": {"than_thiet": 1}},
     {"id": "than_hoc_tro", "khi": {"than_thiet": 2}},
+    {"id": "than_chu_xau", "khi": {"than_thiet": 3}},
+    {"id": "than_ghi_lai", "khi": {"than_thiet": 4}},
+    {"id": "than_chu_ve", "khi": {"than_thiet": 5}},
     {"id": "cu_ti", "khi": {"co_nguoi": "cu_ti"}},
     {"id": "chi_sen"},
     {"id": "tim_kinh"},

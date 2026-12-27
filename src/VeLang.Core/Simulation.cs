@@ -501,10 +501,24 @@ public sealed class Simulation : ISimulation
             region.Villagers.Morning();
             region.Festivals.Morning();
         }
+        LeaveGiftsAtHome();
+        foreach (Region region in _regions) region.Villagers.AnnounceCallers();
         GatherCompanions();
         foreach (TrangThaiCongTrinh c in unfinished.Where(IsFinished)) _events.Add(new CompanionFinished(c.Chu!, c.Id, c.Loai, c.Chu, Helpers: [c.Chu!]));
         if (Level > levelBefore) _events.Add(new VillageLevelUp(Region.LangId, Level));
         _events.Add(new DayStarted(State.Ngay));
+    }
+
+    /// <summary>Người đã thân, ở vùng nào cũng vậy, tới lượt thì để phần người chơi trước cửa.</summary>
+    private void LeaveGiftsAtHome()
+    {
+        (TrangThaiVung yard, TrangThaiCongTrinh home) = FindHome();
+        foreach (TrangThaiDanLang v in State.VungList.SelectMany(r => r.DanLangList).Where(v => !v.MoiVe && _friends.LeavesGiftToday(v.Loai)))
+        {
+            IReadOnlyDictionary<string, int> goods = _data.DanLang[v.Loai].Bieu!;
+            _regions.First(r => r.State == yard).Storage.Drop(goods, _data.CongTrinh[home.Loai].DoorAt(home.O));
+            _events.Add(new NeighborGiftLeft(v.Loai, goods));
+        }
     }
 
     private bool IsFinished(TrangThaiCongTrinh c) => _data.CongTrinh[c.Loai].IsFinished(c.DemDaQua);
