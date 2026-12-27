@@ -18,11 +18,11 @@ internal sealed class Region
         Access = new AccessSystem(data, state, Map);
         Ways = new WaySystem(data, state, levels);
         Animals = new AnimalSystem(data, game, state, Map, calendar, Storage, events);
-        Hauls = new HaulSystem(data, state, Map, Storage, help);
+        Hauls = new HaulSystem(data, game, state, Map, Storage, help);
         Stock = new VillageStock(data, game, state, all);
         Workshops = new WorkshopSystem(data, state, Map, Storage, Stock, calendar, events);
         Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Workshops, Hauls,
-            new FarmhandSystem(game, state, Map, new FieldSystem(data, game.NguoiChoi, state, Map, Storage, bag, calendar)), new ChoreSystem(data, game, state, Map, Storage, Animals, Workshops), events);
+            new FarmhandSystem(data, game, state, Map, new FieldSystem(data, game.NguoiChoi, state, Map, Storage, bag, calendar)), new ChoreSystem(data, game, state, Map, Storage, Animals, Workshops), events);
         _player = new Hands(data, game, this, game.NguoiChoi, calendar, help, all, events);
         Buildings = new BuildingSystem(data, game, state, Map, Access, Movement, Stock, levels, help, Villagers, events);
     }

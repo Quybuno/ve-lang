@@ -71,7 +71,7 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
         : data.BanDo[state.BanDo].ChoNghi.TryGetValue(v.Loai, out Tile seat) ? seat : data.BanDo[state.BanDo].DiemNghi;
 
     /// <summary>Quán đang dựng dở thì chưa tính.</summary>
-    private Tile? TeaStallDoor() => state.CongTrinhList.Find(c => data.CongTrinh[c.Loai] is { TuHop: true } def && def.IsFinished(c.DemDaQua)) is { } stall
+    private Tile? TeaStallDoor() => state.OfVillage.FirstOrDefault(c => data.CongTrinh[c.Loai] is { TuHop: true } def && def.IsFinished(c.DemDaQua)) is { } stall
         ? data.CongTrinh[stall.Loai].DoorAt(stall.O) : null;
 
     /// <summary>Đang ngồi tụ họp mà có người ngồi gần thì hai người nói chuyện.</summary>
@@ -85,7 +85,7 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
         RuleIds.GanKho => storage.FirstDoor(),
         RuleIds.GanXuong => workshops.DoorFor(v.Loai),
         RuleIds.GanChuong => animals.CoopDoors().Select(t => (Tile?)t).FirstOrDefault(),
-        _ => state.CongTrinhList.Find(c => c.Loai == place && data.CongTrinh[place].IsFinished(c.DemDaQua)) is { } building ? data.CongTrinh[place].AccessAt(building.O) : null,
+        _ => state.OfVillage.FirstOrDefault(c => c.Loai == place && data.CongTrinh[place].IsFinished(c.DemDaQua)) is { } building ? data.CongTrinh[place].AccessAt(building.O) : null,
     };
 
     /// <summary>Lượt nào cũng sang một ô khác lượt trước. Thứ tự các ô xáo lại mỗi ngày.</summary>

@@ -10,7 +10,7 @@ public sealed class VillageMap
     private readonly TrangThaiVung _state;
     private readonly ODat[,] _ground;
     private readonly TaiNguyen?[,] _original, _resources;
-    private readonly bool[,] _walkable, _irrigated;
+    private readonly bool[,] _walkable, _irrigated, _ruined;
     private readonly TrangThaiCongTrinh?[,] _buildings;
     private readonly List<Ruin> _ruins = [];
 
@@ -26,6 +26,7 @@ public sealed class VillageMap
         _resources = new TaiNguyen?[Cols, Rows];
         _walkable = new bool[Cols, Rows];
         _irrigated = new bool[Cols, Rows];
+        _ruined = new bool[Cols, Rows];
         _buildings = new TrangThaiCongTrinh?[Cols, Rows];
 
         for (int y = 0; y < Rows; y++)
@@ -42,6 +43,9 @@ public sealed class VillageMap
     /// <summary>Tăng mỗi khi chỗ đi được hoặc tài nguyên có thể đã đổi, để biết đường đã tính còn đúng không.</summary>
     internal int Version { get; private set; }
 
+    /// <summary>Chỉ tăng khi chỗ đi được đổi. Cắt một bụi cỏ thì mọi đường đã tính vẫn đúng, khỏi tìm lại cho cả đám đông.</summary>
+    internal int WalkVersion { get; private set; }
+
     public int Cols { get; }
     public int Rows { get; }
 
@@ -55,6 +59,9 @@ public sealed class VillageMap
 
     /// <summary>Tài nguyên có trên bản đồ gốc, dù đã lấy hay chưa.</summary>
     internal TaiNguyen? OriginalResourceAt(Tile t) => _original[t.X, t.Y];
+
+    /// <summary>Bản đồ này có tài nguyên ấy ở đâu đó.</summary>
+    internal bool HasOriginal(TaiNguyen resource) => _original.Cast<TaiNguyen?>().Contains(resource);
 
     /// <summary>Ngoài bản đồ thì không đi được.</summary>
     public bool IsWalkable(Tile t) => Contains(t) && _walkable[t.X, t.Y];
@@ -80,7 +87,9 @@ public sealed class VillageMap
         BuildingOn(t) is { } yard && _data.CongTrinh[yard.Loai] is var def && def.IsFinished(yard.DemDaQua) ? def.Phoi?.GetValueOrDefault(item) : null;
 
     /// <summary>Đi được nếu không tính công trình.</summary>
-    internal bool IsOpen(Tile t) => Contains(t) && (GroundAt(t).Di || IsBridge(t)) && ResourceAt(t)?.Di != false && RuinOn(t) == null;
+    internal bool IsOpen(Tile t) => Contains(t) && IsClear(t);
+
+    private bool IsClear(Tile t) => (GroundAt(t).Di || IsBridge(t)) && ResourceAt(t)?.Di != false && !_ruined[t.X, t.Y];
 
     /// <summary>Công trình đã xong có ô cửa ở đây. Không bao giờ có hai, vì ô ngay trên cửa thuộc nền của chính công trình đó.</summary>
     public TrangThaiCongTrinh? BuildingAtDoor(Tile t) =>
@@ -97,6 +106,8 @@ public sealed class VillageMap
             TienDoNen? progress = _state.NenHoang.FirstOrDefault(n => n.O == placed.O);
             if (progress == null || progress.Lop < def.Lop.Count) _ruins.Add(new Ruin(def, placed.O, placed.DoCu, progress?.Lop ?? 0, progress?.Nhat ?? 0));
         }
+        Array.Clear(_ruined);
+        foreach (Tile t in _ruins.SelectMany(r => r.Def.FootprintAt(r.O))) _ruined[t.X, t.Y] = true;
         // Tài nguyên sống nhờ nền của nó: ruộng nước cạn thì cua cũng đi, có nước lại thì lại về.
         string season = _data.ThoiTiet.SeasonOf(_game.Ngay);
         IReadOnlyList<string> symbols = _data.BanDo[_state.BanDo].Nen;
@@ -110,11 +121,17 @@ public sealed class VillageMap
         Array.Clear(_buildings);
         foreach (TrangThaiCongTrinh c in _state.CongTrinh)
             foreach (Tile t in _data.CongTrinh[c.Loai].FootprintAt(c.O)) _buildings[t.X, t.Y] = c;
+        bool[,] before = (bool[,])_walkable.Clone();
         for (int y = 0; y < Rows; y++)
             for (int x = 0; x < Cols; x++)
-                _walkable[x, y] = IsOpen(new Tile(x, y));
+                _walkable[x, y] = IsClear(new Tile(x, y));
         foreach (TrangThaiCongTrinh c in _state.CongTrinh)
             foreach (Tile t in _data.CongTrinh[c.Loai].BlockedAt(c.O)) _walkable[t.X, t.Y] = false;
+        bool changed = false;
+        for (int y = 0; y < Rows; y++)
+            for (int x = 0; x < Cols; x++)
+                changed |= before[x, y] != _walkable[x, y];
+        if (changed) WalkVersion++;
         Irrigate();
     }
 

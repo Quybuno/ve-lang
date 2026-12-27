@@ -14,17 +14,18 @@ internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung 
     /// <summary>Mọi món mà vật nuôi cho.</summary>
     public IReadOnlySet<string> Products { get; } = data.VatNuoi.Values.SelectMany(a => a.Ra.Keys).ToHashSet();
 
-    /// <summary>Cửa mọi chuồng đã xong.</summary>
-    public IEnumerable<Tile> CoopDoors() => state.CongTrinhList
+    /// <summary>Cửa mọi chuồng của làng đã xong.</summary>
+    public IEnumerable<Tile> CoopDoors() => state.OfVillage
         .Where(c => data.CongTrinh[c.Loai] is { Nuoi: not null } def && def.IsFinished(c.DemDaQua))
         .Select(c => data.CongTrinh[c.Loai].DoorAt(c.O));
 
-    public bool HasRoomFor(string animal) => CoopFor(animal) != null;
+    /// <param name="owner">Chuồng riêng của người chơi máy này. Null là chuồng của làng.</param>
+    public bool HasRoomFor(string animal, string? owner = null) => CoopFor(animal, owner) != null;
 
     /// <summary>Thêm một con vào chuồng đầu tiên còn chỗ. Chỉ gọi khi <see cref="HasRoomFor"/>.</summary>
-    public void Add(string animal)
+    public void Add(string animal, string? owner = null)
     {
-        TrangThaiCongTrinh coop = CoopFor(animal)!;
+        TrangThaiCongTrinh coop = CoopFor(animal, owner)!;
         state.VatNuoiList.Add(new TrangThaiVatNuoi(game.IdKe++, animal, coop.Id, daAn: false));
         events.Add(new AnimalArrived(animal, coop.Id));
     }
@@ -101,7 +102,7 @@ internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung 
     }
 
     /// <summary>Chuồng đã xong và chưa đủ số con. Sức chứa tính riêng từng loài.</summary>
-    private TrangThaiCongTrinh? CoopFor(string animal) => state.CongTrinhList.Find(c =>
+    private TrangThaiCongTrinh? CoopFor(string animal, string? owner = null) => state.CongTrinhList.Find(c => c.Chu == owner &&
         data.CongTrinh[c.Loai] is var def && def.IsFinished(c.DemDaQua)
         && state.VatNuoiList.Count(a => a.Chuong == c.Id && a.Loai == animal) < def.Nuoi?.GetValueOrDefault(animal));
 
@@ -110,5 +111,5 @@ internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung 
         data.VatNuoi[animal.Loai].Foods().Where(storage.Has).MaxBy(food => food.Min(f => storage.InStock(f.Key) / f.Value));
 
     private IEnumerable<TrangThaiVatNuoi> HungryAt(Tile t) =>
-        map.BuildingAtDoor(t) is { } coop ? state.VatNuoiList.Where(a => a.Chuong == coop.Id && !a.DaAn) : [];
+        map.BuildingAtDoor(t) is { Chu: null } coop ? state.VatNuoiList.Where(a => a.Chuong == coop.Id && !a.DaAn) : [];
 }

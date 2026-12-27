@@ -7,19 +7,23 @@ using VeLang.Data;
 namespace VeLang.Game;
 
 /// <summary>
-/// Tên trên đầu người chơi máy, và một câu ngắn khi họ vừa định làm gì ở gần người chơi. Vẽ theo điểm ảnh màn hình chứ không
+/// Tên trên đầu người chơi máy, một câu ngắn khi họ vừa định làm gì ở gần người chơi, món họ vừa cất bay lên khỏi đầu, và tên chủ trên
+/// mỗi mảnh đất. Vẽ theo điểm ảnh màn hình chứ không
 /// phóng theo bản đồ, để chữ luôn sắc nét. Chỗ đông thì người ở gần được hiện tên trước, tên nào đè lên tên khác thì bỏ.
 /// </summary>
 public partial class CompanionTags : Node2D
 {
     private const int NameSize = 24, Gap = 4, Outline = 8, MostTalking = 3, HudHeight = 104;
-    private const double TalkSeconds = 3.5;
+    private const double TalkSeconds = 3.5, GainSeconds = 1.6;
+    private const float GainRise = 60;
 
     /// <summary>Nghe được người cách chừng này ô.</summary>
     private const float HearingTiles = 8;
 
     private readonly Dictionary<string, (string Activity, Tile Goal)> _plans = [];
     private readonly Dictionary<string, (string Text, double Left)> _talking = [];
+    private readonly List<(string Who, string Text, double Left)> _gains = [];
+    private GameData _data = null!;
     private DisplayData _display = null!;
     private ISimulation? _sim;
     private StandingView _standing = null!;
@@ -27,9 +31,9 @@ public partial class CompanionTags : Node2D
     private Font _font = null!;
     private int _said;
 
-    public void Setup(DisplayData display, ISimulation sim, StandingView standing, PlayerView player)
+    public void Setup(GameData data, DisplayData display, ISimulation sim, StandingView standing, PlayerView player)
     {
-        (_display, _sim, _standing, _player) = (display, sim, standing, player);
+        (_data, _display, _sim, _standing, _player) = (data, display, sim, standing, player);
         _font = ThemeDB.GetProjectTheme().DefaultFont ?? ThemeDB.FallbackFont;
     }
 
@@ -41,13 +45,27 @@ public partial class CompanionTags : Node2D
             if (b.YDinh is not { } plan || _plans.GetValueOrDefault(b.Id) == (plan.Viec, plan.O)) continue;
             _plans[b.Id] = (plan.Viec, plan.O);
             if (_talking.Count >= MostTalking || Away(b) > HearingTiles * WorldView.TilePx) continue;
-            string[] lines = _display.Chu[$"ban_choi_noi.{plan.Viec}"].Split('|');
+            string[] lines = _display.Chu[$"ban_choi_noi.{(plan.Viec == RuleIds.NgoiChoi && _data.BanChoi.PlotOf(b.Id) == null && StoresAreFull() ? "kho_day" : plan.Viec)}"].Split('|');
             _talking[b.Id] = (lines[_said++ % lines.Length], TalkSeconds);
         }
     }
 
+    /// <summary>Kho làng gần như hết chỗ, nên người giúp làng không gom thêm được gì.</summary>
+    private bool StoresAreFull() => _sim!.Region.CongTrinh.Where(c => c.Ton != null).ToArray() is { Length: > 0 } stores
+        && stores.All(c => c.Ton!.Values.Sum() >= _sim.Upgraded(_data.CongTrinh[c.Loai].Kho!).SucChua * 0.95);
+
+    public void OnEvents(IReadOnlyList<IGameEvent> events)
+    {
+        foreach (CompanionStored c in events.OfType<CompanionStored>()) _gains.Add((c.CompanionId, $"+{c.Amount} {_display.Item(c.ItemId)}", GainSeconds));
+    }
+
     public override void _Process(double delta)
     {
+        for (int i = _gains.Count - 1; i >= 0; i--)
+        {
+            if (_gains[i].Left > delta) _gains[i] = _gains[i] with { Left = _gains[i].Left - delta };
+            else _gains.RemoveAt(i);
+        }
         foreach ((string id, (string text, double left)) in _talking.ToArray())
         {
             if (left > delta) _talking[id] = (text, left - delta);
@@ -76,6 +94,24 @@ public partial class CompanionTags : Node2D
             taken.Add(bubble);
             SpeechBubble.Draw(this, _font, talk.Text, bubble);
         }
+        DrawOwners(toScreen, own, dark, taken);
+        foreach (TrangThaiBanChoi b in Nearby())
+            foreach ((_, string text, double left) in _gains.Where(g => g.Who == b.Id))
+                DrawText(text, toScreen * (_standing.PositionOf(b) - new Vector2(0, _standing.HeightOf(b))) - new Vector2(0, NameSize + GainRise * (float)(1 - left / GainSeconds)), own, dark);
+    }
+
+    /// <summary>Có nhà thì tên ở ngay dưới cửa nhà, chưa có thì ở chỗ chất hàng.</summary>
+    private void DrawOwners(Transform2D toScreen, Color light, Color dark, List<Rect2> taken)
+    {
+        if (!_data.HasBed(_data.BanDo[_sim!.Region.BanDo])) return;
+        foreach (TrangThaiBanChoi b in _sim.State.BanChoi ?? [])
+        {
+            if (_data.BanChoi.PlotOf(b.Id) is not { } plot) continue;
+            TrangThaiCongTrinh? house = _sim.Region.CongTrinh.FirstOrDefault(c => c.Id == b.Nha);
+            Tile at = house == null ? plot.Kho : _data.CongTrinh[house.Loai].AccessAt(house.O);
+            string text = _display.Text(house == null ? "ban_choi_noi.dat_cua" : "ban_choi_noi.nha_cua", ("ten", _display.Chu[CompanionLook.Key(b.Id)]));
+            DrawName(text, toScreen * (new Vector2(at.X + 0.5f, at.Y + 1.1f) * WorldView.TilePx), light, dark, taken);
+        }
     }
 
     /// <returns>Chỗ của tên trên màn hình, null nếu đè lên thứ khác nên không vẽ.</returns>
@@ -85,10 +121,17 @@ public partial class CompanionTags : Node2D
         Rect2 place = new(head.X - size.X / 2, head.Y - Gap - size.Y, size);
         if (taken.Any(t => t.Intersects(place))) return null;
         taken.Add(place);
-        Vector2 baseline = (place.Position + new Vector2(0, _font.GetAscent(NameSize))).Round();
-        DrawStringOutline(_font, baseline, name, fontSize: NameSize, size: Outline, modulate: outline);
-        DrawString(_font, baseline, name, fontSize: NameSize, modulate: color);
+        DrawText(name, head - new Vector2(0, Gap), color, outline);
         return place;
+    }
+
+    /// <param name="bottom">Điểm giữa cạnh dưới của chữ.</param>
+    private void DrawText(string text, Vector2 bottom, Color color, Color outline)
+    {
+        Vector2 size = _font.GetStringSize(text, fontSize: NameSize);
+        Vector2 baseline = (bottom - new Vector2(size.X / 2, size.Y - _font.GetAscent(NameSize))).Round();
+        DrawStringOutline(_font, baseline, text, fontSize: NameSize, size: Outline, modulate: outline);
+        DrawString(_font, baseline, text, fontSize: NameSize, modulate: color);
     }
 
     private IEnumerable<TrangThaiBanChoi> Nearby() => (_sim?.State.BanChoi ?? []).Where(b => b.Than.VungId == _sim!.Region.VungId);

@@ -30,7 +30,7 @@ internal sealed class HelpSystem(GameData data, GameState game)
 
     /// <summary>Làng có mấy con vật, hoặc mấy công trình đã xong, thuộc loại này.</summary>
     private int CountOf(string kind, string village) => game.VungList.Where(v => v.LangId == village)
-        .Sum(v => v.VatNuoiList.Count(a => a.Loai == kind) + v.CongTrinhList.Count(c => c.Loai == kind && data.CongTrinh[c.Loai].IsFinished(c.DemDaQua)));
+        .Sum(v => v.VatNuoiList.Count(a => a.Loai == kind) + v.OfVillage.Count(c => c.Loai == kind && data.CongTrinh[c.Loai].IsFinished(c.DemDaQua)));
 
     private IEnumerable<DanLang> People(string village) =>
         game.VungList.Where(v => v.LangId == village).SelectMany(v => v.DanLangList).Select(p => data.DanLang[p.Loai]);

@@ -12,7 +12,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         ["KHO_DAY", "KHO_KHONG_NHAN", "CON_UOT", "CHUA_DU_CAP", "THIEU_THUC_AN", "THIEU_NGUYEN_LIEU", "HET_HAT", "SAI_MUA", "TAY_BAN", "TUI_DAY", "DE_QUA_DEM", "THIEU_XU", "HET_CHO_NUOI", "HET_CHO_KHO", "VUNG_KHONG_DUNG_NHA", "SAI_CHO_CAU", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
     private static readonly string[] OtherTexts =
     [
-        "tin.mo_dau", "tin.cung_choi", "tin.ban_dat_nha", "tin.ban_co_nha", "hud.phim_bot", "tin.da_ghi", "ban_choi_noi.ban", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.cong_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "cho.phien", "cho.ngay_thuong", "tin.hop_cho", "tin.cho_lang", "ket.tieu_de", "ket.loi", "ket.xong", "hud.ngay", "ngay.mua_sau", "viec.gieo_moc_lai", "viec.mua_ban_cho", "hud.ngay_mua", "hud.nam", "hud.phim", "hud.phim_tay", "hud.phim_dung",
+        "tin.mo_dau", "tin.cung_choi", "tin.ban_dung_giup", "nhat_ky.kho_lang", "nhat_ky.kho_rieng", "nhat_ky.ban_hang", "nhat_ky.dat_nha", "nhat_ky.xong_nha", "ban_choi_noi.kho_day", "ban_choi_noi.nha_cua", "ban_choi_noi.dat_cua",
+        "hoi.nho", "nho.ca_nhom", "nho.tu_do", "nho.ghi_chu", "bang.tieu_de", "bang.giup_lang", "bang.tu_lap", "bang.hom_nay", "bang.gia_tai", "bang.nghi", "bang.dong", "hud.phim_bot", "tin.da_ghi", "ban_choi_noi.ban", "tin.dan_ve", "tin.quang_ganh", "tin.len_cap", "tin.luu_hong", "tin.luu_moi_hon", "tin.luu_loi", "tin.mua", "tin.do_cu", "tin.cong_cu", "tin.duoc_cho", "tin.thuyen", "hud.xu", "hoi.mua_ban", "thuyen.thu_mua", "thuyen.con", "thuyen.kho_het", "thuyen.ban", "thuyen.gia", "thuyen.ghi_chu", "thuyen.ngay_toi", "cho.phien", "cho.ngay_thuong", "tin.hop_cho", "tin.cho_lang", "ket.tieu_de", "ket.loi", "ket.xong", "hud.ngay", "ngay.mua_sau", "viec.gieo_moc_lai", "viec.mua_ban_cho", "hud.ngay_mua", "hud.nam", "hud.phim", "hud.phim_tay", "hud.phim_dung",
         "hoi.ngu", "nut.ngu", "hoi.lay_hang", "hoi.choi_lai", "nut.choi_lai", "nut.thoi", "nut.nghe_tiep", "nut.dua", "nut.tang", "nut.de_sau", "hoi.dat_ten", "tin.dat_ten", "tin.than_hon", "nut.xong",
         "nhan_vat.tieu_de", "nhan_vat.ten", "nhan_vat.guong_mat", "nhan_vat.kieu_toc", "nhan_vat.mau_toc", "nhan_vat.mau_ao", "nhan_vat.non", "nhan_vat.non_khong", "nhan_vat.non_co",
         "nut.ngau_nhien", "nut.ve_lang", "nut.doi_dang",
@@ -66,7 +67,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.DanLang.Values.SelectMany(d => (d.Tang ?? []).Select(g => $"tang.{d.Id}.{g.CongCu}")),
             .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
             .. data.BanChoi.Nguoi.Select(n => $"ban_choi.{n.Id}"),
-            .. data.TaiNguyen.Values.Select(r => r.Viec).Concat(RuleIds.CompanionWork).Concat(RuleIds.CompanionPastimes).Concat([RuleIds.CatKho, RuleIds.Phoi]).Distinct().Select(id => $"ban_choi_noi.{id}"),
+            .. data.BanChoi.Nho.Keys.Select(wish => $"nho.{wish}"),
+            .. data.TaiNguyen.Values.Select(r => r.Viec).Concat(RuleIds.CompanionWork).Concat(RuleIds.CompanionPastimes).Concat([RuleIds.CatKho, RuleIds.Phoi]).Distinct().SelectMany(id => (string[])[$"ban_choi_noi.{id}", $"dang.{id}"]),
             .. ErrorCodes.Select(code => $"loi.{code}"),
             .. data.DanLang.Values.Where(d => d.ViecVat?.Any(c => c.Gan == RuleIds.GanNguoi) == true || d.Lich.Any(l => l.Lam == RuleIds.TuHop)).Select(d => $"{RuleIds.TanGau}.{d.Id}"),
             .. OtherTexts,

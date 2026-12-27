@@ -6,7 +6,9 @@
   "loi_vao": [20, 2],
   "dung_nha": false,
   "ben_do": [20, 17],
-  "loi_di": [{"o": [20, 0], "vung": "lang_cu", "toi": [31, 44]}],
+  "loi_di": [
+    {"o": [20, 0], "vung": "lang_cu", "toi": [81, 22]}
+  ],
   "diem_nghi": [18, 12],
   "cong_trinh": [],
   "nen": [
