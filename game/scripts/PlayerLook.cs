@@ -20,7 +20,7 @@ public static class PlayerLook
         Dictionary<uint, Color> colors = [];
         Recoloring.AddShades(colors, Recoloring.PlayerShirt, new Color(display.MauTam[$"mau_ao.{look.MauAo}"]), main: 1);
         Recoloring.AddShades(colors, Recoloring.Hair, new Color(display.MauTam[$"mau_toc.{look.MauToc}"]), main: 0);
-        pictures.AddRecolored(key, $"nguoi_choi.{look.KieuToc}.{look.GuongMat}{(look.DoiNon ? ".non" : "")}", colors);
+        pictures.AddRecoloredPerson(key, $"nguoi_choi.{look.KieuToc}.{look.GuongMat}{(look.DoiNon ? ".non" : "")}", colors);
     }
 }
 

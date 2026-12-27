@@ -56,9 +56,15 @@ public partial class StandingView : Node2D
 
     /// <summary>Một khung trong tệp hình người.</summary>
     public const int FrameWidth = 24, FrameHeight = 32;
-    private const double SecondsPerFrame = 0.2, SecondsPerSwing = 0.8, HitFrom = 0.45, HitUntil = 0.7;
+    private const double SecondsPerSwing = 0.8, HitFrom = 0.45, HitUntil = 0.7;
 
-    /// <summary>Người chơi máy bước lệch nhau chừng này bước, để cả đám không giậm chân cùng nhịp.</summary>
+    /// <summary>Đi chừng này ô thì hết một vòng dáng đi, tức hai bước chân. Chân tính theo quãng đường nên ai đi nhanh thì bước nhanh.</summary>
+    public const float StrideTiles = 2.4f;
+
+    /// <summary>Đuôi tên của hình đi ngang: hàng trên quay trái, hàng dưới quay phải, mỗi cột một hình của vòng đi.</summary>
+    public const string SideWalk = ".di";
+
+    /// <summary>Người làm cùng một việc vung tay lệch nhau chừng này bước.</summary>
     private const int StrideOffset = 7;
 
     /// <summary>Vật nuôi đi mấy ô một giây; vuốt ve thì nảy cao chừng này trong chừng này giây.</summary>
@@ -94,6 +100,9 @@ public partial class StandingView : Node2D
 
     /// <summary>Hướng đi gần nhất của mỗi người dân, và bước mà họ đi hướng đó.</summary>
     private readonly Dictionary<string, (Vector2 Way, int Step)> _lastWays = [];
+
+    /// <summary>Mỗi người đã đi mấy ô, theo tên hình của họ, để biết đang ở hình nào của dáng đi.</summary>
+    private readonly Dictionary<string, float> _walked = [];
 
     /// <summary>Chỗ nằm của mỗi đống hàng đang hiện, để mẻ hàng đang nảy biết phải rơi vào đâu.</summary>
     private readonly Dictionary<int, Vector2> _pileFeet = [];
@@ -137,18 +146,27 @@ public partial class StandingView : Node2D
         _smoke.OnStepped();
         foreach (TrangThaiDanLang v in _sim!.Region.DanLang)
         {
-            if (v.OToi != v.O) _lastWays[v.Loai] = (WayOf(v), _steps);
+            if (v.OToi != v.O)
+            {
+                _lastWays[v.Loai] = (WayOf(v), _steps);
+                Walk(v.Loai, 1f / _data.CanBang.StepsPerTile(_sim.Map.SpeedAt(v.OToi)));
+            }
             if (Struck != null && (_steps + StrideOf(v)) % SwingSteps == (int)(SwingSteps * HitFrom) && _sim.PoseOf(v) is { } pose && IsWork(pose))
                 Struck(pose.Kind, new Vector2(v.O.X + 0.5f, v.O.Y + 0.5f));
         }
         MoveAnimals();
+        Walk(PlayerKey, _player.Moved);
         foreach (TrangThaiBanChoi b in _sim.State.BanChoi ?? [])
         {
             Vector2 now = CenterOf(b), before = _companions.TryGetValue(b.Id, out (Vector2, Vector2 Now) last) ? last.Now : now;
             // Sang vùng khác hoặc sang ngày mới thì tới thẳng nơi, không trượt.
-            _companions[b.Id] = (before.DistanceTo(now) > WorldView.TilePx / 2f ? now : before, now);
+            if (before.DistanceTo(now) > WorldView.TilePx / 2f) before = now;
+            _companions[b.Id] = (before, now);
+            Walk(CompanionLook.Key(b.Id), before.DistanceTo(now) / WorldView.TilePx);
         }
     }
+
+    private void Walk(string id, float tiles) => _walked[id] = _walked.GetValueOrDefault(id) + tiles;
 
     /// <summary>Tâm hộp va chạm của một người chơi máy trên bản đồ, ở đúng khung hình này.</summary>
     public Vector2 PositionOf(TrangThaiBanChoi b) =>
@@ -218,7 +236,7 @@ public partial class StandingView : Node2D
         {
             if (b.Than.VungId != _sim.Region.VungId) continue;
             bool walking = _companions.TryGetValue(b.Id, out (Vector2 Before, Vector2 Now) at) && at.Before != at.Now;
-            AddPerson(standing, PositionOf(b), CompanionLook.Key(b.Id), b.Than.Huong, walking, b.Than.Tay?.Mon, stride: i * StrideOffset,
+            AddPerson(standing, PositionOf(b), CompanionLook.Key(b.Id), b.Than.Huong, walking, b.Than.Tay?.Mon,
                 work: (b.Than.DangLam?.Viec ?? (b.DangLamThem ? b.YDinh!.Viec : null)) is { } action ? SwingOf(action, b.Than.Huong, i * StrideOffset) : null);
             AddFishingLine(standing, PositionOf(b), b.Than.Huong, b.Than.CauCa);
         }
@@ -536,19 +554,18 @@ public partial class StandingView : Node2D
 
     /// <param name="center">Tâm hộp va chạm ở chân.</param>
     /// <param name="load">Món đang cầm hoặc đang gánh, vẽ trên đầu.</param>
-    /// <param name="stride">Dáng đi sớm hơn mọi người chừng này bước.</param>
     /// <param name="work">Đang làm việc: cả người nhào tới trước rồi ngả về, công cụ trên tay giơ lên rồi bổ xuống.</param>
-    private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load, int stride = 0, Swing? work = null, bool seated = false)
+    private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load, Swing? work = null, bool seated = false)
     {
         Vector2 ground = center + new Vector2(0, _feetPx), foot = ground + (work?.Lean ?? Vector2.Zero);
         standing.Add((ground.Y, () =>
         {
-            Texture2D? picture = _pictures.Find(id);
+            Texture2D? picture = _pictures.WalkOf(id, facing, walking);
             // Quay lưng lại thì người che công cụ.
             if (work is { } behind && facing == Huong.Len) DrawTool(behind, facing, foot);
             if (picture == null) DrawSquare(foot - new Vector2(0, PersonPx / 2f), PersonPx, Color(id));
             else if (seated) DrawSeated(picture, facing, foot);
-            else DrawTextureRectRegion(picture, new Rect2(foot - new Vector2(FrameWidth / 2f, FrameHeight), FrameWidth, FrameHeight), FrameOf(picture, facing, walking, stride));
+            else DrawTextureRectRegion(picture, new Rect2(foot - new Vector2(FrameWidth / 2f, FrameHeight), FrameWidth, FrameHeight), FrameOf(picture, facing, walking ? _walked.GetValueOrDefault(id) : 0));
             if (work is { } ahead && facing != Huong.Len) DrawTool(ahead, facing, foot);
             if (load != null) DrawLoad(load, foot - new Vector2(0, BodyHeight(picture)));
         }));
@@ -559,7 +576,7 @@ public partial class StandingView : Node2D
     {
         Texture2D? stool = _pictures.Find("ghe");
         if (stool != null && facing != Huong.Len) Pictures.DrawStanding(this, stool, foot - new Vector2(0, StoolLift), Colors.White);
-        Rect2 frame = FrameOf(person, facing, false, 0);
+        Rect2 frame = FrameOf(person, facing, walked: 0);
         Vector2 size = new(FrameWidth, FrameHeight - SitDrop);
         DrawTextureRectRegion(person, new Rect2(foot - new Vector2(FrameWidth / 2f, size.Y), size), new Rect2(frame.Position, size));
         if (stool != null && facing == Huong.Len) Pictures.DrawStanding(this, stool, foot - new Vector2(0, StoolLift), Colors.White);
@@ -626,10 +643,11 @@ public partial class StandingView : Node2D
     public static int RowOf(Huong facing) => facing switch { Huong.Xuong => 0, Huong.Len => 1, Huong.Trai => 2, _ => 3 };
 
     /// <summary>Tệp hình người: mỗi hàng một hướng theo thứ tự xuống, lên, trái, phải; mỗi cột một hình của dáng đi. Chỉ có một hàng thì hướng nào cũng dùng hàng đó.</summary>
-    private Rect2 FrameOf(Texture2D picture, Huong facing, bool walking, int stride)
+    /// <param name="walked">Đã đi mấy ô; đứng yên thì là 0, tức hình đầu tiên.</param>
+    public static Rect2 FrameOf(Texture2D picture, Huong facing, float walked)
     {
-        int column = walking ? (int)((_steps + stride) / (_data.CanBang.BuocMoiGiay * SecondsPerFrame)) : 0;
-        return new Rect2(column % (picture.GetWidth() / FrameWidth) * FrameWidth, RowOf(facing) % (picture.GetHeight() / FrameHeight) * FrameHeight, FrameWidth, FrameHeight);
+        int columns = picture.GetWidth() / FrameWidth;
+        return new Rect2((int)(walked / StrideTiles * columns) % columns * FrameWidth, RowOf(facing) % (picture.GetHeight() / FrameHeight) * FrameHeight, FrameWidth, FrameHeight);
     }
 
     private void AddThing(List<(float, Action)> standing, Vector2 foot, string id, int squarePx) => standing.Add((foot.Y, () =>

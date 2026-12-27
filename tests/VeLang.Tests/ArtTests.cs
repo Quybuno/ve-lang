@@ -34,6 +34,10 @@ public class ArtTests
         Assert.All(Looks, name => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", name + ".png")), name));
 
     [Fact]
+    public void Everyone_has_a_sideways_walk() =>
+        Assert.All(Data.DanLang.Keys.Concat(Looks), name => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", name + ".di.png")), name));
+
+    [Fact]
     public void Every_picture_has_a_known_name_and_the_right_size()
     {
         string folder = Path.Combine(RealData.RepoFolder, "game", "art");
@@ -150,6 +154,8 @@ public class ArtTests
         if (name is "chau_hoa" or "ghe") return width <= 16 && height <= 16 && width % 2 == 0 ? null : "đồ nhỏ, bề ngang chẵn, không quá 16 × 16";
         if (name == "khoi_bep") return width % TilePx == 0 && width >= 2 * TilePx && width <= 8 * TilePx && height == 24 ? null : "khói bếp xếp 2 tới 8 hình 16 × 24";
         if (name == "thuyen") return width == 5 * TilePx && height >= 2 * TilePx && height <= 4 * TilePx ? null : "thuyền rộng 80, cao 32 tới 64";
+        if (name.EndsWith(".di") && name[..^".di".Length] is var walker && (Data.DanLang.ContainsKey(walker) || walker == "nguoi_choi" || Looks.Contains(walker)))
+            return (width, height) == (192, 64) ? null : "dáng đi ngang đủ 8 cột, 2 hàng (trái, phải) khung 24 × 32";
         if (Data.DanLang.ContainsKey(name) || name == "nguoi_choi")
             return width is 24 or 96 && height is 32 or 128 ? null : "mỗi hình người 24 × 32, xếp 1 hoặc 4 cột, 1 hoặc 4 hàng";
         if (Looks.Contains(name)) return (width, height) == (96, 128) ? null : "dáng người chơi đủ 4 cột, 4 hàng khung 24 × 32";
