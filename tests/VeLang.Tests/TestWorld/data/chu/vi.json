@@ -42,5 +42,7 @@
   "xem.dang_dung": "Đang dựng", "xem.cay_dang_lon": "Cây đang lớn", "xem.ben_do": "Thuyền ghé ngày {ngay}", "nguon.go": "Gỗ: chặt cây", "nguon.rom": "Rơm: cắt cỏ",
   "nut.tang": "Tặng {mon}", "tin.than_hon": "{ten} quý bạn hơn", "viec.vuot_ve": "Vuốt ve {ten}", "hoi.dat_ten": "Đặt tên?", "nut.de_sau": "Để sau", "tin.dat_ten": "Tên là {ten}", "ten_goi.ga": "Mơ|Mận",
   "chieu_lai.nhan": "{ten}: {viec} x{lan}",
-  "xem.dang_lam_xuong": "Sáng mai có hàng", "viec.che_bien": "Làm việc ở xưởng", "viec.bon_phan": "Bón phân", "loi.THIEU_NGUYEN_LIEU": "Kho chưa đủ {mon}"
+  "xem.dang_lam_xuong": "Sáng mai có hàng", "viec.che_bien": "Làm việc ở xưởng", "viec.bon_phan": "Bón phân", "loi.THIEU_NGUYEN_LIEU": "Kho chưa đủ {mon}",
+  "loi.SAI_CHO_CAU": "Cầu bắc sai chỗ", "viec.mua_ban_cho": "Mua bán ở chợ", "cho.phien": "Hôm nay họp phiên, phiên sau ngày {ngay}", "cho.ngay_thuong": "Phiên sau ngày {ngay}", "tin.hop_cho": "Hôm nay họp chợ", "tin.cho_lang": "Chợ",
+  "ket.tieu_de": "Xong", "ket.loi": "Ngày {ngay}, {ho} nhà, {nguoi} người", "ket.xong": "Ở lại"
 }

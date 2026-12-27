@@ -53,9 +53,14 @@ public sealed record GameData(
     /// <summary>Các vùng của một làng.</summary>
     public IEnumerable<BanDo> MapsOf(string village) => BanDo.Values.Where(m => m.LangId == village);
 
+    /// <summary>Ô trên trái duy nhất đặt được cây cầu này: đầu bên phải chạm đúng các lối đi đang chờ nó. Null nếu vùng này không có.</summary>
+    public Tile? BridgeSpot(string map, string bridge) =>
+        BanDo[map].LoiDi.Where(way => way.MoKhi?.CongTrinh == bridge).Select(way => way.O).ToArray() is { Length: > 0 } ends
+            ? new Tile(ends.Max(t => t.X) - CongTrinh[bridge].KichThuoc.Cols + 1, ends.Min(t => t.Y)) : null;
+
     /// <summary>Những ô mà người từ vùng khác sang sẽ đứng.</summary>
-    public IEnumerable<Tile> ArrivalTiles(BanDo map) =>
-        MapsOf(map.LangId).SelectMany(m => m.LoiDi).Where(way => way.Vung == map.VungId).Select(way => way.Toi);
+    public IEnumerable<Tile> ArrivalTiles(BanDo map, IReadOnlyCollection<string> except) =>
+        MapsOf(map.LangId).Where(m => !except.Contains(m.VungId)).SelectMany(m => m.LoiDi).Where(way => way.Vung == map.VungId).Select(way => way.Toi);
 
     /// <param name="files">Khóa là đường dẫn như <c>data/cay/ngo.json</c>, giá trị là nội dung tệp.</param>
     /// <exception cref="DataException">Có tệp thiếu, thừa hoặc sai.</exception>

@@ -6,25 +6,27 @@ using VeLang.Data;
 
 namespace VeLang.Game;
 
-/// <summary>Các dòng của bảng mua bán với thuyền buôn: hàng thuyền bán trước, để mới mở ra đã thấy có gì mà tiêu xu, rồi tới hàng trong kho đem bán.</summary>
+/// <summary>Các dòng của bảng mua bán với thuyền buôn hoặc ở chợ: hàng bên kia bán trước, để mới mở ra đã thấy có gì mà tiêu xu, rồi tới hàng trong kho đem bán.</summary>
 public sealed class TradeMenu(GameData data, DisplayData display, ISimulation sim, Func<ICommand, Result> execute)
 {
-    /// <summary>Có bao nhiêu xu, và lần sau thuyền ghé ngày nào.</summary>
+    /// <summary>Có bao nhiêu xu, và lần sau thuyền ghé hoặc chợ họp ngày nào.</summary>
     public string Note()
     {
         string money = display.Text("thuyen.ghi_chu", ("xu", sim.State.Xu));
-        return sim.NextBoatDay != null ? $"{money} {display.Text("thuyen.ngay_toi", ("ngay", display.NextBoat(data, sim)))}" : money;
+        if (sim.ShopHere() is not { NextDay: { } next } shop) return money;
+        string key = !shop.IsMarket ? "thuyen.ngay_toi" : shop.IsBusyDay ? "cho.phien" : "cho.ngay_thuong";
+        return $"{money} {display.Text(key, ("ngay", display.DayName(data, sim, next)))}";
     }
 
-    public IReadOnlyList<Choice> Choices() =>
+    public IReadOnlyList<Choice> Choices() => sim.ShopHere() is not { } shop ? [] :
     [
-        .. from g in data.Thuyen.Ban
-           where sim.Check(new BuyItem(g.Key, 1)) != Result.KHONG_CO_GI   // hạt trái mùa thì thuyền không chở tới
+        .. from g in shop.Ban
+           where sim.Check(new BuyItem(g.Key, 1)) != Result.KHONG_CO_GI   // hạt trái mùa thì không ai bán
            let amount = data.Thuyen.LotOf(data.Mon[g.Key])
            select Row(new BuyItem(g.Key, amount), Named("thuyen.ban", amount, display.Item(g.Key)), Price(g.Value * amount), $"mon.{g.Key}"),
-        .. from a in data.Thuyen.BanVatNuoi
+        .. from a in shop.BanVatNuoi
            select Row(new BuyAnimal(a.Key), Named("thuyen.ban", 1, display.Chu[$"vat_nuoi.{a.Key}"].ToLowerInvariant()), Price(a.Value), a.Key),
-        .. data.Thuyen.ThuMua.Select(g => SellRow(g.Key, g.Value)),
+        .. shop.ThuMua.Select(g => SellRow(g.Key, g.Value)),
     ];
 
     /// <summary>Món kho không có vẫn giữ một dòng: để biết thuyền mua gì, và để các dòng không dồn lên khi vừa bán hết.</summary>

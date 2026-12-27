@@ -6,7 +6,7 @@ namespace VeLang.Core;
 /// <param name="ownSeconds">Mỗi việc mất mấy giây, thay cho <c>giay_lam</c> chung.</param>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
-    StorageSystem storage, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds = null)
+    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds = null)
 {
     /// <summary>Người chơi là khách ở làng bạn: chỉ trò chuyện, để lại quà ở <see cref="_giftDoor"/> và lên đò về.</summary>
     private bool _isGuest;
@@ -63,7 +63,7 @@ internal sealed class ActionSystem(
 
     /// <summary>
     /// Thứ đang ở trước mặt khi phím E không có việc gì, để phần hình nói một câu thay vì im lặng: id công trình, id ô đất chặn
-    /// đường, hoặc một trong <see cref="RuleIds.Sights"/>. Null khi trước mặt chẳng có gì.
+    /// đường, một trong <see cref="RuleIds.Sights"/>, hoặc <see cref="RuleIds.LoiDong"/> kèm vùng chưa sang được. Null khi trước mặt chẳng có gì.
     /// </summary>
     public string? LookingAt() => Peek() != null ? null : TilesInReach().Select(SightAt).FirstOrDefault(sight => sight != null);
 
@@ -72,6 +72,7 @@ internal sealed class ActionSystem(
         if (!map.Contains(t)) return null;
         if ((map.BuildingAtDoor(t) ?? map.BuildingOn(t)) is { } building)
             return building.Me != null ? RuleIds.DangLamXuong : data.CongTrinh[building.Loai].IsFinished(building.DemDaQua) ? building.Loai : RuleIds.DangDung;
+        if (ways.ClosedAt(t) is { } closed) return RuleIds.LoiDong + closed.Vung;
         if (fields.IsGrowing(t)) return RuleIds.CayDangLon;
         if (trade.IsPier(t)) return RuleIds.BenDo;
         return map.GroundAt(t) is { Di: false } ground ? ground.Id : null;
@@ -86,12 +87,18 @@ internal sealed class ActionSystem(
     public void Take(string item) => storage.TakeOut(Peek()!.Value.Tile, item);
 
     public Result CheckTrade(ICommand command) =>
-        IsBusy ? Result.DANG_BAN : Peek() is { ActionId: RuleIds.MuaBan } ? trade.Check(command) : Result.KHONG_CO_GI;
+        IsBusy ? Result.DANG_BAN : Shop() is { } shop ? trade.Check(command, shop) : Result.KHONG_CO_GI;
+
+    /// <summary>Chỗ mua bán mà phím E đang mở, null nếu không có.</summary>
+    public Shop? Shop() => Peek() is { ActionId: RuleIds.MuaBan } hint ? trade.ShopAt(hint.Tile) : null;
+
+    /// <summary>Hôm nay chợ của làng họp phiên.</summary>
+    public bool IsMarketDay => trade.IsMarketDay;
 
     /// <summary>Chỉ gọi khi <see cref="CheckTrade"/> cho phép.</summary>
     public void Trade(ICommand command)
     {
-        trade.Execute(command);
+        trade.Execute(command, Shop()!);
         hauls.FitToWhatIsLeft();
     }
 

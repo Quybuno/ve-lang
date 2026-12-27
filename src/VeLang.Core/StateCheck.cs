@@ -85,7 +85,7 @@ public static class StateCheck
             Require(map.GroundAt(r.O) is { Gieo: true } soil && (soil.Ngap == data.Cay[r.Cay].Ngap || r.Lon >= data.Cay[r.Cay].SoDemChin && data.GroundOf(def.Nen[r.O.Y][r.O.X]).TheoMua != null)
                 && !built.Contains(r.O), $"ruong {r.O}: không phải ruộng của cây này");
         foreach (TrangThaiDong d in state.Dong) Require(map.IsWalkable(d.O), $"dong {d.Id}: nằm chỗ không đi được");
-        Require(new AccessSystem(data, state, map).StaysOpen([], state.DanLang.SelectMany(v => (Tile[])[v.O, v.OToi])), "ban_do: có nơi không còn đường tới");
+        Require(new AccessSystem(data, state, map).StaysOpen([], state.DanLang.SelectMany(v => (Tile[])[v.O, v.OToi]), oldSave: true), "ban_do: có nơi không còn đường tới");
     }
 
     /// <summary>Kiểm sau cùng, vì muốn biết chỗ nào đi được thì phải dựng bản đồ từ một vùng đã đúng.</summary>

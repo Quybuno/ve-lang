@@ -204,7 +204,7 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>Phím E không có việc gì thì nói một câu về thứ trước mặt, để không ai tưởng game bị đơ.</summary>
-    public void ShowSight(string id) => ShowMessage(_display.Sight(id, _display.NextBoat(_data, _sim!)));
+    public void ShowSight(string id) => ShowMessage(_display.Sight(id, _data, _sim!));
 
     private void ShowMessage(string text) => (_message.Text, _messageLeft) = (text, MessageSeconds);
 

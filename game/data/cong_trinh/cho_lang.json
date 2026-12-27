@@ -1,0 +1,11 @@
+{
+  "id": "cho_lang",
+  "nhom": "doi_song",
+  "kich_thuoc": [6, 4],
+  "cua": 2,
+  "chi_phi": {"go": 80, "gach": 60},
+  "so_dem": 3,
+  "cap_lang": 4,
+  "phien_cho": {"ngay_hop": {"xuan": [2, 5, 8, 11, 14], "ha": [4, 8, 11, 14], "thu": [4, 8, 11, 14], "dong": [4, 8, 11, 14]}, "gia_hon": 1.25, "thu_mua": {"com_trang": 8, "banh_chung": 22, "tuong": 15}, "ban": {"hat_ngo": 1, "ma_lua": 2, "hat_dau_nanh": 3, "hat_rau_muong": 1, "hat_dua_hau": 4, "day_khoai": 1, "hat_lac": 3, "hat_bi_do": 4, "hat_su_hao": 2, "hat_bap_cai": 3, "hat_ca_chua": 4, "che": 12}},
+  "hinh": ["nen", "khung", "mai", "xong"]
+}

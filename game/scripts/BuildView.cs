@@ -122,6 +122,8 @@ public partial class BuildView : Node2D
         _panel.Select(index);
         _standing.Wanted!.Viewed = _defId;
         PutDown();
+        // Cầu chỉ có một chỗ bắc được, nên đưa bóng tới đó luôn.
+        if (_data.CongTrinh[_defId].BacCau && _data.BridgeSpot(_sim!.Region.BanDo, _defId) is { } spot) PointAt(new Tile(spot.X + _grab.X, spot.Y + _grab.Y));
     }
 
     private void PutDown()

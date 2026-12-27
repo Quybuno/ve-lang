@@ -16,7 +16,7 @@ public class GameContentTests
         Assert.Equal("Nhà tranh", display.Chu["cong_trinh.nha_tranh"]);
         Simulation sim = Simulation.NewGame(Data);
         StateCheck.Run(Data, sim.State);
-        Assert.Equal(["lang_cu", "bai_song"], sim.State.Vung.Select(v => v.VungId));
+        Assert.Equal(["lang_cu", "bai_song", "doi_tre", "dong_ben_song"], sim.State.Vung.Select(v => v.VungId));
     }
 
     /// <summary>Hộ đầu tiên phải về được trước khi ngô chín, nên rơm và gỗ của căn nhà đầu có đủ quanh làng từ ngày một.</summary>
@@ -85,10 +85,13 @@ public class GameContentTests
         Assert.True(stone >= Data.CongTrinh["gieng"].ChiPhi["da"] + Data.CongTrinh["kho_chung"].ChiPhi["da"], $"Chỉ có {stone} đá.");
     }
 
-    /// <summary>Kho nhỏ có sẵn phải chứa nổi vật liệu của từng công trình, kể cả khi chưa có kho nào khác.</summary>
+    /// <summary>
+    /// Kho nhỏ có sẵn phải chứa nổi vật liệu của từng công trình, kể cả khi chưa có kho nào khác. Từ cấp 3 trở lên thì làng đã phải
+    /// có thêm kho chung, nên tính cả hai.
+    /// </summary>
     [Fact]
     public void First_storage_can_hold_the_cost_of_every_building() =>
-        Assert.All(Data.CanBang.DungDuoc, id => Assert.True(Data.CongTrinh[id].ChiPhi.Values.Sum() <= Data.CongTrinh["kho_nho"].Kho!.SucChua, id));
+        Assert.All(Data.CanBang.DungDuoc, id => Assert.True(Data.CongTrinh[id].ChiPhi.Values.Sum() <= Data.CongTrinh["kho_nho"].Kho!.SucChua + (Data.CongTrinh[id].CapLang > 2 ? Data.CongTrinh["kho_chung"].Kho!.SucChua : 0), id));
 
     /// <summary>Mục 3 của kế hoạch: hai hộ và kho thóc thì thành Xóm có khói bếp, thêm bốn hộ, kho chung và quán nước thì thành Làng nhỏ.</summary>
     [Fact]
@@ -98,7 +101,10 @@ public class GameContentTests
         Assert.Equal((1, 10, 20, 5), (Data.Thuyen.LotOf(Data.Mon["cay_giong_buoi"]), Data.Thuyen.LotOf(Data.Mon["tre"]), Data.Thuyen.LotOf(Data.Mon["gach"]), Data.Thuyen.LotOf(Data.Mon["ma_lua"])));
         Assert.Equal(("lang_nho", 4), (Data.CapLang[2].Id, Data.CapLang[2].HoMoi));
         Assert.Equal(["kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
-        Assert.Equal(["lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 3));
+        Assert.Equal(["lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cau_go"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 3));
+        Assert.Equal([("lang_nghe", 6), ("lang_co_hoi", 8)], Data.CapLang.Skip(3).Select(level => (level.Id, level.HoMoi)));
+        Assert.Equal(["bep_lang", "nha_ngoi_ba_gian", "cho_lang"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 4));
+        Assert.Equal(["dinh_lang"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 5));
     }
 
     /// <summary>Vật liệu nào của làng không tự làm ra được thì thuyền phải bán, không thì công trình ấy mãi không dựng được.</summary>

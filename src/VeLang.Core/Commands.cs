@@ -93,6 +93,9 @@ public enum Result
     /// <summary>Lớp dưới của nền hoang phải chờ tới mai.</summary>
     DE_QUA_DEM,
 
+    /// <summary>Cầu chỉ bắc được ở đúng chỗ nối sang vùng bên kia.</summary>
+    SAI_CHO_CAU,
+
     /// <summary>Đang ở làng bạn, chỉ dạo chơi chứ không làm gì được.</summary>
     LANG_BAN,
 
@@ -209,6 +212,9 @@ public sealed record BuildingChanged(int BuildingId, string Stage) : IGameEvent;
 /// <summary>Sáng nay làng vừa lên cấp.</summary>
 /// <param name="Level">Cấp mới, đếm từ 1.</param>
 public sealed record VillageLevelUp(string VillageId, int Level) : IGameEvent;
+
+/// <summary>Đêm qua dựng xong công trình khép lại cốt truyện chính. Mỗi công trình như vậy chỉ báo một lần.</summary>
+public sealed record StoryCompleted(string DefId) : IGameEvent;
 
 /// <summary>Một hộ vừa dọn về, đang đứng ở lối vào làng.</summary>
 public sealed record VillagerArrived(string VillagerId, int HouseId) : IGameEvent;

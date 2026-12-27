@@ -420,7 +420,7 @@ internal sealed class PersonaPlayer : RobotPlayer
     private IEnumerable<(string Key, Tile Tile)> ThingsInSight()
     {
         BanDo map = _data.BanDo[Here.BanDo];
-        foreach (LoiDi way in map.LoiDi) yield return (way.Vung, way.O);
+        foreach (LoiDi way in map.LoiDi.Where(way => CanReach(way.Vung))) yield return (way.Vung, way.O);
         foreach (TaiNguyen resource in _data.TaiNguyen.Values)
             foreach (Tile t in Nearest(Here, resource).Take(1)) yield return (resource.Id, t);
         foreach (ODat ground in _data.ODat.Values.Where(o => !o.Di))
