@@ -35,6 +35,25 @@ public class SaveTests
 
     private static readonly GameData Data = GameData.Load(TestWorld.Files());
 
+    /// <summary>Bản mới trồng thêm cây đúng chỗ có hàng và người chơi đang đứng: mở ván thì dời sang bên, không bỏ cả ván.</summary>
+    [Fact]
+    public void Opening_an_old_save_steps_aside_for_a_new_tree()
+    {
+        GameData data = GameData.Load(TestWorld.Files());
+        BanDo map = data.BanDo["lang_cu_m1"];
+        Tile tree = map.KichThuoc.TilesFrom(new Tile(0, 0)).First(t => map.Nen[t.Y][t.X] == 'T');
+        string save = NewGameSave.Replace("\"x\":10.5,\"y\":10.5", $"\"x\":{tree.X}.5,\"y\":{tree.Y}.5")
+            .Replace("\"dong\":[]", $$"""\"dong\":[{"id":4,"o":[{{tree.X}},{{tree.Y}}],"mon":"go","so":3}]""".Replace("\\", ""))
+            .Replace("{\"id\":4,\"loai\":\"ga\"", "{\"id\":5,\"loai\":\"ga\"").Replace("\"id_ke\":5", "\"id_ke\":6");
+        Assert.Throws<InvalidStateException>(() => StateCheck.Run(data, GameStateJson.FromJson(save)));
+
+        GameState opened = GameStateJson.FromJson(save);
+        StateCheck.Run(data, opened, fitToMap: true);
+        StateCheck.Run(data, opened);
+        Assert.Equal(3, opened.Vung[0].Dong[0].So);
+        Assert.InRange(Math.Abs(opened.Vung[0].Dong[0].O.X - tree.X) + Math.Abs(opened.Vung[0].Dong[0].O.Y - tree.Y), 1, 2);
+    }
+
     [Fact]
     public void New_game_is_written_with_the_keys_of_the_plan() =>
         Assert.Equal(NewGameSave.ReplaceLineEndings(""), GameStateJson.ToJson(Simulation.NewGame(Data).State));
