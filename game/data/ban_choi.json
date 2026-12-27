@@ -1,6 +1,6 @@
 {
   "chua_lai": 0.4,
-  "giu_kho": {"go": 50, "rom": 50},
+  "giu_kho": {"go": 50, "rom": 20},
   "du_tru": 10,
   "du_tru_rieng": 60,
   "chua_xu": 100,

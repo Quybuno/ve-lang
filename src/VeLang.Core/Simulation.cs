@@ -144,6 +144,7 @@ public sealed class Simulation : ISimulation
     private readonly BagSystem _bag;
     private readonly CalendarSystem _calendar;
     private readonly LevelSystem _levels;
+    private int _announcedLevel;   // cấp làng đã báo cho người chơi
     private readonly HelpSystem _help;
     private readonly FriendshipSystem _friends;
     private readonly CompanionPlans _plans;
@@ -172,6 +173,7 @@ public sealed class Simulation : ISimulation
         foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _calendar, _levels, _help, _bag, _regions, _events));
         _here = PlayerRegion();
         AddCompanions(withCompanions);
+        _announcedLevel = Level;
     }
 
     public GameState State { get; }
@@ -228,6 +230,8 @@ public sealed class Simulation : ISimulation
     {
         StepVillage(move);
         foreach (CompanionSystem companion in _companions) companion.Step();
+        // Bình thường làng chỉ lên cấp qua đêm, nhưng người giúp đóng xong nhà ngay trong ngày thì phải mừng ngay lúc ấy.
+        if (_events.Any(e => e is CompanionFinished { Owner: null })) AnnounceLevelUp();
         if (_companions.Count > 0 && !_time.DayIsOver && State.BuocTrongNgay % (int)(_data.BanChoi.GiayMocLai * _data.CanBang.BuocMoiGiay) == 0) GrowBack();
     }
 
@@ -495,7 +499,6 @@ public sealed class Simulation : ISimulation
         // Chạy nốt ngày, người chơi đứng yên, để ngủ sớm không mất việc của dân làng.
         _here.Actions.StopFishing();
         while (!_time.DayIsOver) StepVillage(default);
-        int levelBefore = Level;
         TrangThaiCongTrinh[] unfinished = [.. State.VungList.SelectMany(v => v.CongTrinhList).Where(c => c.Chu != null && !IsFinished(c))];
         foreach (Region region in _regions) region.Night();
         foreach (CompanionSystem companion in _companions) companion.Night();
@@ -521,8 +524,14 @@ public sealed class Simulation : ISimulation
         }
         GatherCompanions();
         foreach (TrangThaiCongTrinh c in unfinished.Where(IsFinished)) _events.Add(new CompanionFinished(c.Chu!, c.Id, c.Loai, c.Chu, Helpers: [c.Chu!]));
-        if (Level > levelBefore) _events.Add(new VillageLevelUp(Region.LangId, Level));
+        AnnounceLevelUp();
         _events.Add(new DayStarted(State.Ngay));
+    }
+
+    private void AnnounceLevelUp()
+    {
+        if (Level > _announcedLevel) _events.Add(new VillageLevelUp(Region.LangId, Level));
+        _announcedLevel = Level;
     }
 
     /// <summary>Người đã thân, ở vùng nào cũng vậy, tới lượt thì để phần người chơi trước cửa.</summary>
