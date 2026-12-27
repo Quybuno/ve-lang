@@ -56,10 +56,13 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 
 | M4-T13. Sáu người mới | Xong 27/12/2026; năm người do Claude đề xuất, chủ dự án chưa duyệt | Ông Chài, Cô Nếp, Cu Tí, Chị Thắm, Thầy Khuê là `[đề xuất]`; Chị Sen theo GDD. Tên, nghề, lịch ở `game/data/dan_lang`, mọi câu nói ở `game/data/chu/vi.json`, sửa ở đó là đủ. Người nhà ghi `o_cung` thì về ở chung, không chiếm thêm nhà và không tính thêm hộ. Ông Chài mỗi sáng để cá ở cửa (`moi_sang`) |
 | M4-T14. Hình cấp 4, 5 | Xong 27/12/2026 | Vẽ bằng mã trong `tools/hinh/cap5.js`, bảy đồ cầm tay mới trong `moc3.js`, không dùng lượt vẽ |
 | M4-T15. Đo lại đợt bốn | Xong 27/12/2026 | `AutoPlayer` 60 ngày: cầu ngày 22, cấp 4 ngày 24, bếp 25, chợ 36, cấp 5 ngày 41, đủ 12 người ngày 41, xong đình ngày 52 (cuối mùa đông); `YearPlaythroughTests` giữ điều này. Người thật sẽ chậm hơn. Chỗ yếu: xong đình rồi thì xu dồn lên khoảng 1.700 mà không còn gì lớn để mua, chờ lễ hội ở đợt năm |
+| M4-T16. Luật ngày hội | Xong 27/12/2026, đã xem trong game thật trên Linux | Bốn hội là bốn khối trong `ngay_hoi.json`: ngày, công trình cần có, từng buổi cả làng làm gì, đồ bày, thứ góp được. `FestivalSystem` suy mọi thứ từ ngày, giờ và bản đồ nên bản lưu 12 chỉ nhớ thêm người chơi đã góp gì (`gop_hoi`). Thiếu công trình thì hôm đó là ngày thường. Người trông vật nuôi cho ăn xong mới ra hội. Công trình của hội dựng ở vùng khác thì làng làm hội ở chỗ vẫn hay tụ. Góp bằng lệnh `GiveToFestival`, nói chuyện với bà Tơ từ hôm trước tới hết ngày hội; góp chỉ để chỗ hội đẹp hơn. Sáng sau chợ Tết mỗi nhà có một cái bánh chưng (`FestivalTests`) |
+| M4-T17. Hình và lời ngày hội | Xong 27/12/2026, đã xem trong game thật trên Linux | 21 đồ trang trí `hoi.*.png` và bảy động tác, vẽ bằng mã trong `tools/hinh/hoi.js`, không dùng lượt vẽ. Dây kéo co, đèn cầm tay, ánh đèn buổi tối vẽ ở `StandingView`. Đủ mười hai người có câu riêng cho mỗi hội |
+| M4-T18. Đo lại đợt năm, phần ngày hội | Xong 27/12/2026 | `AutoPlayer` 60 ngày: đặt đình ngày 48, xong ngày 53, góp hai thứ cho chợ Tết. Hai hội giữa năm máy chơi không góp gì vì đang để dành vật liệu. Cuối năm còn khoảng 800 tới 1.200 xu, trước đây khoảng 1.700 |
 
 ## Hình tạm
 
-Bản 27/12/2026. `game/art` có 228 hình. Không còn hình tạm nào chờ sửa; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
+Bản 27/12/2026. `game/art` có 256 hình. Không còn hình tạm nào chờ sửa; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
 
 | Hình | Số hình | Trạng thái |
 |---|---|---|
@@ -74,6 +77,7 @@ Bản 27/12/2026. `game/art` có 228 hình. Không còn hình tạm nào chờ s
 | `nha_tranh.nen`, `.khung`; `kho_thoc.nen`, `.khung`; `kho_chung.nen`, `.khung`, `.mai`; `chuong_ga.nen`; `san_phoi.nen`; `gieng.nen` | 10 | Đã sửa tay: mỗi nơi có vật liệu, cột kê, rui mè riêng |
 | `ruong_nuoc`, `ruong_uot`, `bo_dat_set`, `san_phoi.xong` | 4 | Đã sửa tay |
 | `bai_cat` | 1 | Đã xem trong game, giữ |
+| Hình của Mốc 4, ngày hội: 21 đồ trang trí, bảy động tác | 28 | Vẽ bằng mã trong `tools/hinh/hoi.js`, xong |
 | Hình của Mốc 4, làng cấp 4 và 5: năm công trình, đồi tre, bốn món, sáu người, đồ cầm tay | 39 | Vẽ bằng mã trong `tools/hinh/cap5.js` và `moc3.js`, xong |
 | Hình của Mốc 4, làng cấp 3: tám công trình, ba con vật, ông Gốm, xe đẩy, sáu món | 33 | Vẽ bằng mã trong `tools/hinh/cap3.js`, xong |
 | Hình của Mốc 4, mùa đông: ba cây, chín món | 12 | Vẽ bằng mã trong `tools/hinh/moc4.js`, xong |
@@ -116,7 +120,8 @@ godot --headless --path game --export-release "Windows cung choi"
 - Mốc 1 và Mốc 2 đã vào `main` ngày 26/12/2026, chờ chủ dự án nghiệm thu. Bản Windows xuất từ `2f060f9` trên Linux; đã chạy bản xuất trên Linux, chưa mở `VeLang.exe` của lần này trên Windows. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.
 - Kế hoạch Mốc 2: `MILESTONE_2_PLAN.md`. Việc kế tiếp là người thật chơi thử rồi sửa theo góp ý.
 - Kế hoạch Mốc 3: `MILESTONE_3_PLAN.md`, viết ngày 26/12/2026 theo năm câu chủ dự án đã chốt, đã xong cả hai đợt, M3-T0 tới M3-T14. Luật chi tiết của đợt hai ở mục 7 của kế hoạch. Qua cổng khi phần lớn người chơi demo đi hết nội dung và hỏi khi nào có bản đầy đủ. Vẽ bằng PixelLab vẫn chờ chủ dự án duyệt lượt vẽ.
-- Kế hoạch Mốc 4: `MILESTONE_4_PLAN.md`, năm đợt. Đợt một (mùa thu) và đợt hai (mùa đông) xong ngày 27/12/2026, kế tiếp là đợt ba, cấp 3. Trước đợt ba phải tìm chỗ dựng: `lang_cu` đã gần kín, máy chơi có bốn nhà rồi thì không còn khoảng 5 × 3 ô nào trống nếu chưa chặt bớt cây, mà cấp 3 có thêm bốn công trình.
+- Kế hoạch Mốc 4: `MILESTONE_4_PLAN.md`, năm đợt. Bốn đợt đầu và phần ngày hội của đợt năm xong ngày 27/12/2026. Còn lại: thân thiết đủ năm mức, lời nhờ dán ở quán nước, cân lại cả năm.
+- Thêm hoặc sửa ngày hội: chỉ sửa `ngay_hoi.json`, chữ ở các khóa `tin.truoc_hoi.*`, `tin.ngay_hoi.*`, `reo.*`, `gop.*`, `cam_on.*`, hình `hoi.<tên>.png`. Tọa độ đồ bày tính từ ô cửa của công trình; vướng thì game tự dời sang ô trống gần đó.
 - Dư xu: hết ngày 14 máy chơi còn 240 xu, vừa dưới mức 250 của kế hoạch. Phần lớn xu đến ở chuyến thuyền ngày 13. Đừng tăng giá công trình, đã thử và không có ích.
 - Nhánh: `main` giữ tài liệu, định hướng và luật (quy ước ghi ở `AGENTS.md`), và nhận mã đã soát luật từ `dev` qua PR; `dev` gom các đầu việc đã xong; mỗi đầu việc một nhánh `feature/<tên>`; `main` có mã mới thì tự phát hành, nên không cần nhánh `deploy`.
 - Bố cục làng cũ xếp lại theo phương án A ngày 26/12/2026, đã vào `dev`; tọa độ ở mục 3 của `ART_UI_SPEC.md`. Xếp lại nữa thì chạy `PlaythroughTests`, vì quãng đường đi bộ làm lệch nhịp. Bản lưu không còn hợp bản đồ thì game cất riêng thành `.hong` và mở ván mới. Đã chạy game thật trên Linux, chưa mở trên Windows.

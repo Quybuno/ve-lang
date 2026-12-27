@@ -4,7 +4,7 @@ namespace VeLang.Core;
 
 /// <summary>Dân làng: hộ mới dọn về, đi từng ô một theo lịch và theo việc đang chở, theo mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class VillagerSystem(
-    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, CalendarSystem calendar, StorageSystem storage, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, FarmhandSystem farm, ChoreSystem chores, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, CalendarSystem calendar, StorageSystem storage, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, FarmhandSystem farm, ChoreSystem chores, FestivalSystem festivals, List<IGameEvent> events)
 {
     public void Step()
     {
@@ -29,6 +29,9 @@ internal sealed class VillagerSystem(
     public bool IsHome(TrangThaiDanLang v) =>
         !v.MoiVe && v.Viec == null && v.BuocDi == 0 && Doing(v) == RuleIds.ONha && v.O == HomeDoor(v);
 
+    /// <summary>Đang đi hội, không phải ở nhà, gánh dở hàng hay đón hộ mới.</summary>
+    public bool IsCelebrating(TrangThaiDanLang v) => !v.MoiVe && v.Viec == null && v.NoiChuyen == null && WelcomeSpot(v) == null && Doing(v) == RuleIds.DiHoi;
+
     /// <summary>Chỗ người này ngồi lúc nghỉ.</summary>
     public Tile RestingSeat(TrangThaiDanLang v) => chores.RestingSeat(v);
 
@@ -36,6 +39,7 @@ internal sealed class VillagerSystem(
     {
         if (v.MoiVe || v.Viec != null || v.BuocDi != 0 || v.OToi != v.O || v.NoiChuyen != null || WelcomeSpot(v) != null) return null;
         string doing = Doing(v);
+        if (doing == RuleIds.DiHoi) return v.O == festivals.PlaceOf(v) ? festivals.PoseOf(v) : null;
         if (doing is RuleIds.TuHop or RuleIds.Nghi)
             return v.O != Goal(v) ? null : (doing == RuleIds.TuHop ? chores.Chatting(v) : null) ?? new Pose(RuleIds.Ngoi, v.O with { Y = v.O.Y + 1 }, Seated: true);
         if (doing == RuleIds.DungNha) return v.O == Goal(v) ? new Pose(RuleIds.DungNha, v.O with { Y = v.O.Y - 1 }) : null;   // công trình luôn ở phía trên ô ra vào
@@ -148,6 +152,7 @@ internal sealed class VillagerSystem(
             RuleIds.LamRuong => farm.NextTile(v.O) ?? FreeTimeChore(v, RuleIds.LamRuong)?.Place ?? storage.FirstDoor() ?? v.O,
             RuleIds.ViecRieng => FreeTimeChore(v, RuleIds.ViecRieng)?.Place ?? chores.RestingSeat(v),
             RuleIds.TuHop => chores.GatheringSeat(v),
+            RuleIds.DiHoi => festivals.PlaceOf(v),
             RuleIds.Nghi => chores.RestingSeat(v),
             _ => HomeDoor(v),
         };
@@ -202,9 +207,16 @@ internal sealed class VillagerSystem(
         return null;
     }
 
-    /// <summary>Việc lúc này theo lịch. Không có gì đang dựng thì buổi dựng nhà thành buổi gánh hàng.</summary>
+    /// <summary>
+    /// Việc lúc này theo lịch. Không có gì đang dựng thì buổi dựng nhà thành buổi gánh hàng. Ngày hội thì cả làng theo lịch hội,
+    /// chỉ người trông vật nuôi cho ăn xong mới ra sau.
+    /// </summary>
     private string Doing(TrangThaiDanLang v) =>
-        data.DanLang[v.Loai].DoingAt(time.Now, calendar.IsRaining) is var doing && doing == RuleIds.DungNha && Site() == null ? RuleIds.LamViec : doing;
+        festivals.Now is { } part
+            ? part.Kieu == RuleIds.ONha ? RuleIds.ONha
+            : data.DanLang[v.Loai].Lich.Any(l => l.Lam == RuleIds.ChamVatNuoi) && animals.CoopDoors().Any(animals.CanFeed) ? RuleIds.ChamVatNuoi
+            : RuleIds.DiHoi
+        : data.DanLang[v.Loai].DoingAt(time.Now, calendar.IsRaining) is var doing && doing == RuleIds.DungNha && Site() == null ? RuleIds.LamViec : doing;
 
     /// <summary>Công trình đang dựng, đặt trước thì làm trước.</summary>
     private TrangThaiCongTrinh? Site() => state.OfVillage.FirstOrDefault(c => !data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));

@@ -67,6 +67,9 @@ public partial class StandingView : Node2D
     /// <summary>Chậu hoa đứng cách giữa cửa chừng này.</summary>
     private const int FlowerPx = 13;
 
+    /// <summary>Ngày hội: quầng sáng quanh đèn, đuôi dây kéo co thò ra sau người cuối, đèn cầm lệch sang bên chừng này.</summary>
+    private const int GlowPx = 22, RopeTail = 8, HeldSide = 8;
+
     /// <summary>Khóa của người chơi trong <c>mau_tam.json</c> và <c>res://art</c>.</summary>
     public const string PlayerKey = "nguoi_choi", HostKey = "chu_lang";
 
@@ -200,6 +203,7 @@ public partial class StandingView : Node2D
         AddBoat(standing);
         AddAnimals(standing);
         AddFlowers(standing);
+        AddFestival(standing);
         foreach (TrangThaiDanLang v in _sim.Region.DanLang)
             if (!_sim.IsHome(v)) AddVillager(standing, v);
         foreach ((int i, TrangThaiBanChoi b) in (_sim.State.BanChoi ?? []).Index())
@@ -395,8 +399,57 @@ public partial class StandingView : Node2D
             load = null;
         }
         AddPerson(standing, center, v.Loai, facing, way != Vector2.Zero, load,
-            work: pose is { } p && IsWork(p) ? SwingOf(p.Kind, facing, stride) : null, seated: pose is { Seated: true });
+            work: pose is not { } p || !IsWork(p) ? null : p.Kind == RuleIds.KeoCo ? new Swing(p.Kind, new Vector2(TugSway(), 0), Hit: false) : SwingOf(p.Kind, facing, stride), seated: pose is { Seated: true });
+        if (_sim!.Festival?.Now?.Cam is { } held && _sim.IsCelebrating(v) && _pictures.Find($"hoi.{held}") is { } lantern)
+        {
+            Vector2 foot = center + new Vector2(0, _feetPx);
+            standing.Add((foot.Y, () => Pictures.DrawStanding(this, lantern, (foot + new Vector2(facing == Huong.Trai ? -HeldSide : HeldSide, -HandHeight + Mathf.Sin((_steps + stride) / 14f))).Round(), Colors.White)));
+        }
     }
+
+    /// <summary>Đồ bày của ngày hội. Tối thì dưới mỗi ngọn đèn có một quầng sáng, nằm sát đất nên không phủ lên ai.</summary>
+    private void AddFestival(List<(float, Action)> standing)
+    {
+        if (_sim!.Festival is not { } festival) return;
+        bool lit = _data.CanBang.TimeAt(_sim.State.BuocTrongNgay) >= _data.CanBang.GioLenDen;
+        foreach ((int i, ThingOnShow thing) in festival.Things.Index())
+        {
+            Vector2 foot = new Vector2(thing.Tile.X + 0.5f, thing.Tile.Y + 1) * WorldView.TilePx;
+            // Thả trên mặt nước thì mỗi ngọn lệch một chỗ và trôi nhẹ.
+            if (thing.Def.Tren) foot = (foot + new Vector2(i * 5 % 13 - 6 + Mathf.Sin(_steps / 90f + i), i * 3 % 7 - 1 + Mathf.Sin(_steps / 60f + i))).Round();
+            if (lit && thing.Def.Sang) DrawGlow(foot - new Vector2(0, 2), thing.Def.Tren ? GlowPx / 2 : GlowPx, i);
+            AddThing(standing, foot, $"hoi.{thing.Def.Hinh}", LoadPx);
+        }
+        AddRope(standing);
+    }
+
+    /// <summary>Hai vòng phẳng màu, chập chờn rất nhẹ.</summary>
+    private void DrawGlow(Vector2 center, int size, int offset)
+    {
+        float radius = size + (_steps / 12 + offset) % 3;
+        DrawSetTransform(center, 0, new Vector2(1, 0.6f));
+        DrawCircle(Vector2.Zero, radius, new Color(Color("cua_so_sang"), 0.16f));
+        DrawCircle(Vector2.Zero, radius * 0.6f, new Color(Color("cua_so_sang"), 0.2f));
+        DrawSetTransform(Vector2.Zero);
+    }
+
+    /// <summary>Dây kéo co nối từ người đầu tới người cuối của hàng, nhích qua nhích lại, giữa dây buộc một dải đỏ.</summary>
+    private void AddRope(List<(float, Action)> standing)
+    {
+        TrangThaiDanLang[] pulling = [.. _sim!.Region.DanLang.Where(v => _sim.PoseOf(v) is { Kind: RuleIds.KeoCo })];
+        if (pulling.Length < 2) return;
+        float y = CenterOf(pulling[0].O).Y + _feetPx - HandHeight;
+        Vector2 from = new(CenterOf(pulling.MinBy(v => v.O.X)!.O).X - RopeTail, y), to = new(CenterOf(pulling.MaxBy(v => v.O.X)!.O).X + RopeTail, y);
+        float sway = TugSway();
+        standing.Add((y + HandHeight + 0.1f, () =>
+        {
+            DrawLine(from + new Vector2(sway, 0), to + new Vector2(sway, 0), Color("day_thung"), 2);
+            DrawRect(new Rect2(((from + to) / 2 + new Vector2(sway - 1, -1)).Round(), 3, 6), Color("hoa"));
+        }));
+    }
+
+    /// <summary>Dây co đang lệch về bên nào, tính bằng px. Không bên nào thắng.</summary>
+    private float TugSway() => Mathf.Round(3 * Mathf.Sin(_steps / 40f) + Mathf.Sin(_steps / 11f));
 
     /// <summary>Kho đã lên bậc thì dân chở bằng xe, hàng nằm trên xe: xe đẩy đi trước người, xe trâu theo sau.</summary>
     private void AddCart(List<(float, Action)> standing, Vector2 center, Huong facing, string load)

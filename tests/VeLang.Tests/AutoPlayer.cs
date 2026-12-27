@@ -141,10 +141,23 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         if (!MeetPerson(person.Loai)) return true;
         Read();
         if (_sim.TalkHere()?.Tool is { } tool && _sim.Execute(new TakeTool(tool)) == Result.OK) See($"được {tool}");
+        foreach (GopHoi gift in _sim.TalkHere()?.FestivalGifts ?? [])
+            if (CanSpare(gift) && _sim.Execute(new GiveToFestival(gift.Id)) == Result.OK) See($"góp {gift.Id}");
         // Chuyện chỉ kể ngày mưa là chuyện mới; các câu khác nhắc việc nên không tính.
         if (_sim.TalkHere()?.Lines[0] is { } line && _data.DanLang[person.Loai].Loi!.First(l => l.Id == line).Khi is { TuNgay: not null, DenNgay: not null } or { TuNgay: not null, Mua: true } or { ThanThiet: not null }) See($"nghe {line}");
         return true;
     }
+
+    /// <summary>Chỉ góp cho hội phần dư, sau khi để dành cho các công trình sắp dựng.</summary>
+    private bool CanSpare(GopHoi gift)
+    {
+        return _sim.State.Xu - SavingsForBuildings() >= gift.Xu
+            && (gift.Mon ?? new Dictionary<string, int>()).All(m => _sim.InStock(m.Key) - _toBuild.Take(KeepForBuildings).Sum(id => _data.CongTrinh[id].ChiPhi.GetValueOrDefault(m.Key)) >= m.Value);
+    }
+
+    /// <summary>Số xu cần giữ để mua ở thuyền phần vật liệu còn thiếu của các công trình sắp dựng.</summary>
+    private int SavingsForBuildings() =>
+        _toBuild.Take(KeepForBuildings).Sum(id => _data.CongTrinh[id].ChiPhi.Sum(c => _data.Thuyen.Ban.GetValueOrDefault(c.Key) * Math.Max(0, c.Value - Owned(c.Key))));
 
     /// <summary>Mỗi ngày mang cho mỗi người một món họ thích đang có trong kho, nhiều nhất thì lấy trước. Không có thì thôi.</summary>
     private bool Gift()
@@ -252,7 +265,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private void BuyTreats()
     {
         Dictionary<string, int> boat = _data.Thuyen.Ban.ToDictionary();
-        int saving = _toBuild.Take(KeepForBuildings).Sum(id => _data.CongTrinh[id].ChiPhi.Sum(c => boat.GetValueOrDefault(c.Key) * Math.Max(0, c.Value - Owned(c.Key))));
+        int saving = SavingsForBuildings();
         bool Buy(string item) => _sim.State.Xu - saving >= boat[item] * _data.Thuyen.LotOf(_data.Mon[item])
             && _sim.Execute(new BuyItem(item, _data.Thuyen.LotOf(_data.Mon[item]))) == Result.OK && See($"mua {item}");
         // Có sẵn nhiều hơn phần mọi thứ sắp dựng cần thì khỏi mua.
@@ -363,7 +376,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
             if (e is HaulDelivered haul) Hauls.Add(haul);
             if (e is VillagerArrived { VillagerId: var person }) News($"{person} về");
             if (e is VillageLevelUp { Level: var level }) News($"làng cấp {level}");
-            if (e is BuildingChanged { BuildingId: var id } && Finished(Village).FirstOrDefault(c => c.Id == id) is { } built) News($"xong {built.Loai}");
+            if (e is BuildingChanged { BuildingId: var id } && _sim.State.Vung.SelectMany(Finished).FirstOrDefault(c => c.Id == id) is { } built) News($"xong {built.Loai}");
         }
     }
 

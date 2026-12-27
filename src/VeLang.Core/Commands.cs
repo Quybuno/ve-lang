@@ -43,6 +43,10 @@ public sealed record GiveRelic(string ItemId) : ICommand;
 /// <summary>Đang đứng trước một người: tặng một đơn vị của món đang cầm trên tay. Mỗi người mỗi ngày nhận một lần.</summary>
 public sealed record GiveGift(string ItemId) : ICommand;
 
+/// <summary>Đang đứng trước người lo ngày hội: góp một thứ cho hội hôm nay hoặc hội ngày mai.</summary>
+/// <param name="GiftId">Id trong <c>gop</c> của hội đó.</param>
+public sealed record GiveToFestival(string GiftId) : ICommand;
+
 /// <summary>Đặt tên cho một con vật ở vùng này.</summary>
 public sealed record NameAnimal(int AnimalId, string Name) : ICommand;
 
@@ -136,6 +140,9 @@ public sealed record FishCaught(string ItemId, Tile Tile) : IGameEvent;
 /// <summary>Vừa tặng quà cho một người.</summary>
 /// <param name="Liked">Đúng món người đó thích.</param>
 public sealed record GiftGiven(string VillagerId, string ItemId, bool Liked) : IGameEvent;
+
+/// <summary>Người chơi vừa góp một thứ cho ngày hội.</summary>
+public sealed record FestivalGiftGiven(string GiftId) : IGameEvent;
 
 /// <summary>Một người vừa thân với người chơi hơn một mức.</summary>
 /// <param name="Level">Mức mới, đếm từ 1.</param>

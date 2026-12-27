@@ -434,6 +434,7 @@ public partial class Main : Node2D
         _storeLevel = _sim.StoreLevel;
         if (morning && _sim.IsRaining) _hud.ShowNews(_display.Chu["tin.mua"]);
         if (morning && _sim.BoatIsHere) _hud.ShowNews(_display.Chu["tin.thuyen"]);
+        if (morning && _sim.Festival is { } festival) _hud.ShowNews(_display.Chu[$"{(festival.Now == null ? "tin.truoc_hoi" : "tin.ngay_hoi")}.{festival.Def.Id}"]);
         if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
         if (events.OfType<StoryCompleted>().Any()) TellEnding();
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())

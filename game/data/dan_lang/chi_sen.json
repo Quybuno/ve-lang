@@ -19,6 +19,10 @@
   ],
   "viec_vat": [{"dang": "noi_chuyen", "gan": "cho_lang"}, {"dang": "noi_chuyen", "gan": "cho_lang"}, {"dang": "noi_chuyen", "gan": "nguoi"}],
   "loi": [
+    {"id": "hoi_lang", "khi": {"hoi": "hoi_lang"}},
+    {"id": "hoi_dem_sen", "khi": {"hoi": "dem_sen"}},
+    {"id": "hoi_trung_thu", "khi": {"hoi": "trung_thu"}},
+    {"id": "hoi_cho_tet", "khi": {"hoi": "cho_tet"}},
     {"id": "mua", "khi": {"mua": true}},
     {"id": "thuyen", "khi": {"thuyen": true}},
     {"id": "gan_cho", "khi": {"gan_thu_thich": true}},
