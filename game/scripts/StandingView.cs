@@ -61,8 +61,8 @@ public partial class StandingView : Node2D
     /// <summary>Đi chừng này ô thì hết một vòng dáng đi, tức hai bước chân. Chân tính theo quãng đường nên ai đi nhanh thì bước nhanh.</summary>
     public const float StrideTiles = 2.4f;
 
-    /// <summary>Đuôi tên của hình đi ngang: hàng trên quay trái, hàng dưới quay phải, mỗi cột một hình của vòng đi.</summary>
-    public const string SideWalk = ".di";
+    /// <summary>Đuôi tên của hình đi: bốn hàng như hình người, mỗi cột một hình của vòng đi.</summary>
+    public const string Walking = ".di";
 
     /// <summary>Người làm cùng một việc vung tay lệch nhau chừng này bước.</summary>
     private const int StrideOffset = 7;
@@ -560,7 +560,7 @@ public partial class StandingView : Node2D
         Vector2 ground = center + new Vector2(0, _feetPx), foot = ground + (work?.Lean ?? Vector2.Zero);
         standing.Add((ground.Y, () =>
         {
-            Texture2D? picture = _pictures.WalkOf(id, facing, walking);
+            Texture2D? picture = _pictures.WalkOf(id, walking);
             // Quay lưng lại thì người che công cụ.
             if (work is { } behind && facing == Huong.Len) DrawTool(behind, facing, foot);
             if (picture == null) DrawSquare(foot - new Vector2(0, PersonPx / 2f), PersonPx, Color(id));
