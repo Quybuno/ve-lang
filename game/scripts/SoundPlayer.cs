@@ -17,8 +17,8 @@ public partial class SoundPlayer : Node
 
     private const float FadeSeconds = 3, SilentDb = -60, PitchSpread = 0.06f;
 
-    /// <summary>Đi chừng này ô thì đặt chân một lần. Dáng đi một vòng 0,8 giây có hai bước chân.</summary>
-    private const float StepTiles = 1.6f;
+    /// <summary>Đi chừng này ô thì đặt chân một lần. Một vòng dáng đi có hai bước chân.</summary>
+    private const float StepTiles = StandingView.StrideTiles / 2;
 
     /// <summary>Vào game một lúc rồi mới có nhạc.</summary>
     private const double FirstMusicSeconds = 6;
