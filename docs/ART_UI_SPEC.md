@@ -78,6 +78,12 @@ Phân khu vùng `lang_cu` khi làng đã lớn. Khu và thứ bắt buộc có l
 - Từ đợt ba của Mốc 4, bản đồ dài thêm 14 hàng về phía nam (40 × 38 ô) để đủ chỗ cho công trình cấp 2 và 3: đường đất cột 14 đi xuống, đường ngang hàng 29 `[đề xuất]`. 24 hàng đầu giữ nguyên.
 - Mương và đường gạch vẽ thành một dải 16 hình 16 × 16, số thứ tự là tổng các cạnh có nối: trên 1, phải 2, dưới 4, trái 8 `[đề xuất]`.
 - Mép lũy tre lượn theo bậc ba ô, vì hình lũy tre rộng ba ô.
+- Rừng, suối, cây cối `[đề xuất]`:
+  - Cùng một thứ có nhiều hình thì đặt tên `cay_go.2.png`, `cay_go.3.png`; hình theo mùa là `cay_go.2.xuan.png`. Game tự chọn hình theo tọa độ ô, không ghi vào bản đồ và bản lưu.
+  - `cay_gao`, `cay_co_thu` làm mốc nhận đường, `cay_chuoi` trồng bên nhà. `suoi` câu cá được; `cau_tre` và `da_loi` nằm trên suối, đi qua được.
+  - Cây và bụi vẽ lệch khỏi tâm ô một chút cho khỏi thẳng hàng. Cây che người chơi thì mờ đi.
+  - Cảnh vật chỉ để ngắm (dương xỉ, lau, hoa dại, lá súng) khai ở `canh_vat.json`, hình là `canh.<tên>.png`, không chặn đường.
+- Bản chơi cùng bot có bản đồ rộng 120 × 96 ô, ghép cả ba phương án quy hoạch theo lựa chọn của chủ dự án ngày 27/12/2026: đầm ở giữa, suối uốn có cầu tre, đường cong với ngõ nhỏ, 15 mảnh đất khác cỡ, không chia ô đều. Làng của người chơi giữ nguyên ở góc trên phải.
 
 Trục chính là đường gạch hàng 13, cột 0 tới 31, dẫn thẳng ra cầu. Mương nước ở hàng 22, từ sông vào ruộng.
 
