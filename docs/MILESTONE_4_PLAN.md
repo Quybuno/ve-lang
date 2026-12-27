@@ -113,7 +113,45 @@ Cả mục này là `[đề xuất]`.
 - [ ] **M4-T6. Năm thứ hai, đo lại, xuất bản chơi thử.**
   - Xong khi: máy chơi thử 60 ngày, ngày đông nào cũng có ít nhất 8 phút việc, không có hai ngày liền không có gì mới, sang xuân năm hai cấy lúa lại được; bản Windows đã xuất.
 
-## 6. Rủi ro
+## 6. Đợt ba: làng cấp 3
+
+Cả mục này là `[đề xuất]`, làm xong 27/12/2026.
+
+### 6.1 Luật
+
+| Công trình | Làm gì |
+|---|---|
+| `xuong_moc` | 4 gỗ ra một bộ bàn ghế, tối đa 3 bộ một ngày. Có xưởng là có xe đẩy |
+| `lo_gach` | 2 đất sét ra 4 gạch hoặc 2 ngói, tối đa 5 mẻ một ngày, làm món làng đang có ít hơn |
+| `coi_xay` | 2 thóc ra 2 gạo và 1 cám, tối đa 10 mẻ một ngày |
+| `ao_ca` | Sáng nào cũng có vài con cá, mùa hạ thì có hoa sen. Thả được 4 vịt |
+| `chuong_heo`, `chuong_trau` | Nuôi 4 heo, 2 trâu; mỗi con mỗi sáng cho 1 phân bón |
+| `muong_nuoc` | Nối liền từ sông, ao, giếng hay ruộng nước thì ruộng cách mương 2 ô khỏi phải tưới |
+| `duong_gach` | Đi nhanh gấp 1.4 lần |
+
+- Xưởng: ra cửa bấm E, nguyên liệu trừ thẳng trong kho, sáng mai hàng nằm ở cửa. Có người trông thì người đó làm thay: chú Kha xưởng mộc, bác Điền cối xay, ông Gốm lò gạch. Chú Kha chừa lại 100 gỗ, ông Gốm nghỉ khi đã có 150 gạch hoặc ngói.
+- Heo ăn cám, cà chua, khoai, bí, rau muống, su hào: món nào kho đang dư nhiều nhất thì ăn món đó. **Heo và trâu không thịt, không bán lại**, chỉ cho phân bón và sức kéo, theo mục 2 của `GDD.md`.
+- Bón phân một lần thì cây lớn thêm một đêm. Có trâu thì gieo một nhát được ba ô.
+- Nâng kho theo công trình của cả làng, không theo từng kho như mục 5.4 của `GDD.md`: xe đẩy thì chứa gấp 2.5, tầm 18 ô, gánh 20; có trâu và 12 ô đường gạch thì xe trâu chứa gấp 6, tầm 26 ô, gánh 40.
+- Thuyền bán thêm đá, vịt, heo, trâu; mua gạo, bàn ghế, trứng vịt, hoa sen.
+- Cà chua mỗi lần hái còn 2 quả, giá lên 4 xu, phần thừa để nuôi heo.
+
+### 6.2 Đầu việc
+
+- [x] **M4-T7. Đất mới, công trình cấp 3.**
+  - Xong khi: đủ chỗ cho mọi công trình cấp 2, 3 và năm căn nhà mà không phải chặt cây; bản lưu cũ mở chơi tiếp được.
+- [x] **M4-T8. Heo, vịt, trâu, ông Gốm, xe chở hàng.**
+  - Xong khi: hàng không tự sinh, không tự mất qua mọi xưởng; bốn hộ trước vẫn về đúng lúc như cũ.
+- [x] **M4-T9. Hình cấp 3.**
+- [x] **M4-T10. Đo lại đợt ba, xuất bản chơi thử.**
+  - Xong khi: máy chơi thử 60 ngày lên cấp 3, đón ông Gốm, có trâu; không lúc nào trong năm đầu dư quá 500 xu.
+
+### 6.3 Còn yếu, để đợt bốn
+
+- Sau khi mua trâu (khoảng ngày 38) không còn gì lớn để dựng, nên mùa đông vẫn chưa có công trình hay người mới.
+- Sang xuân năm hai số xu dư lại lên khoảng 650. Nhà ngói, chợ và đình ở cấp 4, 5 là chỗ tiêu.
+
+## 7. Rủi ro
 
 | Rủi ro | Cách giữ |
 |---|---|
