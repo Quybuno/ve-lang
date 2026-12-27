@@ -61,8 +61,8 @@ internal sealed class VillagerSystem(
     }
 
     /// <summary>
-    /// Sáng ra mọi người ở cửa nhà mình, rồi mỗi nhà đã xong mà chưa có chủ đón một hộ, đứng ở lối vào làng. Ai về được
-    /// thì tùy làng đã có công trình người đó chờ hay chưa.
+    /// Sáng ra mọi người ở cửa nhà mình, rồi mỗi nhà đã xong mà chưa có chủ đón một hộ, đứng ở lối vào làng. Ai cũng ở
+    /// cùng vùng với công trình mình chờ, vì ngày nào cũng ra đó làm; riêng người chờ cây cầu thì ở bên nào sông cũng được.
     /// </summary>
     public void Morning()
     {
@@ -70,6 +70,7 @@ internal sealed class VillagerSystem(
         {
             PutAt(v, HomeDoor(v));
             (v.MoiVe, v.NoiChuyen) = (false, null);
+            if (data.DanLang[v.Loai].MoiSang?.GetValueOrDefault(calendar.Season) is { } gifts) storage.Drop(gifts, HomeDoor(v));
         }
 
         Tile entrance = data.BanDo[state.BanDo].LoiVao;
@@ -78,12 +79,26 @@ internal sealed class VillagerSystem(
             CongTrinh def = data.CongTrinh[house.Loai];
             if (def.Nguoi == null || !def.IsFinished(house.DemDaQua) || state.DanLangList.Exists(v => v.Nha == house.Id) || game.BanChoiList.Exists(b => b.Nha == house.Id)) continue;
             DanLang? newcomer = data.DanLang.Values
-                .Where(d => d.VeKhi is { } when && VillageHas(when.CongTrinh) && !game.VungList.Exists(r => r.DanLangList.Exists(v => v.Loai == d.Id)))
+                .Where(d => d.VeKhi is { OCung: null } when && (data.CongTrinh[when.CongTrinh].BacCau ? VillageHas(when.CongTrinh) : Has(state, when.CongTrinh)) && IsAway(d))
                 .OrderBy(d => d.VeKhi!.ThuTu).ThenBy(d => d.Id, StringComparer.Ordinal).FirstOrDefault();
             if (newcomer == null) continue;
-            state.DanLangList.Add(new TrangThaiDanLang(newcomer.Id, house.Id, entrance, entrance, buocDi: 0, moiVe: true, viec: null, ngayVe: game.Ngay));
-            events.Add(new VillagerArrived(newcomer.Id, house.Id));
+            MoveIn(newcomer, house, entrance);
         }
+
+        // Người nhà về sau, đi sau người đứng đầu hộ một bước nếu về cùng ngày.
+        Tile behind = Paths.Neighbors(entrance).Where(map.IsWalkable).Append(entrance).First();
+        foreach (DanLang relative in data.DanLang.Values.Where(d => d.VeKhi is { OCung: not null } when && VillageHas(when.CongTrinh) && IsAway(d)))
+            if (state.DanLangList.Find(v => v.Loai == relative.VeKhi!.OCung) is { } host && state.CongTrinhList.Find(c => c.Id == host.Nha) is { } house
+                && state.DanLangList.Count(v => v.Nha == house.Id) < data.CongTrinh[house.Loai].Nguoi)
+                MoveIn(relative, house, behind);
+    }
+
+    private bool IsAway(DanLang person) => !game.VungList.Exists(r => r.DanLangList.Exists(v => v.Loai == person.Id));
+
+    private void MoveIn(DanLang person, TrangThaiCongTrinh house, Tile from)
+    {
+        state.DanLangList.Add(new TrangThaiDanLang(person.Id, house.Id, from, from, buocDi: 0, moiVe: true, viec: null, ngayVe: game.Ngay));
+        events.Add(new VillagerArrived(person.Id, house.Id));
     }
 
     /// <summary>Đứng ngay ở tâm một ô, không đi đâu.</summary>
@@ -131,6 +146,7 @@ internal sealed class VillagerSystem(
             RuleIds.DungNha => data.CongTrinh[Site()!.Loai].AccessAt(Site()!.O),
             RuleIds.ChamVatNuoi => FreeTimeChore(v, RuleIds.ChamVatNuoi)?.Place ?? CoopToVisit(v.O) ?? v.O,
             RuleIds.LamRuong => farm.NextTile(v.O) ?? FreeTimeChore(v, RuleIds.LamRuong)?.Place ?? storage.FirstDoor() ?? v.O,
+            RuleIds.ViecRieng => FreeTimeChore(v, RuleIds.ViecRieng)?.Place ?? chores.RestingSeat(v),
             RuleIds.TuHop => chores.GatheringSeat(v),
             RuleIds.Nghi => chores.RestingSeat(v),
             _ => HomeDoor(v),
@@ -144,7 +160,7 @@ internal sealed class VillagerSystem(
         v.Viec != null || v.MoiVe || WelcomeSpot(v) != null ? null
         : Doing(v) switch
         {
-            RuleIds.LamViec => workshops.WaitingFor(v.Loai),
+            RuleIds.LamViec or RuleIds.ViecRieng => workshops.WaitingFor(v.Loai),
             RuleIds.LamRuong when farm.NextTile(v.O) == null => workshops.WaitingFor(v.Loai),
             RuleIds.ChamVatNuoi when !animals.CoopDoors().Any(animals.CanFeed) => workshops.WaitingFor(v.Loai),
             _ => null,
@@ -153,7 +169,7 @@ internal sealed class VillagerSystem(
     /// <summary>Đang giờ làm mà không có việc thật thì làm việc vặt. Còn con đói cho ăn được, còn ruộng phải làm thì chưa rảnh.</summary>
     private (Tile Place, Pose Pose)? FreeTimeChore(TrangThaiDanLang v, string doing) => doing switch
     {
-        RuleIds.LamViec => chores.ChoreFor(v),
+        RuleIds.LamViec or RuleIds.ViecRieng => chores.ChoreFor(v),
         RuleIds.ChamVatNuoi => animals.CoopDoors().Any(animals.CanFeed) ? null : chores.ChoreFor(v),
         RuleIds.LamRuong => farm.NextTile(v.O) != null ? null : chores.ChoreFor(v),
         _ => null,
@@ -205,8 +221,9 @@ internal sealed class VillagerSystem(
     }
 
     /// <summary>Làng có một công trình loại này đã dựng xong, ở vùng nào cũng được.</summary>
-    private bool VillageHas(string building) => game.VungList.Exists(r => r.LangId == state.LangId
-        && r.CongTrinhList.Exists(c => c.Loai == building && data.CongTrinh[building].IsFinished(c.DemDaQua)));
+    private bool VillageHas(string building) => game.VungList.Exists(r => r.LangId == state.LangId && Has(r, building));
+
+    private bool Has(TrangThaiVung region, string building) => region.CongTrinhList.Exists(c => c.Loai == building && data.CongTrinh[building].IsFinished(c.DemDaQua));
 
     private Tile HomeDoor(TrangThaiDanLang v)
     {

@@ -1,5 +1,7 @@
 [
   {"id": "xom_hoang", "ho_moi": 0, "cong_trinh": {}},
   {"id": "xom_co_khoi_bep", "ho_moi": 2, "cong_trinh": {"kho_thoc": 1}},
-  {"id": "lang_nho", "ho_moi": 4, "cong_trinh": {"kho_chung": 1, "quan_nuoc": 1}}
+  {"id": "lang_nho", "ho_moi": 4, "cong_trinh": {"kho_chung": 1, "quan_nuoc": 1}},
+  {"id": "lang_nghe", "ho_moi": 6, "cong_trinh": {"xuong_moc": 1, "lo_gach": 1, "coi_xay": 1}},
+  {"id": "lang_co_hoi", "ho_moi": 8, "cong_trinh": {"cho_lang": 1, "nha_ngoi_ba_gian": 2}}
 ]

@@ -190,6 +190,9 @@ public sealed record CapLang(string Id, int HoMoi, IReadOnlyDictionary<string, i
 /// <param name="ThaTrenNen">Con vật đã ăn thì chơi ngay trên nền, như vịt dưới ao.</param>
 /// <param name="DanNuoc">Mương: ruộng cách nhiều nhất chừng này ô khỏi phải tưới, khi mương nối liền tới chỗ có nước.</param>
 /// <param name="DiNhanh">Đi trên nền này nhanh gấp mấy lần đất thường.</param>
+/// <param name="BacCau">Cầu: đặt được lên nước, dựng xong thì đi lên được. Chỉ đặt ở chỗ mở ra một <see cref="LoiDi"/> chờ nó.</param>
+/// <param name="PhienCho">Chợ: ngày phiên thì mua bán được ở cửa.</param>
+/// <param name="KetTruyen">Dựng xong công trình này là hết cốt truyện chính, sau đó chơi tiếp tự do.</param>
 public sealed record CongTrinh(
     string Id,
     string Nhom,
@@ -213,13 +216,17 @@ public sealed record CongTrinh(
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>>? MoiSang = null,
     bool ThaTrenNen = false,
     int? DanNuoc = null,
-    double DiNhanh = 1) : IDefinition
+    double DiNhanh = 1,
+    bool BacCau = false,
+    PhienCho? PhienCho = null,
+    bool KetTruyen = false) : IDefinition
 {
     /// <summary>Ô cửa, nằm ngay dưới nền, khi ô trên trái của nền là <paramref name="origin"/>. Chỉ gọi khi có cửa.</summary>
     public Tile DoorAt(Tile origin) => new(origin.X + Cua!.Value, origin.Y + KichThuoc.Rows);
 
-    /// <summary>Ô lúc nào cũng phải đi tới được: ô cửa, hoặc một ô đi được của nền nếu không có cửa.</summary>
-    public Tile AccessAt(Tile origin) => Cua == null ? origin with { X = origin.X + (CotDiQua ?? 0) } : DoorAt(origin);
+    /// <summary>Ô lúc nào cũng phải đi tới được: ô cửa, hoặc một ô đi được của nền nếu không có cửa. Cầu thì là chỗ bước lên ở bờ bên trái.</summary>
+    public Tile AccessAt(Tile origin) => BacCau ? new Tile(origin.X - 1, origin.Y + KichThuoc.Rows - 1)
+        : Cua == null ? origin with { X = origin.X + (CotDiQua ?? 0) } : DoorAt(origin);
 
     /// <summary>Dựng xong chưa, sau chừng đó đêm. Chưa xong thì chưa dùng được vào việc gì.</summary>
     public bool IsFinished(int nights) => nights >= SoDem;
@@ -231,7 +238,7 @@ public sealed record CongTrinh(
     public IEnumerable<Tile> BlockedAt(Tile origin) => DiQua ? [] : FootprintAt(origin).Where(t => t.X - origin.X != CotDiQua);
 
     /// <summary>Nền đất này có đặt lên được không.</summary>
-    public bool FitsOn(ODat ground) => ground.Xay || TrenDuong && ground is { Di: true, Gieo: false };
+    public bool FitsOn(ODat ground) => ground.Xay || TrenDuong && ground is { Di: true, Gieo: false } || BacCau && (ground.Cau || ground is { Di: true, Gieo: false });
 
     /// <summary>Ô có trong tầm của công trình này không: tính từ tâm nền tới điểm gần nhất của ô.</summary>
     public bool Reaches(Tile origin, Tile t, double range)
@@ -247,6 +254,14 @@ public sealed record CongTrinh(
 public sealed record Nuoc(double Tam, int ThemO);
 
 public sealed record Kho(IReadOnlyList<string> Loai, int SucChua, double Tam);
+
+/// <summary>Chợ. Giá gốc là giá của thuyền buôn; món thuyền không mua, như đồ nấu, thì ghi giá ở đây.</summary>
+/// <param name="NgayHop">Theo mùa: những ngày họp phiên, đếm từ 1. Có người ngồi chợ, xem <see cref="DanLang.NgoiCho"/>, thì ngày thường cũng bán, theo giá gốc.</param>
+/// <param name="GiaHon">Ngày phiên bán được giá gấp chừng này lần, làm tròn lên.</param>
+/// <param name="ThuMua">Giá gốc của những món chỉ chợ mua.</param>
+/// <param name="Ban">Chợ bán gì, một đơn vị giá mấy xu.</param>
+public sealed record PhienCho(
+    IReadOnlyDictionary<string, IReadOnlyList<int>> NgayHop, double GiaHon, IReadOnlyDictionary<string, int> ThuMua, IReadOnlyDictionary<string, int> Ban);
 
 /// <summary>Xưởng: mỗi ngày làm một lần, lấy nguyên liệu từ kho, sáng hôm sau có hàng ở cửa.</summary>
 /// <param name="SoMe">Một lần làm nhiều nhất chừng này mẻ.</param>
@@ -300,6 +315,8 @@ public sealed record VatNuoi(
 /// <param name="Thich">Những món người này thích được tặng.</param>
 /// <param name="ThichGan">Loại công trình mà người này thích ở gần.</param>
 /// <param name="TrongXuong">Loại xưởng người này trông: trong giờ làm, đủ nguyên liệu thì tự ra làm.</param>
+/// <param name="NgoiCho">Loại chợ người này ngồi bán: nhờ vậy ngày thường ra chợ cũng mua bán được.</param>
+/// <param name="MoiSang">Theo mùa: sáng nào người này cũng để sẵn các món này ở cửa nhà mình, như mẻ cá đánh từ đêm.</param>
 /// <param name="DonNguoiMoi">Có hộ mới dọn về thì người này bỏ việc đang làm, ra cửa nhà mới đón.</param>
 /// <param name="Loi">Những điều người này hay nói, xếp từ đáng nói nhất. Null thì không bắt chuyện được.</param>
 public sealed record DanLang(
@@ -317,14 +334,16 @@ public sealed record DanLang(
     IReadOnlyList<string>? Thich = null,
     string? ThichGan = null,
     bool DonNguoiMoi = false,
-    string? TrongXuong = null) : IDefinition
+    string? TrongXuong = null,
+    string? NgoiCho = null,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>>? MoiSang = null) : IDefinition
 {
     /// <summary>Việc trong lịch lúc này: dòng cuối cùng đã tới giờ.</summary>
     public string DoingAt(ClockTime time, bool raining) => (raining && LichMua != null ? LichMua : Lich).Last(l => l.Tu <= time).Lam;
 }
 
 /// <param name="Dang">Động tác, chỉ phần hình dùng.</param>
-/// <param name="Gan">Loại nơi, một trong <see cref="RuleIds.ChorePlaces"/>.</param>
+/// <param name="Gan">Loại nơi, một trong <see cref="RuleIds.ChorePlaces"/>, hoặc id một loại công trình: làng chưa có thì bỏ qua việc này.</param>
 public sealed record ViecVat(string Dang, string Gan);
 
 /// <param name="SauNgay">Về làng được chừng này ngày thì tặng.</param>
@@ -332,7 +351,8 @@ public sealed record QuaCongCu(string CongCu, int SauNgay);
 
 /// <param name="CongTrinh">Làng phải có công trình này đã xong. Ngoài ra lúc nào cũng cần một căn nhà trống.</param>
 /// <param name="ThuTu">Chỉ có một căn nhà trống mà nhiều người cùng về được thì ai có số nhỏ hơn về trước.</param>
-public sealed record VeKhi(string CongTrinh, int ThuTu = 0);
+/// <param name="OCung">Người nhà của người này: về ở chung một nhà, nên không cần nhà trống, chỉ cần người ấy đang ở làng và nhà còn chỗ.</param>
+public sealed record VeKhi(string CongTrinh, int ThuTu = 0, string? OCung = null);
 
 /// <param name="Khi">Null thì lúc nào nói cũng hợp.</param>
 public sealed record LoiThoai(string Id, KhiNao? Khi = null);
@@ -398,7 +418,13 @@ public sealed record BanDo(
 public sealed record NenCoSan(string Loai, Tile O, string DoCu);
 
 /// <summary>Bước vào ô <c>O</c> thì sang vùng <c>Vung</c>, đứng ở ô <c>Toi</c> của vùng đó.</summary>
-public sealed record LoiDi(Tile O, string Vung, Tile Toi);
+/// <param name="MoKhi">Null là đi được từ đầu.</param>
+public sealed record LoiDi(Tile O, string Vung, Tile Toi, MoKhi? MoKhi = null);
+
+/// <summary>Lối đi chỉ mở khi làng đủ mọi điều ghi ở đây.</summary>
+/// <param name="CapLang">Làng tới cấp này.</param>
+/// <param name="CongTrinh">Đã dựng xong cây cầu này ở chính vùng có lối đi.</param>
+public sealed record MoKhi(int? CapLang = null, string? CongTrinh = null);
 
 /// <param name="DanLang">Những người ở sẵn trong nhà này từ đầu.</param>
 public sealed record CongTrinhCoSan(
@@ -474,13 +500,13 @@ public static class RuleIds
     /// <summary>
     /// Việc trong lịch của dân làng: <c>lam_viec</c> là gánh hàng về kho; <c>dung_nha</c> là ra chỗ đang dựng, không có gì
     /// đang dựng thì gánh hàng; <c>cham_vat_nuoi</c> là cho ăn và mang sản phẩm về kho; <c>lam_ruong</c> là
-    /// tưới cây, gặt cây chín, xong thì gánh hàng; <c>tu_hop</c> là ra ngồi chung với cả làng.
+    /// tưới cây, gặt cây chín, xong thì gánh hàng; <c>viec_rieng</c> là chỉ làm việc vặt của mình; <c>tu_hop</c> là ra ngồi chung với cả làng.
     /// </summary>
-    public const string LamViec = "lam_viec", DungNha = "dung_nha", ChamVatNuoi = "cham_vat_nuoi", LamRuong = "lam_ruong", Nghi = "nghi", TuHop = "tu_hop", ONha = "o_nha";
+    public const string LamViec = "lam_viec", DungNha = "dung_nha", ChamVatNuoi = "cham_vat_nuoi", LamRuong = "lam_ruong", ViecRieng = "viec_rieng", Nghi = "nghi", TuHop = "tu_hop", ONha = "o_nha";
 
-    /// <summary>Nơi làm việc vặt: quanh cửa kho, quanh cửa chuồng, quanh xưởng mình trông, cạnh một người khác, trên bờ ruộng cạnh cây đang lớn.</summary>
-    public const string GanKho = "kho", GanChuong = "chuong", GanNguoi = "nguoi", GanRuong = "ruong", GanXuong = "xuong";
-    public static IReadOnlyList<string> ChorePlaces { get; } = [GanKho, GanChuong, GanNguoi, GanRuong, GanXuong];
+    /// <summary>Nơi làm việc vặt: quanh cửa kho, quanh cửa chuồng, quanh xưởng mình trông, cạnh một người khác, trên bờ ruộng cạnh cây đang lớn, trên bờ nước gần nhà mình.</summary>
+    public const string GanKho = "kho", GanChuong = "chuong", GanNguoi = "nguoi", GanRuong = "ruong", GanXuong = "xuong", GanNuoc = "nuoc";
+    public static IReadOnlyList<string> ChorePlaces { get; } = [GanKho, GanChuong, GanNguoi, GanRuong, GanXuong, GanNuoc];
 
     /// <summary>Đang đứng nói chuyện với người bên cạnh.</summary>
     public const string TanGau = "tan_gau";
@@ -492,12 +518,15 @@ public static class RuleIds
     public const string DangDung = "dang_dung", CayDangLon = "cay_dang_lon", BenDo = "ben_do", DangLamXuong = "dang_lam_xuong";
     public static IReadOnlyList<string> Sights { get; } = [DangDung, CayDangLon, BenDo, DangLamXuong];
 
+    /// <summary>Đứng trên lối đi chưa mở; ghép với id vùng bên kia.</summary>
+    public const string LoiDong = "loi_di.";
+
     /// <summary>Những việc mất thời gian, phải có trong <c>giay_lam</c>.</summary>
     public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi, DonNen, Phoi, LamXuong, BonPhan];
 
     /// <summary>Những việc phải hỏi người chơi trước khi làm, nên giữ phím E không làm tới.</summary>
     public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang, MuaBan, NoiChuyen, GuiQua, VeLang];
-    public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, DungNha, ChamVatNuoi, LamRuong, Nghi, TuHop, ONha];
+    public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, DungNha, ChamVatNuoi, LamRuong, ViecRieng, Nghi, TuHop, ONha];
 
     /// <summary>Những buổi mà người đó gánh hàng trong tầm kho về, khi không có việc riêng của buổi ấy.</summary>
     public static IReadOnlyList<string> HaulingShifts { get; } = [LamViec, DungNha, LamRuong];

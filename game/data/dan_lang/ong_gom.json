@@ -1,7 +1,7 @@
 {
   "id": "ong_gom",
   "ve_khi": {"cong_trinh": "lo_gach", "thu_tu": 5},
-  "thich": ["dat_set", "che", "go"],
+  "thich": ["dat_set", "che", "go", "tuong"],
   "thich_gan": "lo_gach",
   "trong_xuong": "lo_gach",
   "lich": [

@@ -16,6 +16,7 @@ internal sealed class Region
         Map = new VillageMap(data, game, state);
         Storage = new StorageSystem(data, game, game.NguoiChoi, state, Map, bag, help, events);
         Access = new AccessSystem(data, state, Map);
+        Ways = new WaySystem(data, state, levels);
         Animals = new AnimalSystem(data, game, state, Map, calendar, Storage, events);
         Hauls = new HaulSystem(data, state, Map, Storage, help);
         Stock = new VillageStock(data, game, state, all);
@@ -30,6 +31,7 @@ internal sealed class Region
     public VillageMap Map { get; }
     public StorageSystem Storage { get; }
     public AccessSystem Access { get; }
+    public WaySystem Ways { get; }
     public VillageStock Stock { get; }
     public AnimalSystem Animals { get; }
     public WorkshopSystem Workshops { get; }

@@ -5,7 +5,7 @@ using VeLang.Data;
 namespace VeLang.Tests;
 
 /// <summary>
-/// Máy chơi trọn một năm 56 ngày rồi sang xuân năm sau bốn ngày, để giữ đích ở mục 6 của MILESTONE_3_PLAN.md và mục 4 của MILESTONE_4_PLAN.md: sang mùa nào cũng
+/// Máy chơi trọn một năm 56 ngày rồi sang xuân năm sau bốn ngày, để giữ đích ở mục 6 của MILESTONE_3_PLAN.md và mục 4, 7 của MILESTONE_4_PLAN.md: sang mùa nào cũng
 /// vẫn có việc, có chuyện mới.
 /// </summary>
 public class YearPlaythroughTests
@@ -13,7 +13,7 @@ public class YearPlaythroughTests
     private const int Season = 14, Seasons = 4, NextSpring = 4;
     internal static readonly string[] BuildOrder =
         ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "nha_tranh", "kho_thoc", "kho_chung", "cong_lang", "nha_tranh", "quan_nuoc", "nha_tranh",
-         "xuong_moc", "chuong_heo", "lo_gach", "nha_tranh", "ao_ca", "coi_xay", "chuong_trau", .. Enumerable.Repeat("duong_gach", 12)];
+         "xuong_moc", "chuong_heo", "lo_gach", "nha_tranh", "ao_ca", "coi_xay", "chuong_trau", "cau_go", "nha_tranh", "bep_lang", "nha_ngoi_ba_gian", "cho_lang", "nha_ngoi_ba_gian", .. Enumerable.Repeat("duong_gach", 12), "dinh_lang"];
     private static readonly GameData Data = GameData.Load(RealData.Files());
 
     // Một ván dài dùng chung cho mọi kiểm thử ở đây.
@@ -35,7 +35,7 @@ public class YearPlaythroughTests
     public void Autumn_keeps_the_newcomer_busy()
     {
         KeepsBusy(2, "gieo khoai_lang", "gieo bi_do", "câu ca_bong", "câu ca_chach");
-        Stores(2, 10, "khoai_lang", "bi_do", "thoc");   // hạt lạc mua từ chuyến thuyền cuối hạ, nhưng bí và khoai đã kín ruộng cạn
+        Stores(2, 10, "khoai_lang", "bi_do", "gao");   // thóc vụ hai gặt về là bác Điền xay ngay; hạt lạc mua từ chuyến thuyền cuối hạ, nhưng bí và khoai đã kín ruộng cạn
         Assert.Contains(Year.Value.Player.Sim.State.DanLang, v => v.Loai == "anh_doan");
     }
 
@@ -75,6 +75,17 @@ public class YearPlaythroughTests
         Assert.Contains(player.Sim.State.Vung.SelectMany(v => v.VatNuoi), a => a.Loai == "trau");
         string[] kiln = ["gach", "ngoi"];
         Assert.All(kiln, item => Assert.True(player.Sim.InStock(item) <= 200, $"Dư {item}.\n{Report}"));
+    }
+
+    /// <summary>Đợt bốn: đủ người, có chợ, dựng xong đình trước khi hết năm đầu mà không kẹt vật liệu.</summary>
+    [Fact]
+    public void The_hall_is_finished_within_the_first_year()
+    {
+        (List<PlayedDay> days, AutoPlayer player) = Year.Value;
+        string[] news = [.. days.Take(Season * Seasons).SelectMany(d => d.News)];
+        string[] expected = ["xong cau_go", "làng cấp 4", "ong_chai về", "co_nep về", "cu_ti về", "bán ở chợ", "chi_sen về", "thay_khue về", "chi_tham về", "làng cấp 5", "xong dinh_lang"];
+        Assert.True(expected.All(news.Contains), $"Thiếu: {string.Join(", ", expected.Except(news))}.\n{Report}");
+        Assert.Equal(12, player.Sim.State.Vung.Sum(v => v.DanLang.Count));
     }
 
     /// <summary>Có tối trong mùa, kho còn ít nhất chừng này món đó. Bác Điền hay gặt trước người chơi nên không đếm lượt gặt.</summary>

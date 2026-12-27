@@ -5,7 +5,10 @@
   "kich_thuoc": [40, 38],
   "loi_vao": [0, 13],
   "loi_di": [
-    {"o": [31, 23], "vung": "bai_song", "toi": [20, 1]}
+    {"o": [31, 23], "vung": "bai_song", "toi": [20, 1]},
+    {"o": [13, 0], "vung": "doi_tre", "toi": [20, 21], "mo_khi": {"cap_lang": 2}},
+    {"o": [39, 12], "vung": "dong_ben_song", "toi": [2, 12], "mo_khi": {"cong_trinh": "cau_go"}},
+    {"o": [39, 13], "vung": "dong_ben_song", "toi": [2, 13], "mo_khi": {"cong_trinh": "cau_go"}}
   ],
   "diem_nghi": [26, 9],
   "cho_nghi": {"ba_to": [24, 8], "co_may": [28, 9], "bac_dien": [25, 10], "anh_doan": [28, 11], "ong_gom": [23, 11]},
@@ -20,8 +23,8 @@
     {"loai": "nha_ba_to", "o": [29, 6], "dan_lang": ["ba_to"]}
   ],
   "nen": [
-    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB~~~~",
-    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB~~~~",
+    "BBBBBBBBBBBB.,.BBBBBBBBBBBBBBBBBBBBB~~~~",
+    "BBBBBBBBBBBB.,.BBBBBBBBBBBBBBBBBBBBB~~~~",
     "BBBBBB...BBB............BBBBBBBBB...~~~~",
     "BBB....T.........r...T...............~~~",
     "BBB.....T...T..r...r.............T...~~~",

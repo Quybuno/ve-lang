@@ -20,6 +20,12 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
     /// <summary>Tối ngồi cách nhau trong chừng này ô thì nghe được nhau.</summary>
     private const int TalkingTiles = 4;
 
+    /// <summary>Chỉ quen chừng này chỗ trên bờ nước, gần nhà nhất.</summary>
+    private const int NearShores = 6;
+
+    private IReadOnlyList<(Tile Bank, Tile Water)> _shores = [];
+    private int _shoresFor = -1;
+
     /// <summary>Các chỗ ngồi quanh nơi tụ họp, tính từ giữa ra, cách nhau một ô, ưu tiên ngồi thành hàng ngang.</summary>
     private static readonly Tile[] SeatsFromCenter = [.. Around(new Tile(0, 0), 4).Where(t => (t.X + t.Y) % 2 == 0)
         .OrderBy(t => Math.Abs(t.X) + 2 * Math.Abs(t.Y)).ThenBy(t => t.Y).ThenBy(t => t.X)];
@@ -39,6 +45,10 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
             else if (chore.Gan == RuleIds.GanRuong)
             {
                 if (FieldEdge(turn) is var (edge, crop)) return (edge, new Pose(chore.Dang, crop));
+            }
+            else if (chore.Gan == RuleIds.GanNuoc)
+            {
+                if (Shore(v, turn) is var (bank, water)) return (bank, new Pose(chore.Dang, water));
             }
             else if (Anchor(chore.Gan, v) is { } anchor && Spot(v, anchor, turn) is { } spot) return (spot, new Pose(chore.Dang, anchor));
         }
@@ -74,7 +84,8 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
     {
         RuleIds.GanKho => storage.FirstDoor(),
         RuleIds.GanXuong => workshops.DoorFor(v.Loai),
-        _ => animals.CoopDoors().Select(t => (Tile?)t).FirstOrDefault(),
+        RuleIds.GanChuong => animals.CoopDoors().Select(t => (Tile?)t).FirstOrDefault(),
+        _ => state.CongTrinhList.Find(c => c.Loai == place && data.CongTrinh[place].IsFinished(c.DemDaQua)) is { } building ? data.CongTrinh[place].AccessAt(building.O) : null,
     };
 
     /// <summary>Lượt nào cũng sang một ô khác lượt trước. Thứ tự các ô xáo lại mỗi ngày.</summary>
@@ -95,6 +106,23 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
                                    orderby Dice.Roll(game.Ngay, t.X, t.Y)
                                    select (t, crop.O)];
         return edges.Length == 0 ? null : edges[turn % edges.Length];
+    }
+
+    /// <summary>Một chỗ trên bờ gần nhà mình, sát nước có cá. Mỗi lượt sang một chỗ khác trong vài chỗ gần nhất.</summary>
+    private (Tile Bank, Tile Water)? Shore(TrangThaiDanLang v, int turn)
+    {
+        if (_shoresFor != map.Version)
+        {
+            _shoresFor = map.Version;
+            _shores = [.. from t in new TileSize(map.Cols, map.Rows).TilesFrom(new Tile(0, 0))
+                          where map.IsWalkable(t) && map.BuildingOn(t) == null
+                          from water in Paths.Neighbors(t)
+                          where map.Contains(water) && map.GroundAt(water).Cau
+                          select (t, water)];
+        }
+        TrangThaiCongTrinh house = state.CongTrinhList.Find(c => c.Id == v.Nha)!;
+        (Tile, Tile)[] near = [.. _shores.Where(s => IsFree(s.Bank)).OrderBy(s => Distance(s.Bank, house.O)).ThenBy(s => s.Bank.Y).ThenBy(s => s.Bank.X).Take(NearShores)];
+        return near.Length == 0 ? null : near[turn % near.Length];
     }
 
     private TrangThaiDanLang? Neighbor(TrangThaiDanLang v) =>

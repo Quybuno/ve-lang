@@ -3,5 +3,8 @@
   {"ky_hieu": "r", "id": "co_tranh", "di": true, "nen": "co", "viec": "cat_co", "ra": {"rom": 2}, "moc_lai": {"so_dem": 4}},
   {"ky_hieu": "s", "id": "bo_dat_set", "di": true, "nen": "bai_cat", "viec": "dao_dat", "ra": {"dat_set": 5}, "moc_lai": {"sau_mua": true}, "can_cong_cu": "cuoc"},
   {"ky_hieu": "c", "id": "cho_cua", "di": true, "nen": "ruong_nuoc", "viec": "bat", "ra": {"cua": 1}, "moc_lai": {"so_dem": 1, "phan": 0.4}, "can_cong_cu": "gio"},
-  {"ky_hieu": "o", "id": "cho_oc", "di": true, "nen": "bai_cat", "viec": "bat", "ra": {"oc": 2}, "moc_lai": {"so_dem": 1, "phan": 0.4}, "can_cong_cu": "gio"}
+  {"ky_hieu": "o", "id": "cho_oc", "di": true, "nen": "bai_cat", "viec": "bat", "ra": {"oc": 2}, "moc_lai": {"so_dem": 1, "phan": 0.4}, "can_cong_cu": "gio"},
+  {"ky_hieu": "t", "id": "bui_tre", "di": false, "nen": "co", "viec": "chat_tre", "ra": {"tre": 5}, "moc_lai": {"so_dem": 4}, "can_cong_cu": "riu"},
+  {"ky_hieu": "m", "id": "mo_da", "di": false, "nen": "co", "viec": "duc_da", "ra": {"da": 10}, "moc_lai": {"so_dem": 4}, "can_cong_cu": "cuoc"},
+  {"ky_hieu": "v", "id": "cho_rau", "di": true, "nen": "co", "viec": "hai_rau", "ra": {"rau_rung": 2}, "moc_lai": {"so_dem": 1, "phan": 0.4}}
 ]

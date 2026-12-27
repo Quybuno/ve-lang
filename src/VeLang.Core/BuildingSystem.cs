@@ -58,6 +58,7 @@ internal sealed class BuildingSystem(
             if (def.IsFinished(c.DemDaQua)) continue;
             c.DemDaQua = c.DemDaQua + 1 >= help.NightsToBuild(def, state.LangId) ? def.SoDem : c.DemDaQua + 1;
             OnChanged(c);
+            if (def.KetTruyen && def.IsFinished(c.DemDaQua)) events.Add(new StoryCompleted(def.Id));
         }
     }
 
@@ -74,6 +75,7 @@ internal sealed class BuildingSystem(
         Tile[] ground = [.. def.FootprintAt(origin)];
         if (!ground.All(map.Contains)) return Result.NGOAI_BAN_DO;
         if (!ground.All(t => def.FitsOn(map.GroundAt(t)))) return Result.O_KHONG_XAY_DUOC;
+        if (def.BacCau && !(data.BridgeSpot(state.BanDo, def.Id) == origin)) return Result.SAI_CHO_CAU;
 
         IEnumerable<Tile> blocked = state.CongTrinh.Where(c => c != moving).SelectMany(c => data.CongTrinh[c.Loai].FootprintAt(c.O));
         Tile[] people = [.. state.DanLang.Where(v => !IsInside(v, moving)).SelectMany(v => (Tile[])[v.O, v.OToi])];

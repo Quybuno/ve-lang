@@ -2,26 +2,60 @@ using VeLang.Data;
 
 namespace VeLang.Core;
 
-/// <summary>Mua bán ở bến đò trong ngày thuyền ghé. Hàng bán trừ thẳng từ kho của cả làng, đồ nhẹ mua về vào túi, vật liệu vào kho, con giống vào chuồng còn chỗ.</summary>
+/// <summary>Chỗ mua bán đang mở trước mặt.</summary>
+/// <param name="ThuMua">Mua của làng món gì, một đơn vị trả mấy xu.</param>
+/// <param name="Ban">Bán món gì, một đơn vị lấy mấy xu.</param>
+/// <param name="BanVatNuoi">Bán con giống gì.</param>
+/// <param name="NextDay">Ngày thuyền ghé hoặc ngày chợ họp phiên kế tiếp, không tính hôm nay.</param>
+/// <param name="IsMarket">Là chợ của làng, không phải thuyền.</param>
+/// <param name="IsBusyDay">Hôm nay chợ họp phiên, bán được giá hơn.</param>
+public sealed record Shop(
+    IReadOnlyDictionary<string, int> ThuMua, IReadOnlyDictionary<string, int> Ban, IReadOnlyDictionary<string, int> BanVatNuoi, int? NextDay, bool IsMarket = false, bool IsBusyDay = false);
+
+/// <summary>
+/// Mua bán ở bến đò trong ngày thuyền ghé, và ở cửa chợ trong ngày phiên hoặc khi có người ngồi chợ. Hàng bán trừ thẳng từ kho của cả
+/// làng, đồ nhẹ mua về vào túi, vật liệu vào kho, con giống vào chuồng còn chỗ.
+/// </summary>
 /// <param name="regions">Danh sách các vùng đang chạy, có thể chưa đủ lúc tạo ra đối tượng này.</param>
 internal sealed class TradeSystem(
-    GameData data, GameState game, TrangThaiVung here, CalendarSystem calendar, VillageStock stock, BagSystem bag, IReadOnlyList<Region> regions, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung here, VillageMap map, CalendarSystem calendar, VillageStock stock, BagSystem bag, IReadOnlyList<Region> regions, List<IGameEvent> events)
 {
-    /// <summary>Ô này là bến và hôm nay có thuyền.</summary>
+    /// <summary>Ô này là bến.</summary>
     public bool IsPier(Tile t) => data.BanDo[here.BanDo].BenDo == t;
 
-    public bool CanTrade(Tile t) => IsPier(t) && calendar.BoatIsHere;
+    public bool CanTrade(Tile t) => IsPier(t) ? calendar.BoatIsHere : MarketAt(t) is { } market && IsOpen(market);
 
-    /// <summary>Chỉ gọi khi người chơi đang ở bến có thuyền.</summary>
-    public Result Check(ICommand command) => command switch
+    /// <summary>Hôm nay mua bán gì ở ô này. Chỉ gọi khi <see cref="CanTrade"/>.</summary>
+    public Shop ShopAt(Tile t)
     {
-        SellGoods c => c.Amount > 0 && data.Thuyen.ThuMua.ContainsKey(c.ItemId) && stock.Spare(c.ItemId) >= c.Amount ? Result.OK : Result.KHONG_CO_GI,
-        BuyItem c => c.Amount <= 0 || !data.Thuyen.Ban.TryGetValue(c.ItemId, out int price) || data.CropFrom(c.ItemId) is { } crop && !calendar.IsSeedOnSale(crop) ? Result.KHONG_CO_GI
+        if (IsPier(t)) return new Shop(data.Thuyen.ThuMua, data.Thuyen.Ban, data.Thuyen.BanVatNuoi, calendar.NextBoatDay);
+        PhienCho market = data.CongTrinh[MarketAt(t)!].PhienCho!;
+        bool busy = calendar.IsMarketDay(market);
+        return new Shop(
+            new OrderedDictionary<string, int>(market.ThuMua.Concat(data.Thuyen.ThuMua).Select(g => KeyValuePair.Create(g.Key, busy ? (int)Math.Ceiling(g.Value * market.GiaHon) : g.Value))),
+            market.Ban, new Dictionary<string, int>(), calendar.NextMarketDay(market), IsMarket: true, busy);
+    }
+
+    /// <summary>Làng có chợ, và hôm nay họp phiên.</summary>
+    public bool IsMarketDay => regions.Where(r => r.State.LangId == here.LangId).SelectMany(r => r.State.CongTrinhList)
+        .Any(c => data.CongTrinh[c.Loai] is { PhienCho: { } market } def && def.IsFinished(c.DemDaQua) && calendar.IsMarketDay(market));
+
+    /// <summary>Id chợ có cửa ở ô này.</summary>
+    private string? MarketAt(Tile t) => map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai].PhienCho != null ? building.Loai : null;
+
+    private bool IsOpen(string market) => calendar.IsMarketDay(data.CongTrinh[market].PhienCho!)
+        || game.VungList.Exists(v => v.LangId == here.LangId && v.DanLangList.Exists(p => data.DanLang[p.Loai].NgoiCho == market && !p.MoiVe));
+
+    /// <param name="shop">Chỗ người chơi đang đứng.</param>
+    public Result Check(ICommand command, Shop shop) => command switch
+    {
+        SellGoods c => c.Amount > 0 && shop.ThuMua.ContainsKey(c.ItemId) && stock.Spare(c.ItemId) >= c.Amount ? Result.OK : Result.KHONG_CO_GI,
+        BuyItem c => c.Amount <= 0 || !shop.Ban.TryGetValue(c.ItemId, out int price) || data.CropFrom(c.ItemId) is { } crop && !calendar.IsSeedOnSale(crop) ? Result.KHONG_CO_GI
             : bag.Holds(c.ItemId) && bag.RoomFor(c.ItemId) < c.Amount ? Result.TUI_DAY
             : !bag.Holds(c.ItemId) && stock.RoomFor(c.ItemId) < c.Amount ? Result.HET_CHO_KHO
             : game.Xu < price * c.Amount ? Result.THIEU_XU
             : Result.OK,
-        BuyAnimal c => !data.Thuyen.BanVatNuoi.TryGetValue(c.AnimalId, out int price) ? Result.KHONG_CO_GI
+        BuyAnimal c => !shop.BanVatNuoi.TryGetValue(c.AnimalId, out int price) ? Result.KHONG_CO_GI
             : FindHome(c.AnimalId) == null ? Result.HET_CHO_NUOI
             : game.Xu < price ? Result.THIEU_XU
             : Result.OK,
@@ -29,21 +63,21 @@ internal sealed class TradeSystem(
     };
 
     /// <summary>Chỉ gọi khi <see cref="Check"/> cho phép.</summary>
-    public void Execute(ICommand command)
+    public void Execute(ICommand command, Shop shop)
     {
         switch (command)
         {
             case SellGoods c:
                 stock.Take(new Dictionary<string, int> { [c.ItemId] = c.Amount });
-                Pay(data.Thuyen.ThuMua[c.ItemId] * c.Amount);
+                Pay(shop.ThuMua[c.ItemId] * c.Amount);
                 break;
             case BuyItem c:
-                Pay(-data.Thuyen.Ban[c.ItemId] * c.Amount);
+                Pay(-shop.Ban[c.ItemId] * c.Amount);
                 if (bag.Holds(c.ItemId)) bag.Add(c.ItemId, c.Amount);
                 else stock.Add(c.ItemId, c.Amount);
                 break;
             case BuyAnimal c:
-                Pay(-data.Thuyen.BanVatNuoi[c.AnimalId]);
+                Pay(-shop.BanVatNuoi[c.AnimalId]);
                 FindHome(c.AnimalId)!.Add(c.AnimalId);
                 break;
         }

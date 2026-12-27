@@ -37,6 +37,9 @@ Game tự lưu mỗi khi sang ngày mới và khi đóng cửa sổ, nên cứ t
 - Dòng chữ ở trên cùng luôn nhắc việc lớn kế tiếp.
 - Thuyền buôn ghé bến ở bãi sông vài ngày một lần, bán hạt giống và mua hàng dư.
 - Làng lên cấp 3 thì dựng được lò gạch, cối xay, chuồng trâu, đào mương dẫn nước. Xưởng nào cũng ra cửa bấm E, sáng mai có hàng. Rau dư đem nuôi heo.
+- Làng lên cấp 2 thì chỗ hở ở lũy tre phía bắc đi được lên đồi: có tre, đá, rau rừng. Có cầu gỗ ở cuối đường phía đông thì sang được cánh đồng bên kia sông.
+- Có chợ thì ngày phiên bán được giá hơn thuyền. Hàng để được thì cứ chờ phiên.
+- Dựng xong đình làng là trọn câu chuyện, sau đó chơi tiếp bao lâu cũng được.
 - Lát đường gạch, đào mương thì giữ chuột rồi rê một mạch.
 - Người trong làng thích những món khác nhau. Ôm một món trên tay rồi lại bắt chuyện để tặng.
 
