@@ -326,7 +326,7 @@ Chưa qua cổng thì không thêm nội dung. Muốn thêm một tính năng th
 | 4 | Bản đầu: 20 công trình, 12 nhân vật, bốn mùa, năm cấp làng; không thêm tính năng mới | Chơi trọn một năm trong game mà không lỗi chặn, không kẹt vật liệu |
 | 5 | Phát hành, sửa theo phản hồi, sau đó mới tính phần mở rộng | - |
 
-Mốc 3 chia hai đợt, xem `MILESTONE_3_PLAN.md`. Để có chỗ cho các phần mới: dời màn Tạo nhân vật sang đợt hai của Mốc 3, hoãn bản tiếng Anh và trang Steam, demo chỉ gửi bạn bè `[đề xuất]`.
+Mốc 4 chia năm đợt, xem `MILESTONE_4_PLAN.md` `[đề xuất]`. Mốc 3 chia hai đợt, xem `MILESTONE_3_PLAN.md`. Để có chỗ cho các phần mới: dời màn Tạo nhân vật sang đợt hai của Mốc 3, hoãn bản tiếng Anh và trang Steam, demo chỉ gửi bạn bè `[đề xuất]`.
 
 ## 11. Câu hỏi mở
 
