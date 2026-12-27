@@ -14,8 +14,19 @@ concurrency:
 
 jobs:
   test:
+    name: Kiểm thử (${{ matrix.phan }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Chạy một máy thì mất 16 phút, sát giới hạn. Các ván máy chơi thử nặng nhất nên ra máy riêng, như ở phat-hanh.yml.
+    strategy:
+      matrix:
+        include:
+          - phan: chơi cả năm
+            loc: FullyQualifiedName~.YearPlaythroughTests.
+          - phan: chơi thử
+            loc: FullyQualifiedName~.PlaythroughTests.|FullyQualifiedName~.PersonaTests.|FullyQualifiedName~.CompanionTests.
+          - phan: còn lại
+            loc: FullyQualifiedName!~.YearPlaythroughTests.&FullyQualifiedName!~.PlaythroughTests.&FullyQualifiedName!~.PersonaTests.&FullyQualifiedName!~.CompanionTests.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -24,4 +35,6 @@ jobs:
       - name: Biên dịch lõi và game
         run: dotnet build VeLang.sln
       - name: Chạy kiểm thử
-        run: dotnet test tests/VeLang.Tests --no-build
+        run: dotnet test tests/VeLang.Tests --no-build --filter "$LOC"
+        env:
+          LOC: ${{ matrix.loc }}
