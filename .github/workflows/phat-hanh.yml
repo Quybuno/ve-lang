@@ -20,15 +20,27 @@ concurrency:
 
 jobs:
   kiem-thu:
-    name: Kiểm thử
+    name: Kiểm thử (${{ matrix.phan }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    # Các ván máy chơi thử chiếm gần hết thời gian, nên chạy ở máy riêng. Phần "còn lại" là mọi lớp không có tên ở đây.
+    strategy:
+      matrix:
+        include:
+          - phan: chơi cả năm
+            loc: FullyQualifiedName~.YearPlaythroughTests.
+          - phan: chơi thử
+            loc: FullyQualifiedName~.PlaythroughTests.|FullyQualifiedName~.PersonaTests.|FullyQualifiedName~.RandomPlayTests.
+          - phan: còn lại
+            loc: FullyQualifiedName!~.YearPlaythroughTests.&FullyQualifiedName!~.PlaythroughTests.&FullyQualifiedName!~.PersonaTests.&FullyQualifiedName!~.RandomPlayTests.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test tests/VeLang.Tests
+      - run: dotnet test tests/VeLang.Tests --filter "$LOC"
+        env:
+          LOC: ${{ matrix.loc }}
 
   dong-goi:
     name: Đóng gói
@@ -137,8 +149,11 @@ jobs:
           ITCH_GAME: ${{ vars.ITCH_GAME }}
           BAN: ${{ needs.dong-goi.outputs.ban }}
         run: |
-          if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_GAME" ]; then
-            echo "::notice::Chưa đặt BUTLER_API_KEY hoặc ITCH_GAME nên chưa đẩy lên itch.io. Xem docs/PHAT_HANH.md"
+          thieu=""
+          [ -n "$BUTLER_API_KEY" ] || thieu="secret BUTLER_API_KEY"
+          [ -n "$ITCH_GAME" ] || thieu="${thieu:+$thieu và }biến ITCH_GAME"
+          if [ -n "$thieu" ]; then
+            echo "::notice::Chưa đẩy lên itch.io vì chưa đặt $thieu. Xem docs/PHAT_HANH.md"
             exit 0
           fi
           butler/butler push VeLang "$ITCH_GAME:windows" --userversion "$BAN"
