@@ -1,0 +1,135 @@
+# Mỗi khi main có mã game mới: kiểm thử, xuất bản Windows, mở thử trên Windows, rồi đẩy lên itch.io.
+# Chưa đặt khóa itch.io thì vẫn đóng gói, chỉ bỏ qua bước đẩy. Cách cài: docs/PHAT_HANH.md
+name: Phát hành
+
+on:
+  push:
+    branches: [main]
+    paths: ["game/**", "src/**", ".github/workflows/phat-hanh.yml"]
+  pull_request:
+    paths: [".github/workflows/phat-hanh.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Không ngắt giữa chừng, để không cắt ngang lúc đang đẩy lên itch.io.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dong-goi:
+    name: Đóng gói
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      ban: ${{ steps.ban.outputs.ban }}
+    env:
+      GODOT: 4.8-stable
+      GODOT_SHA512: 1f1c74707951bb597000bdeaabf5b2ce3df30db558abb5c6a8acd626893bd2cce17b53bca544e1f5ef7431e24670195220e77c236cf4c6eb84e07b0dd337ca6c
+      KHUON_SHA512: 50110c0834c8a5bd183aba85842d6836798084f22f25874d8289f2a4605e2192b732aba35d9298deb46314765f36f8461526fa655f0660fc58495535b130992c
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Biên dịch
+        run: dotnet build VeLang.sln
+      - name: Chạy kiểm thử
+        run: dotnet test tests/VeLang.Tests --no-build
+
+      # Gói khuôn nặng 1,2 GB nhưng chỉ cần khuôn Windows, nên lọc ra rồi giữ lại cho lần sau.
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT }}-mono-windows-x86_64-1
+      - name: Tải Godot và khuôn xuất bản
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          nguon="https://github.com/godotengine/godot/releases/download/$GODOT"
+          tai="$RUNNER_TEMP/tai" khuon="$HOME/.local/share/godot/export_templates/${GODOT/-/.}.mono"
+          mkdir -p "$tai" "$khuon"
+          curl -fsSL --retry 3 -o "$tai/godot.zip" "$nguon/Godot_v${GODOT}_mono_linux_x86_64.zip"
+          curl -fsSL --retry 3 -o "$tai/khuon.tpz" "$nguon/Godot_v${GODOT}_mono_export_templates.tpz"
+          printf '%s  %s\n' "$GODOT_SHA512" "$tai/godot.zip" "$KHUON_SHA512" "$tai/khuon.tpz" | sha512sum -c
+          unzip -q "$tai/godot.zip" -d "$tai"
+          mv "$tai/Godot_v${GODOT}_mono_linux_x86_64" ~/godot
+          unzip -q -j "$tai/khuon.tpz" templates/version.txt 'templates/windows_*_x86_64*' -d "$khuon"
+          rm -rf "$tai"
+
+      - name: Xuất bản Windows
+        run: |
+          godot=$(echo ~/godot/Godot_v*_x86_64)
+          mkdir -p xuat/VeLang
+          "$godot" --headless --path game --import
+          "$godot" --headless --path game --export-release Windows
+          # Godot có lúc báo xong dù thiếu tệp, nên tự kiểm lại.
+          test -s xuat/VeLang/VeLang.exe
+          test -s xuat/VeLang/VeLang.pck
+          test -n "$(find xuat/VeLang -name VeLang.dll)"
+          cp README.md xuat/VeLang/README.txt
+          # Cho ứng dụng itch biết phải mở tệp nào.
+          printf '[[actions]]\nname = "play"\npath = "VeLang.exe"\n' > xuat/VeLang/.itch.toml
+      - name: Đặt số bản
+        id: ban
+        run: echo "ban=$(git show -s --format=%cd --date=format:%Y.%m.%d).${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VeLang-Windows
+          path: xuat/VeLang
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  mo-thu:
+    name: Mở thử trên Windows
+    needs: dong-goi
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: VeLang-Windows
+          path: VeLang
+      - name: Mở game, chạy vài giây rồi tự đóng
+        shell: pwsh
+        run: |
+          $p = Start-Process VeLang\VeLang.exe -ArgumentList '--headless', '--quit-after', '600', '--log-file', "$PWD\game.log" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); Write-Output '::error::Game không tự đóng sau 2 phút'; exit 1 }
+          $log = Get-Content game.log -Raw
+          Write-Output $log
+          if ($p.ExitCode -ne 0) { Write-Output "::error::Game thoát với mã $($p.ExitCode)"; exit 1 }
+          if ($log -match 'ERROR:|Exception') { Write-Output '::error::Game báo lỗi lúc mở'; exit 1 }
+
+  day-len-itch:
+    name: Đẩy lên itch.io
+    needs: [dong-goi, mo-thu]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: VeLang-Windows
+          path: VeLang
+      - name: Tải butler
+        run: |
+          curl -fsSL --retry 3 -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+          butler/butler -V
+      - name: Đẩy bản mới
+        if: github.ref == 'refs/heads/main'
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_GAME: ${{ vars.ITCH_GAME }}
+          BAN: ${{ needs.dong-goi.outputs.ban }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_GAME" ]; then
+            echo "::notice::Chưa đặt BUTLER_API_KEY hoặc ITCH_GAME nên chưa đẩy lên itch.io. Xem docs/PHAT_HANH.md"
+            exit 0
+          fi
+          butler/butler push VeLang "$ITCH_GAME:windows" --userversion "$BAN"
