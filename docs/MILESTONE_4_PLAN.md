@@ -246,8 +246,8 @@ Ngày chọn sao cho không trùng mưa và không trùng ngày thuyền ghé.
 - [x] **M4-T17. Hình và lời ngày hội.**
 - [x] **M4-T18. Đo lại đợt năm, phần ngày hội.**
 - [x] **M4-T19. Thân thiết đủ năm mức.** Luật ở mục 8.5.
-- [ ] **M4-T20. Lời nhờ dán ở quán nước.** Luật ở mục 8.6.
-- [ ] **M4-T21. Cân lại cả năm.**
+- [x] **M4-T20. Lời nhờ dán ở quán nước.** Luật ở mục 8.6.
+- [x] **M4-T21. Cân lại cả năm.** Đo bằng máy chơi; còn chờ người chơi thử.
 
 ### 8.5 Thân thiết năm mức `[đề xuất]`
 
@@ -255,9 +255,9 @@ Ngày chọn sao cho không trùng mưa và không trùng ngày thuyền ghé.
 |---|---|---|
 | 1 | 3 | Người đó cất tiếng chào khi lại gần |
 | 2 | 9 | Trồng hoa hai bên cửa nhà mình |
-| 3 | 21 | Cứ 8 ngày để quà một lần trước cửa nhà người chơi |
-| 4 | 36 | Cứ 8 ngày sang ngồi trước cửa nhà người chơi một tối; mưa hoặc có hội thì thôi |
-| 5 | 54 | Tặng một kỷ vật, bày trên kệ cạnh nhà người chơi |
+| 3 | 24 | Cứ 8 ngày để quà một lần trước cửa nhà người chơi |
+| 4 | 42 | Cứ 8 ngày sang ngồi trước cửa nhà người chơi một tối; mưa hoặc có hội thì thôi |
+| 5 | 66 | Tặng một kỷ vật, bày trên kệ cạnh nhà người chơi |
 
 Điểm chỉ tăng, không quà cáp gì cũng không giảm. Công cụ đỡ việc hơn (gàu đôi, liềm gặt ba ô) chưa làm.
 
