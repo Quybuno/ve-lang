@@ -4,7 +4,7 @@
 const P = require('./png.js'), M = require('./mau.js'), { from } = require('./khung.js'), path = require('path');
 const O = M.vien[0], L = M.la, C = M.co, G = M.go, T = M.goToi, B = M.tre, S = M.stone, W = M.nuoc, R = M.ngoi, D = M.dat, K = M.treKho;
 // Antigravity đã vẽ lại các hình này cho đẹp hơn, chạy lại tệp này không được đè lên.
-const DA_VE_LAI = ['cay_chuoi', 'canh.duong_xi', 'canh.khoai_nuoc'];
+const DA_VE_LAI = ['cay_chuoi', 'canh.duong_xi', 'canh.khoai_nuoc', 'bui_tre', 'bui_tre.2', 'bui_tre.3', 'canh.sen_sung'];
 const OUT = process.env.RA || path.join(__dirname, '../../game/art'), save = (p, n) => DA_VE_LAI.includes(n) || p.save(path.join(OUT, n + '.png'));
 
 // Bừa nhưng lần nào chạy cũng ra một kết quả.
