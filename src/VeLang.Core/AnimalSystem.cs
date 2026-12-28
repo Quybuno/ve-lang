@@ -50,7 +50,7 @@ internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung 
 
     /// <summary>
     /// Ô con vật đang đứng, null khi ở trong chuồng. Chưa ăn thì xếp hàng trước chuồng chờ. Ăn rồi thì kiếm ăn quanh sân, mưa hoặc
-    /// xẩm tối thì vào chuồng. Chỗ đứng suy từ ngày và giờ nên không phải lưu.
+    /// xẩm tối thì vào chuồng. Đã được lùa ra ruộng thì ban ngày ở luôn ngoài đó. Chỗ đứng suy từ ngày và giờ nên không phải lưu.
     /// </summary>
     public Tile? PlaceOf(TrangThaiVatNuoi animal)
     {
@@ -62,9 +62,10 @@ internal sealed class AnimalSystem(GameData data, GameState game, TrangThaiVung 
             return new Tile(coop.O.X + index * def.KichThuoc.Cols / def.Nuoi!.Values.Sum(), coop.O.Y + def.KichThuoc.Rows);
         }
         if (calendar.IsRaining || data.CanBang.TimeAt(game.BuocTrongNgay) >= data.CanBang.GioLenDen) return null;
+        Tile[] pasture = [.. state.RuongList.Where(c => coop.Chu == null && data.Cay[c.Cay].Cham is { } cares && cares.Any(care => care.CanVat == animal.Loai && c.HasHad(care.Viec) && c.Lon <= care.DenDem)).Select(c => c.O)];
         // Chỉ đi về phía trước chuồng, để không con nào khuất sau mái.
         Tile door = def.DoorAt(coop.O);
-        Tile[] yard = def.ThaTrenNen ? [.. def.FootprintAt(coop.O)] : [.. new TileSize(2 * WanderTiles + 1, WanderTiles + 1).TilesFrom(new Tile(door.X - WanderTiles, door.Y))
+        Tile[] yard = pasture.Length > 0 ? pasture : def.ThaTrenNen ? [.. def.FootprintAt(coop.O)] : [.. new TileSize(2 * WanderTiles + 1, WanderTiles + 1).TilesFrom(new Tile(door.X - WanderTiles, door.Y))
             .Where(t => t != door && map.IsWalkable(t) && !map.GroundAt(t).Gieo && map.ResourceAt(t) == null && !state.DongList.Exists(d => d.O == t))];
         // Mỗi con đổi chỗ vào một lúc khác nhau.
         int turn = (game.BuocTrongNgay + animal.Id * 97) / (WanderSeconds * data.CanBang.BuocMoiGiay);

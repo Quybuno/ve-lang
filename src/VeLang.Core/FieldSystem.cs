@@ -36,10 +36,40 @@ internal sealed class FieldSystem(GameData data, TrangThaiNguoiChoi player, Tran
     {
         TrangThaiRuong crop = CropAt(t)!;
         Cay def = data.Cay[crop.Cay];
-        if (def.MocLaiSau is { } nights && calendar.IsInSeason(def)) (crop.Lon, crop.DaTuoi, crop.DaBon) = (def.SoDemChin - nights, false, false);
+        Dictionary<string, int> goods = YieldOf(def, crop);
+        if (def.MocLaiSau is { } nights && calendar.IsInSeason(def)) (crop.Lon, crop.DaTuoi, crop.DaBon, crop.DaCham) = (def.SoDemChin - nights, false, false, null);
         else state.RuongList.Remove(crop);
-        storage.Drop(def.Ra, t);
+        storage.Drop(goods, t);
     }
+
+    /// <summary>Gặt ô này được gì: phần cây nào cũng có, cộng phần thêm của mỗi việc chăm đã làm.</summary>
+    private static Dictionary<string, int> YieldOf(Cay def, TrangThaiRuong crop)
+    {
+        Dictionary<string, int> goods = new(def.Ra);
+        foreach (ChamCay care in (def.Cham ?? []).Where(c => crop.HasHad(c.Viec)))
+            foreach ((string item, int amount) in care.Them) goods[item] = goods.GetValueOrDefault(item) + amount;
+        return goods;
+    }
+
+    /// <summary>Việc chăm làm được ở ô này lúc này, null nếu không có.</summary>
+    public ChamCay? CareAt(Tile t) => CropAt(t) is { } crop ? CareFor(crop) : null;
+
+    /// <summary>Làm một ô là xong cả đám cùng loại cây liền nhau, vì nước và đàn vịt đều đi khắp ruộng. Chỉ gọi khi <see cref="CareAt"/> có việc này.</summary>
+    public void Tend(Tile t, string care)
+    {
+        string kind = CropAt(t)!.Cay;
+        Queue<Tile> next = new([t]);
+        while (next.TryDequeue(out Tile at))
+        {
+            if (CropAt(at) is not { } crop || crop.Cay != kind || CareFor(crop)?.Viec != care) continue;
+            crop.DaCham = [.. crop.DaCham ?? [], care];
+            foreach (Tile near in Paths.Neighbors(at)) next.Enqueue(near);
+        }
+    }
+
+    private ChamCay? CareFor(TrangThaiRuong crop) => data.Cay[crop.Cay].Cham?.FirstOrDefault(c => c.FitsAt(crop.Lon) && !crop.HasHad(c.Viec) && (c.CanVat == null || VillageKeeps(c.CanVat)));
+
+    private bool VillageKeeps(string animal) => state.VatNuoiList.Exists(a => a.Loai == animal && state.CongTrinhList.Find(c => c.Id == a.Chuong)!.Chu == null);
 
     /// <summary>Sáng đầu mùa: cây còn non mà trái mùa thì nhổ, trả lại hạt. Cây đã chín nằm yên chờ gặt.</summary>
     public void ChangeSeason()

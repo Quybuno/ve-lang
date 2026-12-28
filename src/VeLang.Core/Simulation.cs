@@ -80,6 +80,21 @@ public interface ISimulation
     /// <summary>Hội của làng, từ hôm trước tới hết ngày hội. Null trong ngày thường.</summary>
     Festival? Festival { get; }
 
+    /// <summary>Cả làng đang ra gặt chung ở vùng này.</summary>
+    bool IsSharedHarvest { get; }
+
+    /// <summary>Nấu bữa cơm mới bằng gì, theo những món kho đang có. Null khi kho chưa đủ cho cách nào.</summary>
+    IReadOnlyDictionary<string, int>? SharedMeal { get; }
+
+    /// <summary>Câu chuyện đang kể ở chỗ tụ họp. Null khi không ai kể gì.</summary>
+    StoryNow? Story { get; }
+
+    /// <summary>Kỳ chuyện đang chờ người chơi ra nghe tối nay.</summary>
+    StoryNow? WaitingStory { get; }
+
+    /// <summary>Hình nhỏ trên đầu người này, một id trong <c>tam_trang</c>.</summary>
+    string? MoodOf(TrangThaiDanLang villager);
+
     /// <summary>Tấm bảng dán lời nhờ của vùng này. Null khi chưa có quán.</summary>
     Tile? RequestBoard { get; }
 
@@ -229,6 +244,7 @@ public sealed class Simulation : ISimulation
     public void Step(MoveInput move)
     {
         StepVillage(move);
+        if (Visiting == null) _here.Stories.Step();
         foreach (CompanionSystem companion in _companions) companion.Step();
         // Bình thường làng chỉ lên cấp qua đêm, nhưng người giúp đóng xong nhà ngay trong ngày thì phải mừng ngay lúc ấy.
         if (_events.Any(e => e is CompanionFinished { Owner: null })) AnnounceLevelUp();
@@ -362,6 +378,16 @@ public sealed class Simulation : ISimulation
         _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.PoseOf(villager);
 
     public Festival? Festival => _here.Festivals.View;
+
+    public bool IsSharedHarvest => _here.SharedHarvest.IsOn;
+
+    public IReadOnlyDictionary<string, int>? SharedMeal => _here.SharedHarvest.Meal();
+
+    public StoryNow? Story => _here.Stories.Now;
+
+    public StoryNow? WaitingStory => Visiting == null ? _here.Stories.Waiting : null;
+
+    public string? MoodOf(TrangThaiDanLang villager) => _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.MoodOf(villager);
 
     public Tile? RequestBoard => _here.Requests.Board;
 
@@ -498,6 +524,7 @@ public sealed class Simulation : ISimulation
     {
         // Chạy nốt ngày, người chơi đứng yên, để ngủ sớm không mất việc của dân làng.
         _here.Actions.StopFishing();
+        State.DangKe = null;
         while (!_time.DayIsOver) StepVillage(default);
         TrangThaiCongTrinh[] unfinished = [.. State.VungList.SelectMany(v => v.CongTrinhList).Where(c => c.Chu != null && !IsFinished(c))];
         foreach (Region region in _regions) region.Night();
@@ -521,6 +548,7 @@ public sealed class Simulation : ISimulation
         {
             region.Villagers.AnnounceCallers();
             region.Requests.Morning();
+            region.SharedHarvest.Morning();
         }
         GatherCompanions();
         foreach (TrangThaiCongTrinh c in unfinished.Where(IsFinished)) _events.Add(new CompanionFinished(c.Chu!, c.Id, c.Loai, c.Chu, Helpers: [c.Chu!]));

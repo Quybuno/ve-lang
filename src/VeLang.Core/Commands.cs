@@ -96,6 +96,9 @@ public enum Result
     /// <summary>Đứng ở cửa xưởng mà kho không đủ nguyên liệu cho mẻ nào.</summary>
     THIEU_NGUYEN_LIEU,
 
+    /// <summary>Muốn mời cả làng ăn cơm mới mà kho chưa đủ để nấu.</summary>
+    THIEU_COM,
+
     /// <summary>Tay đang ôm hàng nên chưa câu được.</summary>
     TAY_BAN,
 
@@ -143,6 +146,21 @@ public sealed record GiftGiven(string VillagerId, string ItemId, bool Liked) : I
 
 /// <summary>Đang đứng trước người đã dán lời nhờ này: đưa đủ hàng, lấy từ kho của làng.</summary>
 public sealed record HelpRequest(string RequestId) : ICommand;
+
+/// <summary>Sáng nay lúa chín rộ, cả làng gọi nhau ra gặt chung.</summary>
+/// <param name="People">Bao nhiêu người ra ruộng.</param>
+public sealed record SharedHarvestCalled(int People) : IGameEvent;
+
+/// <summary>Ô lúa cuối của buổi gặt chung vừa xong.</summary>
+public sealed record SharedHarvestDone : IGameEvent;
+
+/// <summary>Người chơi vừa mời cả làng ăn cơm mới.</summary>
+/// <param name="Tonight">Ăn ngay tối nay; không thì là tối tạnh ráo gần nhất.</param>
+public sealed record MealPlanned(bool Tonight) : IGameEvent;
+
+/// <summary>Người chơi vừa nghe trọn một kỳ chuyện.</summary>
+/// <param name="Last">Hết mạch chuyện này.</param>
+public sealed record StoryHeard(string ThreadId, int Part, bool Last) : IGameEvent;
 
 /// <summary>Sáng nay quán có thêm một lời nhờ.</summary>
 public sealed record RequestPosted(string RequestId) : IGameEvent;

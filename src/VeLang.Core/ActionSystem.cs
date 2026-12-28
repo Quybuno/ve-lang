@@ -7,7 +7,7 @@ namespace VeLang.Core;
 /// <param name="isNeighbours">Đất của người chơi máy: chỉ tưới giúp, nhặt lại hàng đã đặt xuống và chào hỏi, không gặt hay gieo hộ.</param>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
-    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours)
+    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours)
 {
     /// <summary>Người chơi là khách ở làng bạn: chỉ trò chuyện, để lại quà ở <see cref="_giftDoor"/> và lên đò về.</summary>
     private bool _isGuest;
@@ -56,6 +56,7 @@ internal sealed class ActionSystem(
         : TilesInReach().Any(workshops.LacksGoods) ? Result.THIEU_NGUYEN_LIEU
         : TilesInReach().Any(storage.BagIsFull) ? Result.TUI_DAY
         : TilesInReach().Any(ruins.IsResting) ? Result.DE_QUA_DEM
+        : TilesInReach().Any(harvest.LacksFood) ? Result.THIEU_COM
         : OwnTilesInReach().Any(fields.HasSeedForLater) ? Result.SAI_MUA
         : OwnTilesInReach().Any(fields.LacksSeed) ? Result.HET_HAT
         : MissingTool() != null ? Result.THIEU_CONG_CU
@@ -150,7 +151,7 @@ internal sealed class ActionSystem(
     /// <summary>Việc này làm được ở ô này ngay lúc này, dù phím E có thể đang ưu tiên một việc khác.</summary>
     public bool CanDo(string action, Tile t) => !IsBusy && TilesInReach().Contains(t) && (action == RuleIds.CauCa ? CanCast(t) : ActionsAt(t).Contains(action));
 
-    /// <summary>Bắt đầu một việc mất thời gian. Câu cá và vuốt ve thì mỗi lần bấm có kết quả ngay.</summary>
+    /// <summary>Bắt đầu một việc mất thời gian. Câu cá, vuốt ve và mời cơm thì mỗi lần bấm có kết quả ngay.</summary>
     public void Start(Hint hint)
     {
         switch (hint.ActionId)
@@ -158,6 +159,7 @@ internal sealed class ActionSystem(
             case RuleIds.CauCa: fishing.Cast(hint.Tile); break;
             case RuleIds.ChoCa or RuleIds.GiatCan: fishing.Pull(); break;
             case RuleIds.VuotVe: animals.Pet(hint.Tile); break;
+            case RuleIds.MoiCom: harvest.Invite(); break;
             default: player.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0); break;
         }
     }
@@ -222,7 +224,9 @@ internal sealed class ActionSystem(
         if (fields.CanSow(t)) yield return RuleIds.Gieo;
         if (fields.CanHarvest(t)) yield return RuleIds.Gat;
         if (fields.CanWater(t)) yield return RuleIds.Tuoi;
+        if (fields.CareAt(t) is { } care) yield return care.Viec;
         if (fields.CanFertilize(t)) yield return RuleIds.BonPhan;
+        if (harvest.CanInvite(t)) yield return RuleIds.MoiCom;
         if (requests.Board == t) yield return RuleIds.XemLoiNho;
         if (talk.PersonAt(t) != null) yield return RuleIds.NoiChuyen;   // sau cùng, để người đứng trước kho không chắn việc cất hàng
     }
@@ -241,6 +245,7 @@ internal sealed class ActionSystem(
             case RuleIds.Tuoi: fields.Water(t); break;
             case RuleIds.BonPhan: fields.Fertilize(t); break;
             case RuleIds.DonNen: ruins.Dig(t); break;
+            case var care when fields.CareAt(t)?.Viec == care: fields.Tend(t, care); break;
             default: resources.Gather(t); break; // Việc trên tài nguyên lấy tên từ JSON.
         }
         hauls.FitToWhatIsLeft();

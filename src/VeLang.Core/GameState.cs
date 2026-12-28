@@ -12,7 +12,8 @@ namespace VeLang.Core;
 public sealed class GameState(
     int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, IReadOnlyList<string> congCu, NhanVat nhanVat, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
     IReadOnlyList<MucGiu> giuLai, IReadOnlyList<ThanThiet> thanThiet, IReadOnlyList<TrangThaiBanChoi>? banChoi = null,
-    string? maLang = null, IReadOnlyList<string>? quaDaMo = null, IReadOnlyList<DaGopHoi>? gopHoi = null, IReadOnlyList<DaDanLoiNho>? loiNho = null)
+    string? maLang = null, IReadOnlyList<string>? quaDaMo = null, IReadOnlyList<DaGopHoi>? gopHoi = null, IReadOnlyList<DaDanLoiNho>? loiNho = null,
+    IReadOnlyList<DaNgheChuyen>? chuyenDaNghe = null, DangKe? dangKe = null)
 {
     internal readonly List<string> DoCuDaTraoList = [.. doCuDaTrao];
     internal readonly List<string> CongCuList = [.. congCu];
@@ -23,6 +24,7 @@ public sealed class GameState(
     internal readonly List<string> QuaDaMoList = [.. quaDaMo ?? []];
     internal readonly List<DaGopHoi> GopHoiList = [.. gopHoi ?? []];
     internal readonly List<DaDanLoiNho> LoiNhoList = [.. loiNho ?? []];
+    internal readonly List<DaNgheChuyen> ChuyenDaNgheList = [.. chuyenDaNghe ?? []];
 
     /// <summary>Đếm từ 1.</summary>
     public int Ngay { get; internal set; } = ngay;
@@ -71,13 +73,19 @@ public sealed class GameState(
     /// <summary>Các lời nhờ đã dán, cả đã giúp lẫn chưa. Null khi làng chưa có lời nhờ nào.</summary>
     public IReadOnlyList<DaDanLoiNho>? LoiNho => LoiNhoList.Count == 0 ? null : LoiNhoList;
 
+    /// <summary>Đã nghe mỗi mạch chuyện tới kỳ nào. Null khi chưa nghe kỳ nào.</summary>
+    public IReadOnlyList<DaNgheChuyen>? ChuyenDaNghe => ChuyenDaNgheList.Count == 0 ? null : ChuyenDaNgheList;
+
+    /// <summary>Kỳ chuyện đang kể dở, null khi không ai kể.</summary>
+    public DangKe? DangKe { get; internal set; } = dangKe;
+
     /// <summary>Ô này nằm trên đất riêng của một người chơi máy đang có mặt.</summary>
     internal bool IsOnPlot(GameData data, TrangThaiVung region, Tile t) =>
         BanChoiList.Count > 0 && data.HasBed(data.BanDo[region.BanDo]) && data.BanChoi.Dat.Any(plot => plot.Khu.Contains(t));
 
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
     internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList, CongCuList, NhanVat,
-        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())], MaLang, QuaDaMoList, GopHoiList, LoiNhoList);
+        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())], MaLang, QuaDaMoList, GopHoiList, LoiNhoList, ChuyenDaNgheList, DangKe);
 }
 
 /// <summary>Người chơi là ai, chọn từ các danh sách trong <c>dang_nguoi.json</c>. Chỉ để nhìn và để gọi tên, không đổi luật chơi.</summary>
@@ -115,6 +123,17 @@ public sealed record DaGopHoi(string LangId, string Gop);
 /// <param name="Xong">Người chơi đã giúp. Giữ lại để chưa nhờ hết các chuyện khác thì không nhờ lại chuyện cũ.</param>
 public sealed record DaDanLoiNho(string LangId, string Id, bool Xong);
 
+/// <param name="Ky">Đã nghe tới kỳ này, đếm từ 1.</param>
+/// <param name="Ngay">Ngày nghe kỳ ấy; mỗi tối chỉ kể một kỳ.</param>
+public sealed record DaNgheChuyen(string LangId, string Mach, int Ky, int Ngay);
+
+/// <param name="Buoc">Số bước đã qua từ đầu kỳ.</param>
+public sealed record DangKe(string Mach, int Ky, int Buoc);
+
+/// <summary>Buổi gặt chung gần nhất của một vùng.</summary>
+/// <param name="NgayCom">Ngày ăn cơm mới. Null là người chơi chưa mời.</param>
+public sealed record VuGat(int NgayGat, int? NgayCom);
+
 /// <param name="NgayTang">Ngày tặng gần nhất; mỗi người mỗi ngày nhận một món.</param>
 public sealed record ThanThiet(string Nguoi, int Diem, int NgayTang);
 
@@ -129,7 +148,8 @@ public sealed class TrangThaiVung(
     IReadOnlyList<TaiNguyenDaLay> daLay,
     IReadOnlyList<TienDoNen> nenHoang,
     IReadOnlyList<TrangThaiVatNuoi> vatNuoi,
-    IReadOnlyList<TrangThaiDanLang> danLang)
+    IReadOnlyList<TrangThaiDanLang> danLang,
+    VuGat? vuGat = null)
 {
     internal readonly List<TrangThaiCongTrinh> CongTrinhList = [.. congTrinh];
     internal readonly List<TrangThaiDong> DongList = [.. dong];
@@ -163,14 +183,17 @@ public sealed class TrangThaiVung(
     /// <summary>Những người có nhà ở vùng này, theo thứ tự dọn về.</summary>
     public IReadOnlyList<TrangThaiDanLang> DanLang => DanLangList;
 
+    /// <summary>Null khi vùng này chưa gặt chung lần nào.</summary>
+    public VuGat? VuGat { get; internal set; } = vuGat;
+
     internal TrangThaiVung Copy() => new(LangId, VungId, BanDo,
         [.. CongTrinhList.Select(c => new TrangThaiCongTrinh(c.Id, c.Loai, c.O, c.DemDaQua, c.Ton, c.Me, c.Chu, c.Cong))],
         [.. DongList.Select(d => new TrangThaiDong(d.Id, d.O, d.Mon, d.So))],
-        [.. RuongList.Select(r => new TrangThaiRuong(r.O, r.Cay, r.Lon, r.DaTuoi, r.DaBon))],
+        [.. RuongList.Select(r => new TrangThaiRuong(r.O, r.Cay, r.Lon, r.DaTuoi, r.DaBon, r.DaCham))],
         DaLayList,
         NenHoangList,
         [.. VatNuoiList.Select(a => new TrangThaiVatNuoi(a.Id, a.Loai, a.Chuong, a.DaAn, a.Ten, a.DaVuotVe))],
-        [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec, v.NgayVe, v.NoiChuyen))]);
+        [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec, v.NgayVe, v.NoiChuyen))], VuGat);
 }
 
 /// <param name="Ngay">Ngày đã lấy.</param>
@@ -302,7 +325,7 @@ public sealed class TrangThaiDong(int id, Tile o, string mon, int so)
 }
 
 /// <summary>Một cây trên ô ruộng.</summary>
-public sealed class TrangThaiRuong(Tile o, string cay, int lon, bool daTuoi, bool daBon = false)
+public sealed class TrangThaiRuong(Tile o, string cay, int lon, bool daTuoi, bool daBon = false, IReadOnlyList<string>? daCham = null)
 {
     public Tile O { get; } = o;
     public string Cay { get; } = cay;
@@ -313,6 +336,12 @@ public sealed class TrangThaiRuong(Tile o, string cay, int lon, bool daTuoi, boo
 
     /// <summary>Hôm nay đã được bón phân.</summary>
     public bool DaBon { get; internal set; } = daBon;
+
+    /// <summary>Những việc chăm thêm đã làm cho vụ này. Null khi chưa làm việc nào.</summary>
+    public IReadOnlyList<string>? DaCham { get; internal set; } = daCham;
+
+    // Là hàm chứ không phải thuộc tính, để không thành một khóa của bản lưu.
+    public bool HasHad(string care) => DaCham?.Contains(care) == true;
 }
 
 /// <summary>Một con vật; <c>Chuong</c> là id của công trình nó ở.</summary>
