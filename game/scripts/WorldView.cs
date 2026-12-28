@@ -158,7 +158,8 @@ public partial class WorldView : Node2D
         ODat ground = map.GroundAt(t);
         if (_underLandmarks.TryGetValue(t, out string? under)) return under;
         if (ground.Tren is { } below) return below;
-        if (map.OriginalResourceAt(t) == null) return ground.Id;
+        // Chỗ có cua nằm giữa ruộng nước thì vẫn là ruộng nước; chỉ cây mọc trên đất trống mới lấy nền của ô bên cạnh.
+        if (map.OriginalResourceAt(t) == null || !ground.Xay) return ground.Id;
         // Trên bản đồ, cây luôn đứng trên một loại nền; đứng giữa rừng mà nền dưới gốc lại sáng thì lộ ra từng ô vuông.
         foreach (Tile near in new TileSize(3, 3).TilesFrom(new Tile(t.X - 1, t.Y - 1)))
             if (map.Contains(near) && map.OriginalResourceAt(near) == null && map.GroundAt(near) is { Xay: true } other && other.Id != ground.Id) return other.Id;
@@ -192,33 +193,64 @@ public partial class WorldView : Node2D
     /// </summary>
     private void DrawJoined(VillageMap map, string id, Texture2D sheet)
     {
-        HashSet<string> covered = [.. _data.ODat.Keys.SkipWhile(k => k != id).Where(k => k == id || _pictures.Find(k) is { } above && Pictures.IsSheet(above))];
-        // Suối đổ ra sông thì hai dòng liền nhau, không có bờ chắn ở cửa.
-        if (_data.ODat[id].Cau) covered.UnionWith(_data.ODat.Values.Where(o => o.Cau).Select(o => o.Id));
-        // Ngoài bản đồ thì coi như nền ở mép kéo dài ra.
-        string At(int x, int y) => _shown[Mathf.Clamp(x, 0, map.Cols - 1), Mathf.Clamp(y, 0, map.Rows - 1)];
-        int Is(int x, int y) => covered.Contains(At(x, y)) ? 1 : 0;
+        Func<int, int, int> shapeAt = JoinedShapes(map, id);
+        string At(int x, int y) => ShownAt(map, x, y);
         for (int y = 0; y <= map.Rows; y++)
         {
             for (int x = 0; x <= map.Cols; x++)
             {
                 // Chỗ không chạm ô nào của chính nó thì bỏ, để nó chỉ luồn xuống nửa ô.
                 if (At(x - 1, y - 1) != id && At(x, y - 1) != id && At(x - 1, y) != id && At(x, y) != id) continue;
-                int index = 8 * Is(x - 1, y - 1) + 4 * Is(x, y - 1) + 2 * Is(x - 1, y) + Is(x, y);
                 Rect2 whole = new(new Vector2(x - 0.5f, y - 0.5f) * TilePx, TilePx, TilePx);
                 // Ô hình nằm lệch nửa ô, nên ở mép bản đồ phải bỏ phần thò ra ngoài.
-                Rect2 inside = whole.Intersection(new Rect2(0, 0, map.Cols * TilePx, map.Rows * TilePx));
-                Vector2 from = new Vector2(index % Pictures.SheetSide, index / Pictures.SheetSide) * TilePx + inside.Position - whole.Position;
-                DrawTextureRectRegion(sheet, inside, new Rect2(from, inside.Size));
+                DrawJoinedPart(this, sheet, shapeAt(x, y), whole, whole.Intersection(new Rect2(0, 0, map.Cols * TilePx, map.Rows * TilePx)));
             }
         }
+    }
+
+    /// <summary>
+    /// Đổi mặt của riêng một ô nền ghép, ví dụ ruộng nước vừa tháo cạn. Hình là bộ ghép xếp như bộ của nền ấy mà chừa trống phần bờ,
+    /// nên mặt mới nằm gọn trong bờ cũ. Bộ ghép lệch nửa ô, nên một ô nền gồm bốn góc của bốn hình.
+    /// </summary>
+    private void DrawJoinedTile(Node2D on, VillageMap map, Tile t, Texture2D sheet)
+    {
+        Func<int, int, int> shapeAt = JoinedShapes(map, _shown[t.X, t.Y]);
+        Rect2 place = new(new Vector2(t.X, t.Y) * TilePx, TilePx, TilePx);
+        foreach (Tile corner in new TileSize(2, 2).TilesFrom(t))
+        {
+            Rect2 whole = new(new Vector2(corner.X - 0.5f, corner.Y - 0.5f) * TilePx, TilePx, TilePx);
+            DrawJoinedPart(on, sheet, shapeAt(corner.X, corner.Y), whole, whole.Intersection(place));
+        }
+    }
+
+    private static void DrawJoinedPart(Node2D on, Texture2D sheet, int shape, Rect2 whole, Rect2 inside)
+    {
+        Vector2 from = new Vector2(shape % Pictures.SheetSide, shape / Pictures.SheetSide) * TilePx + inside.Position - whole.Position;
+        on.DrawTextureRectRegion(sheet, inside, new Rect2(from, inside.Size));
+    }
+
+    /// <summary>Ngoài bản đồ thì coi như nền ở mép kéo dài ra.</summary>
+    private string ShownAt(VillageMap map, int x, int y) => _shown[Mathf.Clamp(x, 0, map.Cols - 1), Mathf.Clamp(y, 0, map.Rows - 1)];
+
+    /// <summary>Số thứ tự hình của bộ ghép ở góc giữa bốn ô, tính theo ô nào trong bốn ô ấy thuộc nền này.</summary>
+    private Func<int, int, int> JoinedShapes(VillageMap map, string id)
+    {
+        HashSet<string> covered = [.. _data.ODat.Keys.SkipWhile(k => k != id).Where(k => k == id || _pictures.Find(k) is { } above && Pictures.IsSheet(above))];
+        // Suối đổ ra sông thì hai dòng liền nhau, không có bờ chắn ở cửa.
+        if (_data.ODat[id].Cau) covered.UnionWith(_data.ODat.Values.Where(o => o.Cau).Select(o => o.Id));
+        int Is(int x, int y) => covered.Contains(ShownAt(map, x, y)) ? 1 : 0;
+        return (x, y) => 8 * Is(x - 1, y - 1) + 4 * Is(x, y - 1) + 2 * Is(x - 1, y) + Is(x, y);
     }
 
     /// <summary>Cây to dần theo số đêm đã lớn, chín thì mang màu của món thu được. Ô tưới rồi có nền sẫm.</summary>
     private void DrawCrop(TrangThaiRuong crop)
     {
         if ((crop.DaTuoi || _sim!.IsRaining) && !_sim!.Map.GroundAt(crop.O).Ngap) DrawTile(_top, crop.O, "ruong_uot");
-        if (_data.Cay[crop.Cay].Cham?.Any(care => care.Rao && crop.HasHad(care.Viec)) == true) DrawTile(_top, crop.O, "ruong_rao");
+        if (_data.Cay[crop.Cay].Cham?.Any(care => care.Rao && crop.HasHad(care.Viec)) == true)
+        {
+            if (_pictures.Find("ruong_rao") is { } drained && Pictures.IsSheet(drained)) DrawJoinedTile(_top, _sim!.Map, crop.O, drained);
+            else DrawTile(_top, crop.O, "ruong_rao");
+        }
         if (_pictures.Find(crop.Cay) != null) return; // có hình thật thì StandingView vẽ
         Cay def = _data.Cay[crop.Cay];
         int nights = def.SoDemChin;

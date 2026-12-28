@@ -70,7 +70,7 @@ public class ArtTests
     [InlineData("ao_ca.xong", 64, 48)]
     [InlineData("co", 48, 16)]
     [InlineData("ruong_uot", 16, 16)]
-    [InlineData("ruong_rao", 32, 16)]
+    [InlineData("ruong_rao", 64, 64)]
     [InlineData("tam_trang.vui", 16, 16)]
     [InlineData("cay_da", 96, 96)]
     [InlineData("luy_tre", 32, 48)]
@@ -153,7 +153,8 @@ public class ArtTests
             if (soil.Di) return "phải là 1 tới 4 ô 16 × 16 xếp hàng ngang, hoặc bộ ghép nền 64 × 64";
             return width % 2 == 0 && width <= 7 * TilePx && height > TilePx && height <= 7 * TilePx ? null : "hình đứng có bề ngang chẵn, không quá 112 × 112";
         }
-        if (name is "ruong_uot" or "ruong_rao" || name.StartsWith("lop.") && Data.NenHoang.Values.Any(r => r.Lop.Any(l => $"lop.{l.Id}" == name)))
+        if (name == "ruong_rao") return (width, height) is (4 * TilePx, 4 * TilePx) ? null : "phải là bộ ghép 64 × 64 xếp như ruong_nuoc";
+        if (name == "ruong_uot" || name.StartsWith("lop.") && Data.NenHoang.Values.Any(r => r.Lop.Any(l => $"lop.{l.Id}" == name)))
             return flat ? null : "phải là 1 tới 4 ô 16 × 16 xếp hàng ngang";
         if (Data.TaiNguyen.TryGetValue(name, out TaiNguyen? bush) && bush.Di)
             return flat || width % 2 == 0 && width <= 24 && height <= 2 * TilePx ? null : "phải là 1 tới 4 ô 16 × 16 xếp hàng ngang, hoặc bụi đứng không quá 24 × 32";

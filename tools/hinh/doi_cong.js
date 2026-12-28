@@ -278,7 +278,7 @@ save(bubble([
   save(out, 'hoi.quang_ganh');
 }
 
-// ---- 7. ruong_rao (32 × 16, hai ô 16 × 16): nền phẳng 1 màu, 3-4 gợn bùn thấu kính nằm ngang thon hai đầu, 1 vũng nước cong có bờ tối dưới, vết chân bầu dục bỏ góc chỉ ở ô 2 ----
+// ---- 7. ruong_rao (hai ô 16 × 16, xếp thành bộ ghép 64 × 64): nền phẳng 1 màu, 3-4 gợn bùn thấu kính nằm ngang thon hai đầu, 1 vũng nước cong có bờ tối dưới, vết chân bầu dục bỏ góc chỉ ở ô 2 ----
 {
   const E = DAT_LUONG, W = NUOC_RUONG_1;
   const p = new P(32, 16);
@@ -333,71 +333,27 @@ save(bubble([
   footprint(16, 3, 3);
   footprint(16, 6, 5);
 
-  save(p, 'ruong_rao');
+  // Bộ ghép 64 × 64 xếp như ruong_nuoc: chỗ nào là nước thì thành bùn, còn bờ để trống cho bờ thật ở dưới lộ ra. Nước sẫm sát bờ thành vệt bóng của bờ.
+  const paddy = P.load(path.join(__dirname, '../../game/art/ruong_nuoc.png')), sheet = new P(64, 64), water = ['#8DB8A0', '#B0D2B8', '#D8EBD0'];
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const full = x >= 48 && y >= 48, c = paddy.get(x, y);
+    if (full || water.includes(c)) sheet.set(x, y, p.get((full ? 0 : 16) + x % 16, y % 16));
+    else if (c === W) sheet.set(x, y, E[0]);
+  }
+  save(sheet, 'ruong_rao');
 }
 
-// ---- 8. dang.tha_vit (48 × 96): cột giơ lên giữ nguyên; cột bổ xuống vải bay xuôi ngược về phía tay cầm (lệch ~30 độ, dài 6-7 px, cạnh buộc 3 px thon còn 1-2 px, có nếp lượn và khe cỏ giữa đuôi vải với sào) ----
+// ---- 8. dang.tha_vit (48 × 96): sào tre dài, đầu buộc túm lá cọ xòe về phía trước. Không dùng miếng vải: buộc lệch một bên thì trông như lưỡi rìu. ----
 save(tool(t => {
-  // Sào tre khô mảnh dài hết khung 24 × 24, đầu ngọn nhô rõ phía trên chỗ buộc cờ.
-  const aTip = t.row === 3 ? 9.0 : 9.6;
-  t.bar(-8.6, aTip, 0, 0, K[4]);
-  for (const n of [-6.5, -3.0, 0.5, 4.0, 7.0]) t.dot(n, 0, K[1]);
-  t.dot(aTip, 0, K[5]);
-
-  if (!t.hit) {
-    // Cột 0 (giơ lên): giữ nguyên từng điểm ảnh so với vòng hai.
-    const aTop = aTip - 1.2;
-    const aMid = aTop - 2.0;
-    const len = t.row === 3 ? 6.4 : 6.8;
-    const waveAt = frac => 0.8 * Math.sin(frac * Math.PI * 1.85 + 0.2);
-    for (let s = 0.5; s <= len; s += 0.25) {
-      const frac = (s - 0.5) / (len - 0.5);
-      const halfW = 2.0 * (1 - frac) + 0.55 * frac;
-      const centerA = aMid + waveAt(frac);
-      for (let da = -halfW; da <= halfW; da += 0.25) t.dot(centerA + da, s, B[3]);
-    }
-    for (let s = 1.2; s <= len - 0.8; s += 0.25) {
-      const frac = (s - 0.5) / (len - 0.5);
-      const centerA = aMid + waveAt(frac);
-      t.dot(centerA + 0.35 * (1 - frac * 0.5), s, B[5]);
-    }
-    t.dot(aTop, 0, B[1]);
-    t.dot(aTop - 4.0, 0, B[1]);
-  } else {
-    // Cột 1 (bổ xuống): vải bay xuôi ngược về phía tay cầm (-u), lệch ~33 độ so với thân sào,
-    // dài 7 px, cạnh buộc cao 3 px (aTop - 2 tới aTop), thon còn 1-2 px, một nếp lượn,
-    // tách đủ xa ở nửa sau (side tới ~4.3) để thấy rõ khe cỏ xanh giữa đuôi vải và thân sào.
-    const aTop = aTip - 1.0;
-    const aMid = aTop - 1.0; // tâm cạnh buộc cao 3 px
-    const sideDir = t.row === 3 ? -1 : 1; // hàng 3 (phải) và lật sang hàng 2 (trái) bay ngược lên trên thân sào
-    const len = 7.0;
-    const cosA = 0.82, sinA = 0.57; // ~35 độ lệch khỏi hướng ngược tay cầm (-u)
-    const alongOf = d => aMid - cosA * d;
-    const sideOf = d => {
-      const frac = d / len;
-      // Tách thẳng ra ngoài tới side ~4.7 kèm 1 nếp lượn mềm để mở rõ khe cỏ 1-2 px giữa đuôi vải và thân sào.
-      return sideDir * (0.4 + sinA * d + 0.5 * Math.sin(frac * Math.PI * 2.0) + 0.35 * frac);
-    };
-    // Cạnh buộc cao 3 px sát thân sào (aTop - 2 tới aTop).
-    for (let a = aTop - 2.0; a <= aTop; a += 0.25) t.dot(a, sideDir * 0.7, B[3]);
-    // Lượt 1: tô ruột dải vải gạch sân bậc 3 (B[3]), thon đều từ 3 px ở gốc còn 1-2 px ở đuôi.
-    for (let d = 0.6; d <= len; d += 0.2) {
-      const frac = (d - 0.6) / (len - 0.6);
-      const halfW = 0.85 * (1 - frac) + 0.25 * frac;
-      const ca = alongOf(d), cs = sideOf(d);
-      for (let w = -halfW; w <= halfW; w += 0.2) {
-        t.dot(ca + sinA * w, cs + sideDir * cosA * w, B[3]);
-      }
-    }
-    // Lượt 2: vệt sáng gạch sân bậc 5 (B[5]) chạy dọc nếp lượn trên thân vải.
-    for (let d = 1.4; d <= len - 1.0; d += 0.25) {
-      const ca = alongOf(d), cs = sideOf(d);
-      t.dot(ca + sinA * 0.2, cs + sideDir * cosA * 0.2, B[5]);
-    }
-    // Hai chấm nút buộc nhỏ trên thân sào (cạnh buộc 3 px).
-    t.dot(aTop, 0, B[1]);
-    t.dot(aTop - 2.0, 0, B[1]);
+  const tie = 5.5;
+  t.bar(-8.6, tie, 0, 0, K[4]);
+  for (const n of [-6.5, -3.0, 0.5, 3.5]) t.dot(n, 0, K[1]);
+  // Lá xòe hình quạt liền mảng, ba gân sáng, mép răng cưa.
+  for (let spread = -1; spread <= 1; spread += 0.05) {
+    const vein = Math.abs(spread) < 0.12 || Math.abs(Math.abs(spread) - 0.65) < 0.1, angle = spread * 0.95;
+    for (let d = 0; d <= (vein ? 6 : 4.8); d += 0.2) t.dot(tie + d * Math.cos(angle), d * Math.sin(angle), M.tre[vein ? 4 : 2]);
   }
+  t.dot(tie, 0, B[1]);
 }), 'dang.tha_vit');
 
 // ---- 9. dang.thao_nuoc (48 × 96): cái cuốc khơi bờ ruộng, lưỡi đá/sắt sáng dính bùn ở mép ----
@@ -433,7 +389,7 @@ const EXPECTED = [
   ['hoi.mam_com', 32, 22],
   ['hoi.bo_lua', 16, 20],
   ['hoi.quang_ganh', 32, 20],
-  ['ruong_rao', 32, 16],
+  ['ruong_rao', 64, 64],
   ['dang.tha_vit', 48, 96],
   ['dang.thao_nuoc', 48, 96],
 ];
@@ -458,16 +414,9 @@ for (const [name, w, h] of EXPECTED) {
   view.put(art('hoi.mam_xoi'), 6, 36).put(art('hoi.mam_qua'), 30, 35).put(art('hoi.chieu_coi'), 54, 36).put(art('hoi.mam_com'), 88, 28);
   // Hàng 3: mẫu mon.rom (bó rơm) & mon.thoc (thúng thóc) cạnh hoi.bo_lua, hoi.quang_ganh
   view.put(art('mon.rom').crop(0, 0, 16, 16), 6, 66).put(art('mon.thoc').crop(48, 0, 16, 16), 24, 66).put(art('hoi.bo_lua'), 46, 62).put(art('hoi.quang_ganh'), 68, 62);
-  // Hàng 4: mẫu ruong_uot, ruong_nuoc cạnh ruong_rao + lưới 6 × 4 ghép trộn hai ô ruong_rao
-  view.put(art('ruong_uot'), 6, 92).put(art('ruong_nuoc').crop(48, 48, 16, 16), 44, 92).put(art('ruong_rao'), 66, 92);
-  const r0 = art('ruong_rao').crop(0, 0, 16, 16), r1 = art('ruong_rao').crop(16, 0, 16, 16);
-  const grid = [
-    [0, 1, 1, 0, 1, 0],
-    [1, 0, 0, 1, 0, 1],
-    [0, 0, 1, 1, 0, 0],
-    [1, 1, 0, 0, 1, 1],
-  ];
-  for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 6; gx++) view.put(grid[gy][gx] ? r1 : r0, 6 + gx * 16, 118 + gy * 16);
+  // Hàng 4: mẫu ruong_uot, ruong_nuoc cạnh ruong_rao, bộ ghép ruong_rao
+  view.put(art('ruong_uot'), 6, 92).put(art('ruong_nuoc').crop(48, 48, 16, 16), 44, 92).put(art('ruong_rao').crop(48, 48, 16, 16), 66, 92);
+  view.put(art('ruong_rao'), 6, 118);
   // Nửa phải: mẫu dang.tuoi cạnh dang.tha_vit; mẫu dang.don_nen cạnh dang.thao_nuoc
   view.put(art('dang.tuoi'), 134, 6).put(art('dang.tha_vit'), 190, 6);
   view.put(art('dang.don_nen'), 134, 116).put(art('dang.thao_nuoc'), 190, 116);

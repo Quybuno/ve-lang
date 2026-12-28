@@ -306,7 +306,8 @@ public class CompanionTests
     public void A_week_together_still_leaves_something_to_play_for()
     {
         AutoPlayer player = new(Real, PlaythroughTests.Newcomer, BuildOrder, withCompanions: true);
-        List<PlayedDay> days = player.Play(8);
+        // Ngày 4, 7, 10 có thuyền. Lỡ mua gạch một chuyến thì chuyến sau vẫn kịp, nên chờ hết ngày 11.
+        List<PlayedDay> days = player.Play(11);
         string report = PlaythroughTests.Report(days);
         StateCheck.Run(Real, player.Sim.State);
         Assert.True(player.Problems.Count == 0, string.Join("\n", player.Problems));
