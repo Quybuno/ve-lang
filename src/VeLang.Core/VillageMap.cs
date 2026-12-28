@@ -70,7 +70,7 @@ public sealed class VillageMap
     public IReadOnlyList<Ruin> Ruins => _ruins;
 
     /// <summary>Nền nhà hoang chưa dọn xong phủ lên ô này.</summary>
-    public Ruin? RuinOn(Tile t) => _ruins.Find(r => r.Def.FootprintAt(r.O).Contains(t));
+    public Ruin? RuinOn(Tile t) => _ruins.Find(r => t.X >= r.O.X && t.X < r.O.X + r.Def.KichThuoc.Cols && t.Y >= r.O.Y && t.Y < r.O.Y + r.Def.KichThuoc.Rows);
 
     /// <summary>Công trình có nền phủ lên ô này, kể cả khi đang dựng.</summary>
     public TrangThaiCongTrinh? BuildingOn(Tile t) =>

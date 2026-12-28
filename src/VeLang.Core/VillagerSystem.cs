@@ -269,8 +269,9 @@ internal sealed class VillagerSystem(
     private Tile NextTile(Tile from, Tile goal)
     {
         if (from == goal) return from;
-        IReadOnlyDictionary<Tile, int> left = Paths.DistancesFrom(goal, map.IsWalkable);
-        if (!left.TryGetValue(from, out int distance)) return from;
-        return Paths.Neighbors(from).First(t => left.TryGetValue(t, out int d) && d < distance);
+        if (!map.IsWalkable(goal)) return from;
+        int[,] left = Paths.StepsTo(goal, map.Cols, map.Rows, map.IsWalkable);
+        int distance = left[from.X, from.Y];
+        return distance < 0 ? from : Paths.Neighbors(from).First(t => map.Contains(t) && left[t.X, t.Y] >= 0 && left[t.X, t.Y] < distance);
     }
 }

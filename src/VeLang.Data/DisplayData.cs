@@ -166,4 +166,8 @@ public sealed record QuangSang(double Nha, double TuHop, double Hoi, double Nguo
 /// <param name="Phan">Phần số ô có nó, từ 0 tới 1, tính trong những đám có mọc.</param>
 /// <param name="Cum">Phần diện tích có đám. 1 là mọc đều khắp nơi.</param>
 /// <param name="GanNuoc">Chỉ mọc sát mép nước.</param>
-public sealed record CanhVat(string Id, IReadOnlyList<string> Nen, double Phan, double Cum = 1, bool GanNuoc = false);
+public sealed record CanhVat(string Id, IReadOnlyList<string> Nen, double Phan, double Cum = 1, bool GanNuoc = false)
+{
+    /// <summary>Khóa hình, ghép sẵn vì mỗi khung hình hỏi cả nghìn lần.</summary>
+    public string Key { get; } = "canh." + Id;
+}

@@ -80,6 +80,7 @@ public partial class Main : Node2D
         }
 
         Engine.PhysicsTicksPerSecond = data.CanBang.BuocMoiGiay;
+        Engine.PhysicsJitterFix = 0;   // game tự nội suy giữa hai bước; để Godot chỉnh nhịp bước thêm lần nữa thì hình lúc nhanh lúc chậm
         _hud = GetNode<Hud>("Hud");
         _save = new SaveSlot(data, Together);
         (_sim, string? news) = _save.Open();
@@ -147,6 +148,7 @@ public partial class Main : Node2D
         _chat.Setup(_display, _sim, _standing);
         if (Together) SetUpCompanions();
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
+        System.GC.Collect();   // lần dọn bộ nhớ đầu tiên sau khi nạp dữ liệu mất vài chục mili giây, làm luôn ở đây để lúc đang đi không khựng
         if (news != null) _hud.ShowNews(_display.Chu[news]);
         if (_sim.Visiting != null)
         {
@@ -493,7 +495,7 @@ public partial class Main : Node2D
         // Đồ trên đất và người thì StandingView vẽ lại từng khung hình, nên nền chỉ cần vẽ lại khi một việc ở ngay vùng này vừa xong.
         if (events.Any(e => e is not (CompanionStuck or CompanionDid or CompanionStored or CompanionTraded) || e is CompanionDid { What: ActionDone } did && did.RegionId == _sim.Region.VungId))
         {
-            _world.QueueRedraw();
+            _world.OnChanged();
             _miniMap.OnGroundChanged();
         }
         _hud.OnChanged();
