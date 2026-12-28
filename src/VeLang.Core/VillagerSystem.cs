@@ -162,8 +162,8 @@ internal sealed class VillagerSystem(
         bool caring = doing == RuleIds.ChamVatNuoi, farming = doing == RuleIds.LamRuong, working = caring || farming || doing == RuleIds.LamViec;
         if (caring && animals.CanFeed(v.O)) animals.Feed(v.O);
         if (doing == RuleIds.GatChung) harvest.Work(v);
-        if (caring && v.Viec == null && HerdingFrom(v) == v.O && game.BuocTrongNgay % data.CanBang.FieldWorkSteps == 0) farm.Herd(v.O);
-        if (farming && v.Viec == null && game.BuocTrongNgay % data.CanBang.FieldWorkSteps == 0) farm.Work(v.O);
+        if (caring && v.Viec == null && HerdingFrom(v) == v.O && game.BuocTrongNgay % data.CanBang.FieldWorkSteps == 0) Tend(v, farm.Herd);
+        if (farming && v.Viec == null && game.BuocTrongNgay % data.CanBang.FieldWorkSteps == 0 && farm.WorkAt(v.O) != null) Tend(v, farm.Work);
 
         if (WaitingShop(v) == v.O) workshops.StartFor(v.Loai);
 
@@ -216,6 +216,12 @@ internal sealed class VillagerSystem(
             RuleIds.ChamVatNuoi when !animals.CoopDoors().Any(animals.CanFeed) && HerdingFrom(v) == null => workshops.WaitingFor(v.Loai),
             _ => null,
         };
+
+    private void Tend(TrangThaiDanLang v, Action<Tile> work)
+    {
+        work(v.O);
+        events.Add(new FieldTended(v.Loai, v.O));
+    }
 
     /// <summary>Ô ruộng mà người trông vật nuôi phải lùa đàn vật ra, sau khi đã cho ăn hết lượt. Null nếu không có.</summary>
     private Tile? HerdingFrom(TrangThaiDanLang v) => animals.CoopDoors().Any(animals.CanFeed) ? null : farm.HerdingTile(v.O);

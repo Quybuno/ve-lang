@@ -147,6 +147,9 @@ public sealed record GiftGiven(string VillagerId, string ItemId, bool Liked) : I
 /// <summary>Đang đứng trước người đã dán lời nhờ này: đưa đủ hàng, lấy từ kho của làng.</summary>
 public sealed record HelpRequest(string RequestId) : ICommand;
 
+/// <summary>Dân làng vừa tưới, gặt hay chăm xong một ô ruộng.</summary>
+public sealed record FieldTended(string VillagerId, Tile Tile) : IGameEvent;
+
 /// <summary>Sáng nay lúa chín rộ, cả làng gọi nhau ra gặt chung.</summary>
 /// <param name="People">Bao nhiêu người ra ruộng.</param>
 public sealed record SharedHarvestCalled(int People) : IGameEvent;

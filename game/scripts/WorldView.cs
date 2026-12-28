@@ -218,6 +218,7 @@ public partial class WorldView : Node2D
     private void DrawCrop(TrangThaiRuong crop)
     {
         if ((crop.DaTuoi || _sim!.IsRaining) && !_sim!.Map.GroundAt(crop.O).Ngap) DrawTile(_top, crop.O, "ruong_uot");
+        if (_data.Cay[crop.Cay].Cham?.Any(care => care.Rao && crop.HasHad(care.Viec)) == true) DrawTile(_top, crop.O, "ruong_rao");
         if (_pictures.Find(crop.Cay) != null) return; // có hình thật thì StandingView vẽ
         Cay def = _data.Cay[crop.Cay];
         int nights = def.SoDemChin;

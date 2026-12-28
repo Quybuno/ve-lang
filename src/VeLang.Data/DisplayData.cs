@@ -88,7 +88,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.NgayHoi.Values.SelectMany(f => f.Ngay == null ? (string[])[$"reo.{f.Id}"] : [$"tin.truoc_hoi.{f.Id}", $"tin.ngay_hoi.{f.Id}", $"reo.{f.Id}"]),
             .. data.CanBang.DoiCong == null ? [] : (string[])[$"viec.{RuleIds.MoiCom}", RuleIds.GatChung, "tin.gat_chung", "tin.gat_xong", "tin.com_toi_nay", "tin.com_toi_mai", "loi.THIEU_COM"],
             .. data.MachChuyen.Values.SelectMany(m => m.Ky.Select((_, i) => $"mach.{m.Id}.{i + 1}").Prepend($"mach.{m.Id}")),
-            .. data.MachChuyen.Count == 0 ? [] : (string[])["mach.moi", "tin.nghe_xong_mach"],
+            .. data.MachChuyen.Count == 0 ? [] : (string[])["mach.moi", "mach.cho", "tin.nghe_xong_mach"],
             .. data.LoiNho.Keys.SelectMany(id => (string[])[$"loi_nho.{id}", $"giup_xong.{id}"]),
             .. data.CanBang.LoiNho == null ? [] : (string[])["hoi.loi_nho", "hoi.chua_co_loi_nho", "hoi.loi_nho_cach_giup", "nut.giup", "loi_nho.du", "loi_nho.thieu", "tin.loi_nho"],
             .. data.NgayHoi.Values.SelectMany(f => f.Gop).SelectMany(g => (string[])[$"gop.{g.Id}", $"cam_on.{g.Id}"]),

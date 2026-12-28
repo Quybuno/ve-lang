@@ -147,7 +147,7 @@ public partial class Main : Node2D
         AddSettingsButtons();
         _chat = new VillagerTalk();
         GetNode("Sky").AddChild(_chat);
-        _chat.Setup(_display, _sim, _standing);
+        _chat.Setup(_data, _display, _pictures, _sim, _standing, _hud.ShowNews);
         if (Together) SetUpCompanions();
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         System.GC.Collect();   // lần dọn bộ nhớ đầu tiên sau khi nạp dữ liệu mất vài chục mili giây, làm luôn ở đây để lúc đang đi không khựng
@@ -475,6 +475,11 @@ public partial class Main : Node2D
             _hud.ShowNews(_display.Text("tin.toi_sang_choi", ("ten", _display.Chu[$"dan_lang.{caller.VillagerId}"])));
         foreach (RequestPosted posted in events.OfType<RequestPosted>())
             _hud.ShowNews(_display.Text("tin.loi_nho", ("ten", _display.Chu[$"dan_lang.{_data.LoiNho[posted.RequestId].Nguoi}"])));
+        foreach (SharedHarvestCalled _ in events.OfType<SharedHarvestCalled>()) _hud.ShowNews(_display.Chu["tin.gat_chung"]);
+        foreach (SharedHarvestDone _ in events.OfType<SharedHarvestDone>()) _hud.ShowNews(_display.Chu["tin.gat_xong"]);
+        if (events.OfType<MealPlanned>().FirstOrDefault() is { } meal) _hud.ShowNews(_display.Chu[meal.Tonight ? "tin.com_toi_nay" : "tin.com_toi_mai"]);
+        if (morning && _sim.State.Vung.Any(v => v.VuGat?.NgayCom == _sim.State.Ngay)) _hud.ShowNews(_display.Chu["tin.com_toi_nay"]);
+        foreach (StoryHeard story in events.OfType<StoryHeard>().Where(s => s.Last)) _hud.ShowNews(_display.Text("tin.nghe_xong_mach", ("mach", _display.Chu[$"mach.{story.ThreadId}"])));
         if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
         if (events.OfType<StoryCompleted>().Any()) TellEnding();
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
