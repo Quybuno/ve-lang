@@ -24,10 +24,10 @@ public sealed class FishingMotion
     private const float BitePlunge = 0.07f;
     private const float BiteRippleCycle = 0.46f;
     private const float CatchJerkEnd = 0.10f;
-    private const float CatchFightEnd = 0.45f;
-    private const float CatchLiftEnd = 0.85f;
-    private const float CatchEnd = 1.00f;
-    private const float CatchDipEnd = 0.94f;
+    private const float CatchFightEnd = 0.65f;
+    private const float CatchLiftEnd = 1.05f;
+    private const float CatchEnd = 1.20f;
+    private const float CatchDipEnd = 1.14f;
     private const float EarlyPullEnd = 0.25f;
     private const float EarlyLiftEnd = 0.12f;
     private const float MissEnd = 0.25f;
@@ -35,7 +35,8 @@ public sealed class FishingMotion
 
     // Tư thế cần câu: góc cán (rad) và độ cong ngọn (rad).
     private const float WaitBend = 0.14f;
-    private const float CastBackSwing = -0.85f;
+    private const float CastBackSwing = -1.55f;
+    private const float BehindSwing = -0.6f;
     private const float CastBackBend = -0.18f;
     private const float CastWhipSwing = 0.24f;
     private const float CastWhipBend = 0.36f;
@@ -45,19 +46,28 @@ public sealed class FishingMotion
     private const float JerkBend = 1.82f;
     private const float FightEndSwing = -0.80f;
     private const float FightEndBend = 1.88f;
-    private const float LiftEndSwing = -0.16f;
+    private const float LiftEndSwing = -0.42f;
     private const float LiftEndBend = 0.12f;
     private const float LowerEndSwing = 0.32f;
     private const float EarlySwing = -0.42f;
+
+    /// <summary>Quay mặt ra thì cần đang chúc xuống nước, phải hất một vòng rộng hơn mới lên quá vai.</summary>
+    private const float DownRaise = 2.6f;
+
     private const float EarlyBend = -0.08f;
 
     // Hình dáng cần, dây, phao, cá và mặt nước (px).
     private const float RodButtRatio = 0.55f;
     private const float RodTipRatio = 0.45f;
+
+    /// <summary>Đường cong đi tắt qua khuỷu nên cần càng cong trông càng ngắn; dài thêm chừng này cho mỗi rad để bù lại.</summary>
+    private const float BendStretch = 0.14f;
     private const float RodThickUntil = 0.45f;
     private const float RodBaseBand = 0.35f;
     private const float RodMidBand = 0.70f;
     private const float WaterShiftPx = 3f;
+    private const float FarShiftSidePx = 11f;
+    private const float FarShiftUpPx = 18f;
     private const float WaitSagPx = 4.5f;
     private const float DanglePx = 6f;
     private const float CastArcPx = 14f;
@@ -81,10 +91,10 @@ public sealed class FishingMotion
     private static readonly Color WaterLight = new("#B0D6D8");
     private static readonly Color WaterBright = new("#E6F5EC");
 
-    // Đầu cần ở tư thế chờ cho từng hướng, tính từ tay cầm. Hướng xuống dài ~12 px, chếch sang phải cho khỏi che mặt.
-    private static readonly Vector2 RestTipRight = new(10f, -11f);
-    private static readonly Vector2 RestTipUp = new(3f, -19f);
-    private static readonly Vector2 RestTipDown = new(9f, 8f);
+    // Đầu cần ở tư thế chờ cho từng hướng, tính từ tay cầm. Hướng xuống chếch sang phải cho khỏi che mặt.
+    private static readonly Vector2 RestTipRight = new(17f, -14f);
+    private static readonly Vector2 RestTipUp = new(9f, -23f);
+    private static readonly Vector2 RestTipDown = new(14f, 9f);
     private static readonly float LengthSide = RestTipRight.Length();
     private static readonly float LengthUp = RestTipUp.Length();
     private static readonly float LengthDown = RestTipDown.Length();
@@ -277,7 +287,9 @@ public sealed class FishingMotion
         float waterSort = facing == Huong.Xuong ? foot.Y + 0.05f : MathF.Min(water.Y, foot.Y - 0.2f);
         standing.Add((waterSort, () => DrawWaterLayer(on, pictures, display, a, line, facing, water, frame, t, part)));
 
-        float rodSort = facing == Huong.Len ? foot.Y - 0.1f : foot.Y + 0.1f;
+        // Quay lưng, hoặc cần đang ngả ra sau vai lúc quăng, thì người che cần.
+        bool behind = facing == Huong.Len || a.Phase == Phase.Cast && frame.Rod.Swing < BehindSwing && facing != Huong.Xuong;
+        float rodSort = behind ? foot.Y - 0.1f : foot.Y + 0.1f;
         standing.Add((rodSort, () => DrawRodAndLine(on, hand, facing, frame)));
 
         if (frame.ShowFish)
@@ -708,7 +720,7 @@ public sealed class FishingMotion
             return new VisualFrame(rod, lineEnd, 1.5f * u, true, false, true, water, true, fishPos, flip);
         }
 
-        // Xong (0.85 tới 1.0 giây): cá đã vào tay, hạ cần xuống rồi thôi.
+        // Xong: cá đã vào tay, hạ cần xuống rồi thôi.
         return new VisualFrame(rod, Vector2.Zero, 0f, false, false, false, Vector2.Zero, false, Vector2.Zero, false);
     }
 
@@ -917,7 +929,7 @@ public sealed class FishingMotion
 
     private void DrawCatchWater(CanvasItem on, Angler a, Huong facing, Vector2 water, float t)
     {
-        // Giật (0 tới 0.1 giây): tóe nước mạnh.
+        // Giật: tóe nước mạnh.
         if (t < 0.34f)
         {
             float u = Mathf.Clamp(t / 0.34f, 0f, 1f);
@@ -925,7 +937,7 @@ public sealed class FishingMotion
             DrawSplashDrops(on, a.Seed, a.StartStep, water, t, 5, 14f, 28f);
         }
 
-        // Ghì (0.1 tới 0.45 giây): đầu dây chạy qua lại, mặt nước sủi bọt.
+        // Ghì: đầu dây chạy qua lại, mặt nước sủi bọt.
         if (t >= CatchJerkEnd && t < CatchFightEnd)
         {
             float u = (t - CatchJerkEnd) / (CatchFightEnd - CatchJerkEnd);
@@ -935,7 +947,7 @@ public sealed class FishingMotion
             DrawFoam(on, a.Seed, at);
         }
 
-        // Nhấc (từ 0.45 giây): mặt nước loang vòng lớn chỗ cá vọt lên.
+        // Nhấc: mặt nước loang vòng lớn chỗ cá vọt lên.
         if (t >= CatchFightEnd && t < CatchFightEnd + 0.45f)
         {
             float u = (t - CatchFightEnd) / 0.45f;
@@ -1010,9 +1022,8 @@ public sealed class FishingMotion
             Vector2 size = new(WorldView.TilePx, picture.GetHeight());
             // Gốc ở điểm giữa cạnh dưới giống Pictures.DrawColumn để lúc cá vào tay trùng khít từng điểm ảnh.
             Vector2 corner = (at - new Vector2(size.X / 2f, size.Y)).Round();
-            Rect2 dest = frame.FishFlip
-                ? new Rect2(corner.X + size.X, corner.Y, -size.X, size.Y)
-                : new Rect2(corner, size);
+            // Godot lật hình tại chỗ khi bề rộng âm, nên góc giữ nguyên.
+            Rect2 dest = new(corner, new Vector2(frame.FishFlip ? -size.X : size.X, size.Y));
             on.DrawTextureRectRegion(picture, dest, new Rect2(0, 0, size));
         }
         else if (a.CaughtFishKey != null)
@@ -1081,26 +1092,27 @@ public sealed class FishingMotion
     /// <summary>Tính ba điểm của đường cong cần câu (gốc, khuỷu, ngọn) cho bốn hướng; quay trái là lật của quay phải.</summary>
     private static (Vector2 P0, Vector2 P1, Vector2 P2) RodBezier(Vector2 hand, Huong facing, RodPose pose)
     {
+        float stretch = 1f + BendStretch * MathF.Abs(pose.Bend);
         if (facing == Huong.Len)
         {
             float buttAngle = AngleUp - pose.Swing * 0.85f;
             float tipAngle = buttAngle - pose.Bend * 0.75f;
-            Vector2 butt = Dir(buttAngle) * (LengthUp * RodButtRatio);
-            Vector2 tip = Dir(tipAngle) * (LengthUp * RodTipRatio) + new Vector2(pose.Side, MathF.Max(0f, pose.Bend) * 1.8f);
+            Vector2 butt = Dir(buttAngle) * (LengthUp * stretch * RodButtRatio);
+            Vector2 tip = Dir(tipAngle) * (LengthUp * stretch * RodTipRatio) + new Vector2(pose.Side, MathF.Max(0f, pose.Bend) * 1.8f);
             return (hand, hand + butt, hand + butt + tip);
         }
         if (facing == Huong.Xuong)
         {
-            float buttAngle = AngleDown + pose.Swing * 1.05f;
+            float buttAngle = AngleDown + pose.Swing * (pose.Swing < 0f ? DownRaise : 1f);
             float tipAngle = buttAngle + pose.Bend;
-            Vector2 butt = Dir(buttAngle) * (LengthDown * RodButtRatio);
-            Vector2 tip = Dir(tipAngle) * (LengthDown * RodTipRatio) + new Vector2(pose.Side, 0f);
+            Vector2 butt = Dir(buttAngle) * (LengthDown * stretch * RodButtRatio);
+            Vector2 tip = Dir(tipAngle) * (LengthDown * stretch * RodTipRatio) + new Vector2(pose.Side, 0f);
             return (hand, hand + butt, hand + butt + tip);
         }
         float sideButtAngle = AngleRight + pose.Swing;
         float sideTipAngle = sideButtAngle + pose.Bend;
-        Vector2 sideButt = Dir(sideButtAngle) * (LengthSide * RodButtRatio);
-        Vector2 sideTip = Dir(sideTipAngle) * (LengthSide * RodTipRatio) + new Vector2(0f, pose.Side);
+        Vector2 sideButt = Dir(sideButtAngle) * (LengthSide * stretch * RodButtRatio);
+        Vector2 sideTip = Dir(sideTipAngle) * (LengthSide * stretch * RodTipRatio) + new Vector2(0f, pose.Side);
         if (facing == Huong.Trai)
         {
             sideButt.X = -sideButt.X;
@@ -1161,9 +1173,18 @@ public sealed class FishingMotion
         return new Vector2I(facing == Huong.Trai ? 1 : -1, 0);
     }
 
-    /// <summary>Tâm ô nước dời ra xa người 3 px cho đỡ sát chân.</summary>
-    private static Vector2 WaterPoint(Tile waterTile, Huong facing) =>
-        new Vector2(waterTile.X + 0.5f, waterTile.Y + 0.5f) * WorldView.TilePx + WorkMotion.Ahead(facing) * WaterShiftPx;
+    /// <summary>
+    /// Chỗ phao nằm: tâm ô nước dời ra xa người. Ô kế cũng là nước thì quăng xa hơn, để phao không nằm sát chân hay khuất sau đầu;
+    /// quay mặt ra thì không, vì phía dưới là nhãn của phím E.
+    /// </summary>
+    private Vector2 WaterPoint(Tile waterTile, Huong facing)
+    {
+        Vector2 ahead = WorkMotion.Ahead(facing);
+        Tile next = new(waterTile.X + (int)ahead.X, waterTile.Y + (int)ahead.Y);
+        bool open = facing != Huong.Xuong && _map.Contains(next) && _map.GroundAt(next).Cau;
+        float shift = !open ? WaterShiftPx : facing == Huong.Len ? FarShiftUpPx : FarShiftSidePx;
+        return new Vector2(waterTile.X + 0.5f, waterTile.Y + 0.5f) * WorldView.TilePx + ahead * shift;
+    }
 
     private float Elapsed(Angler a, float part) => MathF.Max(0f, (_steps - a.StartStep + part) / _stepsPerSecond);
 
