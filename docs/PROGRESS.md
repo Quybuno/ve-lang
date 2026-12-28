@@ -1,6 +1,6 @@
 # Về Làng: PROGRESS
 
-Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 6 của `MILESTONE_2_PLAN.md` mục 5 của `MILESTONE_3_PLAN.md` và `MILESTONE_4_PLAN.md`. Cập nhật sau mỗi đầu việc.
+Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 6 của `MILESTONE_2_PLAN.md` mục 5 của `MILESTONE_3_PLAN.md`, `MILESTONE_4_PLAN.md` và mục 7 của `MILESTONE_5_PLAN.md`. Cập nhật sau mỗi đầu việc.
 
 | Đầu việc | Trạng thái | Ghi chú |
 |---|---|---|
@@ -67,6 +67,9 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 
 | M4-T21. Cân lại cả năm | Máy đã xong 27/12/2026, chờ người chơi thử | `AutoPlayer` 60 ngày: cấp 2 ngày 6, cấp 3 ngày 13, cấp 4 ngày 24, cấp 5 ngày 41, xong đình ngày 53. Trước khi chỉnh, có người thân nhất ngay ngày 20 nên cuối năm hết chuyện mới; giãn mức điểm thì tám người đạt mức 5 rải từ ngày 25 tới 54. Giúp 12 lời nhờ, góp một thứ cho chợ Tết, cuối năm còn khoảng 650 tới 1.200 xu. Máy chơi ngày nào cũng tặng quà đúng ý, người thật sẽ lâu hơn (`YearPlaythroughTests`) |
 | Quy hoạch lại bản đồ rộng, thêm rừng, suối, nhiều loại cây | Bản chơi cùng bot xong 27/12/2026, đã xem trong game thật trên Linux; chưa mở trên Windows. Đồi tre và Bãi sông của bản chơi một mình đang làm | PR 101. Bản vẽ quy hoạch ở `tools/ban_do/quy_hoach.js`, `rong.js` dựng thành bản đồ. Rừng gần làng quá ít thì người giúp thiếu gỗ: chừa vài lùm cây trong khoảng 30 bước quanh kho. Người giúp chừa chỗ trong kho cho hàng đang thiếu, và chọn chỗ làm gần theo đường đi |
 | Trời tối về đêm, nhà lên đèn | Xong 27/12/2026, đã vào `dev` (PR 104), đã xem trong game chạy trên Linux; chưa mở trên Windows, chờ chủ dự án xem | `NightView` vẽ một tấm màu nhỏ rồi nhân lên bản đồ trong một lần vẽ, ban ngày thì tắt. Màu theo giờ, màu đèn, bán kính quầng sáng ở `data/anh_sang.json`; chỗ nào có đèn thì khai ở `StandingView.LightsIn`. Thứ gì cần luôn sáng thì đặt ở lớp `Sky`, `Hud` hoặc sau `NightView` trong cây cảnh. |
+| M5-T1, T2. Chuyện nối kỳ, tâm trạng | Đã vào `dev` 28/12/2026, chờ người chơi thử | `StorySystem` đọc `mach_chuyen.json`: chín mạch, 34 kỳ, lỡ tối nào thì chờ tối sau; `VillagerTalk` vẽ khung lời có tên mạch. Tâm trạng suy từ giờ, trời, việc đang làm (`tam_trang` trong `can_bang.json`), không lưu gì. Bản lưu 14 (`VillageLifeTests`) |
+| M5-T3, T4. Chăm lúa, đổi công, bữa cơm mới | Đã vào `dev` 28/12/2026, chờ người chơi thử | Lùa vịt và tháo nước khai ở khóa `cham` của cây; `SharedHarvestSystem` cho cả làng gặt chung buổi sáng và mời ăn cơm mới, tối đó dùng lại phần ngày hội (`com_moi`). Đã xem cảnh gặt, bữa cơm, kể chuyện, ruộng rút nước trong game trên Linux; chưa xem trên Windows. Sửa kèm: ô có cua giữa ruộng nước từng bị vẽ thành cỏ |
+| M5-T5. Hình hai đợt đầu | Xong 28/12/2026 | Antigravity vẽ chín hình bằng mã `tools/hinh/doi_cong.js` theo `art_src/de_bai/mua_gat_doi_cong.md`, tốn 3 lượt SpriteAI. Claude vẽ lại sào lùa vịt (buộc túm lá cọ, trước đó giống rìu) và xếp ruộng rút nước thành bộ ghép giữ nguyên bờ |
 
 ## Hình tạm
 

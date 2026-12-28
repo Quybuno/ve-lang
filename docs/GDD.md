@@ -1,6 +1,6 @@
 # Về Làng: GDD
 
-Bản 26/12/2026. Luật chơi và nội dung. Hình, màu, màn hình: xem `ART_UI_SPEC.md`. Việc làm ngay: xem `MILESTONE_1_PLAN.md`; trong Mốc 1, số của file đó được ưu tiên.
+Bản 28/12/2026. Luật chơi và nội dung. Hình, màu, màn hình: xem `ART_UI_SPEC.md`. Việc làm ngay: xem `MILESTONE_1_PLAN.md`; trong Mốc 1, số của file đó được ưu tiên.
 
 Nhãn dùng chung cho cả ba file:
 
@@ -48,6 +48,8 @@ Tính năng nào trái một trong bốn điều này thì không làm.
 | Vòi tưới, máy móc làm thay người chơi | Mỗi hộ dọn về đỡ một việc: gánh hàng, trông gà, tưới ruộng (mục 9) |
 | Phục hồi một tòa nhà cộng đồng | Phục hồi cả làng, từng căn nhà |
 | Hầm mỏ để khám phá | Nền nhà hoang: dọn từng lớp, tìm đồ cũ, nghe bà Tơ kể chuyện người từng ở (mục 8.1) |
+
+**Nét riêng (chốt 28/12/2026):** làm cùng nhau. Lúa chín thì cả làng đổi công ra gặt, gặt xong ngồi chung một mâm cơm mới, ngồi chung thì kể chuyện. Xem `MILESTONE_5_PLAN.md`.
 
 **Không phạt, nhưng vẫn phải chọn:** mỗi ngày có khoảng năm việc muốn làm và đủ giờ cho ba, bỏ lại việc nào cũng không mất gì `[đề xuất]`.
 
@@ -224,6 +226,8 @@ Hàng làm ra (đồ mộc, bánh, tương) vào `kho_chung`. Loại của từn
 | `dong` | `su_hao` su hào, `bap_cai` bắp cải, `ca_chua` cà chua | Mùa đông vẫn trồng được |
 | Lâu năm | `chuoi` chuối, `buoi` bưởi, `tre` tre | |
 
+- Lúa có hai lần chăm: lùa vịt xuống ruộng khi lúa non, tháo nước khi lúa đứng cái. Mỗi lần thêm lúa, bỏ qua thì vẫn được như thường `[đề xuất]`.
+- Lúa chín thì cả làng đổi công ra gặt, rồi ăn bữa cơm mới `[đề xuất]`.
 - Việc nhẹ dần: tưới tay → mương nước → trâu cày cả luống. Có hộ làm ruộng về thì họ nhận tưới và gặt (mục 9).
 - Mỗi món phải có chỗ dùng trong làng, không chỉ để bán.
 - `[mở]` Số ngày chín, sản lượng, giá bán. Riêng ngô có số `[tạm]` trong Mốc 1.
@@ -300,7 +304,8 @@ Lịch ngày thường:
 | `chi_sen` | Sang làng bên lấy hàng | Qua đò về làng | Bày hàng ở chợ | Tính sổ ở nhà |
 
 - Lúc rảnh trong giờ làm thì dân làm việc vặt đúng nghề: đẽo gỗ, quét sân, rải thóc, đứng nói chuyện. Việc vặt chỉ để nhìn, không sinh ra hàng.
-- Tối dân tụ ở quán nước, chưa có quán thì ở gốc đa, nói chuyện với nhau rồi mới về nhà.
+- Tối dân tụ ở quán nước, chưa có quán thì ở gốc đa, nói chuyện với nhau rồi mới về nhà. Có những chuyện kể nối kỳ, mỗi tối một kỳ, lỡ thì chờ tối sau `[đề xuất]`.
+- Hình nhỏ trên đầu cho biết ai đang vui, khát hay mệt. Không có thanh số, không phạt `[đề xuất]`.
 - Mỗi người có ba lịch: ngày thường, ngày mưa, ngày hội. Ngày mưa thì trú dưới hiên gần chỗ làm `[đề xuất]`. Lịch ngày hội chốt ngày 27/12/2026, xem `MILESTONE_4_PLAN.md` mục 8.
 - Thân thiết 5 mức. Mỗi mức mở một chuyện riêng và một thay đổi thấy được.
 - Lời nhờ dán ở quán nước, không hạn chót, bỏ qua không bị giận.
@@ -324,9 +329,10 @@ Chưa qua cổng thì không thêm nội dung. Muốn thêm một tính năng th
 | 2 | Một mùa, làng cấp 1, hai tuần đầu thật hay; nền nhà hoang, thuyền buôn; hình và âm thanh đúng chất lượng phát hành | Người lạ đón được hộ đầu tiên trong một giờ, không cần hướng dẫn |
 | 3 | Câu cá, cua ốc, dân làng có việc vặt và tối tụ họp, thân thiết mức đầu; sau đó demo công khai: làng cấp 1 và 2, hai mùa, trang Steam; hộ làm ruộng; bạn bè sang thăm làng nhau | Phần lớn người chơi demo đi hết nội dung và hỏi khi nào có bản đầy đủ |
 | 4 | Bản đầu: 20 công trình, 12 nhân vật, bốn mùa, năm cấp làng; không thêm tính năng mới | Chơi trọn một năm trong game mà không lỗi chặn, không kẹt vật liệu |
-| 5 | Phát hành, sửa theo phản hồi, sau đó mới tính phần mở rộng | - |
+| 5 | Làng có hồn: chuyện nối kỳ, chăm lúa, đổi công, bữa cơm mới; sau đó buôn bán có chuyện, rừng già, cồn cát | Người chơi thử nhớ và kể lại được một chuyện trong làng `[đề xuất]` |
+| 6 | Phát hành, sửa theo phản hồi, sau đó mới tính phần mở rộng | - |
 
-Mốc 4 chia năm đợt, xem `MILESTONE_4_PLAN.md` `[đề xuất]`. Mốc 3 chia hai đợt, xem `MILESTONE_3_PLAN.md`. Để có chỗ cho các phần mới: dời màn Tạo nhân vật sang đợt hai của Mốc 3, hoãn bản tiếng Anh và trang Steam, demo chỉ gửi bạn bè `[đề xuất]`.
+Mốc 5 chia bốn đợt, hai đợt đầu làm trước khi có người chơi thử Mốc 4 theo lựa chọn chủ dự án giao ngày 28/12/2026, xem `MILESTONE_5_PLAN.md`. Mốc 4 chia năm đợt, xem `MILESTONE_4_PLAN.md` `[đề xuất]`. Mốc 3 chia hai đợt, xem `MILESTONE_3_PLAN.md`. Để có chỗ cho các phần mới: dời màn Tạo nhân vật sang đợt hai của Mốc 3, hoãn bản tiếng Anh và trang Steam, demo chỉ gửi bạn bè `[đề xuất]`.
 
 ## 11. Câu hỏi mở
 
