@@ -33,6 +33,10 @@ public static class StateCheck
         Require((state.MaLang == null || QuaTham.IsCode(state.MaLang)) && state.QuaDaMoList.All(QuaTham.IsCode), "ma_lang, qua_da_mo");
         Require(state.GopHoiList.All(g => data.NgayHoi.Values.Any(f => f.Gop.Any(gift => gift.Id == g.Gop))) && state.GopHoiList.Distinct().Count() == state.GopHoiList.Count, "gop_hoi");
         Require(state.LoiNhoList.All(r => data.LoiNho.ContainsKey(r.Id)) && state.LoiNhoList.DistinctBy(r => (r.LangId, r.Id)).Count() == state.LoiNhoList.Count, "loi_nho");
+        Require(state.ChuyenDaNgheList.All(h => data.MachChuyen.TryGetValue(h.Mach, out MachChuyen? thread) && h.Ky >= 1 && h.Ky <= thread.Ky.Count && h.Ngay <= state.Ngay) && state.ChuyenDaNgheList.DistinctBy(h => (h.LangId, h.Mach)).Count() == state.ChuyenDaNgheList.Count, "chuyen_da_nghe");
+        // Kỳ đang kể dở mà bản mới viết ngắn lại thì thôi, tối nay kể lại.
+        if (state.DangKe is { } telling && !(data.CanBang.KeChuyen is { } pace && telling is { Ky: >= 1, Buoc: >= 0 } && data.MachChuyen.TryGetValue(telling.Mach, out MachChuyen? told) && telling.Ky <= told.Ky.Count
+            && telling.Buoc < told.Ky[telling.Ky - 1].Noi.Count * pace.GiayMoiCau * data.CanBang.BuocMoiGiay)) state.DangKe = null;
         foreach (TrangThaiVung region in state.Vung) CheckRegion(data, state, region, fitToMap);
         Require(state.Vung.Any(v => v.CongTrinh.Any(c => data.CongTrinh[c.Loai].ChoNgu)), "cong_trinh: không có chỗ ngủ");
         CheckPlayer(data, state, state.NguoiChoi, "nguoi_choi", fitToMap);
@@ -54,7 +58,8 @@ public static class StateCheck
                 && (c.Chu == null || data.BanChoi.Nguoi.Any(n => n.Id == c.Chu && n.Dat != null)) && c.Cong is not < 0, $"cong_trinh {c.Id}");
         }
         foreach (TrangThaiDong d in state.Dong) Require(InMap(d.O) && IsAmount(data, d.Mon, d.So), $"dong {d.Id}");
-        foreach (TrangThaiRuong r in state.Ruong) Require(InMap(r.O) && data.Cay.ContainsKey(r.Cay) && r.Lon >= 0, $"ruong {r.O}");
+        foreach (TrangThaiRuong r in state.Ruong) Require(InMap(r.O) && data.Cay.TryGetValue(r.Cay, out Cay? crop) && r.Lon >= 0 && (r.DaCham ?? []).All(done => crop.Cham?.Any(care => care.Viec == done) == true), $"ruong {r.O}");
+        Require(state.VuGat is null or { NgayGat: > 0 } && !(state.VuGat?.NgayGat > game.Ngay) && !(state.VuGat?.NgayCom < state.VuGat?.NgayGat), "vu_gat");
         Require(state.Ruong.DistinctBy(r => r.O).Count() == state.Ruong.Count, "ruong: hai cây trên một ô");
         Require(state.DaLay.All(t => InMap(t.O) && data.TaiNguyen.Values.Any(r => r.KyHieu == map!.Nen[t.O.Y][t.O.X])) && state.DaLay.DistinctBy(t => t.O).Count() == state.DaLay.Count, "da_lay");
         Require(state.NenHoang.All(n => n is { Lop: >= 0, Nhat: >= 0 } && map!.NenHoang.Any(p => p.O == n.O)) && state.NenHoang.DistinctBy(n => n.O).Count() == state.NenHoang.Count, "nen_hoang");

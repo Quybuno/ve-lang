@@ -18,6 +18,7 @@
     {"tu": "13:00", "lam": "viec_rieng"},
     {"tu": "17:00", "lam": "o_nha"}
   ],
+  "thich_viec": "noi_chuyen",
   "viec_vat": [{"dang": "noi_chuyen", "gan": "cho_lang"}, {"dang": "noi_chuyen", "gan": "cho_lang"}, {"dang": "noi_chuyen", "gan": "nguoi"}],
   "loi": [
     {"id": "hoi_lang", "khi": {"hoi": "hoi_lang"}},

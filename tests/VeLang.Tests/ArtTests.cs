@@ -26,6 +26,10 @@ public class ArtTests
     public void Everything_shown_at_a_festival_has_a_picture() =>
         Assert.All(Festive, name => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", $"hoi.{name}.png")), name));
 
+    [Fact]
+    public void Every_mood_has_a_picture() =>
+        Assert.All(Data.CanBang.TamTrang!, mood => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", $"tam_trang.{mood.Id}.png")), mood.Id));
+
     /// <summary>Mọi dáng vẻ người chơi chọn được. Màu tóc, màu áo thì game tự đổi.</summary>
     private static readonly HashSet<string> Looks =
         [.. from hair in Data.DangNguoi.KieuToc from face in Data.DangNguoi.GuongMat from hat in (string[])["", ".non"] select $"nguoi_choi.{hair}.{face}{hat}"];
@@ -66,6 +70,8 @@ public class ArtTests
     [InlineData("ao_ca.xong", 64, 48)]
     [InlineData("co", 48, 16)]
     [InlineData("ruong_uot", 16, 16)]
+    [InlineData("ruong_rao", 64, 64)]
+    [InlineData("tam_trang.vui", 16, 16)]
     [InlineData("cay_da", 96, 96)]
     [InlineData("luy_tre", 32, 48)]
     [InlineData("co_tranh", 16, 24)]
@@ -147,6 +153,7 @@ public class ArtTests
             if (soil.Di) return "phải là 1 tới 4 ô 16 × 16 xếp hàng ngang, hoặc bộ ghép nền 64 × 64";
             return width % 2 == 0 && width <= 7 * TilePx && height > TilePx && height <= 7 * TilePx ? null : "hình đứng có bề ngang chẵn, không quá 112 × 112";
         }
+        if (name == "ruong_rao") return (width, height) is (4 * TilePx, 4 * TilePx) ? null : "phải là bộ ghép 64 × 64 xếp như ruong_nuoc";
         if (name == "ruong_uot" || name.StartsWith("lop.") && Data.NenHoang.Values.Any(r => r.Lop.Any(l => $"lop.{l.Id}" == name)))
             return flat ? null : "phải là 1 tới 4 ô 16 × 16 xếp hàng ngang";
         if (Data.TaiNguyen.TryGetValue(name, out TaiNguyen? bush) && bush.Di)
@@ -164,6 +171,8 @@ public class ArtTests
         if (name == "ke_ky_vat") return (width, height) == (44, 38) ? null : "44 × 38, bốn cột ba tầng như StandingView.DrawShelf";
         if (name == "bang_loi_nho") return (width, height) == (24, 28) ? null : "24 × 28, mặt bảng khớp chỗ dán giấy trong StandingView.AddRequestBoard";
         if (name == "manh_giay") return (width, height) == (6, 7) ? null : "6 × 7";
+        if (name.StartsWith("tam_trang."))
+            return Data.CanBang.TamTrang?.Any(m => $"tam_trang.{m.Id}" == name) != true ? "không có tâm trạng nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
         if (name.StartsWith("ky_vat.")) return (width, height) == (8, 8) ? null : "8 × 8, vừa một ngăn kệ";
         if (name is "chau_hoa" or "ghe") return width <= 16 && height <= 16 && width % 2 == 0 ? null : "đồ nhỏ, bề ngang chẵn, không quá 16 × 16";
         if (name == "khoi_bep") return width % TilePx == 0 && width >= 2 * TilePx && width <= 8 * TilePx && height == 24 ? null : "khói bếp xếp 2 tới 8 hình 16 × 24";

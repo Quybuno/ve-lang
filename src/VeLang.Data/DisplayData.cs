@@ -85,7 +85,10 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.BanChoi.Nguoi.Select(n => $"ban_choi.{n.Id}"),
             .. data.BanChoi.Nho.Keys.Select(wish => $"nho.{wish}"),
             .. data.TaiNguyen.Values.Select(r => r.Viec).Concat(RuleIds.CompanionWork).Concat(RuleIds.CompanionPastimes).Concat([RuleIds.CatKho, RuleIds.Phoi]).Distinct().SelectMany(id => (string[])[$"ban_choi_noi.{id}", $"dang.{id}"]),
-            .. data.NgayHoi.Values.SelectMany(f => (string[])[$"tin.truoc_hoi.{f.Id}", $"tin.ngay_hoi.{f.Id}", $"reo.{f.Id}"]),
+            .. data.NgayHoi.Values.SelectMany(f => f.Ngay == null ? (string[])[$"reo.{f.Id}"] : [$"tin.truoc_hoi.{f.Id}", $"tin.ngay_hoi.{f.Id}", $"reo.{f.Id}"]),
+            .. data.CanBang.DoiCong == null ? [] : (string[])[$"viec.{RuleIds.MoiCom}", RuleIds.GatChung, "tin.gat_chung", "tin.gat_xong", "tin.com_toi_nay", "tin.com_toi_mai", "loi.THIEU_COM"],
+            .. data.MachChuyen.Values.SelectMany(m => m.Ky.Select((_, i) => $"mach.{m.Id}.{i + 1}").Prepend($"mach.{m.Id}")),
+            .. data.MachChuyen.Count == 0 ? [] : (string[])["mach.moi", "mach.cho", "tin.nghe_xong_mach"],
             .. data.LoiNho.Keys.SelectMany(id => (string[])[$"loi_nho.{id}", $"giup_xong.{id}"]),
             .. data.CanBang.LoiNho == null ? [] : (string[])["hoi.loi_nho", "hoi.chua_co_loi_nho", "hoi.loi_nho_cach_giup", "nut.giup", "loi_nho.du", "loi_nho.thieu", "tin.loi_nho"],
             .. data.NgayHoi.Values.SelectMany(f => f.Gop).SelectMany(g => (string[])[$"gop.{g.Id}", $"cam_on.{g.Id}"]),
@@ -95,6 +98,10 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         ];
         foreach (string key in textKeys)
             if (string.IsNullOrWhiteSpace(texts.GetValueOrDefault(key))) errors.Add(new DataError(ChuFile, key, "Thiếu chữ."));
+        foreach (MachChuyen thread in data.MachChuyen.Values)
+            foreach ((int i, KyChuyen part) in thread.Ky.Index())
+                if (texts.TryGetValue($"mach.{thread.Id}.{i + 1}", out string? told) && told.Split('|').Length != part.Noi.Count)
+                    errors.Add(new DataError(ChuFile, $"mach.{thread.Id}.{i + 1}", $"Phải có đúng {part.Noi.Count} câu, mỗi người trong noi một câu."));
 
         IEnumerable<string> colorKeys =
         [

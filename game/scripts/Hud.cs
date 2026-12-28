@@ -211,7 +211,7 @@ public partial class Hud : CanvasLayer
         string item = _sim!.State.NguoiChoi.Tay?.Mon ?? "";
         bool wet = result == Result.KHO_KHONG_NHAN && _data.Mon[item].Loai == RuleIds.DoUot;
         if (!_display.Chu.ContainsKey($"loi.{result}")) return false;
-        string what = result is Result.THIEU_THUC_AN or Result.THIEU_NGUYEN_LIEU ? _display.Needs(_data.CongTrinh[_sim.LookingAt()!], _data) : item == "" ? "" : _display.Item(item);
+        string what = result is Result.THIEU_THUC_AN or Result.THIEU_NGUYEN_LIEU ? _display.Needs(_data.CongTrinh[_sim.LookingAt()!], _data) : result == Result.THIEU_COM ? _display.MealNeeds(_data) : item == "" ? "" : _display.Item(item);
         ShowMessage(_display.Text(wet ? "loi.CON_UOT" : $"loi.{result}", ("mon", what)));
         return true;
     }
@@ -307,7 +307,7 @@ public partial class Hud : CanvasLayer
         _actionName.Visible = hint != null;
         _message.Visible = hint == null;
         // Dân sẽ không gánh giúp thì phải nói ngay lúc nhặt, không thì người chơi cứ để đó mà chờ.
-        if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data, _sim.Map)}" + (h.ActionId == RuleIds.Nhat && _sim.IsTooFarToHaul(h.Tile) ? $"\n{_display.Chu["hud.xa_kho"]}" : "");
+        if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data, _sim)}" + (h.ActionId == RuleIds.Nhat && _sim.IsTooFarToHaul(h.Tile) ? $"\n{_display.Chu["hud.xa_kho"]}" : "");
 
         // Ngay dưới ô được tác động, và không bao giờ che người chơi hay công trình phía trên.
         Tile player = new(Mathf.FloorToInt(_sim.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));

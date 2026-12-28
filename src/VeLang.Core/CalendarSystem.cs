@@ -10,7 +10,9 @@ internal sealed class CalendarSystem(GameData data, GameState state)
     /// <summary>Hôm nay là ngày đầu của một mùa mới.</summary>
     public bool SeasonJustChanged => state.Ngay > 1 && data.ThoiTiet.SeasonOf(state.Ngay - 1) != Season;
 
-    public bool IsRaining => IsListed(data.ThoiTiet.NgayMua, state.Ngay);
+    public bool IsRaining => RainsOn(state.Ngay);
+
+    public bool RainsOn(int day) => IsListed(data.ThoiTiet.NgayMua, day);
 
     public bool BoatIsHere => IsListed(data.Thuyen.NgayGhe, state.Ngay);
 

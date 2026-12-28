@@ -1,0 +1,81 @@
+[
+  {
+    "id": "ngon_den", "khi": {"co_nguoi": "chu_kha"},
+    "ky": [
+      {"noi": ["ba_to", "chu_kha", "ba_to", "chu_kha", "ba_to"]},
+      {"noi": ["chu_kha", "ba_to", "chu_kha", "ba_to", "ba_to"]},
+      {"noi": ["co_may", "ba_to", "chu_kha", "co_may", "ba_to"]},
+      {"noi": ["chu_kha", "ba_to", "co_may", "ba_to", "chu_kha"]}
+    ]
+  },
+  {
+    "id": "ga_gay_nham", "khi": {"co_nguoi": "co_may"},
+    "ky": [
+      {"noi": ["chu_kha", "co_may", "ba_to", "chu_kha", "co_may"]},
+      {"noi": ["ba_to", "co_may", "chu_kha", "co_may", "chu_kha"]},
+      {"noi": ["co_may", "ba_to", "chu_kha", "co_may", "chu_kha"]},
+      {"noi": ["chu_kha", "co_may", "chu_kha", "ba_to", "co_may"]}
+    ]
+  },
+  {
+    "id": "dieu_sao", "khi": {"co_nguoi": "anh_doan"},
+    "ky": [
+      {"noi": ["anh_doan", "ba_to", "chu_kha", "anh_doan", "chu_kha"]},
+      {"noi": ["ba_to", "chu_kha", "anh_doan", "chu_kha", "ba_to"]},
+      {"noi": ["anh_doan", "chu_kha", "ba_to", "chu_kha", "anh_doan"]},
+      {"noi": ["chu_kha", "ba_to", "chu_kha", "anh_doan", "ba_to"]}
+    ]
+  },
+  {
+    "id": "cai_ban_dai", "khi": {"co_nguoi": "ong_gom"},
+    "ky": [
+      {"noi": ["chu_kha", "anh_doan", "chu_kha", "ong_gom", "chu_kha", "ong_gom"]},
+      {"noi": ["anh_doan", "chu_kha", "ong_gom", "chu_kha", "ong_gom"]},
+      {"noi": ["chu_kha", "anh_doan", "ong_gom", "chu_kha", "ong_gom"]},
+      {"noi": ["anh_doan", "chu_kha", "ong_gom", "chu_kha", "anh_doan"]}
+    ]
+  },
+  {
+    "id": "con_muc", "khi": {"co_nguoi": "chi_tham"},
+    "ky": [
+      {"noi": ["chi_tham", "bac_dien", "chi_tham", "bac_dien", "chi_tham"]},
+      {"noi": ["anh_doan", "bac_dien", "chi_tham", "bac_dien", "anh_doan"]},
+      {"noi": ["anh_doan", "chi_tham", "bac_dien", "chi_tham", "bac_dien"]},
+      {"noi": ["chi_tham", "bac_dien", "anh_doan", "bac_dien", "chi_tham"]}
+    ]
+  },
+  {
+    "id": "con_do", "khi": {"co_nguoi": "ong_chai"},
+    "ky": [
+      {"noi": ["ong_chai", "ba_to", "ong_chai", "ba_to", "ong_chai"]},
+      {"noi": ["ba_to", "ong_chai", "ba_to", "ong_chai"]},
+      {"noi": ["ong_chai", "ba_to", "ong_chai", "ba_to", "ong_chai"]},
+      {"noi": ["ong_chai", "ba_to", "ong_chai", "ba_to", "ong_chai"]}
+    ]
+  },
+  {
+    "id": "phan_com", "khi": {"co_nguoi": "cu_ti"},
+    "ky": [
+      {"noi": ["cu_ti", "co_nep", "cu_ti", "co_nep", "cu_ti"]},
+      {"noi": ["cu_ti", "co_nep", "cu_ti", "anh_doan", "cu_ti"]},
+      {"noi": ["anh_doan", "co_nep", "anh_doan", "co_nep", "cu_ti"]},
+      {"noi": ["co_nep", "anh_doan", "co_nep", "cu_ti", "co_nep"]}
+    ]
+  },
+  {
+    "id": "cau_doi", "khi": {"co_nguoi": "thay_khue", "co_cong_trinh": "cong_lang"},
+    "ky": [
+      {"noi": ["thay_khue", "chi_sen", "thay_khue", "cu_ti", "thay_khue"]},
+      {"noi": ["chi_sen", "thay_khue", "chi_sen", "cu_ti", "thay_khue"]},
+      {"noi": ["thay_khue", "ba_to", "cu_ti", "ba_to", "thay_khue"]},
+      {"noi": ["thay_khue", "cu_ti", "ba_to", "chi_sen", "thay_khue"]}
+    ]
+  },
+  {
+    "id": "bua_com", "khi": {"hoi": "com_moi"},
+    "ky": [
+      {"noi": ["ba_to", "chu_kha", "co_may", "ba_to", "ba_to"]},
+      {"noi": ["chu_kha", "co_may", "ba_to", "chu_kha", "ba_to"]}
+    ]
+  }
+]

@@ -28,7 +28,8 @@ internal sealed class FestivalSystem(GameData data, GameState game, TrangThaiVun
     /// <summary>Kéo co cách cửa mấy hàng, thử lần lượt.</summary>
     private static readonly int[] TugRows = [2, 3, 1, 4];
 
-    private (int Day, int Map) _thingsFor, _pathFor;
+    private (int Day, int Map) _pathFor;
+    private (string Festival, int Day, int Map) _thingsFor;
     private IReadOnlyList<(DoBay Def, Tile Tile)> _things = [];
     private IReadOnlyList<Tile> _path = [];
     private (int Day, int Map, int Part, int People) _layoutFor;
@@ -37,7 +38,10 @@ internal sealed class FestivalSystem(GameData data, GameState game, TrangThaiVun
     /// <summary>Chỗ của từng người trong một buổi, theo thứ tự trong <see cref="TrangThaiVung.DanLang"/>.</summary>
     private sealed record Layout(IReadOnlyList<Tile> Seats, HashSet<string> Pulling);
 
-    private NgayHoi? Today => HeldOn(game.Ngay);
+    private NgayHoi? Today => HeldOn(game.Ngay) ?? SharedMeal;
+
+    /// <summary>Bữa cơm mới tối nay, tính từ lúc mọi người ra ngồi. Trước đó thì là ngày thường.</summary>
+    private NgayHoi? SharedMeal => data.CanBang.DoiCong is { } share && state.VuGat?.NgayCom == game.Ngay && data.NgayHoi[share.Tiec] is var meal && meal.Buoi[0].Tu <= time.Now ? meal : null;
 
     /// <summary>Hội đang tới gần nhất: hôm nay, không thì sáng mai.</summary>
     private NgayHoi? Coming => Today ?? HeldOn(game.Ngay + 1);
@@ -47,6 +51,9 @@ internal sealed class FestivalSystem(GameData data, GameState game, TrangThaiVun
 
     public Festival? View => Coming is not { } festival ? null : new Festival(festival, Now,
         [.. Things(festival).Where(t => IsShown(t.Def)).Select(t => new ThingOnShow(t.Def, t.Tile))]);
+
+    /// <summary>Hôm ấy làng có hội theo lịch.</summary>
+    public bool IsHeldOn(int day) => HeldOn(day) != null;
 
     public bool IsToday(string festival) => Today?.Id == festival;
 
@@ -136,7 +143,7 @@ internal sealed class FestivalSystem(GameData data, GameState game, TrangThaiVun
     /// <summary>Chỗ của mọi thứ có thể bày trong hội này, kể cả thứ chưa góp, để góp thêm cũng không ai phải đứng lại chỗ khác.</summary>
     private IReadOnlyList<(DoBay Def, Tile Tile)> Things(NgayHoi festival)
     {
-        if (_thingsFor == (game.Ngay, map.Version)) return _things;
+        if (_thingsFor == (festival.Id, game.Ngay, map.Version)) return _things;
         List<(DoBay, Tile)> placed = [];
         HashSet<Tile> taken = [.. festival.Buoi.Select(part => part.Tai).Append(festival.Tai).Distinct().Select(p => CenterAt(p ?? festival.Tai))];
         foreach (DoBay thing in festival.Bay)
@@ -155,7 +162,7 @@ internal sealed class FestivalSystem(GameData data, GameState game, TrangThaiVun
             taken.Add(near[0]);
             placed.Add((thing, near[0]));
         }
-        _thingsFor = (game.Ngay, map.Version);
+        _thingsFor = (festival.Id, game.Ngay, map.Version);
         return _things = placed;
     }
 

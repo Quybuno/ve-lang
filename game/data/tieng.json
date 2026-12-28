@@ -2,6 +2,8 @@
   "tieng": {
     "lam.chat_cay": {"tep": ["chat_1", "chat_2", "chat_3"], "am": 0, "nhip": 0.5},
     "lam.cat_co": {"tep": ["cat_co_1", "cat_co_2"], "am": -3},
+    "lam.thao_nuoc": {"tep": ["dao_1"], "am": -2},
+    "lam.tha_vit": {"tep": ["buoc_nuoc_1", "buoc_nuoc_2"], "am": -2},
     "lam.dao_dat": {"tep": ["dao_1"], "am": -1},
     "lam.don_nen": {"tep": ["don_1", "don_2", "don_3"], "am": -4},
     "lam.gieo": {"tep": ["gieo_1", "gieo_2"], "am": -5},

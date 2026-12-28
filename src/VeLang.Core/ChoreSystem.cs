@@ -33,11 +33,13 @@ internal sealed class ChoreSystem(GameData data, GameState game, TrangThaiVung s
     /// <summary>Lúc này rảnh thì đứng ở đâu, làm gì. Null nếu người này không có việc vặt nào làm được.</summary>
     public (Tile Place, Pose Pose)? ChoreFor(TrangThaiDanLang v)
     {
-        IReadOnlyList<ViecVat> chores = data.DanLang[v.Loai].ViecVat ?? [];
+        DanLang person = data.DanLang[v.Loai];
+        // Việc mình thích thì làm hai lượt liền.
+        ViecVat[] chores = [.. (person.ViecVat ?? []).SelectMany(c => c.Dang == person.ThichViec ? (ViecVat[])[c, c] : [c])];
         int turn = game.BuocTrongNgay / (int)(data.CanBang.DanLang.GiayViecVat * data.CanBang.BuocMoiGiay);
-        for (int i = 0; i < chores.Count; i++)
+        for (int i = 0; i < chores.Length; i++)
         {
-            ViecVat chore = chores[(turn + i) % chores.Count];
+            ViecVat chore = chores[(turn + i) % chores.Length];
             if (chore.Gan == RuleIds.GanNguoi)
             {
                 if (Neighbor(v) is { } friend && Beside(friend.O, v.O) is { } side) return (side, new Pose(RuleIds.TanGau, friend.O));

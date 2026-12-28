@@ -97,5 +97,18 @@
       {"hinh": "cay_quat", "o": [-3, 0], "tai": "bep_lang", "gop": "cay_quat"}, {"hinh": "cay_quat", "o": [3, 0], "tai": "bep_lang", "gop": "cay_quat"}
     ],
     "moi_nha": {"banh_chung": 1}
+  },
+  {
+    "id": "com_moi", "chu_tri": "ba_to", "can": [], "tai": "quan_nuoc",
+    "buoi": [
+      {"tu": "17:00", "kieu": "ngoi"},
+      {"tu": "21:00", "kieu": "o_nha"}
+    ],
+    "gop": [],
+    "bay": [
+      {"hinh": "den_long", "o": [-3, 0], "sang": true}, {"hinh": "den_long", "o": [3, 0], "sang": true},
+      {"hinh": "chieu_coi", "o": [0, 2]}, {"hinh": "mam_com", "o": [-1, 1]}, {"hinh": "mam_com", "o": [1, 1]},
+      {"hinh": "bo_lua", "o": [-4, 1]}, {"hinh": "bo_lua", "o": [4, 1]}, {"hinh": "quang_ganh", "o": [-3, 3]}
+    ]
   }
 ]

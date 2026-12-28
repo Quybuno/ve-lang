@@ -16,17 +16,21 @@ public static class Texts
     public static string Item(this DisplayData display, string item) => display.Chu[$"mon.{item}"].ToLowerInvariant();
 
     /// <summary>Tên việc của phím E. Gieo hạt thì nói luôn mấy đêm chín và được gì, dọn nền thì nói đang tới lớp nào, trò chuyện thì nói với ai.</summary>
-    public static string Action(this DisplayData display, Hint hint, GameData data, VillageMap map) =>
-        map.RuinOn(hint.Tile) is { } ruin
+    public static string Action(this DisplayData display, Hint hint, GameData data, ISimulation sim) =>
+        sim.Map is var map && map.RuinOn(hint.Tile) is { } ruin
             ? display.Text($"viec.{hint.ActionId}", ("lop", display.Chu[$"lop.{ruin.Layer.Id}"]), ("nhat", ruin.HitsLeft))
         : hint.VillagerId is { } person ? display.Text($"viec.{hint.ActionId}", ("ten", display.Chu[$"dan_lang.{person}"]))
         : hint.Animal is { } animal ? display.Text($"viec.{hint.ActionId}", ("ten", display.NameOf(animal)))
         : hint.ActionId == RuleIds.ChoAn ? display.Text($"viec.{hint.ActionId}", ("con", display.Chu[$"vat_nuoi.{data.CongTrinh[map.BuildingAtDoor(hint.Tile)!.Loai].Nuoi!.Keys.First()}"].ToLowerInvariant()))
         : hint.ActionId == RuleIds.LamXuong ? display.Text($"{hint.ActionId}.{map.BuildingAtDoor(hint.Tile)!.Loai}", ("mon", display.Item(hint.ItemId!)))
+        : hint.ActionId == RuleIds.MoiCom ? display.Text($"viec.{hint.ActionId}", ("mon", sim.SharedMeal is { } meal ? display.Goods(meal) : display.MealNeeds(data)))
         : hint.ActionId == RuleIds.MuaBan && map.BuildingAtDoor(hint.Tile) != null ? display.Chu["viec.mua_ban_cho"]
         : hint.ItemId is { } seed && data.CropFrom(seed) is { } crop
             ? display.Text(crop.MocLaiSau != null ? "viec.gieo_moc_lai" : $"viec.{hint.ActionId}", ("mon", display.Item(seed)), ("dem", crop.SoDemChin), ("ra", display.Goods(crop.Ra)))
             : display.Chu[$"viec.{hint.ActionId}"];
+
+    /// <summary>Nấu được bữa cơm mới bằng những cách nào.</summary>
+    public static string MealNeeds(this DisplayData display, GameData data) => string.Join(" hoặc ", data.CanBang.DoiCong!.Com.Select(display.Goods));
 
     /// <summary>Kho thiếu gì để làm việc ở công trình này: thức ăn của con vật, hoặc nguyên liệu của xưởng.</summary>
     public static string Needs(this DisplayData display, CongTrinh def, GameData data) =>
