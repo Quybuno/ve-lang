@@ -108,9 +108,13 @@ public class YearPlaythroughTests
         Assert.True(closest is [> Season and <= 3 * Season, ..] && days.Any(d => d > 3 * Season), $"Lên mức ngày {string.Join(", ", days)}, thân nhất ngày {string.Join(", ", closest)}.\n{Report}");
     }
 
-    /// <summary>Có tối trong mùa, kho còn ít nhất chừng này món đó. Bác Điền hay gặt trước người chơi nên không đếm lượt gặt.</summary>
+    /// <summary>
+    /// Có tối trong mùa, kho còn ít nhất chừng này món đó, hoặc trong ngày đã đem giúp ai ít nhất chừng ấy. Bác Điền hay gặt trước người chơi
+    /// nên không đếm lượt gặt.
+    /// </summary>
     private static void Stores(int season, int atLeast, params string[] items) => Assert.All(items, item => Assert.True(
-        Year.Value.Days.Skip(season * Season).Take(Season).Any(d => Regex.Match(d.Stock, $@"\b{item} (\d+)") is { Success: true } m && int.Parse(m.Groups[1].Value) >= atLeast),
+        Year.Value.Days.Skip(season * Season).Take(Season).Any(d => Regex.Match(d.Stock, $@"\b{item} (\d+)") is { Success: true } m && int.Parse(m.Groups[1].Value) >= atLeast
+            || Data.LoiNho.Values.Any(r => r.Mon.GetValueOrDefault(item) >= atLeast && d.News.Contains($"giúp {r.Id}"))),
         $"Mùa này không có {item}.\n{Report}"));
 
     private static string Report => PlaythroughTests.Report(Year.Value.Days);
