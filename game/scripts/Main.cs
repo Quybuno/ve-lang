@@ -34,6 +34,7 @@ public partial class Main : Node2D
     private PlayerView _player = null!;
     private StandingView _standing = null!;
     private WorkMotion _motion = null!;
+    private FishingMotion _fishing = null!;
     private Hud _hud = null!;
     private BuildView _build = null!;
     private BagBar _bag = null!;
@@ -105,7 +106,8 @@ public partial class Main : Node2D
         _player.Setup(data, _pictures, _sim);
         _standing = GetNode<StandingView>("Standing");
         _motion = new WorkMotion(data, sounds, _sim);
-        _standing.Setup(data, _display, _pictures, _sim, _player, _motion);
+        _fishing = new FishingMotion(data, _sim);
+        _standing.Setup(data, _display, _pictures, _sim, _player, _motion, _fishing);
         GetNode<SpeechView>("Sky/Speech").Setup(data, _display, _sim, _standing);
         _choice = GetNode<ChoicePanel>("Hud/Choice");
         _choice.Setup(icons);
@@ -121,7 +123,7 @@ public partial class Main : Node2D
             MoveChild(night, _player.GetIndex() + 1);   // trên mọi thứ của bản đồ, dưới lưới và bóng nhà đang đặt
             night.Setup(data, light, _sim, _standing, weather);
         }
-        _hud.Setup(data, _display, icons, _sim, _player);
+        _hud.Setup(data, _display, icons, _sim, _player, _fishing);
         _build = GetNode<BuildView>("Build");
         BuildPanel panel = GetNode<BuildPanel>("Hud/Build");
         panel.Setup(data, _display, icons);
@@ -306,6 +308,7 @@ public partial class Main : Node2D
         _player.OnStepped();
         _standing.OnStepped();
         _motion.OnStepped();
+        _fishing.OnStepped();
         _sound.OnStepped();
         _chat.OnStepped(1.0 / _data.CanBang.BuocMoiGiay);
         _tags?.OnStepped();
@@ -489,6 +492,7 @@ public partial class Main : Node2D
         if (morning && _replay == null) SaveOwn();
         _sound.OnEvents(events);
         _motion.OnEvents(events);
+        _fishing.OnEvents(events);
         _log?.OnEvents(events);
         _tags?.OnEvents(events);
         _feed?.OnEvents(events);

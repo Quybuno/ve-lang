@@ -21,11 +21,8 @@ public partial class StandingView : Node2D
     private const float HidingAlpha = 0.5f;
     private const int DoorWidth = 8, DoorHeight = 10, DoorwayHeight = 17, WindowPx = 8, AnimalPx = 6, CartPx = 12, LoadPx = 6;
 
-    /// <summary>Hình công cụ và cần câu: tay cầm ở giữa khung. Tay cao hơn chân chừng này, lệch sang bên cho khỏi che mặt.</summary>
-    private const int ToolFrame = 24, RodFrameHeight = 48, HandHeight = 9, HandSide = 5, HandAhead = 3;
-
-    /// <summary>Phao khi chưa có hình.</summary>
-    private const int FloatPx = 3;
+    /// <summary>Hình công cụ: tay cầm ở giữa khung. Tay cao hơn chân chừng này, lệch sang bên cho khỏi che mặt.</summary>
+    private const int ToolFrame = 24, HandHeight = 9, HandSide = 5, HandAhead = 3;
 
     /// <summary>Hình biển gỗ: bốn hàng trên là dây treo; hai mép rộng chừng này, khúc giữa lặp lại cho mỗi món.</summary>
     private const int BoardRope = 4, BoardEdge = 4;
@@ -100,6 +97,7 @@ public partial class StandingView : Node2D
     private Pictures _pictures = null!;
     private PlayerView _player = null!;
     private WorkMotion _motion = null!;
+    private FishingMotion _fishing = null!;
     private KitchenSmoke _smoke = null!;
     private ISimulation? _sim;
     private float _part, _feetPx;
@@ -130,9 +128,9 @@ public partial class StandingView : Node2D
     /// <summary>Món treo trên biển gỗ của kho.</summary>
     public WantedGoods? Wanted { get; set; }
 
-    public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, PlayerView player, WorkMotion motion)
+    public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, PlayerView player, WorkMotion motion, FishingMotion fishing)
     {
-        (_data, _display, _pictures, _sim, _player, _motion) = (data, display, pictures, sim, player, motion);
+        (_data, _display, _pictures, _sim, _player, _motion, _fishing) = (data, display, pictures, sim, player, motion, fishing);
         _smoke = new KitchenSmoke(data, sim);
         _feetPx = FeetPx(data);
     }
@@ -243,14 +241,16 @@ public partial class StandingView : Node2D
         {
             if (b.Than.VungId != _sim.Region.VungId) continue;
             bool walking = _companions.TryGetValue(b.Id, out (Vector2 Before, Vector2 Now) at) && at.Before != at.Now;
-            AddPerson(standing, PositionOf(b), CompanionLook.Key(b.Id), b.Than.Huong, walking, b.Than.Tay?.Mon,
-                work: (b.Than.DangLam?.Viec ?? (b.DangLamThem ? b.YDinh!.Viec : null)) is { } action ? SwingOf(action, b.Than.Huong, i * StrideOffset) : null);
-            AddFishingLine(standing, PositionOf(b), b.Than.Huong, b.Than.CauCa);
+            AddPerson(standing, PositionOf(b), CompanionLook.Key(b.Id), b.Than.Huong, walking, _fishing.ShownHand(b.Id, b.Than.Tay)?.Mon,
+                work: (b.Than.DangLam?.Viec ?? (b.DangLamThem ? b.YDinh!.Viec : null)) is { } action ? SwingOf(action, b.Than.Huong, i * StrideOffset) : null,
+                lean: _fishing.LeanOf(b.Id, b.Than.Huong, _part));
+            _fishing.Add(standing, this, _pictures, _display, b.Id, PositionOf(b) + new Vector2(0, _feetPx), b.Than.Huong, b.Than.CauCa, _part);
         }
         if (_sim.Visiting is { } visit && visit.RegionId == _sim.Region.VungId) AddPerson(standing, CenterOf(visit.Door), HostKey, Huong.Xuong, walking: false, load: null);
         TrangThaiNguoiChoi me = _sim.State.NguoiChoi;
-        AddPerson(standing, _player.Position, PlayerKey, me.Huong, _player.Walking, me.Tay?.Mon, work: _motion.SwingOf(me.DangLam, me.Huong));
-        AddFishingLine(standing, _player.Position, me.Huong, me.CauCa);
+        AddPerson(standing, _player.Position, PlayerKey, me.Huong, _player.Walking, _fishing.ShownHand(PlayerKey, me.Tay)?.Mon,
+            work: _motion.SwingOf(me.DangLam, me.Huong), lean: _fishing.LeanOf(PlayerKey, me.Huong, _part));
+        _fishing.Add(standing, this, _pictures, _display, PlayerKey, _player.Position + new Vector2(0, _feetPx), me.Huong, me.CauCa, _part);
         // Cùng chân thì giữ thứ tự đã thêm.
         foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
@@ -596,9 +596,9 @@ public partial class StandingView : Node2D
     /// <param name="center">Tâm hộp va chạm ở chân.</param>
     /// <param name="load">Món đang cầm hoặc đang gánh, vẽ trên đầu.</param>
     /// <param name="work">Đang làm việc: cả người nhào tới trước rồi ngả về, công cụ trên tay giơ lên rồi bổ xuống.</param>
-    private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load, Swing? work = null, bool seated = false)
+    private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load, Swing? work = null, bool seated = false, Vector2 lean = default)
     {
-        Vector2 ground = center + new Vector2(0, _feetPx), foot = ground + (work?.Lean ?? Vector2.Zero);
+        Vector2 ground = center + new Vector2(0, _feetPx), foot = ground + (work?.Lean ?? Vector2.Zero) + lean;
         standing.Add((ground.Y, () =>
         {
             Texture2D? picture = _pictures.WalkOf(id, walking);
@@ -624,7 +624,7 @@ public partial class StandingView : Node2D
     }
 
     /// <summary>Tay cầm công cụ, tính từ chân.</summary>
-    private static Vector2 HandOf(Huong facing) => new(facing switch { Huong.Trai => -HandAhead, Huong.Phai => HandAhead, _ => HandSide }, -HandHeight);
+    public static Vector2 HandOf(Huong facing) => new(facing switch { Huong.Trai => -HandAhead, Huong.Phai => HandAhead, _ => HandSide }, -HandHeight);
 
     /// <summary>Tệp hình công cụ xếp hai cột, giơ lên và bổ xuống, bốn hàng như hình người. Việc chưa có hình thì chỉ nhào người.</summary>
     private void DrawTool(Swing work, Huong facing, Vector2 foot)
@@ -632,33 +632,6 @@ public partial class StandingView : Node2D
         if (_pictures.Find($"dang.{work.Action}") is not { } picture) return;
         Vector2 frame = new(ToolFrame, ToolFrame);
         DrawTextureRectRegion(picture, new Rect2((foot + HandOf(facing) - frame / 2).Round(), frame), new Rect2(new Vector2(work.Hit ? 1 : 0, RowOf(facing)) * frame, frame));
-    }
-
-    /// <summary>Đầu cần câu, tính từ tay cầm. Hình cần câu vẽ đúng theo số này.</summary>
-    private static Vector2 RodTip(Huong facing) => facing switch { Huong.Xuong => new(4, 4), Huong.Len => new(3, -19), Huong.Trai => new(-10, -11), _ => new(10, -11) };
-
-    /// <summary>Cần, dây và phao của người đang câu. Phao nhấp nhô khi chờ, chìm gần hết và loang nước khi cá cắn.</summary>
-    private void AddFishingLine(List<(float, Action)> standing, Vector2 center, Huong facing, CauCa? line)
-    {
-        if (line == null) return;
-        Vector2 foot = center + new Vector2(0, _feetPx), water = new Vector2(line.O.X + 0.5f, line.O.Y + 0.5f) * WorldView.TilePx;
-        // Quay lưng lại thì người che cần.
-        standing.Add((facing == Huong.Len ? foot.Y - 0.1f : foot.Y, () =>
-        {
-            Vector2 hand = (foot + HandOf(facing)).Round(), tip = hand + RodTip(facing), frame = new(ToolFrame, RodFrameHeight);
-            bool biting = line.IsBiting();
-            Vector2 bobber = (water + new Vector2(0, biting ? 1 : Mathf.Sin(_steps / 12f))).Round();
-            DrawLine(tip, bobber, new Color(Colors.White, 0.6f), 0.5f);
-            if (_pictures.Find("can_cau") is { } rod) DrawTextureRectRegion(rod, new Rect2(hand - frame / 2, frame), new Rect2(new Vector2(0, RowOf(facing)) * frame, frame));
-            else DrawLine(hand, tip, Color("can_cau"), 1);
-            if (biting) DrawArc(bobber, 3 + _steps / 6 % 3, 0, Mathf.Tau, 12, new Color(Colors.White, 0.8f), 1);
-            if (_pictures.Find("phao") is { } bob)
-            {
-                Vector2 size = new(bob.GetWidth() / 2, bob.GetHeight());
-                DrawTextureRectRegion(bob, new Rect2((bobber - size / 2).Round(), size), new Rect2(biting ? size.X : 0, 0, size));
-            }
-            else DrawRect(new Rect2(bobber - new Vector2(FloatPx / 2, FloatPx / 2), FloatPx, biting ? 1 : FloatPx), Color("phao"));
-        }));
     }
 
     /// <summary>Một mẻ hàng đang được mang đi, hoặc đang nảy ra đất.</summary>
