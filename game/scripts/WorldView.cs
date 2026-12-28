@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -8,7 +9,7 @@ namespace VeLang.Game;
 
 /// <summary>
 /// Vẽ nền và những thứ nằm sát đất: ruộng, cỏ tranh, nền nhà hoang, đồ cũ đã bày. Có hình thật thì dùng, không thì vẽ ô màu.
-/// Chỉ đọc trạng thái, có thay đổi thì vẽ lại. Thứ đứng cao là việc của <see cref="StandingView"/>.
+/// Chỉ đọc trạng thái, chỗ nào đổi thì vẽ lại chỗ đó. Thứ đứng cao là việc của <see cref="StandingView"/>.
 /// </summary>
 public partial class WorldView : Node2D
 {
@@ -17,19 +18,33 @@ public partial class WorldView : Node2D
 
     private const int SproutPx = 4, RipePx = 11, RelicPx = 5, RelicStep = 13;
 
+    /// <summary>Cây cỏ nằm sát đất chia thành mảnh vuông chừng này ô, chặt một bụi thì chỉ vẽ lại một mảnh.</summary>
+    private const int PatchTiles = 12;
+
+    private sealed record Patch(Node2D Node, Tile[] Tiles);
+
+    private readonly List<Patch> _patches = [];
+    private readonly Node2D _top = new();
+    private (VillageMap?, string?) _drawnFor;
+
+    /// <summary>Lần vẽ trước, mỗi ô có tài nguyên gì và có bị công trình hay nền nhà hoang che không.</summary>
+    private (TaiNguyen? Resource, bool Covered)[,] _covers = new (TaiNguyen?, bool)[0, 0];
+
     private GameData _data = null!;
     private DisplayData _display = null!;
     private Pictures _pictures = null!;
     private ISimulation? _sim;
     private Dictionary<Tile, string> _underLandmarks = [];
 
-    /// <summary>Nền nhìn thấy ở mỗi ô, tính lại một lần cho mỗi lần vẽ.</summary>
+    /// <summary>Nền nhìn thấy ở mỗi ô.</summary>
     private string[,] _shown = new string[0, 0];
 
     public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim)
     {
         (_data, _display, _pictures, _sim) = (data, display, pictures, sim);
-        QueueRedraw();
+        _top.Draw += DrawTop;
+        AddChild(_top);
+        OnChanged();
     }
 
     /// <summary>Nền của một công trình khi ô trên trái là <paramref name="origin"/>.</summary>
@@ -38,37 +53,98 @@ public partial class WorldView : Node2D
 
     public static Rect2 TileRect(Tile t) => new(t.X * TilePx, t.Y * TilePx, TilePx, TilePx);
 
+    /// <summary>
+    /// Vùng này vừa có gì đổi. Bản đồ rộng có hàng nghìn ô, vẽ lại hết mất hơn một khung hình nên game khựng; cả xóm làm việc thì
+    /// mỗi giây đổi mấy lần. Vì vậy chỉ vẽ lại nền khi sang vùng hay sang mùa, và chỉ những mảnh có ô vừa đổi.
+    /// </summary>
+    public void OnChanged()
+    {
+        VillageMap map = _sim!.Map;
+        if (_drawnFor != (map, _sim.Season))
+        {
+            _drawnFor = (map, _sim.Season);
+            Rebuild(map);
+        }
+        foreach (Patch patch in _patches)
+        {
+            bool changed = false;
+            foreach (Tile t in patch.Tiles)
+            {
+                (TaiNguyen?, bool) now = (map.ResourceAt(t), map.BuildingOn(t) != null || map.RuinOn(t) != null);
+                if (_covers[t.X, t.Y] == now) continue;
+                _covers[t.X, t.Y] = now;
+                changed = true;
+            }
+            if (changed) patch.Node.QueueRedraw();
+        }
+        _top.QueueRedraw();
+    }
+
+    /// <summary>Sang vùng khác hoặc mùa khác: tính lại nền và chia lại các mảnh.</summary>
+    private void Rebuild(VillageMap map)
+    {
+        TileSize whole = new(map.Cols, map.Rows);
+        _underLandmarks = _pictures.LandmarksOn(map).SelectMany(l => l.Tiles, (l, t) => (l.Under, t)).ToDictionary(p => p.t, p => p.Under);
+        _shown = new string[map.Cols, map.Rows];
+        foreach (Tile t in whole.TilesFrom(new Tile(0, 0))) _shown[t.X, t.Y] = ShownGround(map, t);
+        _covers = new (TaiNguyen?, bool)[map.Cols, map.Rows];
+        foreach (Patch old in _patches) old.Node.QueueFree();
+        _patches.Clear();
+        for (int y = 0; y < map.Rows; y += PatchTiles)
+            for (int x = 0; x < map.Cols; x += PatchTiles)
+            {
+                Tile[] tiles = [.. new TileSize(Math.Min(PatchTiles, map.Cols - x), Math.Min(PatchTiles, map.Rows - y)).TilesFrom(new Tile(x, y))];
+                Patch patch = new(new Node2D(), tiles);
+                patch.Node.Draw += () => DrawPatch(patch);
+                _patches.Add(patch);
+                AddChild(patch.Node);
+            }
+        MoveChild(_top, -1);
+        QueueRedraw();
+    }
+
+    /// <summary>Nền, không đổi suốt cả mùa.</summary>
     public override void _Draw()
     {
         if (_sim == null) return;
         VillageMap map = _sim.Map;
         Tile[] tiles = [.. new TileSize(map.Cols, map.Rows).TilesFrom(new Tile(0, 0))];
-        _underLandmarks = _pictures.LandmarksOn(map).SelectMany(l => l.Tiles, (l, t) => (l.Under, t)).ToDictionary(p => p.t, p => p.Under);
-        _shown = new string[map.Cols, map.Rows];
-        foreach (Tile t in tiles) _shown[t.X, t.Y] = ShownGround(map, t);
         // Bộ ghép lấn nửa ô sang bên cạnh, nên vẽ sau nền có hình và trước nền còn là ô màu. Chỗ trong suốt của bộ ghép lộ ra
         // nền bên cạnh, còn trong ô của chính nó thì lộ ra loại nền đầu tiên có hình phẳng trong o_dat.json, tức là cỏ.
         string? lining = _data.ODat.Keys.FirstOrDefault(id => _pictures.Find(id) is { } picture && Pictures.IsFlat(picture));
         foreach (Tile t in tiles)
         {
             if (_pictures.Find(_shown[t.X, t.Y]) is not { } picture) continue;
-            if (!Pictures.IsSheet(picture)) DrawTile(t, _shown[t.X, t.Y]);
-            else if (lining != null) DrawTile(t, lining);
+            if (!Pictures.IsSheet(picture)) DrawTile(this, t, _shown[t.X, t.Y]);
+            else if (lining != null) DrawTile(this, t, lining);
         }
         foreach (string id in _data.ODat.Keys)
             if (_pictures.Find(id) is { } sheet && Pictures.IsSheet(sheet)) DrawJoined(map, id, sheet);
         foreach (Tile t in tiles)
-            if (_pictures.Find(_shown[t.X, t.Y]) == null) DrawTile(t, _shown[t.X, t.Y]);
-        foreach (Tile t in tiles)
+        {
+            if (_pictures.Find(_shown[t.X, t.Y]) == null) DrawTile(this, t, _shown[t.X, t.Y]);
             if (map.GroundAt(t).Tren != null) DrawOver(map, t);
-            else if (Scenery.At(map, _display.CanhVat, t) is { } plant && _pictures.Find(plant) is { } lying && Pictures.IsFlat(lying)) DrawTile(t, plant);
-        foreach (Tile t in tiles)
-            if (map.ResourceAt(t) is { Di: true } resource && !Stands(resource.Id))
-            {
-                if (_pictures.Find(resource.Id) != null) DrawTile(t, resource.Id);
-                else DrawSquare(new Vector2(t.X + 0.5f, t.Y + 0.5f) * TilePx, RipePx / 2f, Color(resource.Id)); // nhỏ thôi, để vẫn thấy nền bên dưới
-            }
-        foreach (Ruin ruin in map.Ruins) DrawRuin(ruin);
+        }
+    }
+
+    /// <summary>Cây cỏ nằm sát đất của một mảnh.</summary>
+    private void DrawPatch(Patch patch)
+    {
+        VillageMap map = _sim!.Map;
+        foreach (Tile t in patch.Tiles)
+        {
+            if (map.GroundAt(t).Tren == null && Scenery.At(map, _display.CanhVat, t) is { } plant && _pictures.Find(plant) is { } lying && Pictures.IsFlat(lying)) DrawTile(patch.Node, t, plant);
+            if (map.ResourceAt(t) is not { Di: true } resource || Stands(resource.Id)) continue;
+            if (_pictures.Find(resource.Id) != null) DrawTile(patch.Node, t, resource.Id);
+            else DrawSquare(patch.Node, new Vector2(t.X + 0.5f, t.Y + 0.5f) * TilePx, RipePx / 2f, Color(resource.Id)); // nhỏ thôi, để vẫn thấy nền bên dưới
+        }
+    }
+
+    /// <summary>Vài thứ hay đổi, nằm trên cây cỏ: nền nhà hoang, ruộng, đồ cũ đã bày.</summary>
+    private void DrawTop()
+    {
+        if (_sim == null) return;
+        foreach (Ruin ruin in _sim.Map.Ruins) DrawRuin(ruin);
         foreach (TrangThaiRuong crop in _sim.Region.Ruong) DrawCrop(crop);
         foreach (TrangThaiDanLang person in _sim.Region.DanLang) DrawRelics(person.Loai, _sim.RestingSeat(person));
     }
@@ -90,11 +166,11 @@ public partial class WorldView : Node2D
     }
 
     /// <summary>Hình có nhiều ô thì mỗi chỗ dùng một ô, để mặt đất không lặp thành hàng.</summary>
-    private void DrawTile(Tile t, string key)
+    private void DrawTile(Node2D on, Tile t, string key)
     {
         Rect2 place = new(new Vector2(t.X, t.Y) * TilePx, TilePx, TilePx);
-        if (_pictures.Find(key) is { } picture) DrawTextureRectRegion(picture, place, new Rect2(Scatter.Of(t) % Pictures.Columns(picture) * TilePx, 0, TilePx, TilePx));
-        else DrawRect(place, Color(key));
+        if (_pictures.Find(key) is { } picture) on.DrawTextureRectRegion(picture, place, new Rect2(Scatter.Of(t) % Pictures.Columns(picture) * TilePx, 0, TilePx, TilePx));
+        else on.DrawRect(place, Color(key));
     }
 
     /// <summary>Cầu, đá lội: hình thứ nhất cho lối đi dọc, hình thứ hai cho lối đi ngang. Hai bên trái phải là nước thì lối đi dọc.</summary>
@@ -104,7 +180,7 @@ public partial class WorldView : Node2D
         bool IsWay(int dx, int dy) => map.IsWalkable(new Tile(t.X + dx, t.Y + dy)) && map.GroundAt(new Tile(t.X + dx, t.Y + dy)).Tren == null;
         int Reach(int dx, int dy) { int n = 1; while (map.Contains(new Tile(t.X + n * dx, t.Y + n * dy)) && !IsWay(n * dx, n * dy)) n++; return n; }
         bool across = Reach(1, 0) + Reach(-1, 0) < Reach(0, 1) + Reach(0, -1);
-        if (_pictures.Find(key) is not { } picture) DrawTile(t, key);
+        if (_pictures.Find(key) is not { } picture) DrawTile(this, t, key);
         else DrawTextureRectRegion(picture, TileRect(t), new Rect2(across && Pictures.Columns(picture) > 1 ? TilePx : 0, 0, TilePx, TilePx));
     }
 
@@ -141,12 +217,12 @@ public partial class WorldView : Node2D
     /// <summary>Cây to dần theo số đêm đã lớn, chín thì mang màu của món thu được. Ô tưới rồi có nền sẫm.</summary>
     private void DrawCrop(TrangThaiRuong crop)
     {
-        if ((crop.DaTuoi || _sim!.IsRaining) && !_sim!.Map.GroundAt(crop.O).Ngap) DrawTile(crop.O, "ruong_uot");
+        if ((crop.DaTuoi || _sim!.IsRaining) && !_sim!.Map.GroundAt(crop.O).Ngap) DrawTile(_top, crop.O, "ruong_uot");
         if (_pictures.Find(crop.Cay) != null) return; // có hình thật thì StandingView vẽ
         Cay def = _data.Cay[crop.Cay];
         int nights = def.SoDemChin;
         float size = SproutPx + (RipePx - SproutPx) * Mathf.Min(1f, (float)crop.Lon / nights);
-        DrawSquare(new Vector2(crop.O.X + 0.5f, crop.O.Y + 0.5f) * TilePx, size, crop.Lon >= nights ? ItemColor(def.Ra.Keys.First()) : Color("cay_non"));
+        DrawSquare(_top, new Vector2(crop.O.X + 0.5f, crop.O.Y + 0.5f) * TilePx, size, crop.Lon >= nights ? ItemColor(def.Ra.Keys.First()) : Color("cay_non"));
     }
 
     /// <summary>Dọn tới đâu thì lớp dưới lộ ra tới đó, từng ô một, để nhìn là biết còn bao nhiêu.</summary>
@@ -157,7 +233,7 @@ public partial class WorldView : Node2D
         for (int i = 0; i < ground.Length; i++)
         {
             int layer = i < cleared ? ruin.Lop + 1 : ruin.Lop;
-            if (layer < ruin.Def.Lop.Count) DrawTile(ground[i], $"lop.{ruin.Def.Lop[layer].Id}");
+            if (layer < ruin.Def.Lop.Count) DrawTile(_top, ground[i], $"lop.{ruin.Def.Lop[layer].Id}");
         }
     }
 
@@ -167,12 +243,12 @@ public partial class WorldView : Node2D
         string[] given = [.. _sim!.State.DoCuDaTrao.Where(item => _data.DanLang[person].NhanDoCu?.Contains(item) == true)];
         for (int i = 0; i < given.Length; i++)
         {
-            if (_pictures.Find($"mon.{given[i]}") is { } picture) Pictures.DrawItem(this, picture, new Vector2((seat.X - 0.5f) * TilePx, (seat.Y + 1) * TilePx + i * RelicStep));
-            else DrawSquare(new Vector2(seat.X * TilePx - RelicPx, seat.Y * TilePx + RelicPx / 2f + i * (RelicPx + 1)), RelicPx, ItemColor(given[i]));
+            if (_pictures.Find($"mon.{given[i]}") is { } picture) Pictures.DrawItem(_top, picture, new Vector2((seat.X - 0.5f) * TilePx, (seat.Y + 1) * TilePx + i * RelicStep));
+            else DrawSquare(_top, new Vector2(seat.X * TilePx - RelicPx, seat.Y * TilePx + RelicPx / 2f + i * (RelicPx + 1)), RelicPx, ItemColor(given[i]));
         }
     }
 
-    private void DrawSquare(Vector2 center, float size, Color color) => DrawRect(new Rect2(center - new Vector2(size, size) / 2, size, size), color);
+    private static void DrawSquare(Node2D on, Vector2 center, float size, Color color) => on.DrawRect(new Rect2(center - new Vector2(size, size) / 2, size, size), color);
 
     private Color Color(string key) => new(_display.MauTam[key]);
 

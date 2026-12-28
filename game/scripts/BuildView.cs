@@ -34,7 +34,7 @@ public partial class BuildView : Node2D
     private StandingView _standing = null!;
     private BuildPanel _panel = null!;
     private Func<ICommand, Result> _execute = null!;
-    private Node2D _player = null!;
+    private PlayerView _player = null!;
     private Camera2D _camera = null!;
 
     private string _defId = "";
@@ -54,7 +54,7 @@ public partial class BuildView : Node2D
     public bool Active => Visible;
 
     /// <param name="execute">Gửi lệnh vào lõi rồi báo cho các phần hình khác.</param>
-    public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, StandingView standing, Node2D player, BuildPanel panel, Func<ICommand, Result> execute)
+    public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, StandingView standing, PlayerView player, BuildPanel panel, Func<ICommand, Result> execute)
     {
         (_data, _display, _pictures, _sim, _standing, _player, _panel, _execute) = (data, display, pictures, sim, standing, player, panel, execute);
         _camera = player.GetNode<Camera2D>("Camera");
@@ -256,8 +256,8 @@ public partial class BuildView : Node2D
         _open = Mathf.MoveToward(_open, Active ? 1 : 0, delta / (float)CameraSeconds);
         float covered = _panel.CoveredHeight / _camera.Zoom.Y;
         _camera.LimitBottom = Mathf.RoundToInt(_sim!.Map.Rows * WorldView.TilePx + covered * _open);
-        // Làm tròn về điểm ảnh màn hình như PlayerView.Snap, để hình pixel không rung khi camera dừng ở nửa điểm.
-        _camera.GlobalPosition = ((_player.GlobalPosition + new Vector2(0, covered / 2 * _open)) * _camera.Zoom).Round() / _camera.Zoom;
+        // Làm tròn về điểm ảnh màn hình, để hình pixel không rung khi camera dừng ở nửa điểm.
+        _camera.GlobalPosition = _player.Snap(_player.GlobalPosition + new Vector2(0, covered / 2 * _open));
     }
 
     public override void _Draw()

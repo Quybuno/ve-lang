@@ -21,7 +21,7 @@ public static class Scenery
             CanhVat kind = kinds[i];
             if (!Scatter.Hits(t, 2 * i + 10, kind.Phan) || !kind.Nen.Contains(ground)) continue;
             if (kind.Cum < 1 && !Scatter.Hits(new Tile(t.X / PatchTiles, t.Y / PatchTiles), 2 * i + 11, kind.Cum)) continue;
-            if (!kind.GanNuoc || Paths.Neighbors(t).Any(n => map.Contains(n) && map.GroundAt(n).Cau)) return $"canh.{kind.Id}";
+            if (!kind.GanNuoc || Paths.Neighbors(t).Any(n => map.Contains(n) && map.GroundAt(n).Cau)) return kind.Key;
         }
         return null;
     }
