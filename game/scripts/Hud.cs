@@ -33,6 +33,8 @@ public partial class Hud : CanvasLayer
     private DisplayData _display = null!;
     private ISimulation? _sim;
     private PlayerView _player = null!;
+    private FishingMotion _fishing = null!;
+    private SoHang? _shownHand;
     private Label _clock = null!, _day = null!, _money = null!, _hand = null!, _actionName = null!, _message = null!, _goal = null!, _news = null!, _question = null!;
     private Control _storage = null!, _action = null!, _ask = null!, _goalPanel = null!, _newsPanel = null!, _storageTitle = null!;
     private GridContainer _storageItems = null!;
@@ -83,9 +85,9 @@ public partial class Hud : CanvasLayer
         _no.Pressed += _ask.Hide;
     }
 
-    public void Setup(GameData data, DisplayData display, Icons icons, ISimulation sim, PlayerView player)
+    public void Setup(GameData data, DisplayData display, Icons icons, ISimulation sim, PlayerView player, FishingMotion fishing)
     {
-        (_data, _display, _sim, _player) = (data, display, sim, player);
+        (_data, _display, _sim, _player, _fishing) = (data, display, sim, player, fishing);
         _no.Text = display.Chu["nut.thoi"];
         _materials.UnionWith(data.CanBang.DungDuoc.SelectMany(id => data.CongTrinh[id].ChiPhi.Keys));
         AddStorageRows(_storageItems, icons);
@@ -100,9 +102,20 @@ public partial class Hud : CanvasLayer
         _money.Text = _display.Text("hud.xu", ("xu", _sim!.State.Xu));
         ShowStorages([.. Buildings().Where(c => c.Ton != null && _data.CongTrinh[c.Loai].IsFinished(c.DemDaQua))]);
 
-        SoHang? hand = _sim.State.NguoiChoi.Tay;
-        if (hand != null) _hand.Text = $"{_display.Chu[$"mon.{hand.Mon}"]} {hand.So}";
+        RefreshHand();
         _bag.ShowBag(_sim.State.NguoiChoi.Tui, _sim.State.NguoiChoi.DangChon);
+    }
+
+    /// <summary>Cập nhật nhãn hàng trên tay; khi cá còn đang bay thì giữ số cũ cho tới khi cá về tới tay.</summary>
+    private SoHang? RefreshHand()
+    {
+        SoHang? hand = _fishing.ShownHand(StandingView.PlayerKey, _sim!.State.NguoiChoi.Tay);
+        if (hand != _shownHand)
+        {
+            _shownHand = hand;
+            if (hand != null) _hand.Text = $"{_display.Chu[$"mon.{hand.Mon}"]} {hand.So}";
+        }
+        return hand;
     }
 
     /// <summary>Mỗi kho một dòng tên và chỗ đã dùng, bên dưới là lượng từng món cộng của mọi kho.</summary>
@@ -279,7 +292,8 @@ public partial class Hud : CanvasLayer
         _help.Text = _display.Chu[building ? "hud.phim_dung" : _sim.Visiting != null ? "hud.phim_tham" : _sim.State.NguoiChoi.Tay != null ? "hud.phim_tay" : "hud.phim"] + (building ? "" : ExtraHelp);
         _help.OffsetTop = _help.OffsetBottom = building ? -_build.CoveredHeight - HelpGap : -HelpGap;
 
-        _hand.Visible = _sim.State.NguoiChoi.Tay != null && !building;
+        SoHang? hand = RefreshHand();
+        _hand.Visible = hand != null && !building;
         if (_hand.Visible) Place(_hand, _player.AboveHand, above: true);
 
         // Lời báo chỉ hiện khi phím E không làm được gì, nên dùng chung một khung với tên việc.
