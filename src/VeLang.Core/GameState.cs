@@ -296,7 +296,7 @@ public sealed class TrangThaiCongTrinh(int id, string loai, Tile o, int demDaQua
 public sealed class TrangThaiDong(int id, Tile o, string mon, int so)
 {
     public int Id { get; } = id;
-    public Tile O { get; } = o;
+    public Tile O { get; internal set; } = o;
     public string Mon { get; } = mon;
     public int So { get; internal set; } = so;
 }

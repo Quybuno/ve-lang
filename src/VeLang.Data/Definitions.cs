@@ -136,8 +136,9 @@ public sealed record Ca(
 /// <param name="Ngap">Ruộng lúc nào cũng có nước: không cần tưới, và chỉ gieo được cây có <c>ngap</c>.</param>
 /// <param name="Cau">Nước có cá, đứng cạnh thì thả câu được.</param>
 /// <param name="TheoMua">Tới mùa này thì thành loại nền kia, như ruộng nước mùa đông rút cạn. Chỉ đổi cây gieo được, không đổi chỗ đi, chỗ dựng.</param>
+/// <param name="Tren">Nằm trên một nền khác, như cầu tre và đá lội trên suối: vẽ nền ấy rồi mới vẽ nó.</param>
 public sealed record ODat(
-    char KyHieu, string Id, bool Di, bool Xay, bool Gieo, bool Ngap = false, bool Cau = false, IReadOnlyDictionary<string, string>? TheoMua = null) : IDefinition;
+    char KyHieu, string Id, bool Di, bool Xay, bool Gieo, bool Ngap = false, bool Cau = false, IReadOnlyDictionary<string, string>? TheoMua = null, string? Tren = null) : IDefinition;
 
 /// <param name="Nen">Ô đất nằm dưới, còn lại sau khi lấy hết.</param>
 /// <param name="MocLai">Null thì không bao giờ có lại.</param>

@@ -1,11 +1,18 @@
 [
   {"ky_hieu": ".", "id": "co", "di": true, "xay": true, "gieo": false},
+  {"ky_hieu": "f", "id": "nen_rung", "di": true, "xay": true, "gieo": false},
   {"ky_hieu": "-", "id": "bai_cat", "di": true, "xay": false, "gieo": false},
   {"ky_hieu": ",", "id": "duong_dat", "di": true, "xay": false, "gieo": false},
   {"ky_hieu": "#", "id": "ruong", "di": true, "xay": false, "gieo": true},
   {"ky_hieu": "w", "id": "ruong_nuoc", "di": true, "xay": false, "gieo": true, "ngap": true, "theo_mua": {"dong": "ruong"}},
   {"ky_hieu": "B", "id": "luy_tre", "di": false, "xay": false, "gieo": false},
   {"ky_hieu": "=", "id": "van_cau", "di": true, "xay": false, "gieo": false},
+  {"ky_hieu": "u", "id": "suoi", "di": false, "xay": false, "gieo": false, "cau": true},
+  {"ky_hieu": "+", "id": "da_loi", "di": true, "xay": false, "gieo": false, "tren": "suoi"},
+  {"ky_hieu": "H", "id": "cau_tre", "di": true, "xay": false, "gieo": false, "tren": "suoi"},
   {"ky_hieu": "~", "id": "song", "di": false, "xay": false, "gieo": false, "cau": true},
-  {"ky_hieu": "D", "id": "cay_da", "di": false, "xay": false, "gieo": false}
+  {"ky_hieu": "D", "id": "cay_da", "di": false, "xay": false, "gieo": false},
+  {"ky_hieu": "G", "id": "cay_gao", "di": false, "xay": false, "gieo": false},
+  {"ky_hieu": "L", "id": "cay_co_thu", "di": false, "xay": false, "gieo": false},
+  {"ky_hieu": "C", "id": "cay_chuoi", "di": false, "xay": false, "gieo": false}
 ]

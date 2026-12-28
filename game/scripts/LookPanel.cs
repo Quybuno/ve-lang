@@ -182,7 +182,7 @@ public partial class LookPanel : Control
     {
         foreach (Action refresh in _refresh) refresh();
         PlayerLook.Apply(_pictures, _display, _look, PreviewKey);
-        foreach ((AtlasTexture frame, Huong facing, bool walks) in _views) frame.Atlas = _pictures.WalkOf(PreviewKey, facing, walks);
+        foreach ((AtlasTexture frame, _, bool walks) in _views) frame.Atlas = _pictures.WalkOf(PreviewKey, walks);
         _done.Disabled = !Named().FitsIn(_data.DangNguoi);
     }
 

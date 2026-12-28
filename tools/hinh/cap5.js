@@ -123,7 +123,8 @@ const yard = (p, y, h) => { for (let j = y; j < y + h; j++) for (let x = 8; x < 
     if (crown || stem) p.set(x, y, y < 24 ? hedge.get(x + 4, y + 5) ?? C[3] : hedge.get(x + 6, y + 4));
   }
   const o = new P(32, 44).put(p, 0, 0); for (let y = 0; y < 44; y++) for (let x = 0; x < 32; x++) if (!p.get(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => p.get(x + i, y + j))) o.set(x, y, C[0]);
-  save(o, 'bui_tre'); }
+  // bui_tre.png nay do Antigravity vẽ, không lưu đè ở đây nữa.
+}
 save(from([
   '........######..........', '......##eeeeee##........', '....##eeeddddddc##......', '...#eeedddddddcccb#.....', '..#eeddddcddddccbbb##...', '.#eedddccccdddcbbbbbb#..', '.#eddddcbbccccccbbbaa###', '#eedddccbbbbccccbbaa#dd#', '#edddcccbbbbbcccbba#edcb', '#dddcccbbabbbbccbba#dcb#',
   '#ddccccbbaabbbbcbaa#cbb#', '#dcccccbbbaabbbbba#cbba#', '#cccccbbbbbaabbbaa#bbaa#', '.#ccbbbbbbbbaaaaa#.####.', '..################......'], { a: S[0], b: S[1], c: S[2], d: S[3], e: S[4] }), 'mo_da');

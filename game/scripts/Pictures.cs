@@ -1,7 +1,9 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using Godot;
 using VeLang.Core;
+using VeLang.Data;
 
 namespace VeLang.Game;
 
@@ -11,10 +13,17 @@ namespace VeLang.Game;
 /// </summary>
 public sealed class Pictures
 {
+    private const string Folder = "res://art";
+
     /// <summary>Bộ ghép nền có 4 × 4 ô hình.</summary>
     public const int SheetSide = 4;
 
+    /// <summary>Đám cây cùng dáng rộng chừng này ô.</summary>
+    private const int GroveTiles = 4;
+
     private readonly Dictionary<string, Texture2D?> _found = [], _ofSeason = [];
+    private readonly Dictionary<string, string[]> _variants = [];
+    private string _season = "";
     private readonly Dictionary<Texture2D, bool> _filled = [];
     private IReadOnlyDictionary<uint, Color> _seasonColors = new Dictionary<uint, Color>();
     private VillageMap? _map;
@@ -23,21 +32,40 @@ public sealed class Pictures
     /// <summary>Từ giờ cỏ cây mang màu mùa này. Món hàng thì giữ nguyên màu.</summary>
     public void SetSeason(string season)
     {
+        _season = season;
         _seasonColors = SeasonColors.For(season);
         _ofSeason.Clear();
+        // Nạp và đổi màu mọi hình ngay lúc mở game hay sang mùa. Để tới lúc hình hiện ra lần đầu mới nạp thì đang đi game khựng một cái.
+        foreach (string file in ResourceLoader.ListDirectory(Folder))
+            if (file.EndsWith(".png")) Find(file[..^".png".Length]);
     }
 
     public Texture2D? Find(string key)
     {
-        if (_seasonColors.Count == 0 || key.StartsWith("mon.")) return Original(key);
-        if (!_ofSeason.TryGetValue(key, out Texture2D? picture)) _ofSeason[key] = picture = Original(key) is { } original ? Recolored(original, _seasonColors) : null;
+        if (key.StartsWith("mon.")) return Original(key);
+        if (!_ofSeason.TryGetValue(key, out Texture2D? picture)) _ofSeason[key] = picture = (Original($"{key}.{_season}") ?? Original(key)) is { } original ? Recolored(original, _seasonColors) : null;
         return picture;
+    }
+
+    /// <summary>
+    /// Dáng của một thứ mọc trên ô này. Thứ có nhiều dáng thì các hình sau đánh số, như <c>cay_go.2.png</c>; hình riêng của một mùa thì
+    /// thêm tên mùa ở cuối, như <c>cay_go.2.xuan.png</c>. Cây gần nhau hay cùng một dáng, nên trong rừng có từng đám cau, đám cọ.
+    /// </summary>
+    public string VariantAt(string key, Tile t)
+    {
+        if (!_variants.TryGetValue(key, out string[]? all))
+        {
+            List<string> found = [key];
+            while (Original($"{key}.{found.Count + 1}") != null) found.Add($"{key}.{found.Count + 1}");
+            _variants[key] = all = [.. found];
+        }
+        return all.Length == 1 ? key : all[(Scatter.Of(t) % 3 != 0 ? Scatter.Of(new Tile(t.X / GroveTiles, t.Y / GroveTiles), 1) : Scatter.Of(t, 2)) % all.Length];
     }
 
     private Texture2D? Original(string key)
     {
         if (_found.TryGetValue(key, out Texture2D? picture)) return picture;
-        string path = $"res://art/{key}.png";
+        string path = $"{Folder}/{key}.png";
         return _found[key] = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
     }
 
@@ -52,16 +80,19 @@ public sealed class Pictures
     /// <summary>Hình không có màu nào cần đổi thì trả lại chính nó.</summary>
     private static Texture2D Recolored(Texture2D picture, IReadOnlyDictionary<uint, Color> colors)
     {
+        if (colors.Count == 0) return picture;
         using Image pixels = picture.GetImage();
         pixels.Convert(Image.Format.Rgba8);
+        // Đọc ghi cả mảng một lần. Hỏi Godot từng điểm ảnh thì một tờ dáng đi mất cả chục mili giây, đủ làm game khựng khi có người mới bước vào màn hình.
+        byte[] bytes = pixels.GetData();
         bool changed = false;
-        for (int y = 0; y < pixels.GetHeight(); y++)
-            for (int x = 0; x < pixels.GetWidth(); x++)
-                if (colors.TryGetValue(pixels.GetPixel(x, y).ToRgba32(), out Color color))
-                {
-                    pixels.SetPixel(x, y, color);
-                    changed = true;
-                }
+        for (int i = 0; i < bytes.Length; i += 4)
+        {
+            if (!colors.TryGetValue(BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(i)), out Color color)) continue;
+            BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(i), color.ToRgba32());
+            changed = true;
+        }
+        if (changed) pixels.SetData(pixels.GetWidth(), pixels.GetHeight(), pixels.HasMipmaps(), Image.Format.Rgba8, bytes);
         return changed ? ImageTexture.CreateFromImage(pixels) : picture;
     }
 
@@ -69,12 +100,12 @@ public sealed class Pictures
     public void AddRecoloredPerson(string key, string original, IReadOnlyDictionary<uint, Color> colors)
     {
         AddRecolored(key, original, colors);
-        AddRecolored(key + StandingView.SideWalk, original + StandingView.SideWalk, colors);
+        AddRecolored(key + StandingView.Walking, original + StandingView.Walking, colors);
     }
 
-    /// <summary>Tệp hình của một người khi quay hướng này: đi ngang thì có tệp riêng, còn lại dùng tệp chung.</summary>
-    public Texture2D? WalkOf(string person, Huong facing, bool walking) =>
-        (walking && facing is Huong.Trai or Huong.Phai ? Find(person + StandingView.SideWalk) : null) ?? Find(person);
+    /// <summary>Tệp hình của một người: đang đi thì có tệp riêng, đứng hay làm việc thì dùng tệp chung.</summary>
+    public Texture2D? WalkOf(string person, bool walking) =>
+        (walking ? Find(person + StandingView.Walking) : null) ?? Find(person);
 
     /// <summary>Nền chặn đường có hình đứng, như cây đa, trên bản đồ đang hiện.</summary>
     public IReadOnlyList<Landmark> LandmarksOn(VillageMap map)
