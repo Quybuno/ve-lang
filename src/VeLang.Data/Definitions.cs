@@ -446,8 +446,8 @@ public sealed record VeKhi(string CongTrinh, int ThuTu = 0, string? OCung = null
 /// <param name="Bay">Đồ bày ở chỗ hội.</param>
 /// <param name="MoiNha">Sáng hôm sau trước cửa mỗi nhà có người ở có chừng này.</param>
 public sealed record NgayHoi(
-    string Id, string? Mua, int? Ngay, string ChuTri, IReadOnlyList<string> Can, string Tai, IReadOnlyList<BuoiHoi> Buoi, IReadOnlyList<GopHoi> Gop, IReadOnlyList<DoBay> Bay,
-    IReadOnlyDictionary<string, int>? MoiNha = null) : IDefinition;
+    string Id, string ChuTri, IReadOnlyList<string> Can, string Tai, IReadOnlyList<BuoiHoi> Buoi, IReadOnlyList<GopHoi> Gop, IReadOnlyList<DoBay> Bay,
+    string? Mua = null, int? Ngay = null, IReadOnlyDictionary<string, int>? MoiNha = null) : IDefinition;
 
 /// <summary>Từ giờ này cả làng làm gì.</summary>
 /// <param name="Kieu">Một trong <see cref="RuleIds.FestivalParts"/>.</param>

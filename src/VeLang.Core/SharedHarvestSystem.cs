@@ -61,13 +61,13 @@ internal sealed class SharedHarvestSystem(
     public Pose PoseOf(TrangThaiDanLang v) =>
         new(HasStarted && farm.WorkAt(v.O) == RuleIds.Gat ? RuleIds.Gat : RuleIds.TanGau, v.O with { Y = v.O.Y + 1 });
 
-    /// <summary>Đứng ở chỗ làng hay tụ thì mời được cả làng ăn cơm mới, khi đã gặt chung xong mà chưa mời. Hôm nào mời cũng được.</summary>
-    public bool CanInvite(Tile t) => IsInvitingAt(t) && Meal() != null;
+    /// <summary>
+    /// Đứng ở chỗ làng hay tụ thì mời được cả làng ăn cơm mới, khi đã gặt chung xong mà chưa mời. Hôm nào mời cũng được. Kho chưa đủ để
+    /// nấu thì vẫn hiện việc này, bấm vào mới nói thiếu gì.
+    /// </summary>
+    public bool CanInvite(Tile t) => Rules != null && state.VuGat is { NgayCom: null } && t == chores.GatheringPlace && !IsOn;
 
-    /// <summary>Tới lúc mời được rồi, chỉ là kho chưa đủ để nấu.</summary>
-    public bool LacksFood(Tile t) => IsInvitingAt(t) && Meal() == null;
-
-    /// <summary>Chỉ gọi khi <see cref="CanInvite"/>.</summary>
+    /// <summary>Chỉ gọi khi <see cref="CanInvite"/> và <see cref="Meal"/> có giá trị.</summary>
     public void Invite()
     {
         stock.Take(Meal()!);
@@ -81,10 +81,8 @@ internal sealed class SharedHarvestSystem(
     /// <summary>Nấu bằng gì: cách đầu tiên mà kho đủ.</summary>
     public IReadOnlyDictionary<string, int>? Meal() => Rules?.Com.FirstOrDefault(stock.Has);
 
-    private bool IsInvitingAt(Tile t) => Rules != null && state.VuGat is { NgayCom: null } && t == chores.GatheringPlace && !IsOn;
-
     private List<TrangThaiDanLang> Crew() => [.. state.DanLangList.Where(v => !v.MoiVe)];
 
     /// <summary>Ruộng chung đã chín. Ruộng riêng của người chơi máy thì chủ tự gặt, ô người chơi đang gặt dở thì để cho người chơi.</summary>
-    private IEnumerable<Tile> RipeTiles() => state.RuongList.Where(c => data.Cay[c.Cay].DoiCong).Select(c => c.O).Where(t => farm.WorkAt(t) == RuleIds.Gat);
+    private IEnumerable<Tile> RipeTiles() => fields.TilesToShare().Where(farm.IsOurs);
 }

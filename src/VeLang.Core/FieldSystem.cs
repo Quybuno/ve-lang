@@ -54,6 +54,12 @@ internal sealed class FieldSystem(GameData data, TrangThaiNguoiChoi player, Tran
     /// <summary>Việc chăm làm được ở ô này lúc này, null nếu không có.</summary>
     public ChamCay? CareAt(Tile t) => CropAt(t) is { } crop ? CareFor(crop) : null;
 
+    /// <summary>Những ô đang chờ lùa con vật ra.</summary>
+    public IEnumerable<Tile> TilesToHerd() => state.RuongList.Where(c => CareFor(c) is { CanVat: not null }).Select(c => c.O);
+
+    /// <summary>Những ô đã chín của các cây mà cả làng gặt đổi công.</summary>
+    public IEnumerable<Tile> TilesToShare() => state.RuongList.Where(c => IsRipe(c) && data.Cay[c.Cay].DoiCong).Select(c => c.O);
+
     /// <summary>Làm một ô là xong cả đám cùng loại cây liền nhau, vì nước và đàn vịt đều đi khắp ruộng. Chỉ gọi khi <see cref="CareAt"/> có việc này.</summary>
     public void Tend(Tile t, string care)
     {

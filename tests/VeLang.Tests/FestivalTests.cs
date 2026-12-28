@@ -16,11 +16,11 @@ public class FestivalTests
     /// <summary>Một ngày hội chạy từ sáng, dừng lại chép ở các giờ cần xem. Dùng chung cho mọi kiểm thử vì chạy một ngày đông người khá lâu.</summary>
     private static readonly ConcurrentDictionary<string, Lazy<IReadOnlyDictionary<int, GameState>>> Days = new();
 
-    public static TheoryData<string> All => [.. Data.NgayHoi.Keys];
+    public static TheoryData<string> All => [.. Data.NgayHoi.Values.Where(f => f.Ngay != null).Select(f => f.Id)];
 
     [Fact]
     public void There_is_one_festival_each_season() =>
-        Assert.Equal(Data.ThoiTiet.CacMua, Data.NgayHoi.Values.Select(f => f.Mua));
+        Assert.Equal(Data.ThoiTiet.CacMua, Data.NgayHoi.Values.Select(f => f.Mua).OfType<string>());
 
     [Theory, MemberData(nameof(All))]
     public void The_whole_village_comes_in_time_for_the_meal(string festival)
@@ -225,7 +225,7 @@ public class FestivalTests
     // ---- Dựng làng ----
 
     private static int DayOf(string festival) =>
-        Data.ThoiTiet.CacMua.ToList().IndexOf(Data.NgayHoi[festival].Mua) * Data.ThoiTiet.SoNgayMotMua + Data.NgayHoi[festival].Ngay;
+        Data.ThoiTiet.CacMua.ToList().IndexOf(Data.NgayHoi[festival].Mua!) * Data.ThoiTiet.SoNgayMotMua + Data.NgayHoi[festival].Ngay!.Value;
 
     private static LoiThoai LineOf(string person, string line) => Data.DanLang[person].Loi!.Single(l => l.Id == line);
 

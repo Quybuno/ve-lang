@@ -9,8 +9,8 @@
   "dan_lang": {"toc_do": 2.5, "suc_ganh": 10, "buoc_tim_viec": 30, "giay_viec_vat": 20, "tam_viec_vat": 2, "tam_ghe_them": 6, "giay_don_nguoi": 8, "giay_lam_ruong": 2},
   "ban_kinh_gop_dong": 2,
   "bac_dong": [1, 20, 50, 100],
-  "giay_lam": {"chat_cay": 1.5, "cat_co": 0.6, "dao_dat": 0.8, "gieo": 0.4, "tuoi": 0.4, "gat": 0.5, "nhat": 0.3, "cat_kho": 0.3, "cho_an": 0.4, "don_nen": 0.8, "phoi": 0.4, "che_bien": 1.5, "bon_phan": 0.4, "bat": 0.6, "chat_tre": 1.2, "duc_da": 1.8, "hai_rau": 0.5},
-  "can_cong_cu": {"tuoi": "gau", "don_nen": "cuoc", "cau_ca": "can_cau"},
+  "giay_lam": {"chat_cay": 1.5, "cat_co": 0.6, "dao_dat": 0.8, "gieo": 0.4, "tuoi": 0.4, "gat": 0.5, "nhat": 0.3, "cat_kho": 0.3, "cho_an": 0.4, "don_nen": 0.8, "phoi": 0.4, "che_bien": 1.5, "bon_phan": 0.4, "bat": 0.6, "chat_tre": 1.2, "duc_da": 1.8, "hai_rau": 0.5, "tha_vit": 0.6, "thao_nuoc": 0.8},
+  "can_cong_cu": {"tuoi": "gau", "don_nen": "cuoc", "thao_nuoc": "cuoc", "cau_ca": "can_cau"},
   "cau_ca": {"giay_cho": [3, 8], "giay_can": 1},
   "tui": {"so_loai": 12, "moi_loai": 99},
   "ban_dau": {"hat_ngo": 24},
@@ -18,6 +18,13 @@
   "than_thiet": {"diem_thich": 3, "diem_khac": 1, "muc": [3, 9, 24, 42, 66], "tam_thich_gan": 8,
     "moc": {"trong_hoa": 2, "bieu_qua": 3, "sang_choi": 4, "ky_vat": 5, "cach_ngay": 8}},
   "loi_nho": {"nhieu_nhat": 3, "cach_ngay": 2, "diem": 6},
+  "doi_cong": {"it_nhat": 6, "it_nguoi": 3, "tu": "06:30", "den": "11:00", "giay_gat": 6, "com": [{"gao": 4}, {"thoc": 6}, {"ngo": 8}], "tiec": "com_moi", "moi_truoc": "19:00", "diem": 1},
+  "ke_chuyen": {"giay_moi_cau": 5, "tam": 6, "mo_cung_luc": 2},
+  "tam_trang": [
+    {"id": "vui", "viec_thich": true},
+    {"id": "khat", "lam": ["lam_viec", "lam_ruong", "cham_vat_nuoi", "dung_nha", "viec_rieng"], "tu": ["10:00", "11:00"], "nang": true},
+    {"id": "met", "lam": ["nghi"], "tu": ["11:00", "12:00"], "nang": true}
+  ],
   "sang_tham": {"gio_den": "08:00", "qua_nhieu_nhat": 5},
   "phan_bon": "phan_bon",
   "nang_kho": [

@@ -44,6 +44,7 @@ internal sealed class ActionSystem(
     public Result Check() =>
         IsBusy ? Result.DANG_BAN
         : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan or RuleIds.NoiChuyen or RuleIds.XemLoiNho or RuleIds.GuiQua or RuleIds.VeLang } ? Result.CHON_MON
+        : Peek() is { ActionId: RuleIds.MoiCom } && harvest.Meal() == null ? Result.THIEU_COM
         : Peek() != null ? Result.OK
         : Refusal();
 
@@ -56,7 +57,6 @@ internal sealed class ActionSystem(
         : TilesInReach().Any(workshops.LacksGoods) ? Result.THIEU_NGUYEN_LIEU
         : TilesInReach().Any(storage.BagIsFull) ? Result.TUI_DAY
         : TilesInReach().Any(ruins.IsResting) ? Result.DE_QUA_DEM
-        : TilesInReach().Any(harvest.LacksFood) ? Result.THIEU_COM
         : OwnTilesInReach().Any(fields.HasSeedForLater) ? Result.SAI_MUA
         : OwnTilesInReach().Any(fields.LacksSeed) ? Result.HET_HAT
         : MissingTool() != null ? Result.THIEU_CONG_CU
