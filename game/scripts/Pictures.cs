@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using Godot;
 using VeLang.Core;
@@ -12,6 +13,8 @@ namespace VeLang.Game;
 /// </summary>
 public sealed class Pictures
 {
+    private const string Folder = "res://art";
+
     /// <summary>Bộ ghép nền có 4 × 4 ô hình.</summary>
     public const int SheetSide = 4;
 
@@ -32,6 +35,9 @@ public sealed class Pictures
         _season = season;
         _seasonColors = SeasonColors.For(season);
         _ofSeason.Clear();
+        // Nạp và đổi màu mọi hình ngay lúc mở game hay sang mùa. Để tới lúc hình hiện ra lần đầu mới nạp thì đang đi game khựng một cái.
+        foreach (string file in ResourceLoader.ListDirectory(Folder))
+            if (file.EndsWith(".png")) Find(file[..^".png".Length]);
     }
 
     public Texture2D? Find(string key)
@@ -59,7 +65,7 @@ public sealed class Pictures
     private Texture2D? Original(string key)
     {
         if (_found.TryGetValue(key, out Texture2D? picture)) return picture;
-        string path = $"res://art/{key}.png";
+        string path = $"{Folder}/{key}.png";
         return _found[key] = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
     }
 
@@ -74,16 +80,19 @@ public sealed class Pictures
     /// <summary>Hình không có màu nào cần đổi thì trả lại chính nó.</summary>
     private static Texture2D Recolored(Texture2D picture, IReadOnlyDictionary<uint, Color> colors)
     {
+        if (colors.Count == 0) return picture;
         using Image pixels = picture.GetImage();
         pixels.Convert(Image.Format.Rgba8);
+        // Đọc ghi cả mảng một lần. Hỏi Godot từng điểm ảnh thì một tờ dáng đi mất cả chục mili giây, đủ làm game khựng khi có người mới bước vào màn hình.
+        byte[] bytes = pixels.GetData();
         bool changed = false;
-        for (int y = 0; y < pixels.GetHeight(); y++)
-            for (int x = 0; x < pixels.GetWidth(); x++)
-                if (colors.TryGetValue(pixels.GetPixel(x, y).ToRgba32(), out Color color))
-                {
-                    pixels.SetPixel(x, y, color);
-                    changed = true;
-                }
+        for (int i = 0; i < bytes.Length; i += 4)
+        {
+            if (!colors.TryGetValue(BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(i)), out Color color)) continue;
+            BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(i), color.ToRgba32());
+            changed = true;
+        }
+        if (changed) pixels.SetData(pixels.GetWidth(), pixels.GetHeight(), pixels.HasMipmaps(), Image.Format.Rgba8, bytes);
         return changed ? ImageTexture.CreateFromImage(pixels) : picture;
     }
 
