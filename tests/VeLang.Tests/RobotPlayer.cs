@@ -84,17 +84,20 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
         return true;
     }
 
-    /// <summary>Đói thì về bếp nấu món no lâu nhất kho làm được; không có gì để nấu thì xin bà Tơ một bát.</summary>
+    /// <summary>Đói thì về bếp nấu món rẻ nhất kho làm được; không có gì để nấu thì xin bà Tơ một bát.</summary>
     protected bool EatWhenHungry()
     {
         if (_sim.Body is not { Hungry: true } || Hand != null) return false;
         TrangThaiCongTrinh? hearth = Finished(Village).FirstOrDefault(c => _data.CongTrinh[c.Loai].NauAn);
         bool canCook = _data.MonAn.Values.Any(d => d.Vao.All(g => _sim.InStock(g.Key) >= g.Value) && _data.Ca.Select(f => f.Mon).Distinct().Sum(_sim.InStock) >= d.Ca);
         if (canCook && hearth != null && FaceTile(Main, _data.CongTrinh[hearth.Loai].DoorAt(hearth.O))
-            && _sim.DishesHere()?.Where(d => d.IsReady).MaxBy(d => d.Dish.No) is { } dish) return Execute(new Cook(dish.Dish.Id)) == Result.OK;
+            && _sim.DishesHere()?.Where(d => d.IsReady).OrderBy(Cost).ThenByDescending(d => d.Dish.No).FirstOrDefault() is { } dish) return Execute(new Cook(dish.Dish.Id)) == Result.OK;
         return _sim.State.NguoiChoi.NgayMoiAn != _sim.State.Ngay && _data.DanLang.Values.FirstOrDefault(d => d.MoiAn != null) is { } host
             && MeetPerson(host.Id) && Execute(new AcceptMeal()) == Result.OK;
     }
+
+    /// <summary>Nấu bằng thứ rẻ nhất, vì cá, trứng, khoai là hàng đem bán lấy tiền mua ngói.</summary>
+    private int Cost(DishNow d) => d.Dish.Vao.Sum(g => g.Value * _data.Thuyen.ThuMua.GetValueOrDefault(g.Key)) + d.Dish.Ca * 4;
 
     protected bool FaceTile(string region, Tile t)
     {
