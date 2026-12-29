@@ -25,6 +25,32 @@ internal sealed class BuildingSystem(
         OnChanged(building);
     }
 
+    /// <summary>Đặt một món đồ dựng xong ngay ở chỗ hợp lệ gần nhất. Ưu tiên chỗ nhìn thấy rõ, rồi tới chỗ chừa lối quanh nhà cửa.</summary>
+    /// <param name="keepClear">Những ô không đặt lên.</param>
+    /// <returns>Null khi cả vùng không còn chỗ nào.</returns>
+    public TrangThaiCongTrinh? PlaceNear(string defId, Tile anchor, Func<Tile, bool> keepClear)
+    {
+        CongTrinh def = data.CongTrinh[defId];
+        HashSet<Tile> beside = [.. state.CongTrinhList.SelectMany(c => data.CongTrinh[c.Loai].FootprintAt(c.O)).SelectMany(t => ChoreSystem.Around(t, 1))];
+        Tile[] spots = [.. new TileSize(map.Cols, map.Rows).TilesFrom(new Tile(0, 0))
+            .Where(t => !IsOnPlot(def, t) && !def.FootprintAt(t).Any(keepClear))
+            .OrderBy(t => Math.Pow(t.X + def.KichThuoc.Cols / 2.0 - anchor.X - 0.5, 2) + Math.Pow(t.Y + def.KichThuoc.Rows / 2.0 - anchor.Y - 0.5, 2)).ThenBy(t => t.Y).ThenBy(t => t.X)];
+        foreach ((bool seen, bool roomy) in ((bool, bool)[])[(true, true), (true, false), (false, true), (false, false)])
+            foreach (Tile origin in spots)
+            {
+                if (seen && def.FootprintAt(origin).Any(IsHidden) || roomy && def.FootprintAt(origin).Any(beside.Contains) || CheckGround(def, origin, moving: null) != Result.OK) continue;
+                TrangThaiCongTrinh building = new(game.IdKe++, defId, origin, demDaQua: def.SoDem);
+                state.CongTrinhList.Add(building);
+                OnChanged(building);
+                return building;
+            }
+        return null;
+    }
+
+    /// <summary>Món đồ thấp đứng ở ô này bị che: nhà hay vách ngay hàng dưới, hoặc tán cây cao ba ô ở hai hàng dưới.</summary>
+    private bool IsHidden(Tile t) => !map.IsWalkable(new Tile(t.X, t.Y + 1))
+        || new TileSize(3, 2).TilesFrom(new Tile(t.X - 1, t.Y + 1)).Any(below => map.Contains(below) && map.ResourceAt(below)?.Di == false);
+
     /// <summary>Người chơi máy đặt móng trên đất riêng. Vật liệu do họ tự trả, và không xét cấp làng.</summary>
     public bool FitsFor(string defId, Tile origin) => CheckGround(Buildable(defId), origin, moving: null) == Result.OK;
 
@@ -125,7 +151,6 @@ internal sealed class BuildingSystem(
     {
         TrangThaiCongTrinh building = state.CongTrinhList.Find(c => c.Id == buildingId && c.Chu == null)
             ?? throw new ArgumentException($"Không có công trình {buildingId}.", nameof(buildingId));
-        Buildable(building.Loai);
-        return building;
+        return data.CanMove(building.Loai) ? building : throw new ArgumentException($"\"{building.Loai}\" không dời được.", nameof(buildingId));
     }
 }

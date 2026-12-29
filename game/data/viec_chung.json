@@ -1,0 +1,11 @@
+[
+  {"id": "den_con_co", "mach": "ngon_den", "can": {"xu": 60, "go": 10, "rom": 20}, "diem": 3},
+  {"id": "o_ga_cham", "mach": "ga_gay_nham", "can": {"xu": 80, "go": 15, "trung": 10}, "diem": 3, "gan": "chuong_ga"},
+  {"id": "gian_dieu", "mach": "dieu_sao", "can": {"xu": 100, "tre": 20}, "diem": 3},
+  {"id": "ban_dai", "mach": "cai_ban_dai", "can": {"xu": 200, "go": 40, "gach": 20}, "diem": 3},
+  {"id": "coc_trau", "mach": "con_muc", "can": {"xu": 200, "go": 10, "rom": 40, "thoc": 20}, "diem": 3, "gan": "chuong_trau"},
+  {"id": "do_cu", "mach": "con_do", "can": {"xu": 300, "go": 40, "tre": 20, "ca_ro": 5}, "diem": 3},
+  {"id": "chan_com", "mach": "phan_com", "can": {"xu": 300, "tre": 30, "gao": 20}, "diem": 3, "gan": "bep_lang"},
+  {"id": "bang_cau_doi", "mach": "cau_doi", "can": {"xu": 400, "go": 20, "gach": 40, "ngoi": 20}, "diem": 3, "gan": "cong_lang"},
+  {"id": "noi_com_chung", "mach": "bua_com", "can": {"xu": 300, "da": 40, "gao": 30}, "diem": 3}
+]

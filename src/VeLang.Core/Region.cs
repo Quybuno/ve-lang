@@ -9,6 +9,7 @@ namespace VeLang.Core;
 internal sealed class Region
 {
     private readonly Hands _player;
+    private readonly ChoreSystem _chores;
 
     public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, CalendarSystem calendar, LevelSystem levels, HelpSystem help, BagSystem bag, IReadOnlyList<Region> all, List<IGameEvent> events)
     {
@@ -22,6 +23,7 @@ internal sealed class Region
         Stock = new VillageStock(data, game, state, all);
         Workshops = new WorkshopSystem(data, state, Map, Storage, Stock, calendar, events);
         ChoreSystem chores = new(data, game, state, Map, Storage, Animals, Workshops);
+        _chores = chores;
         Festivals = new FestivalSystem(data, game, state, Map, time, Storage, Stock, chores, events);
         FriendshipSystem friends = new(data, game, events);
         Requests = new RequestSystem(data, game, state, Map, calendar, Stock, friends, events);
@@ -58,6 +60,12 @@ internal sealed class Region
     public MovementSystem Movement => _player.Movement;
     public ActionSystem Actions => _player.Actions;
     public BuildingSystem Buildings { get; }
+
+    /// <summary>Ruộng của vùng, nhìn từ tay người chơi: gieo được hay không là tùy hạt trong túi họ.</summary>
+    public FieldSystem Fields => _player.Fields;
+
+    /// <summary>Chỗ cả làng hay tụ.</summary>
+    public Tile GatheringPlace => _chores.GatheringPlace;
 
     public Tile? GrowOldest(Func<Tile, bool> isBusy) => _player.Resources.GrowOldest(isBusy);
 

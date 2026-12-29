@@ -555,6 +555,7 @@ public partial class StandingView : Node2D
             Rect2 ground = GroundOf(c);
             if (!seen.Intersects(ground)) continue;
             if (def.TuHop && def.IsFinished(c.DemDaQua)) yield return (FootOf(ground), sizes.TuHop, 1);
+            else if (def.Sang) yield return (ground.GetCenter(), sizes.Hoi, 1);
             else if (def.Cua != null && IsLivedIn(c, def)) yield return (DoorwayRect(def, c.O).GetCenter(), sizes.Nha, 1);
         }
         foreach (Sign sign in _sim.Signs)

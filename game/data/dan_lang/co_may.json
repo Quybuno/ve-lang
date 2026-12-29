@@ -41,6 +41,7 @@
     {"id": "ha_mua_ngo", "khi": {"trong_mua": "ha"}},
     {"id": "thu_lot_o", "khi": {"trong_mua": "thu"}},
     {"id": "dong_bap_cai", "khi": {"trong_mua": "dong"}},
+    {"id": "o_ga_cham", "khi": {"co_cong_trinh": "o_ga_cham"}},
     {"id": "thich_trung"},
     {"id": "trong_ga"},
     {"id": "de_danh_ngo"},

@@ -21,16 +21,18 @@ internal sealed record PlayedDay(int Day, double Minutes, ClockTime BedTime, IRe
 /// Máy chơi thử biết hết dữ liệu, để đo nhịp game. Luôn làm việc gấp nhất trước, hết việc thì đi ngủ, nên nhanh hơn người
 /// thật. Muốn đo chỗ khó hiểu thì dùng <see cref="PersonaPlayer"/>.
 /// </summary>
-internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<string> buildOrder, bool withCompanions = false)
+/// <param name="joinsEvenings">Tối ra nghe chuyện rồi góp phần dư vào việc chung. Người chơi mặc định xong việc là đi ngủ.</param>
+internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<string> buildOrder, bool withCompanions = false, bool joinsEvenings = false)
     : RobotPlayer(data, style.Detour, withCompanions)
 {
     private const string Corn = "ngo", CornSeed = "hat_ngo", CornSeason = "xuan";
-    private const int CornForAnimals = 20, KeepForBuildings = 2;
+    private const int CornForAnimals = 20, KeepForBuildings = 2, AFewGoods = 20;
 
     /// <summary>Câu được chừng này con là nghỉ. Cá không bao giờ hết, câu tới tối thì ngày nào cũng dài như nhau và không đo được gì.</summary>
     private const int FishPerDay = 10;
     private const int TreatsPerTrip = 3, LongWorkLevel = 3;
     private const double ReactSeconds = 0.4;
+    private const int StoriesFrom = 17 * 60 + 30, StoriesTo = 20 * 60;
 
     private readonly HashSet<string> _seen = [], _toldToday = [], _giftedToday = [];
     private readonly List<string> _news = [];
@@ -41,6 +43,10 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     /// <summary>Chỗ kẹt của người chơi máy, và số lần họ làm từng việc.</summary>
     public List<CompanionStuck> Problems { get; } = [];
     public Dictionary<string, int> Did { get; } = [];
+
+    /// <summary>Ngày nào xong việc nào trong sổ, và tổng số việc hôm nay đã làm.</summary>
+    public List<(int Day, string Quest)> Quests { get; } = [];
+    public int TasksDone { get; private set; }
 
     /// <summary>Mọi chuyến dân làng đã gánh xong.</summary>
     public List<HaulDelivered> Hauls { get; } = [];
@@ -60,13 +66,17 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         if (_sim.IsRaining) See("mưa");
         if (_sim.BoatIsHere) News($"thuyền ghé");
         if (_sim.State.Total("thoc") > 0) See("mẻ thóc đầu tiên");
+        if (joinsEvenings)
+        {
+            while (Now.Minutes < StoriesFrom && DoSomething()) Think();
+            Listen();
+        }
         while (Now.Minutes < style.BedHour * 60 && DoSomething()) Think();
 
         if (Hand is { } stuck) News($"đi ngủ mà tay còn ôm {stuck.Mon}");
         Go(Main, HomeDoor());
-        PlayedDay day = new(_sim.State.Ngay, _seconds / 60, Now, [.. _news], Stock());
-        _news.Clear();
         ReadEvents();
+        PlayedDay day = new(_sim.State.Ngay, _seconds / 60, Now, [.. _news], Stock());
         _news.Clear();
         _sim.Execute(new Sleep());
         ReadEvents();
@@ -140,6 +150,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         _toldToday.Add(person.Loai);
         if (!MeetPerson(person.Loai)) return true;
         Read();
+        _sim.Execute(new GreetVillager());
         if (_sim.TalkHere()?.Tool is { } tool && _sim.Execute(new TakeTool(tool)) == Result.OK) See($"được {tool}");
         foreach (LoiNho request in _sim.TalkHere()?.Requests ?? [])
             if (Spare(request.Mon) && _sim.Execute(new HelpRequest(request.Id)) == Result.OK) See($"giúp {request.Id}");
@@ -148,6 +159,36 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         // Chuyện chỉ kể ngày mưa là chuyện mới; các câu khác nhắc việc nên không tính.
         if (_sim.TalkHere()?.Lines[0] is { } line && _data.DanLang[person.Loai].Loi!.First(l => l.Id == line).Khi is { TuNgay: not null, DenNgay: not null } or { TuNgay: not null, Mua: true } or { ThanThiet: not null }) See($"nghe {line}");
         return true;
+    }
+
+    /// <summary>Ra gốc đa hay quán nước ngồi tới khi nghe xong kỳ tối nay, không có ai kể thì tới giờ tan.</summary>
+    private void Listen()
+    {
+        if (Here.VungId != Main && !Go(Main, HomeDoor())) return;
+        while (Now.Minutes < StoriesFrom) Step(default);
+        int heard = _sim.State.ChuyenDaNghe?.Sum(h => h.Ky) ?? 0;
+        while (Now.Minutes < StoriesTo && (_sim.State.ChuyenDaNghe?.Sum(h => h.Ky) ?? 0) == heard)
+        {
+            if (Now.Minutes % 10 == 0 && _sim.WaitingStory?.Speaker is { } teller) MeetPerson(teller);
+            Step(default);
+        }
+        Contribute();
+    }
+
+    /// <summary>Góp mọi thứ còn dư sau khi để dành cho các công trình sắp dựng.</summary>
+    private void Contribute()
+    {
+        foreach (string id in _sim.Quests!.Projects.Where(p => p.IsOpen).Select(p => p.Def.Id).ToArray())
+        {
+            Read();
+            while (_sim.Quests.Projects.Single(p => p.Def.Id == id) is var project
+                && project.Offers.FirstOrDefault(offer => LeftOver(offer.Key, project.Missing[offer.Key]) >= offer.Value) is { Key: { } item })
+                if (_sim.Execute(new Contribute(id, item)) != Result.OK) break;
+        }
+
+        // Còn thiếu chút ít thì góp luôn, không ai để dành từng khúc gỗ mà bỏ dở cái đèn.
+        int LeftOver(string item, int missing) => item == RuleIds.Xu ? _sim.State.Xu - SavingsForBuildings()
+            : _sim.InStock(item) - (missing <= AFewGoods ? 0 : _toBuild.Take(KeepForBuildings).Sum(building => _data.CongTrinh[building].ChiPhi.GetValueOrDefault(item)));
     }
 
     /// <summary>Chỉ góp cho hội phần dư, sau khi để dành cho các công trình sắp dựng.</summary>
@@ -377,6 +418,10 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
             if (e is CompanionStuck stuck) Problems.Add(stuck);
             if (e is CompanionDid { What: ActionDone done }) Did[done.ActionId] = Did.GetValueOrDefault(done.ActionId) + 1;
             if (e is HaulDelivered haul) Hauls.Add(haul);
+            if (e is QuestDone { QuestId: var quest }) { Quests.Add((_sim.State.Ngay, quest)); News($"việc {quest}"); }
+            if (e is StoryHeard { ThreadId: var thread }) News($"nghe {thread}");
+            if (e is DailyTaskDone) TasksDone++;
+            if (e is ProjectFunded { ProjectId: var project }) { Quests.Add((_sim.State.Ngay, $"góp đủ {project}")); News($"góp đủ {project}"); }
             if (e is VillagerArrived { VillagerId: var person }) News($"{person} về");
             if (e is VillageLevelUp { Level: var level }) News($"làng cấp {level}");
             if (e is BuildingChanged { BuildingId: var id } && _sim.State.Vung.SelectMany(Finished).FirstOrDefault(c => c.Id == id) is { } built) News($"xong {built.Loai}");

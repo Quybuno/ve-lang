@@ -197,7 +197,7 @@ public partial class BuildView : Node2D
     }
 
     private TrangThaiCongTrinh? MovableUnderPointer() =>
-        _sim!.Map.BuildingOn(_pointer) is { } building && _data.CanBang.DungDuoc.Contains(building.Loai) ? building : null;
+        _sim!.Map.BuildingOn(_pointer) is { } building && _data.CanMove(building.Loai) ? building : null;
 
     private ICommand GhostCommand()
     {

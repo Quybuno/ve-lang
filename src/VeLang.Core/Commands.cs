@@ -47,6 +47,13 @@ public sealed record GiveGift(string ItemId) : ICommand;
 /// <param name="GiftId">Id trong <c>gop</c> của hội đó.</param>
 public sealed record GiveToFestival(string GiftId) : ICommand;
 
+/// <summary>Đang đứng trước một người: hỏi thăm. Khung trò chuyện mở ra là đã hỏi thăm.</summary>
+public sealed record GreetVillager : ICommand;
+
+/// <summary>Góp một thứ cho việc chung, đứng ở đâu cũng góp được. Góp hết phần dư mà việc còn cần, riêng xu thì góp từng lô.</summary>
+/// <param name="ItemId">Món hàng, hoặc <see cref="RuleIds.Xu"/>.</param>
+public sealed record Contribute(string ProjectId, string ItemId) : ICommand;
+
 /// <summary>Đặt tên cho một con vật ở vùng này.</summary>
 public sealed record NameAnimal(int AnimalId, string Name) : ICommand;
 
@@ -76,7 +83,7 @@ public sealed record OpenGift(QuaTham Gift) : ICommand;
 /// <param name="Origin">Ô trên trái của nền.</param>
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;
 
-/// <summary>Chỉ dời được công trình có trong <c>dung_duoc</c>.</summary>
+/// <summary>Chỉ dời được công trình có trong <c>dung_duoc</c> và món đồ của việc chung.</summary>
 public sealed record MoveBuilding(int BuildingId, Tile Origin) : ICommand;
 
 public enum Result
@@ -183,6 +190,33 @@ public sealed record NeighborWillCall(string VillagerId) : IGameEvent;
 /// <summary>Một người vừa thân với người chơi hơn một mức.</summary>
 /// <param name="Level">Mức mới, đếm từ 1.</param>
 public sealed record FriendshipRaised(string VillagerId, int Level) : IGameEvent;
+
+/// <summary>Vừa hỏi thăm một người, lần đầu trong ngày.</summary>
+public sealed record VillagerGreeted(string VillagerId) : IGameEvent;
+
+/// <summary>Người chơi vừa bán một lô hàng.</summary>
+public sealed record GoodsSold(string ItemId, int Amount, int Earned) : IGameEvent;
+
+/// <summary>Vừa xong một việc trong sổ, việc đầu tiên hoặc việc của làng.</summary>
+public sealed record QuestDone(string QuestId) : IGameEvent;
+
+/// <summary>Xong hết các việc đầu tiên, từ đây sổ có đủ mọi phần.</summary>
+public sealed record FirstStepsDone : IGameEvent;
+
+/// <summary>Vừa xong một việc hôm nay.</summary>
+public sealed record DailyTaskDone(string TaskId) : IGameEvent;
+
+/// <summary>Nghe trọn mạch chuyện, làng có thêm một việc chung.</summary>
+public sealed record ProjectOpened(string ProjectId) : IGameEvent;
+
+/// <summary>Người chơi vừa góp một thứ cho việc chung.</summary>
+public sealed record ProjectHelped(string ProjectId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Việc chung vừa góp đủ, sáng mai món đồ có mặt trong làng.</summary>
+public sealed record ProjectFunded(string ProjectId) : IGameEvent;
+
+/// <summary>Sáng nay món đồ của việc chung đã đứng trong làng.</summary>
+public sealed record ProjectBuilt(string ProjectId, int BuildingId) : IGameEvent;
 
 /// <summary>Vừa vuốt ve một con vật.</summary>
 public sealed record AnimalPetted(int Id) : IGameEvent;

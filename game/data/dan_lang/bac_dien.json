@@ -42,6 +42,8 @@
     {"id": "ha_nang", "khi": {"trong_mua": "ha"}},
     {"id": "thu_trong_bi", "khi": {"trong_mua": "thu"}},
     {"id": "dong_tuoi_rau", "khi": {"trong_mua": "dong"}},
+    {"id": "coc_trau", "khi": {"co_cong_trinh": "coc_trau"}},
+    {"id": "noi_com_chung", "khi": {"co_cong_trinh": "noi_com_chung"}},
     {"id": "tuoi_ho"},
     {"id": "thich_dua"},
     {"id": "gat_ho"},

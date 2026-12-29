@@ -21,6 +21,7 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
 
     public void Open(Conversation talk)
     {
+        execute(new GreetVillager());
         if (talk.Tool is { } tool && execute(new TakeTool(tool)) == Result.OK) _text = display.Chu[$"tang.{talk.VillagerId}.{tool}"];
         else SayNext(talk);
         _unlocked = null;

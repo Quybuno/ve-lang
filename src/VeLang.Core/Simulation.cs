@@ -107,6 +107,12 @@ public interface ISimulation
     /// <summary>Những lời nhờ đang dán trong làng mà chưa ai giúp.</summary>
     IReadOnlyList<LoiNho> Requests { get; }
 
+    /// <summary>Sổ việc của làng mình. Null khi đang ở làng bạn, hoặc bản game này không có sổ.</summary>
+    QuestBook? Quests { get; }
+
+    /// <summary>Ô người mới cần tới để làm việc đang chỉ dẫn, ở vùng đang đứng. Null khi không có gì để chỉ.</summary>
+    Tile? GuideTile { get; }
+
     /// <summary>Người này đang dự hội.</summary>
     bool IsCelebrating(TrangThaiDanLang villager);
 
@@ -173,6 +179,7 @@ public sealed class Simulation : ISimulation
     private readonly HelpSystem _help;
     private readonly FriendshipSystem _friends;
     private readonly CompanionPlans _plans;
+    private readonly QuestSystem _quests;
     private readonly List<Region> _regions = [];
     private readonly List<CompanionSystem> _companions = [];
     private readonly List<IGameEvent> _events = [];
@@ -197,6 +204,8 @@ public sealed class Simulation : ISimulation
         AddNewRegions();
         foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _calendar, _levels, _help, _bag, _regions, _events));
         _here = PlayerRegion();
+        _quests = new QuestSystem(data, state, _calendar, _levels, _friends, _regions, () => FindHome() is var (yard, house) ? (_regions.First(r => r.State == yard), _data.CongTrinh[house.Loai].DoorAt(house.O)) : default, _events);
+        _quests.Open();
         AddCompanions(withCompanions);
         _announcedLevel = Level;
     }
@@ -258,6 +267,7 @@ public sealed class Simulation : ISimulation
         foreach (CompanionSystem companion in _companions) companion.Step();
         // Bình thường làng chỉ lên cấp qua đêm, nhưng người giúp đóng xong nhà ngay trong ngày thì phải mừng ngay lúc ấy.
         if (_events.Any(e => e is CompanionFinished { Owner: null })) AnnounceLevelUp();
+        if (Visiting == null) _quests.Observe();
         if (_companions.Count > 0 && !_time.DayIsOver && State.BuocTrongNgay % (int)(_data.BanChoi.GiayMocLai * _data.CanBang.BuocMoiGiay) == 0) GrowBack();
     }
 
@@ -296,6 +306,8 @@ public sealed class Simulation : ISimulation
         GiveRelic c => _here.Actions.CheckGive(c.ItemId),
         GiveGift c => _here.Actions.CheckGift(c.ItemId),
         HelpRequest c => _here.Actions.CheckHelp(c.RequestId),
+        GreetVillager => TalkHere() != null ? Result.OK : Result.KHONG_CO_GI,
+        Contribute c => _quests.CheckContribute(c.ProjectId, c.ItemId),
         GiveToFestival c => _here.Actions.IsBusy ? Result.DANG_BAN : OfferedGift(c.GiftId) is { } gift ? _here.Festivals.CheckGift(gift) : Result.KHONG_CO_GI,
         NameAnimal c => _here.Animals.CheckName(c.AnimalId, c.Name),
         TakeTool c => _here.Actions.CheckTakeTool(c.ToolId),
@@ -329,6 +341,8 @@ public sealed class Simulation : ISimulation
             case GiveRelic c: _here.Actions.Give(c.ItemId); break;
             case GiveGift c: _here.Actions.Gift(c.ItemId); break;
             case HelpRequest c: _here.Actions.Help(c.RequestId); break;
+            case GreetVillager: _quests.Greet(TalkHere()!.VillagerId); break;
+            case Contribute c: _quests.Contribute(c.ProjectId, c.ItemId); break;
             case GiveToFestival c: _here.Festivals.Give(OfferedGift(c.GiftId)!); break;
             case NameAnimal c: _here.Animals.Name(c.AnimalId, c.Name); break;
             case TakeTool c: _here.Actions.TakeTool(c.ToolId); break;
@@ -350,6 +364,7 @@ public sealed class Simulation : ISimulation
             default: SleepUntilMorning(); break;
         }
         if (command is PlaceBuilding or MoveBuilding) MakeWayIn(_here);
+        _quests.Observe();
         return result;
     }
 
@@ -405,6 +420,10 @@ public sealed class Simulation : ISimulation
 
     public IReadOnlyList<LoiNho> Requests => _here.Requests.Open;
 
+    public QuestBook? Quests => Visiting == null ? _quests.View : null;
+
+    public Tile? GuideTile => Visiting == null ? _quests.Guide(_here) : null;
+
     public bool IsCelebrating(TrangThaiDanLang villager) => _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.IsCelebrating(villager);
 
     public Tile RestingSeat(TrangThaiDanLang villager) => _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.RestingSeat(villager);
@@ -432,6 +451,7 @@ public sealed class Simulation : ISimulation
     {
         IGameEvent[] events = [.. _events];
         _events.Clear();
+        _quests.Forget();
         return events;
     }
 
@@ -562,6 +582,7 @@ public sealed class Simulation : ISimulation
             region.Requests.Morning();
             region.SharedHarvest.Morning();
         }
+        _quests.Morning();
         GatherCompanions();
         foreach (TrangThaiCongTrinh c in unfinished.Where(IsFinished)) _events.Add(new CompanionFinished(c.Chu!, c.Id, c.Loai, c.Chu, Helpers: [c.Chu!]));
         AnnounceLevelUp();
