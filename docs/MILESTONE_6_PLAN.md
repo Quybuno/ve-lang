@@ -55,16 +55,18 @@ Bước 5 tới 8 (làng tự sống, Phố chợ, Rừng già, vùng xa) chưa 
 - Kiểm thử: bụng vơi đúng số phút, ngủ sớm không đói thêm; đói thì đi và làm chậm đúng hệ số; hết sức thì từ chối việc nặng mà vẫn làm được việc nhẹ; đứng nghỉ thì làm lại được; món nào trừ đúng nguyên liệu; không bao giờ kẹt vì hết đồ ăn; không có `sinh_ton` thì mọi thứ y như cũ; bảo toàn hàng và lưu rồi nạp vẫn đúng.
 - Máy chơi một năm vẫn đi hết nội dung, và nhịp các ngày đầu không chậm hơn trước quá một phần mười.
 
+**Đo được (29/12/2026):** các ngày đầu như cũ; đình làng xong ngày 59 thay vì 51, nên bài chơi trọn năm cho tới hết bốn ngày đầu xuân năm sau. Để được vậy, món ăn no gấp đôi số khởi điểm và không tốn củi. `[tạm]`
+
 ## 3. Bước 2 tới 4
 
 Luật chi tiết viết vào đây ngay trước khi làm từng bước, sau khi có phản hồi của bước trước.
 
 ## 4. Đầu việc
 
-- [ ] **M6-T1.** Bụng, sức, bữa ăn trong lõi, bản lưu 16, kiểm thử.
-- [ ] **M6-T2.** Bếp lửa, sáu món, bà Tơ mời, rau dại ở Bãi sông, việc đầu tiên "nấu một bữa".
-- [ ] **M6-T3.** Màn hình, hình, tiếng, chữ.
-- [ ] **M6-T4.** Đo lại nhịp, đóng bản chơi bước 1.
+- [x] **M6-T1.** Bụng, sức, bữa ăn trong lõi, bản lưu 16, kiểm thử.
+- [x] **M6-T2.** Bếp lửa, sáu món, bà Tơ mời, rau dại ở Bãi sông, việc đầu tiên "nấu một bữa".
+- [x] **M6-T3.** Màn hình, hình, tiếng, chữ.
+- [x] **M6-T4.** Đo lại nhịp, đóng bản chơi bước 1.
 - [ ] **M6-T5.** Bước 2: một làng chung.
 - [ ] **M6-T6.** Bước 3: nhà mình.
 - [ ] **M6-T7.** Bước 4: săn và hái ở Đồi tre.
