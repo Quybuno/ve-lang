@@ -310,4 +310,4 @@ Thuyền mua thịt 4 xu, da 6 xu, măng 2, nấm 3, lá thuốc 2.
 - [x] **M6-T6b.** Trong nhà: vùng riêng, ra vào, đồ đạc và việc của từng món, hàng xóm qua hiên.
 - [x] **M6-T6c.** Màn hình: bảng Nhà mình, cảnh trong nhà, hình ghép theo gian, việc đầu tiên trong sổ.
 - [x] **M6-T6d.** Đo nhịp, đóng bản chơi bước 3.
-- [ ] **M6-T7.** Bước 4: săn và hái ở Đồi tre. T7a: luật trong lõi. T7b: màn hình, hình thú và bẫy, việc trong sổ. T7c: đo nhịp, mở game, gửi bản chơi.
+- [x] **M6-T7.** Bước 4: săn và hái ở Đồi tre. T7a: luật trong lõi. T7b: màn hình, hình thú và bẫy, việc trong sổ. T7c: đo nhịp, mở game, gửi bản chơi.
