@@ -28,6 +28,7 @@ internal sealed class Region
         FriendshipSystem friends = new(data, game, events);
         Requests = new RequestSystem(data, game, state, Map, calendar, Stock, friends, events);
         Conditions = new ConditionSystem(data, game, state, calendar, friends, Festivals);
+        Signs = new SignSystem(data, game, state, calendar, Conditions);
         FieldSystem fields = new(data, game.NguoiChoi, state, Map, Storage, bag, calendar);
         FarmhandSystem farm = new(data, game, state, Map, fields);
         SharedHarvest = new SharedHarvestSystem(data, game, state, time, calendar, fields, farm, chores, Stock, Festivals, friends, events);
@@ -52,6 +53,8 @@ internal sealed class Region
     public ConditionSystem Conditions { get; }
     public SharedHarvestSystem SharedHarvest { get; }
     public StorySystem Stories { get; }
+
+    public SignSystem Signs { get; }
 
     // Ba hệ thống dưới đây làm theo lệnh của người chơi, nên chỉ dùng ở vùng người chơi đang đứng.
     public MovementSystem Movement => _player.Movement;

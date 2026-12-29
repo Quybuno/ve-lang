@@ -234,6 +234,8 @@ public partial class StandingView : Node2D
         AddFlowers(standing);
         AddKeepsakes(standing);
         AddRequestBoard(standing);
+        AddSigns(standing);
+        AddLetters(standing);
         AddFestival(standing);
         foreach (TrangThaiDanLang v in _sim.Region.DanLang)
             if (!_sim.IsHome(v)) AddVillager(standing, v);
@@ -425,6 +427,34 @@ public partial class StandingView : Node2D
         standing.Add((foot.Y, () => DrawShelf(foot, given)));
     }
 
+    /// <summary>Dấu lạ nào có hình thì vẽ cả ngày, đèn chỉ cháy đúng giờ. Dấu chỉ có tiếng thì không có gì để vẽ.</summary>
+    private void AddSigns(List<(float, Action)> standing)
+    {
+        foreach (Sign sign in _sim!.Signs)
+        {
+            Vector2 foot = new Vector2(sign.Tile.X + 0.5f, sign.Tile.Y + 1) * WorldView.TilePx;
+            Texture2D? picture = _pictures.Find($"dau.{sign.ThreadId}");
+            if (picture != null) standing.Add((foot.Y, () => Pictures.DrawStanding(this, picture, foot, Colors.White)));
+            if (sign.Lit) standing.Add((foot.Y, () => DrawGlow(picture == null ? foot : foot - new Vector2(0, picture.GetHeight() * 0.6f), 5, sign.Tile.X)));
+        }
+    }
+
+    /// <summary>Mảnh giấy cài ở cửa căn nhà chưa có ai về.</summary>
+    private void AddLetters(List<(float, Action)> standing)
+    {
+        foreach (TrangThaiCongTrinh c in _sim!.Region.CongTrinh)
+        {
+            if (_data.CongTrinh[c.Loai] is not { Nguoi: not null, Cua: not null } def || _sim.LetterAt(c.Id) == null) continue;
+            Rect2 door = DoorwayRect(def, c.O);
+            Vector2 foot = new Vector2(door.GetCenter().X, door.GetCenter().Y + 3).Round();
+            standing.Add((GroundOf(c).End.Y + 0.5f, () =>
+            {
+                if (_pictures.Find("giay_nhan") is { } note) Pictures.DrawStanding(this, note, foot, Colors.White);
+                else DrawRect(new Rect2(foot - new Vector2(3, 6), 6, 6), Color("manh_giay"));
+            }));
+        }
+    }
+
     /// <summary>Tấm bảng cạnh quán, bao nhiêu lời nhờ thì bấy nhiêu mảnh giấy, tới lúc kín bảng thì thôi.</summary>
     private void AddRequestBoard(List<(float, Action)> standing)
     {
@@ -528,6 +558,8 @@ public partial class StandingView : Node2D
             else if (def.Sang) yield return (ground.GetCenter(), sizes.Hoi, 1);
             else if (def.Cua != null && IsLivedIn(c, def)) yield return (DoorwayRect(def, c.O).GetCenter(), sizes.Nha, 1);
         }
+        foreach (Sign sign in _sim.Signs)
+            if (sign.Lit) yield return (CenterOf(sign.Tile), sizes.Hoi, 1);
         if (_sim.Festival is not { } festival) yield break;
         foreach (ThingOnShow thing in festival.Things)
             if (thing.Def.Sang) yield return (CenterOf(thing.Tile), thing.Def.Tren ? sizes.Hoi / 2 : sizes.Hoi, 1);

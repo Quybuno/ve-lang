@@ -361,7 +361,21 @@ public sealed record ChamCay(string Viec, int TuDem, int DenDem, IReadOnlyDictio
 
 /// <summary>Một mạch chuyện của dân làng, kể nối kỳ mỗi tối một kỳ lúc tụ họp. Người chơi không tới nghe thì kỳ sau vẫn chờ đó.</summary>
 /// <param name="Khi">Điều kiện để mở mạch, xét với người nói đầu tiên của kỳ.</param>
-public sealed record MachChuyen(string Id, IReadOnlyList<KyChuyen> Ky, KhiNao? Khi = null) : IDefinition;
+/// <param name="Dau">Dấu lạ thấy được trong làng từ trước khi có người kể.</param>
+public sealed record MachChuyen(string Id, IReadOnlyList<KyChuyen> Ky, KhiNao? Khi = null, DauLa? Dau = null) : IDefinition;
+
+/// <summary>
+/// Dấu lạ của một mạch chuyện: một ngọn đèn, một tiếng động có thật ở một chỗ, mà chưa ai nói vì sao. Người chơi gặp nó trước, nghe chuyện sau.
+/// Hình là <c>dau.&lt;id mạch&gt;.png</c>, tiếng khai ở <c>tieng.json</c>, câu hiện ra khi tới gần là <c>dau.&lt;id mạch&gt;</c>.
+/// </summary>
+/// <param name="Khi">Có từ lúc nào. Không ghi thì có từ đầu ván.</param>
+/// <param name="Tu">Trong ngày thì từ giờ này; ngoài giờ thì đèn tắt, tiếng im.</param>
+/// <param name="Den">Không tính đúng giờ này, trừ 24:00 vì đồng hồ dừng ở đó.</param>
+/// <param name="KhongMua">Trời mưa thì thôi.</param>
+/// <param name="HetKy">Nghe xong kỳ này thì hết dấu. Không ghi thì còn mãi.</param>
+/// <param name="CongTrinh">Dấu nằm ở cửa loại công trình này. Không ghi thì chỗ nằm ghi trong bản đồ, khóa <c>dau</c>.</param>
+/// <param name="Sang">Tỏa sáng như một ngọn đèn.</param>
+public sealed record DauLa(KhiNao? Khi = null, ClockTime? Tu = null, ClockTime? Den = null, bool KhongMua = false, int? HetKy = null, string? CongTrinh = null, bool Sang = false);
 
 /// <param name="Noi">Ai nói từng câu, theo thứ tự. Lời nằm ở <c>mach.&lt;id&gt;.&lt;kỳ&gt;</c>, các câu cách nhau bằng dấu <c>|</c>.</param>
 /// <param name="Khi">Như <see cref="MachChuyen.Khi"/>, riêng cho kỳ này.</param>
@@ -574,6 +588,9 @@ public sealed record BanDo(
     /// <summary>Các nền nhà hoang có từ đầu. Chưa dọn xong thì chặn đường và không dựng nhà lên được.</summary>
     public IReadOnlyList<NenCoSan> NenHoang { get; init; } = [];
 
+    /// <summary>Chỗ nằm của những dấu lạ trong vùng này, xem <see cref="DauLa"/>.</summary>
+    public IReadOnlyList<DauCoSan> Dau { get; init; } = [];
+
     /// <summary>Chỗ nghỉ riêng của từng người. Ai không có ở đây thì nghỉ ở <see cref="DiemNghi"/>.</summary>
     public IReadOnlyDictionary<string, Tile> ChoNghi { get; init; } = new Dictionary<string, Tile>();
 
@@ -583,6 +600,9 @@ public sealed record BanDo(
     /// <summary>Vùng này có cho đặt công trình mới hay không.</summary>
     public bool DungNha { get; init; } = true;
 }
+
+/// <param name="Mach">Dấu của mạch chuyện nào.</param>
+public sealed record DauCoSan(string Mach, Tile O);
 
 /// <param name="DoCu">Món đồ cũ lộ ra khi dọn xong lớp cuối.</param>
 public sealed record NenCoSan(string Loai, Tile O, string DoCu);

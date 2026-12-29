@@ -603,8 +603,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
     }
 
-    /// <param name="person">Người nói câu ấy.</param>
-    private void CheckKhi(KhiNao when, DanLang person, string file, string key)
+    /// <param name="person">Người nói câu ấy, null khi không của riêng ai.</param>
+    private void CheckKhi(KhiNao when, DanLang? person, string file, string key)
     {
         Check(when != new KhiNao(), file, key, "Không có điều kiện nào thì bỏ hẳn khóa khi.");
         Check(when.TuNgay is null or > 0 && when.DenNgay is null or > 0 && !(when.TuNgay > when.DenNgay), file, key, "Ngày phải từ 1, và tu_ngay không sau den_ngay.");
@@ -615,17 +615,38 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         if (when.CoNguoi is { } here) Exists(data.DanLang, here, file, $"{key}.co_nguoi", "dân làng");
         if (when.ChuaCoNguoi is { } absent) Exists(data.DanLang, absent, file, $"{key}.chua_co_nguoi", "dân làng");
         Check(when.ThanThiet is null || when.ThanThiet >= 1 && when.ThanThiet <= data.CanBang.ThanThiet.Muc.Count, file, $"{key}.than_thiet", $"Phải từ 1 tới {data.CanBang.ThanThiet.Muc.Count}.");
-        Check(!when.GanThuThich || person.ThichGan != null, file, $"{key}.gan_thu_thich", "Người này chưa có thich_gan.");
+        Check(!when.GanThuThich || person?.ThichGan != null, file, $"{key}.gan_thu_thich", "Người này chưa có thich_gan.");
         if (when.Hoi is { } today) Exists(data.NgayHoi, today, file, $"{key}.hoi", "ngày hội");
         if (when.TruocHoi is { } tomorrow) Exists(data.NgayHoi, tomorrow, file, $"{key}.truoc_hoi", "ngày hội");
         if (when.DaTrao is { } given)
             Check(data.DanLang.Values.Any(d => d.NhanDoCu?.Contains(given) == true), file, $"{key}.da_trao", $"Không ai nhận \"{given}\".");
     }
 
+    /// <summary>Dấu lạ phải có đúng một chỗ nằm: cửa một loại công trình, hoặc một ô ghi trong bản đồ.</summary>
+    private void CheckDau(DauLa sign, Source<MachChuyen> s)
+    {
+        string key = s.Key("dau");
+        if (sign.Khi is { } when)
+        {
+            CheckKhi(when, person: null, s.File, $"{key}.khi");
+            Check(when.ThanThiet == null, s.File, $"{key}.khi.than_thiet", "Dấu lạ không của riêng ai nên không xét thân thiết.");
+        }
+        Check(!(sign.Tu >= sign.Den), s.File, $"{key}.den", "Phải sau giờ bắt đầu.");
+        Check(sign.HetKy is null || sign.HetKy >= 1 && sign.HetKy <= s.Def.Ky.Count, s.File, $"{key}.het_ky", $"Phải từ 1 tới {s.Def.Ky.Count}.");
+        BanDo[] maps = [.. data.BanDo.Values.Where(m => m.Dau.Any(placed => placed.Mach == s.Def.Id))];
+        if (sign.CongTrinh is { } kind)
+        {
+            Exists(data.CongTrinh, kind, s.File, $"{key}.cong_trinh", "công trình");
+            Check(maps.Length == 0, s.File, $"{key}.cong_trinh", "Đã ghi công trình thì đừng ghi chỗ nằm trong bản đồ.");
+        }
+        else Check(maps.Length > 0, s.File, key, "Chưa bản đồ nào ghi chỗ nằm của dấu này.");
+    }
+
     private void CheckMachChuyen()
     {
         foreach (Source<MachChuyen> s in sources.MachChuyen)
         {
+            if (s.Def.Dau is { } sign) CheckDau(sign, s);
             Check(data.CanBang.KeChuyen != null, GameData.CanBangFile, "ke_chuyen", "Có chuyện thì phải có nhịp kể.");
             Check(s.Def.Ky.Count > 0, s.File, s.Key("ky"), "Phải có ít nhất một kỳ.");
             for (int i = 0; i < s.Def.Ky.Count; i++)
@@ -799,6 +820,14 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 Check(occupied.Add(t), s.File, $"{key}.o", $"Ô [{t.X}, {t.Y}] đã có thứ khác.");
             }
             ruins.Add(([.. ground.SelectMany(Paths.Neighbors)], $"{key}.o"));
+        }
+
+        for (int i = 0; i < map.Dau.Count; i++)
+        {
+            (string thread, Tile at) = map.Dau[i];
+            if (Exists(data.MachChuyen, thread, s.File, $"dau[{i}].mach", "mạch chuyện")) Check(data.MachChuyen[thread].Dau != null, s.File, $"dau[{i}].mach", $"Mạch \"{thread}\" không có dấu lạ.");
+            Check(map.Dau.Take(i).All(other => other.Mach != thread), s.File, $"dau[{i}].mach", $"Dấu của \"{thread}\" đã có chỗ rồi.");
+            Check(InMap(at) && !occupied.Contains(at), s.File, $"dau[{i}].o", $"Ô [{at.X}, {at.Y}] nằm ngoài bản đồ hoặc đã có thứ khác.");
         }
 
         for (int i = 0; i < map.LoiDi.Count; i++)

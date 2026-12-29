@@ -48,7 +48,7 @@ public partial class BuildView : Node2D
     private CongTrinh? _shown;
     private int _shownNights;
     private Tile _shownAt;
-    private bool _good;
+    private bool _good, _locked;
     private string _status = "";
 
     public bool Active => Visible;
@@ -211,6 +211,7 @@ public partial class BuildView : Node2D
         _standing.LiftedId = _moving?.Id;
         QueueRedraw();
         _shown = null;
+        _locked = false;
         _panel.HideInfo();
         if (!Active || _justPlaced) return;
 
@@ -226,7 +227,9 @@ public partial class BuildView : Node2D
             _shownAt = new Tile(_pointer.X - _grab.X, _pointer.Y - _grab.Y);
             Result result = _sim!.Check(GhostCommand());
             _good = result == Result.OK;
-            _status = result != Result.OK ? _display.Text($"loi.{result}", ("mon", _display.Goods(_sim.Missing(_shown.Id))), ("ten", _display.Chu[$"cap_lang.{_data.CapLang[_shown.CapLang - 1].Id}"])) + SourcesText(result)
+            _locked = _moving == null && _shown.CapLang > _sim.Level;
+            _status = _locked ? _display.HowToUnlock(_shown, _data, _sim)
+                : result != Result.OK ? _display.Text($"loi.{result}", ("mon", _display.Goods(_sim.Missing(_shown.Id))), ("ten", _display.Chu[$"cap_lang.{_data.CapLang[_shown.CapLang - 1].Id}"])) + SourcesText(result)
                 : _moving != null ? _display.Text("dung.doi")
                 : _sim.NightsToBuild(_shown.Id) is var nights && nights < _shown.SoDem ? _display.Text("dung.so_dem_giup", ("dem", nights))
                 : _display.Text("dung.so_dem", ("dem", nights));
@@ -238,7 +241,7 @@ public partial class BuildView : Node2D
     private string SourcesText(Result result) =>
         result == Result.THIEU_VAT_LIEU ? string.Concat(_sim!.Missing(_shown!.Id).Keys.Select(item => "\n" + _display.Chu[$"nguon.{item}"])) : "";
 
-    private void PlaceInfo() => _panel.ShowInfo(_shown!, _status, _good, GetViewport().GetCanvasTransform() * WorldView.GroundRect(_shown!, _shownAt));
+    private void PlaceInfo() => _panel.ShowInfo(_shown!, _status, _good, _locked, GetViewport().GetCanvasTransform() * WorldView.GroundRect(_shown!, _shownAt));
 
     public override void _Process(double delta)
     {
@@ -276,7 +279,7 @@ public partial class BuildView : Node2D
         Color tint = new(_display.MauTam[_good ? "bong_duoc" : "bong_hong"]);
         Texture2D? picture = _pictures.Find($"{_shown.Id}.{_shown.Hinh[_shownNights]}");
         if (picture == null || Pictures.IsJoined(picture)) DrawRect(ground, new Color(tint, 0.45f));
-        else Pictures.DrawStanding(this, picture, new Vector2(ground.GetCenter().X, ground.End.Y), new Color(tint, 0.8f));
+        else Pictures.DrawStanding(this, picture, new Vector2(ground.GetCenter().X, ground.End.Y), new Color(_locked ? BuildPanel.Silhouette : tint, 0.8f));
         foreach (Tile t in _shown.FootprintAt(_shownAt).Union([_shown.AccessAt(_shownAt)]))
         {
             Rect2 cell = new(t.X * WorldView.TilePx, t.Y * WorldView.TilePx, WorldView.TilePx, WorldView.TilePx);

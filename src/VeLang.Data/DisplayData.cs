@@ -26,7 +26,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         "tham.gui_lang", "tham.mo_tep", "tham.ve", "tham.hoi_qua", "tham.ghi_chu_qua", "tham.kho_rong", "tham.loai_tep", "tham.ten_tep_lang", "tham.ten_tep_qua", "tham.dang_tham", "tham.chao",
         "tin.da_gui_lang", "tin.da_goi_qua", "tin.nhan_qua", "tin.tep_hong", "tin.tep_moi_hon", "tin.tep_loi", "hud.phim_tham",
         "am.tieu_de", "am.nhac", "am.nen", "am.dong",
-        "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi",
+        "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi", "dung.cap", "dung.mo_cap_ke", "dung.mo_cap_xa", "nhan.giay", "nhan.con_cho", "nhan.sap_ve",
         "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha", "muc_tieu.len_cap", "muc_tieu.ho",
         "chieu_lai.nhan", "hud.xa_kho", "kho.de_danh", "kho.ghi_chu", "thuyen.de_danh",
     ];
@@ -88,6 +88,9 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.NgayHoi.Values.SelectMany(f => f.Ngay == null ? (string[])[$"reo.{f.Id}"] : [$"tin.truoc_hoi.{f.Id}", $"tin.ngay_hoi.{f.Id}", $"reo.{f.Id}"]),
             .. data.CanBang.DoiCong == null ? [] : (string[])[$"viec.{RuleIds.MoiCom}", RuleIds.GatChung, "tin.gat_chung", "tin.gat_xong", "tin.com_toi_nay", "tin.com_toi_mai", "loi.THIEU_COM"],
             .. data.MachChuyen.Values.SelectMany(m => m.Ky.Select((_, i) => $"mach.{m.Id}.{i + 1}").Prepend($"mach.{m.Id}")),
+            .. data.MachChuyen.Values.Where(m => m.Dau != null).Select(m => $"dau.{m.Id}"),
+            .. data.CanBang.DungDuoc.Where(id => data.CongTrinh[id].CapLang > 1).Select(id => $"goi.{id}"),
+            .. data.DanLang.Values.Where(d => d.VeKhi is { OCung: null }).Select(d => $"nhan.{d.Id}"),
             .. data.MachChuyen.Count == 0 ? [] : (string[])["mach.moi", "mach.cho", "tin.nghe_xong_mach"],
             .. data.LoiNho.Keys.SelectMany(id => (string[])[$"loi_nho.{id}", $"giup_xong.{id}"]),
             .. data.CanBang.SoViec == null ? [] : (string[])["so.tieu_de", "so.dau_tien", "so.hom_nay", "so.cua_lang", "so.viec_chung", "so.loi_nho", "so.mai_co", "so.chua_co_viec_chung", "so.nghe_duoc", "so.con_thieu", "so.gop",

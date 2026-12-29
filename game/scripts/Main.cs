@@ -41,6 +41,7 @@ public partial class Main : Node2D
     private ChoicePanel _choice = null!;
     private TalkMenu _talk = null!;
     private SoundPlayer _sound = null!;
+    private SignWatch? _signs;
     private VolumePanel _volume = null!;
     private LookPanel _look = null!;
     private FriendFiles _files = null!;
@@ -133,6 +134,7 @@ public partial class Main : Node2D
         Volumes.Load();
         _sound = GetNode<SoundPlayer>("Sound");
         _sound.Setup(data, sounds, _sim);
+        _signs = new SignWatch(data, _display, _sim, _hud);
         _standing.Struck += _sound.PlayWork;
         _volume = GetNode<VolumePanel>("Hud/Volume");
         _volume.Setup(_display, () => _sound.Play(SoundData.Nut));
@@ -317,6 +319,7 @@ public partial class Main : Node2D
         _motion.OnStepped();
         _fishing.OnStepped();
         _sound.OnStepped();
+        _signs!.OnStepped();
         _chat.OnStepped(1.0 / _data.CanBang.BuocMoiGiay);
         _tags?.OnStepped();
         _log?.OnStepped();
@@ -369,7 +372,7 @@ public partial class Main : Node2D
     private bool Work()
     {
         Result result = Execute(new Interact());
-        if (result == Result.KHONG_CO_GI && _sim!.LookingAt() is { } sight) _hud.ShowSight(sight);
+        if (result == Result.KHONG_CO_GI && !_signs!.ReadAgain() && _sim!.LookingAt() is { } sight) _hud.ShowSight(sight);
         return !_hud.ShowResult(result);
     }
 
