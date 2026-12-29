@@ -48,7 +48,10 @@ public sealed record SoundData(IReadOnlyDictionary<string, Tieng> Tieng, IReadOn
             CheckRange($"diem[{i}].cach", call.Cach);
             CheckTime($"diem[{i}]", call.Khi);
             if (call.Gan is not { } near) continue;
-            if (!data.VatNuoi.ContainsKey(near.VatNuoi)) Add($"diem[{i}].gan.vat_nuoi", $"Không có vật nuôi \"{near.VatNuoi}\".");
+            if (((string?[])[near.VatNuoi, near.Dau, near.LoiDi]).Count(kind => kind != null) != 1) Add($"diem[{i}].gan", "Ghi đúng một trong vat_nuoi, dau, loi_di.");
+            if (near.VatNuoi is { } animal && !data.VatNuoi.ContainsKey(animal)) Add($"diem[{i}].gan.vat_nuoi", $"Không có vật nuôi \"{animal}\".");
+            if (near.Dau is { } sign && data.MachChuyen.GetValueOrDefault(sign)?.Dau == null) Add($"diem[{i}].gan.dau", $"Mạch chuyện \"{sign}\" không có dấu lạ.");
+            if (near.LoiDi is { } way && !regions.Contains(way)) Add($"diem[{i}].gan.loi_di", $"Không có vùng \"{way}\".");
             if (near.Tam <= 0) Add($"diem[{i}].gan.tam", "Phải lớn hơn 0.");
         }
         CheckRange("nhac.nghi", sounds.Nhac.Nghi);
@@ -96,10 +99,14 @@ public sealed record TiengNen(string Tep, double Am, KhiPhat? Khi = null);
 
 /// <param name="Cach">Nghỉ từ mấy tới mấy giây giữa hai lần.</param>
 /// <param name="Gan">Chỉ nghe thấy khi đứng gần, càng xa càng nhỏ.</param>
-public sealed record TiengDiem(IReadOnlyList<string> Tep, double Am, IReadOnlyList<double> Cach, KhiPhat? Khi = null, GanVatNuoi? Gan = null);
+public sealed record TiengDiem(IReadOnlyList<string> Tep, double Am, IReadOnlyList<double> Cach, KhiPhat? Khi = null, GanCho? Gan = null);
 
+/// <summary>Tiếng phát ra từ đâu, ghi đúng một nơi.</summary>
 /// <param name="Tam">Số ô, xa hơn thì không nghe thấy.</param>
-public sealed record GanVatNuoi(string VatNuoi, double Tam);
+/// <param name="VatNuoi">Từ chuồng của con vật này.</param>
+/// <param name="Dau">Từ dấu lạ của mạch chuyện này, chỉ trong giờ của dấu.</param>
+/// <param name="LoiDi">Từ lối sang vùng này.</param>
+public sealed record GanCho(double Tam, string? VatNuoi = null, string? Dau = null, string? LoiDi = null);
 
 /// <param name="Nghi">Khoảng lặng giữa hai bài, từ mấy tới mấy giây.</param>
 public sealed record NhacNen(IReadOnlyList<double> Nghi, IReadOnlyList<TiengNen> Bai);
@@ -108,9 +115,7 @@ public sealed record NhacNen(IReadOnlyList<double> Nghi, IReadOnlyList<TiengNen>
 /// <param name="Den">Không tính đúng giờ này, trừ 24:00 vì đồng hồ dừng ở đó.</param>
 public sealed record KhiPhat(ClockTime? Tu = null, ClockTime? Den = null, bool? Mua = null, string? Vung = null, string? TrongMua = null)
 {
-    private static readonly ClockTime Midnight = new(24 * 60);
-
     public bool Fits(ClockTime now, bool raining, string region, string season) =>
-        (Tu is not { } from || now >= from) && (Den is not { } to || now < to || to == Midnight)
+        now.IsWithin(Tu, Den)
         && (Mua is not { } rain || rain == raining) && (Vung == null || Vung == region) && (TrongMua == null || TrongMua == season);
 }

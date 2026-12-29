@@ -5,8 +5,8 @@ namespace VeLang.Core;
 /// <summary>Lúc này có đúng một điều kiện <see cref="KhiNao"/> không. Dùng chung cho câu nói khi bắt chuyện và chuyện nối kỳ.</summary>
 internal sealed class ConditionSystem(GameData data, GameState game, TrangThaiVung state, CalendarSystem calendar, FriendshipSystem friends, FestivalSystem festivals)
 {
-    /// <param name="person">Người sẽ nói câu ấy.</param>
-    public bool Fits(KhiNao when, TrangThaiDanLang person)
+    /// <param name="person">Người sẽ nói câu ấy. Null khi điều kiện không nói về riêng ai, như của dấu lạ.</param>
+    public bool Fits(KhiNao when, TrangThaiDanLang? person)
     {
         TrangThaiVung[] village = [.. game.VungList.Where(v => v.LangId == state.LangId)];
         TrangThaiCongTrinh[] buildings = [.. village.SelectMany(v => v.CongTrinhList)];
@@ -24,10 +24,10 @@ internal sealed class ConditionSystem(GameData data, GameState game, TrangThaiVu
             && (when.CoNguoi is not { } here || LivesHere(here))
             && (when.ChuaCoNguoi is not { } absent || !LivesHere(absent))
             && (when.DaTrao is not { } given || game.DoCuDaTraoList.Contains(given))
-            && !(friends.LevelOf(person.Loai) < when.ThanThiet)
+            && (person == null || !(friends.LevelOf(person.Loai) < when.ThanThiet))
             && (when.Hoi is not { } today || festivals.IsToday(today))
             && (when.TruocHoi is not { } tomorrow || festivals.IsTomorrow(tomorrow))
-            && (!when.GanThuThich || LivesNear(person, data.DanLang[person.Loai].ThichGan!));
+            && (!when.GanThuThich || person != null && LivesNear(person, data.DanLang[person.Loai].ThichGan!));
     }
 
     private bool LivesNear(TrangThaiDanLang person, string building)

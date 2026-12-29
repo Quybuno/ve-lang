@@ -186,19 +186,24 @@ public partial class SoundPlayer : Node
 
     private bool Fits(KhiPhat? when) => when == null || when.Fits(_data.CanBang.TimeAt(_sim.State.BuocTrongNgay), _sim.IsRaining, _sim.Region.VungId, _sim.Season);
 
-    /// <summary>1 là ngay bên cạnh, 0 là quá xa hoặc không có con nào ở vùng này.</summary>
-    private float Nearness(GanVatNuoi? near)
+    /// <summary>1 là ngay bên cạnh, 0 là quá xa hoặc lúc này ở vùng này không có thứ phát ra tiếng.</summary>
+    private float Nearness(GanCho? near)
     {
         if (near == null) return 1;
         Vector2 feet = Feet();
-        return _sim.Region.VatNuoi.Where(a => a.Loai == near.VatNuoi).Select(a => _sim.Region.CongTrinh.First(c => c.Id == a.Chuong)).Distinct()
-            .Select(coop =>
-            {
-                TileSize size = _data.CongTrinh[coop.Loai].KichThuoc;
-                return 1 - feet.DistanceTo(new Vector2(coop.O.X + size.Cols / 2f, coop.O.Y + size.Rows)) / (float)near.Tam;
-            })
-            .Append(0).Max();
+        return SourcesOf(near).Select(source => 1 - feet.DistanceTo(source) / (float)near.Tam).Append(0).Max();
     }
+
+    private IEnumerable<Vector2> SourcesOf(GanCho near) =>
+        near.Dau is { } sign ? _sim.Signs.Where(s => s.ThreadId == sign && s.Active).Select(s => MiddleOf(s.Tile))
+        : near.LoiDi is { } way ? _data.BanDo[_sim.Region.BanDo].LoiDi.Where(exit => exit.Vung == way).Select(exit => MiddleOf(exit.O))
+        : _sim.Region.VatNuoi.Where(a => a.Loai == near.VatNuoi).Select(a => _sim.Region.CongTrinh.First(c => c.Id == a.Chuong)).Distinct().Select(coop =>
+        {
+            TileSize size = _data.CongTrinh[coop.Loai].KichThuoc;
+            return new Vector2(coop.O.X + size.Cols / 2f, coop.O.Y + size.Rows);
+        });
+
+    private static Vector2 MiddleOf(Tile t) => new(t.X + 0.5f, t.Y + 0.5f);
 
     private Vector2 Feet() => new((float)_sim.State.NguoiChoi.X, (float)_sim.State.NguoiChoi.Y);
 

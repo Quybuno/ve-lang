@@ -4,7 +4,7 @@ Mọi tệp ở đây được dùng, sửa và phát hành tự do, kể cả k
 
 - **Tiếng động, tiếng nền:** gói npm [game-sound-effects 0.2.6](https://www.npmjs.com/package/game-sound-effects), giấy phép [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), không bắt buộc ghi công. Gói này gom tiếng của [Kenney](https://kenney.nl), của các tác giả trên [OpenGameArt](https://opengameart.org), và của các tác giả trên [Freesound](https://freesound.org) qua bộ FSD50K. Giấy phép ghi theo lời của gói; tên tác giả và trang gốc từng tệp nằm trong `more-sounds.json` ở [kho mã của gói](https://github.com/ChrisWu132/game-sfx), chưa đối chiếu lại từng tệp.
 - **Nhạc:** tự soạn, không chép giai điệu nào. Tiếng nhạc cụ lấy từ bộ FluidR3 GM, giấy phép MIT, © 2000-2002, 2008 Frank Wen. Trong bộ không có đàn tranh nên dùng koto, đàn cùng họ.
-- Tệp nào cũng đã cắt, lọc và chỉnh độ to bằng `tools/tieng/lam.js`; riêng tiếng ve dựng bằng `tools/tieng/ve.js`.
+- Tệp nào cũng đã cắt, lọc và chỉnh độ to bằng `tools/tieng/lam.js`; riêng tiếng ve dựng bằng `tools/tieng/ve.js`, sáo diều và lục lạc bằng `tools/tieng/dau_la.js`.
 
 | Tệp | Nguồn | Giấy phép |
 |---|---|---|
@@ -59,6 +59,7 @@ Mọi tệp ở đây được dùng, sửa và phát hành tự do, kể cả k
 | `gieo_2.ogg` | `opengameart/sprinkle-1`, OpenGameArt | CC0 1.0 |
 | `keo_ca_1.ogg` | `opengameart/splash-4`, OpenGameArt | CC0 1.0 |
 | `khong_duoc_1.ogg` | `impact-sounds/impactSoft_medium_000`, Kenney | CC0 1.0 |
+| `luc_lac_1.ogg` | Dựng bằng tính toán trong `tools/tieng/dau_la.js` | Của dự án |
 | `mo_bang_1.ogg` | `rpg-audio/bookFlip2`, Kenney | CC0 1.0 |
 | `mung_dan_ve.ogg` | Tự soạn trong `tools/tieng/nhac.js`, nhạc cụ FluidR3 GM | Của dự án; nhạc cụ MIT |
 | `mung_do_cu.ogg` | Tự soạn trong `tools/tieng/nhac.js`, nhạc cụ FluidR3 GM | Của dự án; nhạc cụ MIT |
@@ -79,6 +80,9 @@ Mọi tệp ở đây được dùng, sửa và phát hành tự do, kể cả k
 | `quang_cau_1.ogg` | `opengameart/whoosh-2`, `opengameart/splash-2`, ghép lại | CC0 1.0 |
 | `quet_1.ogg` | `opengameart/leaves-2`, OpenGameArt | CC0 1.0 |
 | `quet_2.ogg` | `opengameart/leaves-2`, OpenGameArt | CC0 1.0 |
+| `sao_dieu_1.ogg` | Dựng bằng tính toán trong `tools/tieng/dau_la.js` | Của dự án |
+| `sao_dieu_2.ogg` | Dựng bằng tính toán trong `tools/tieng/dau_la.js` | Của dự án |
+| `suoi_xa_1.ogg` | `opengameart/water_flow-3`, OpenGameArt | CC0 1.0 |
 | `tuoi_1.ogg` | `opengameart/pour-1`, OpenGameArt | CC0 1.0 |
 | `tuoi_2.ogg` | `opengameart/pour-2`, OpenGameArt | CC0 1.0 |
 | `ve_1.ogg` | Dựng bằng tính toán trong `tools/tieng/ve.js` | Của dự án |

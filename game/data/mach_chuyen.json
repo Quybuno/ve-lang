@@ -1,6 +1,6 @@
 [
   {
-    "id": "ngon_den", "khi": {"co_nguoi": "chu_kha"},
+    "id": "ngon_den", "dau": {"tu": "18:30", "sang": true}, "khi": {"co_nguoi": "chu_kha"},
     "ky": [
       {"noi": ["ba_to", "chu_kha", "ba_to", "chu_kha", "ba_to"]},
       {"noi": ["chu_kha", "ba_to", "chu_kha", "ba_to", "ba_to"]},
@@ -9,7 +9,7 @@
     ]
   },
   {
-    "id": "ga_gay_nham", "khi": {"co_nguoi": "co_may"},
+    "id": "ga_gay_nham", "dau": {"khi": {"co_nguoi": "co_may"}, "tu": "21:30", "cong_trinh": "chuong_ga", "het_ky": 3}, "khi": {"co_nguoi": "co_may"},
     "ky": [
       {"noi": ["chu_kha", "co_may", "ba_to", "chu_kha", "co_may"]},
       {"noi": ["ba_to", "co_may", "chu_kha", "co_may", "chu_kha"]},
@@ -18,7 +18,7 @@
     ]
   },
   {
-    "id": "dieu_sao", "khi": {"co_nguoi": "anh_doan"},
+    "id": "dieu_sao", "dau": {"khi": {"tu_ngay": 3}, "tu": "19:30", "khong_mua": true, "het_ky": 3}, "khi": {"co_nguoi": "anh_doan"},
     "ky": [
       {"noi": ["anh_doan", "ba_to", "chu_kha", "anh_doan", "chu_kha"]},
       {"noi": ["ba_to", "chu_kha", "anh_doan", "chu_kha", "ba_to"]},
@@ -36,7 +36,7 @@
     ]
   },
   {
-    "id": "con_muc", "khi": {"co_nguoi": "chi_tham"},
+    "id": "con_muc", "dau": {"khi": {"co_nguoi": "bac_dien"}, "tu": "06:00", "den": "18:00", "het_ky": 3}, "khi": {"co_nguoi": "chi_tham"},
     "ky": [
       {"noi": ["chi_tham", "bac_dien", "chi_tham", "bac_dien", "chi_tham"]},
       {"noi": ["anh_doan", "bac_dien", "chi_tham", "bac_dien", "anh_doan"]},
@@ -45,7 +45,7 @@
     ]
   },
   {
-    "id": "con_do", "khi": {"co_nguoi": "ong_chai"},
+    "id": "con_do", "dau": {"het_ky": 4}, "khi": {"co_nguoi": "ong_chai"},
     "ky": [
       {"noi": ["ong_chai", "ba_to", "ong_chai", "ba_to", "ong_chai"]},
       {"noi": ["ba_to", "ong_chai", "ba_to", "ong_chai"]},

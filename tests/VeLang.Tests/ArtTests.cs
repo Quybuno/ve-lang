@@ -72,6 +72,7 @@ public class ArtTests
     [InlineData("ruong_uot", 16, 16)]
     [InlineData("ruong_rao", 64, 64)]
     [InlineData("tam_trang.vui", 16, 16)]
+    [InlineData("dau.con_do", 48, 24)]
     [InlineData("cay_da", 96, 96)]
     [InlineData("luy_tre", 32, 48)]
     [InlineData("co_tranh", 16, 24)]
@@ -173,6 +174,10 @@ public class ArtTests
         if (name == "bien_go") return (width, height) == (24, 22) ? null : "biển gỗ 24 × 22: mép 4, giữa 16, mép 4";
         if (name == "ke_ky_vat") return (width, height) == (44, 38) ? null : "44 × 38, bốn cột ba tầng như StandingView.DrawShelf";
         if (name == "bang_loi_nho") return (width, height) == (24, 28) ? null : "24 × 28, mặt bảng khớp chỗ dán giấy trong StandingView.AddRequestBoard";
+        if (name == "giay_nhan") return (width, height) == (8, 8) ? null : "8 × 8, cài vừa cánh cửa";
+        if (name.StartsWith("dau."))
+            return !Data.MachChuyen.Values.Any(m => m.Dau != null && $"dau.{m.Id}" == name) ? "không có mạch chuyện nào có dấu lạ tên này"
+                : width % 2 == 0 && width <= 3 * TilePx && height <= 2 * TilePx ? null : "dấu lạ bề ngang chẵn, không quá 48 × 32";
         if (name == "manh_giay") return (width, height) == (6, 7) ? null : "6 × 7";
         if (name.StartsWith("tam_trang."))
             return Data.CanBang.TamTrang?.Any(m => $"tam_trang.{m.Id}" == name) != true ? "không có tâm trạng nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
