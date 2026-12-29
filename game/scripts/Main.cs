@@ -53,6 +53,7 @@ public partial class Main : Node2D
     private BodyBar _body = null!;
     private QuestPanel _quests = null!;
     private RegionSign _sign = null!;
+    private ExitNames _exits = null!;
     private readonly Pictures _pictures = new();
     private VillagerTalk _chat = null!;
     private CompanionLog? _log;
@@ -153,8 +154,11 @@ public partial class Main : Node2D
         _sign = new RegionSign();
         _hud.AddChild(_sign);
         _hud.MoveChild(_sign, 0);
-        _sign.Setup(_display, _pictures, _player);
+        _sign.Setup(_display, _pictures, _player, _sim.Region.VungId);
         _hud.Sign = _sign;
+        _exits = new ExitNames();
+        GetNode("Sky").AddChild(_exits);
+        _exits.Setup(_display, _sim, _player);
         _look = new LookPanel();
         _hud.AddChild(_look);
         _look.Setup(data, _display, _pictures);
@@ -305,6 +309,7 @@ public partial class Main : Node2D
         _standing.ShowAt(part);
         _miniMap.Visible = !_build.Active && _board is not { Visible: true };
         _body.Visible = _miniMap.Visible && _sim?.Body != null;
+        _exits.Visible = !Paused && !_sign.Showing;   // vừa sang vùng thì để biển tên vùng nói trước
     }
 
     public override void _PhysicsProcess(double delta)

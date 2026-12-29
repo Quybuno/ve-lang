@@ -16,6 +16,9 @@ public interface ISimulation
     /// <summary>Nền, tài nguyên và chỗ đi được của vùng người chơi đang đứng.</summary>
     VillageMap Map { get; }
 
+    /// <summary>Những ô bước vào là sang vùng khác, kèm vùng sẽ tới. Lối còn khóa không kể.</summary>
+    IEnumerable<(Tile Tile, string RegionId)> Exits { get; }
+
     /// <summary>Đang là mùa nào.</summary>
     string Season { get; }
 
@@ -227,6 +230,14 @@ public sealed class Simulation : ISimulation
     public Visit? Visiting { get; private set; }
     public TrangThaiVung Region => _here.State;
     public VillageMap Map => _here.Map;
+    public IEnumerable<(Tile Tile, string RegionId)> Exits
+    {
+        get
+        {
+            foreach (LoiDi way in _here.Ways.Open) yield return (way.O, way.Vung);
+            if (_data.BanDo[Region.BanDo].CuaRa is { } door) yield return (door, FindHome().Region.VungId);
+        }
+    }
     public bool IsRaining => _calendar.IsRaining;
     public bool BoatIsHere => _calendar.BoatIsHere;
     public string Season => _calendar.Season;
