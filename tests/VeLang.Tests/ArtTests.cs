@@ -95,6 +95,7 @@ public class ArtTests
     [InlineData("cay_go.2.xuan", 48, 58)]
     [InlineData("canh.lau", 22, 32)]
     [InlineData("bien_ten.bai_song", 208, 72)]
+    [InlineData("khoe.ca_chep", 48, 32)]
     public void Right_picture_passes(string name, int width, int height) => Assert.Null(Problem(name, width, height));
 
     [Theory]
@@ -137,6 +138,8 @@ public class ArtTests
     [InlineData("canh.lau", 48, 32)]
     [InlineData("bien_ten.bai_song", 192, 64)]
     [InlineData("bien_ten.rung_thong", 208, 72)]
+    [InlineData("khoe.ca_chep", 32, 32)]
+    [InlineData("khoe.ca_map", 48, 32)]
     public void Wrong_picture_is_reported(string name, int width, int height) => Assert.NotNull(Problem(name, width, height));
 
     /// <summary>Null là hình dùng được. Tên phải là khóa mà phần hình có tìm tới.</summary>
@@ -171,6 +174,8 @@ public class ArtTests
             return flat || width % 2 == 0 && width <= 24 && height <= 2 * TilePx ? null : "phải là 1 tới 4 ô 16 × 16 xếp hàng ngang, hoặc bụi đứng không quá 24 × 32";
         if (name.StartsWith("mon.") && Data.Mon.ContainsKey(name["mon.".Length..]))
             return height == TilePx && (width == TilePx || width == Data.CanBang.BacDong.Count * TilePx) ? null : "món hàng 16 × 16, xếp 1 hình, hoặc mỗi mức của đống một hình";
+        if (name.StartsWith("khoe."))
+            return !Data.Ca.Any(c => $"khoe.{c.Mon}" == name) ? "không có loài cá nào tên này" : (width, height) == (3 * TilePx, 2 * TilePx) ? null : "hình khoe cá 48 × 32";
         if (Data.Cay.TryGetValue(name, out Cay? crop))
             return width % TilePx == 0 && width >= 2 * TilePx && width <= (crop.SoDemChin + 1) * TilePx && height >= TilePx && height <= 2 * TilePx
                 ? null : $"mỗi hình rộng 16, cao tới 32, xếp từ 2 tới {crop.SoDemChin + 1} hình từ mới gieo tới chín";

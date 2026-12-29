@@ -324,7 +324,7 @@ public partial class Hud : CanvasLayer
         _help.OffsetTop = _help.OffsetBottom = building ? -_build.CoveredHeight - HelpGap : -HelpGap;
 
         SoHang? hand = RefreshHand();
-        _hand.Visible = hand != null && !building;
+        _hand.Visible = hand != null && !building && !_fishing.IsPlayerShowcasing;
         if (_hand.Visible) Place(_hand, _player.AboveHand, above: true);
 
         // Lời báo chỉ hiện khi phím E không làm được gì, nên dùng chung một khung với tên việc.

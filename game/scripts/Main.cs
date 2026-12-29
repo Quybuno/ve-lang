@@ -36,6 +36,7 @@ public partial class Main : Node2D
     private StandingView _standing = null!;
     private WorkMotion _motion = null!;
     private FishingMotion _fishing = null!;
+    private FishShowcase _showcase = null!;
     private Hud _hud = null!;
     private BuildView _build = null!;
     private BagBar _bag = null!;
@@ -108,6 +109,7 @@ public partial class Main : Node2D
         _standing = GetNode<StandingView>("Standing");
         _motion = new WorkMotion(data, sounds, _sim);
         _fishing = new FishingMotion(data, _sim);
+        _world.Fishing = _fishing;
         _standing.Setup(data, _display, _pictures, _sim, _player, _motion, _fishing);
         // Dấu chân và bẫy nằm trên nền, dưới mọi thứ đứng; thú và cung vẽ trên cùng.
         _traces = new WildView(data, _display, _pictures, _sim, ground: true);
@@ -176,6 +178,9 @@ public partial class Main : Node2D
         _chat = new VillagerTalk();
         GetNode("Sky").AddChild(_chat);
         _chat.Setup(_data, _display, _pictures, _sim, _standing, _hud.ShowNews);
+        _showcase = new FishShowcase();
+        GetNode("Sky").AddChild(_showcase);
+        _showcase.Setup(_display, _pictures, _sim, _standing, _player, _fishing);
         SetUpCompanions();
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         System.GC.Collect();   // lần dọn bộ nhớ đầu tiên sau khi nạp dữ liệu mất vài chục mili giây, làm luôn ở đây để lúc đang đi không khựng
@@ -315,6 +320,8 @@ public partial class Main : Node2D
         float part = Paused ? 1 : (float)Engine.GetPhysicsInterpolationFraction();
         _player.ShowAt(part);
         _standing.ShowAt(part);
+        _world.ShowAt(part);
+        _showcase.ShowAt(part);
         _miniMap.Visible = !_build.Active && _board is not { Visible: true };
         _body.Visible = _miniMap.Visible && _sim?.Body != null;
         _exits.Visible = !Paused && !_sign.Showing;   // vừa sang vùng thì để biển tên vùng nói trước
