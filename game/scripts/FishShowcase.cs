@@ -280,8 +280,8 @@ public partial class FishShowcase : Node2D
     private void DrawFight(FishFight fight)
     {
         Vector2 head = _toScreen * (_player.Position - new Vector2(0, _standing.PlayerHeight));
-        float dot = _zoom * 3f, gap = _zoom * 2f, width = fight.Needed * dot + (fight.Needed - 1) * gap;
-        Vector2 at = new(MathF.Round(head.X - width * 0.5f), MathF.Max(SafeTop, MathF.Round(head.Y - NameTagClearance - dot)));
+        float dot = _zoom * 5f, gap = _zoom * 2f, width = fight.Needed * dot + (fight.Needed - 1) * gap;
+        Vector2 at = new(MathF.Round(head.X - width * 0.5f), MathF.Max(SafeTop, MathF.Round(head.Y - NameTagClearance - dot - _zoom * 6f)));
         for (int i = 0; i < fight.Needed; i++)
         {
             Rect2 pip = new(at.X + i * (dot + gap), at.Y, dot, dot);

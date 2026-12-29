@@ -13,9 +13,9 @@ namespace VeLang.Game;
 public sealed class FishShadow
 {
     /// <summary>Cỡ bóng cá theo bậc hiếm 1, 2, 3 (px chiều dài).</summary>
-    private const float SmallLength = 7f, MediumLength = 11f, LargeLength = 15f;
-    private const float SmallWidth = 1.6f, MediumWidth = 2.3f, LargeWidth = 3.1f;
-    private const float GiantLength = 25f, GiantWidth = 5.4f;
+    private const float SmallLength = 10f, MediumLength = 15f, LargeLength = 21f;
+    private const float SmallWidth = 2.4f, MediumWidth = 3.6f, LargeWidth = 5f;
+    private const float GiantLength = 32f, GiantWidth = 7.5f;
     private const float EelLength = 16f, EelHalfWidth = 1.15f;
     private const float ShrimpLength = 8.5f, ShrimpHalfWidth = 1.6f;
 
@@ -23,7 +23,7 @@ public sealed class FishShadow
     private const int BankMarginPx = 2;
 
     /// <summary>Ô đệm dùng lại để mỗi điểm ảnh mờ chỉ tô một lần, tránh chồng đục.</summary>
-    private const int StampSide = 60;
+    private const int StampSide = 80;
     private const int StampHalf = StampSide / 2;
 
     private static readonly Color ShadowTint = new("#122B3E");

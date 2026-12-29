@@ -100,7 +100,7 @@ public sealed class FishingMotion
     private const float LineTautWidth = 0.85f;
     private const float ApproachStartDist = 24f;
     private const float HoverDist = 4.5f;
-    private const float ShadowBaseAlpha = 0.44f;
+    private const float ShadowBaseAlpha = 0.6f;
     private const float SmallFleeSpeed = 48f;
     private const float BigFleeSpeed = 58f;
     private const int FloatPx = 3;

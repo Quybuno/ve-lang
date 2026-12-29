@@ -333,6 +333,7 @@ public partial class Hud : CanvasLayer
         ShowGoods(building || _choice.Visible || IsNearStorage(), building);
         bool canWork = !Asking && !building && !_choice.Visible;
         Hint? hint = canWork ? _sim.PeekInteract() : null;
+        if (_sim.Fight is { Size: >= 2, Bubbling: false }) hint = null; // đang quẫy, bấm là bị phạt
         _action.Visible = hint != null || (_messageLeft > 0 && canWork);
         if (!_action.Visible) return;
         _actionName.Visible = hint != null;

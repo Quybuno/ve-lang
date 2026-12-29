@@ -14,7 +14,7 @@ public partial class FishBook : Control
 {
     private const int Columns = 4, TitleSize = 44, NameSize = 28, SmallSize = 22;
     private static readonly Rect2 Frame = new(140, 84, 1640, 912);
-    private static readonly Color Gold = new("#FFD65A"), Light = new("#FFF8E8"), Dim = new("#D9C7A6"), Hidden = new(0, 0, 0, 0.8f);
+    private static readonly Color Gold = new("#FFD65A"), Light = new("#FFF8E8"), Dim = new("#D9C7A6"), Hidden = new(0, 0, 0, 0.8f), EveningBack = new("#DE9A72");
 
     private GameData _data = null!;
     private DisplayData _display = null!;
@@ -98,13 +98,18 @@ public partial class FishBook : Control
             TextureFilter = TextureFilterEnum.Nearest,
             Modulate = caught == null ? Hidden : Colors.White,
         };
-        cell.AddChild(picture);
         if (caught == null)
         {
+            // Nền chiều như ô chưa mở của Sổ việc, để bóng đen nổi lên trên bảng tối.
+            PanelContainer back = new();
+            back.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = EveningBack });
+            back.AddChild(picture);
+            cell.AddChild(back);
             cell.AddChild(Centred("???", Dim, NameSize));
             cell.AddChild(Centred(fish.Cu != null ? LegendHint(species) : Hint(fish), Light, SmallSize));
             return cell;
         }
+        cell.AddChild(picture);
         string name = _display.Chu.GetValueOrDefault($"mon.{fish.Mon}", fish.Mon);
         cell.AddChild(Centred(caught.DauDan ? $"{name}  ★" : name, Gold, NameSize));
         cell.AddChild(Centred(_display.Text("so_ca.da_cau", ("so", caught.So), ("dai", FishText.Size(_display, _data, fish.Mon, caught.DaiNhat))), Light, SmallSize));
