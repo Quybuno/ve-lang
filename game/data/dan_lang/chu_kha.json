@@ -45,6 +45,7 @@
     {"id": "ha_go_kho", "khi": {"trong_mua": "ha"}},
     {"id": "thu_trat_vach", "khi": {"trong_mua": "thu"}},
     {"id": "dong_mai_nha", "khi": {"trong_mua": "dong"}},
+    {"id": "ban_dai", "khi": {"co_cong_trinh": "ban_dai"}},
     {"id": "thich_go"},
     {"id": "quang_ganh"},
     {"id": "ganh_hang"},

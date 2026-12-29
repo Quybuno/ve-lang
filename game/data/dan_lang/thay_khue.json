@@ -34,6 +34,7 @@
     {"id": "than_ghi_lai", "khi": {"than_thiet": 4}},
     {"id": "than_chu_ve", "khi": {"than_thiet": 5}},
     {"id": "cu_ti", "khi": {"co_nguoi": "cu_ti"}},
+    {"id": "bang_cau_doi", "khi": {"co_cong_trinh": "bang_cau_doi"}},
     {"id": "chi_sen"},
     {"id": "tim_kinh"},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}}

@@ -141,7 +141,7 @@ public sealed class VisitTests : IDisposable
     {
         VillageFile.SaveVillage(PathOf("lan"), LansVillage().Snapshot());
         string text = File.ReadAllText(PathOf("lan"));
-        foreach (string newer in (string[])[text.Replace("\"tep_ve_lang\":1", "\"tep_ve_lang\":2"), text.Replace("\"phien_ban\":14", "\"phien_ban\":119")])
+        foreach (string newer in (string[])[text.Replace("\"tep_ve_lang\":1", "\"tep_ve_lang\":2"), text.Replace("\"phien_ban\":15", "\"phien_ban\":119")])
         {
             Assert.NotEqual(text, newer);
             File.WriteAllText(PathOf("moi"), newer);

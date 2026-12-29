@@ -35,6 +35,7 @@
     {"id": "than_cai_muoi", "khi": {"than_thiet": 5}},
     {"id": "co_coi", "khi": {"co_cong_trinh": "coi_xay"}},
     {"id": "co_dinh", "khi": {"co_cong_trinh": "dinh_lang"}},
+    {"id": "chan_com", "khi": {"co_cong_trinh": "chan_com"}},
     {"id": "nau_gi"},
     {"id": "rau_rung"},
     {"id": "cu_ti"},

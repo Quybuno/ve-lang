@@ -18,6 +18,7 @@
   "than_thiet": {"diem_thich": 3, "diem_khac": 1, "muc": [3, 9, 24, 42, 66], "tam_thich_gan": 8,
     "moc": {"trong_hoa": 2, "bieu_qua": 3, "sang_choi": 4, "ky_vat": 5, "cach_ngay": 8}},
   "loi_nho": {"nhieu_nhat": 3, "cach_ngay": 2, "diem": 6},
+  "so_viec": {"moi_ngay": 3, "tu_ngay": 3, "diem": 1, "lo_xu": 50, "chua_cho": 4},
   "doi_cong": {"it_nhat": 6, "it_nguoi": 3, "tu": "06:30", "den": "11:00", "giay_gat": 18, "com": [{"gao": 4}, {"thoc": 6}, {"ngo": 8}], "tiec": "com_moi", "moi_truoc": "19:00", "diem": 1},
   "ke_chuyen": {"giay_moi_cau": 5, "tam": 6, "mo_cung_luc": 2},
   "tam_trang": [
