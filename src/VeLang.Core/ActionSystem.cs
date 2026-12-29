@@ -7,7 +7,7 @@ namespace VeLang.Core;
 /// <param name="isNeighbours">Đất của người chơi máy: chỉ tưới giúp, nhặt lại hàng đã đặt xuống và chào hỏi, không gặt hay gieo hộ.</param>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement, SurvivalSystem survival,
-    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours)
+    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours, Func<bool> hasHome)
 {
     /// <summary>Người chơi là khách ở làng bạn: chỉ trò chuyện, để lại quà ở <see cref="_giftDoor"/> và lên đò về.</summary>
     private bool _isGuest;
@@ -232,7 +232,8 @@ internal sealed class ActionSystem(
         if (animals.CanFeed(t)) yield return RuleIds.ChoAn;
         if (workshops.CanStart(t)) yield return RuleIds.LamXuong;
         if (survival.IsHearth(t)) yield return RuleIds.NauAn;
-        if (map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai].ChoNgu) yield return RuleIds.Ngu;
+        // Có nhà của mình rồi thì không ngủ nhờ nữa.
+        if (map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai] is var bed && (bed.ChoNgu || bed.NguNho && !hasHome())) yield return RuleIds.Ngu;
         if (map.Contains(t) && map.ResourceAt(t) is { } resource) yield return resource.Viec;
         if (ruins.CanDig(t)) yield return RuleIds.DonNen;
         if (fields.CanSow(t)) yield return RuleIds.Gieo;

@@ -74,7 +74,9 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
             && !region.CongTrinh.Any(c => _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(t))).OrderBy(Distance);
     }
 
-    protected Tile HomeDoor() => Village.CongTrinh.First(c => _data.CongTrinh[c.Loai].ChoNgu) is var home ? _data.CongTrinh[home.Loai].DoorAt(home.O) : default;
+    /// <summary>Cửa nhà mình, chưa dựng xong nhà thì cửa nhà đang cho ngủ nhờ.</summary>
+    protected Tile HomeDoor() => (Finished(Village).FirstOrDefault(c => _data.CongTrinh[c.Loai].ChoNgu) ?? Finished(Village).First(c => _data.CongTrinh[c.Loai].NguNho)) is var home
+        ? _data.CongTrinh[home.Loai].DoorAt(home.O) : default;
 
     // ---- Tay chân ----
 

@@ -63,11 +63,12 @@ internal sealed class SurvivalSystem(GameData data, GameState game, TrangThaiNgu
         GetHungrier(1);
     }
 
-    /// <summary>Ngủ dậy thì khỏe. Đi ngủ lúc bụng đói thì sức chỉ hồi một phần.</summary>
-    public void Night()
+    /// <summary>Ngủ dậy thì khỏe. Đi ngủ lúc bụng đói thì sức chỉ hồi một phần, ngủ chỗ tạm cũng vậy. Đêm không lấy bớt sức đang có.</summary>
+    /// <param name="share">Chỗ ngủ cho dậy đầy tới phần này của sức.</param>
+    public void Night(double share)
     {
         if (!IsOn) return;
-        player.Suc = Math.Max(player.Suc!.Value, _rules!.SucDay * (IsHungry ? _rules.NguDoi : 1));
+        player.Suc = Math.Max(player.Suc!.Value, _rules!.SucDay * share * (IsHungry ? _rules.NguDoi : 1));
         player.Bua = null;
         GetHungrier(_rules.QuaDem);
     }

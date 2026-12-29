@@ -25,7 +25,7 @@ public static class VillageFile
     private const int Version = 1;
 
     /// <summary>Phiên bản bản lưu đầu tiên dùng bản đồ rộng.</summary>
-    private const int FirstWideVillage = 17;
+    private const int FirstWideVillage = 18;
 
     /// <summary>Tệp làng thật chỉ vài chục KB. Lớn hơn mức này thì chắc chắn không phải.</summary>
     private const long LargestFile = 8 * 1024 * 1024;

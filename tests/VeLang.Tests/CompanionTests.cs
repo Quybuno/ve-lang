@@ -401,9 +401,13 @@ public class CompanionTests
     public void The_wide_map_holds_the_whole_village_unchanged()
     {
         BanDo solo = GameData.Load(RealData.Files()).BanDo["lang_cu"], wide = Real.BanDo["lang_cu"];
-        Tile shift = wide.CongTrinh[0].O with { X = wide.CongTrinh[0].O.X - solo.CongTrinh[0].O.X, Y = wide.CongTrinh[0].O.Y - solo.CongTrinh[0].O.Y };
+        // Khác một điều: trong game thật người chơi tự dựng nhà, nên không có nhà sẵn và bếp lửa nằm ở gốc đa.
+        CongTrinhCoSan Store(BanDo map) => map.CongTrinh.Single(c => c.Loai == "kho_nho");
+        Tile shift = new(Store(wide).O.X - Store(solo).O.X, Store(wide).O.Y - Store(solo).O.Y);
         Assert.True(wide.Nen[0].Length * wide.Nen.Count >= 3 * solo.Nen[0].Length * solo.Nen.Count);
-        Assert.Equal(solo.CongTrinh.Select(c => (c.Loai, c.O.X + shift.X, c.O.Y + shift.Y)), wide.CongTrinh.Select(c => (c.Loai, c.O.X, c.O.Y)));
+        Assert.DoesNotContain(wide.CongTrinh, c => Real.CongTrinh[c.Loai].ChoNgu);
+        Assert.Equal(solo.CongTrinh.Where(c => c.Loai is not ("nha_nguoi_choi" or "bep_lua")).Select(c => (c.Loai, c.O.X + shift.X, c.O.Y + shift.Y)),
+            wide.CongTrinh.Where(c => c.Loai != "bep_lua").Select(c => (c.Loai, c.O.X, c.O.Y)));
         int different = new TileSize(solo.Nen[0].Length, solo.Nen.Count).TilesFrom(new Tile(0, 0)).Count(t => solo.Nen[t.Y][t.X] != wide.Nen[t.Y + shift.Y][t.X + shift.X]);
         Assert.True(different <= 60, $"{different} ô của làng khác bản chơi một mình.");
     }

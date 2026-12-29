@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Godot;
 using VeLang.Core;
 using VeLang.Data;
@@ -10,7 +11,7 @@ namespace VeLang.Game;
 /// <summary>Ô lưu của ván chơi. Ván của hai bản cũ nằm ở tệp khác, để nguyên trên máy chứ không đọc.</summary>
 public sealed class SaveSlot(GameData data)
 {
-    private readonly string _path = ProjectSettings.GlobalizePath("user://luu/lang.json");
+    private readonly string _path = ProjectSettings.GlobalizePath("user://luu/nha.json");
 
     /// <summary>
     /// Chơi tiếp bản lưu, không có thì mở ván mới. <c>Game</c> là null khi không được chơi, vì chơi là sẽ ghi đè mất bản lưu.
@@ -22,7 +23,7 @@ public sealed class SaveSlot(GameData data)
         {
             GameState? saved = SaveFile.Load(_path, state => StateCheck.Run(data, state, fitToMap: true));
             if (saved != null) return (new Simulation(data, saved, withCompanions: true), null);
-            bool hadOldGame = File.Exists(ProjectSettings.GlobalizePath("user://luu/o_1.json")) || File.Exists(ProjectSettings.GlobalizePath("user://luu/cung_choi.json"));
+            bool hadOldGame = new[] { "o_1", "cung_choi", "lang" }.Any(old => File.Exists(ProjectSettings.GlobalizePath($"user://luu/{old}.json")));
             return (New(), hadOldGame ? "tin.ban_luu_cu" : null);
         }
         catch (DamagedSaveException e)

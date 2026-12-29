@@ -40,7 +40,8 @@ public static class StateCheck
         if (state.DangKe is { } telling && !(data.CanBang.KeChuyen is { } pace && telling is { Ky: >= 1, Buoc: >= 0 } && data.MachChuyen.TryGetValue(telling.Mach, out MachChuyen? told) && telling.Ky <= told.Ky.Count
             && telling.Buoc < told.Ky[telling.Ky - 1].Noi.Count * pace.GiayMoiCau * data.CanBang.BuocMoiGiay)) state.DangKe = null;
         foreach (TrangThaiVung region in state.Vung) CheckRegion(data, state, region, fitToMap);
-        Require(state.Vung.Any(v => v.CongTrinh.Any(c => data.CongTrinh[c.Loai].ChoNgu)), "cong_trinh: không có chỗ ngủ");
+        Require(state.Vung.Any(v => v.CongTrinh.Any(c => data.CongTrinh[c.Loai] is { ChoNgu: true } or { NguNho: true })), "cong_trinh: không có chỗ ngủ");
+        if (state.Nha is { } home) Require(data.CanBang.NhaMinh is { } rules && home.Gian.Concat(home.DangDung == null ? [] : [home.DangDung]).All(id => rules.Gian.Any(g => g.Id == id) || rules.Bac.Any(b => b.CongTrinh == id)), "nha: gian hoặc bậc lạ");
         CheckPlayer(data, state, state.NguoiChoi, "nguoi_choi", fitToMap);
         foreach (TrangThaiBanChoi companion in state.BanChoiList) CheckCompanion(data, state, companion, fitToMap);
         Require(state.BanChoiList.DistinctBy(b => b.Id).Count() == state.BanChoiList.Count, "ban_choi: một người hai lần");

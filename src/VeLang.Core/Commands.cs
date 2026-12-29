@@ -54,6 +54,9 @@ public sealed record GreetVillager : ICommand;
 /// <param name="ItemId">Món hàng, hoặc <see cref="RuleIds.Xu"/>.</param>
 public sealed record Contribute(string ProjectId, string ItemId) : ICommand;
 
+/// <summary>Dựng thêm một gian, hoặc đưa nhà mình lên bậc kế, bằng hàng trong kho làng.</summary>
+public sealed record ExtendHome(string Id) : ICommand;
+
 /// <summary>Đặt tên cho một con vật ở vùng này.</summary>
 public sealed record NameAnimal(int AnimalId, string Name) : ICommand;
 
@@ -146,7 +149,7 @@ public enum Result
     QUA_LANG_KHAC, QUA_DA_MO,
     THIEU_XU, HET_CHO_NUOI, HET_CHO_KHO,
     CHUA_DU_CAP, VUNG_KHONG_DUNG_NHA,
-    NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU, DA_GIUP, CHUA_CO_NHA, CHUA_QUEN, CHUA_RANH, KHONG_THICH, NO_CONG,
+    NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU, DA_CO_NHA, CHUA_CO_LEU, NHA_NHO, DANG_DUNG_DO, CHUA_DU_GIAN, CHUA_CO_GIAN, DA_GIUP, CHUA_CO_NHA, CHUA_QUEN, CHUA_RANH, KHONG_THICH, NO_CONG,
 }
 
 public interface IGameEvent;
@@ -337,6 +340,9 @@ public sealed record AnimalArrived(string AnimalId, int CoopId) : IGameEvent;
 /// <summary>Công trình vừa đặt, cao thêm, xong hoặc dời chỗ.</summary>
 /// <param name="Stage">Tên hình đang hiện, một phần tử của <c>hinh</c>.</param>
 public sealed record BuildingChanged(int BuildingId, string Stage) : IGameEvent;
+
+public sealed record HomeStarted(string Id) : IGameEvent;
+public sealed record HomeExtended(string Id) : IGameEvent;
 
 /// <summary>Sáng nay làng vừa lên cấp.</summary>
 /// <param name="Level">Cấp mới, đếm từ 1.</param>

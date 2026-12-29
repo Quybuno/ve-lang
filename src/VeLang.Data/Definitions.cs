@@ -45,7 +45,8 @@ public sealed record CanBang(
     ChiSoKeChuyen? KeChuyen = null,
     IReadOnlyList<TamTrang>? TamTrang = null,
     ChiSoSoViec? SoViec = null,
-    ChiSoSinhTon? SinhTon = null)
+    ChiSoSinhTon? SinhTon = null,
+    NhaMinh? NhaMinh = null)
 {
     /// <summary>Số bước từ <c>gio_day</c> tới <c>gio_dung</c>.</summary>
     public int BuocMoiNgay => (GioDung.Minutes - GioDay.Minutes) * BuocMoiPhutGame;
@@ -332,7 +333,8 @@ public sealed record CongTrinh(
     bool BacCau = false,
     PhienCho? PhienCho = null,
     bool KetTruyen = false,
-    bool NauAn = false) : IDefinition
+    bool NauAn = false,
+    bool NguNho = false) : IDefinition
 {
     /// <summary>Ô cửa, nằm ngay dưới nền, khi ô trên trái của nền là <paramref name="origin"/>. Chỉ gọi khi có cửa.</summary>
     public Tile DoorAt(Tile origin) => new(origin.X + Cua!.Value, origin.Y + KichThuoc.Rows);
@@ -869,3 +871,16 @@ public static class RuleIds
 
     public static IReadOnlyList<string> Seasons { get; } = ["xuan", "ha", "thu", "dong"];
 }
+
+/// <summary>Nhà mình: ngủ nhờ, các bậc nhà từ lều, và các gian thêm được. Không có khóa này thì nhà là công trình có sẵn như cũ.</summary>
+/// <param name="NguNho">Ngủ nhờ thì sáng dậy đầy tới phần này của sức.</param>
+/// <param name="Bac">Theo thứ tự từ thấp lên; bậc đầu dựng bằng màn dựng nhà, các bậc sau lên từ bậc trước.</param>
+public sealed record NhaMinh(double NguNho, IReadOnlyList<BacNha> Bac, IReadOnlyList<GianNha> Gian);
+
+/// <param name="Ngu">Ngủ dậy đầy tới phần này của sức.</param>
+/// <param name="NguMua">Phần đó vào đêm mưa, null nếu nhà không dột.</param>
+/// <param name="CanGian">Phải có chừng này gian mới lên được bậc này.</param>
+public sealed record BacNha(string CongTrinh, double Ngu, double? NguMua = null, int CanGian = 0);
+
+/// <param name="Sau">Gian phải dựng trước gian này.</param>
+public sealed record GianNha(string Id, IReadOnlyDictionary<string, int> ChiPhi, int SoDem, string? Sau = null);

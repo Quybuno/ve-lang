@@ -36,7 +36,8 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     private readonly HashSet<string> _seen = [], _toldToday = [], _giftedToday = [];
     private readonly List<string> _news = [];
-    private readonly List<string> _toBuild = [.. buildOrder];
+    // Có nhà phải tự dựng thì cái lều đi trước mọi thứ.
+    private readonly List<string> _toBuild = [.. data.CanBang.NhaMinh is { } home && !buildOrder.Contains(home.Bac[0].CongTrinh) ? buildOrder.Prepend(home.Bac[0].CongTrinh) : buildOrder];
     private bool _tradedToday, _marketToday;
     private int _fishToday;
 
@@ -62,6 +63,8 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     {
         (_seconds, _tradedToday, _marketToday, _fishToday) = (0, false, false, 0);
         _toldToday.Clear();
+        // Đã có chỗ ngủ của mình thì thôi dựng lều.
+        if (Village.CongTrinh.Any(c => _data.CongTrinh[c.Loai].ChoNgu)) _toBuild.RemoveAll(id => _data.CongTrinh[id].ChoNgu);
         _giftedToday.Clear();
         if (_sim.IsRaining) See("mưa");
         if (_sim.BoatIsHere) News($"thuyền ghé");
@@ -85,7 +88,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     /// <summary>Việc gấp nhất lúc này. False là hôm nay hết việc.</summary>
     private bool DoSomething() =>
-        FillHand() || PutAway() || LayDown() || EatWhenHungry() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Fertilize() || Feed() || RunWorkshops() || Place() || Trade() || Market() || Gift() || Dig() || Haul() || FishBeforeLongWork() || Gather() || Catch() || Fish() || WaitForHelper() || Place();
+        FillHand() || PutAway() || LayDown() || EatWhenHungry() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Fertilize() || Feed() || RunWorkshops() || Place() || BuildHome() || Trade() || Market() || Gift() || Dig() || Haul() || FishBeforeLongWork() || Gather() || Catch() || Fish() || WaitForHelper() || Place();
 
     // ---- Từng việc ----
 
@@ -219,6 +222,10 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     }
 
     private string? LikedInStock(string person) => _data.DanLang[person].Thich?.Where(m => _sim.InStock(m) > 0).MaxBy(_sim.InStock);
+
+    /// <summary>Dư hàng thì lên nhà, thêm gian.</summary>
+    private bool BuildHome() => _data.CanBang.NhaMinh is { } home && Shortage(2).Count == 0
+        && home.Bac.Select(b => b.CongTrinh).Concat(home.Gian.Select(g => g.Id)).Any(id => _sim.Execute(new ExtendHome(id)) == Result.OK && See($"dựng {id}"));
 
     private bool Place()
     {

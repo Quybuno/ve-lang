@@ -10,6 +10,7 @@ internal sealed class BuildingSystem(
     {
         CongTrinh def = Buildable(defId);
         if (def.CapLang > levels.LevelOf(state.LangId)) return Result.CHUA_DU_CAP;
+        if (def.ChoNgu && game.VungList.Any(v => v.CongTrinhList.Any(c => c.Chu == null && data.CongTrinh[c.Loai].ChoNgu))) return Result.DA_CO_NHA;
         if (IsOnPlot(def, origin)) return Result.VUONG;
         Result result = CheckGround(def, origin, moving: null);
         return result == Result.OK && !stock.Has(def.ChiPhi) ? Result.THIEU_VAT_LIEU : result;

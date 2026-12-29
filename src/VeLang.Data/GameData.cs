@@ -42,13 +42,13 @@ public sealed record GameData(
     private static readonly string[] KnownFolders = [CongTrinhFolder, CayFolder, NenHoangFolder, VatNuoiFolder, DanLangFolder, BanDoFolder];
 
     /// <summary>Bản đồ có sẵn chỗ ngủ cho người chơi hay không.</summary>
-    public bool HasBed(BanDo map) => map.CongTrinh.Any(c => CongTrinh.TryGetValue(c.Loai, out CongTrinh? def) && def.ChoNgu);
+    public bool HasBed(BanDo map) => map.CongTrinh.Any(c => CongTrinh.TryGetValue(c.Loai, out CongTrinh? def) && (def.ChoNgu || def.NguNho));
 
     /// <summary>Mọi việc chăm cây, xem <see cref="Data.Cay.Cham"/>.</summary>
     public IEnumerable<ChamCay> AllCare => Cay.Values.SelectMany(c => c.Cham ?? []);
 
     /// <summary>Người chơi dời loại công trình này được: thứ dựng được, và món đồ của việc chung.</summary>
-    public bool CanMove(string building) => CanBang.DungDuoc.Contains(building) || ViecChung.ContainsKey(building);
+    public bool CanMove(string building) => CanBang.DungDuoc.Contains(building) || ViecChung.ContainsKey(building) || CanBang.NhaMinh?.Bac.Any(b => b.CongTrinh == building) == true;
 
     /// <summary>Cây mọc từ hạt này, null nếu món này không phải hạt giống.</summary>
     public Cay? CropFrom(string seed) => Cay.Values.FirstOrDefault(c => c.Hat == seed);

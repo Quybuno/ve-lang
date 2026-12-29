@@ -42,5 +42,11 @@
     {"id": "xe_day", "can": {"xuong_moc": 1}, "he_so": 2.5, "tam": 18, "suc_ganh": 20},
     {"id": "xe_trau", "can": {"trau": 1, "duong_gach": 12}, "he_so": 6, "tam": 26, "suc_ganh": 40}
   ],
-  "dung_duoc": ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "kho_thoc", "kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc", "lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cau_go", "bep_lang", "nha_ngoi_ba_gian", "cho_lang", "dinh_lang", "cay_buoi", "hang_rao_tre", "chum_nuoc", "bep_lua"]
+  "nha_minh": {"ngu_nho": 0.7,
+    "bac": [{"cong_trinh": "leu", "ngu": 0.8, "ngu_mua": 0.65}, {"cong_trinh": "nha_nguoi_choi", "ngu": 0.9}, {"cong_trinh": "nha_minh_ngoi", "ngu": 1, "can_gian": 3}],
+    "gian": [{"id": "bep", "chi_phi": {"go": 30, "rom": 20}, "so_dem": 1},
+      {"id": "gian_giua", "chi_phi": {"go": 40, "rom": 20}, "so_dem": 1},
+      {"id": "hien", "chi_phi": {"go": 30, "tre": 10}, "so_dem": 1},
+      {"id": "buong_chua", "chi_phi": {"go": 40, "da": 30}, "so_dem": 1, "sau": "gian_giua"}]},
+  "dung_duoc": ["leu", "nha_tranh", "san_phoi", "chuong_ga", "gieng", "kho_thoc", "kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc", "lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cau_go", "bep_lang", "nha_ngoi_ba_gian", "cho_lang", "dinh_lang", "cay_buoi", "hang_rao_tre", "chum_nuoc", "bep_lua"]
 }
