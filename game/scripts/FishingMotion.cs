@@ -40,7 +40,8 @@ public sealed class FishingMotion
     private const float BigMissEnd = 0.48f;
     private const float MissRecoilEnd = 0.20f;
     private const float RecastLiftEnd = 0.08f;
-    private const float ShowcaseDuration = 1.60f;
+    private const float ShowcaseDuration = 2.60f;
+    private const float ReeledFightDuration = 0.15f;
     private const float EscapeNoticeDuration = 1.00f;
     private const float ShadowAppearDelay = 0.15f;
     private const float ShadowFadeInSec = 0.35f;
@@ -177,6 +178,12 @@ public sealed class FishingMotion
         public int CastTouchStep = -10000;
         public int PendingStopStep;
         public Tile WaterTile;
+        /// <summary>Phao thả cạnh một bóng cá thì rơi đúng ô đó.</summary>
+        public bool OnShadow;
+        /// <summary>Đã giằng co bằng tay rồi thì lúc lên không giằng co lại.</summary>
+        public bool WasReeled;
+        public int Length;
+        public bool Leader, NewSpecies, Record;
         public CauCa? LastLine;
         public SoHang? LastHand;
         public RodPose FromRod = new(0f, WaitBend);
@@ -222,6 +229,8 @@ public sealed class FishingMotion
         public Huong StartFacing;
         public string? StartRegionId;
         public SoHang? StartHand;
+        public int Length;
+        public bool Leader, NewSpecies, Record;
     }
 
     private struct EscapeNoticeState
@@ -249,6 +258,7 @@ public sealed class FishingMotion
     private readonly int _showcaseSteps;
     private readonly int _escapeNoticeSteps;
     private ShowcaseState _showcase;
+    private FleeState _lost;
     private EscapeNoticeState _escapeNotice;
 
     public FishingMotion(GameData data, ISimulation sim)
@@ -322,7 +332,8 @@ public sealed class FishingMotion
 
             if (what is LineCast cast) HandleLineCast(id, cast.Tile, isCompanion);
             else if (what is FishBit bit) HandleFishBit(id, bit.Tile);
-            else if (what is FishCaught caught) HandleFishCaught(id, caught.ItemId, caught.Tile);
+            else if (what is FishCaught caught) HandleFishCaught(id, caught);
+            else if (what is FishEscaped escaped) HandleEscape(id, escaped);
         }
 
         SnapshotBodies();
@@ -352,8 +363,8 @@ public sealed class FishingMotion
         if (a.Phase != Phase.Catch || !a.AddedToHand || _steps - a.StartStep >= a.CatchLiftSteps) return actual;
         if (actual.Mon != a.CaughtItem) return actual;
         if (actual.So <= 1) return null;
-        if (a.HiddenHand == null || a.HiddenHand.Mon != actual.Mon || a.HiddenHand.So != actual.So - 1)
-            a.HiddenHand = actual with { So = actual.So - 1 };
+        if (a.HiddenHand == null || a.HiddenHand.Mon != actual.Mon || a.HiddenHand.So != actual.So - (a.Leader ? 2 : 1))
+            a.HiddenHand = actual with { So = actual.So - (a.Leader ? 2 : 1) };
         return a.HiddenHand;
     }
 
@@ -362,7 +373,7 @@ public sealed class FishingMotion
     {
         foreach ((string id, Angler a) in _anglers)
         {
-            if (a.PendingStopStep > 0 || a.Phase != Phase.Bite) continue;
+            if (a.PendingStopStep > 0 || a.Phase != Phase.Bite || a.LastLine is { Keo: true }) continue;
             visit(id, Elapsed(a, part));
         }
     }
@@ -385,6 +396,9 @@ public sealed class FishingMotion
         return age < duration;
     }
 
+    /// <summary>Chiều dài và các dấu của con đang khoe.</summary>
+    public (int Length, bool Leader, bool NewSpecies, bool Record) ShowcaseMarks => (_showcase.Length, _showcase.Leader, _showcase.NewSpecies, _showcase.Record);
+
     /// <summary>Thông tin chữ "Sổng mất!" khi người chơi hụt cá vừa hoặc to.</summary>
     public bool TryGetEscapeNotice(float part, out int tier, out float age, out float duration)
     {
@@ -404,6 +418,7 @@ public sealed class FishingMotion
     /// <summary>Vẽ toàn bộ bóng cá dưới nước trong vùng hiện tại (gọi từ <see cref="WorldView"/> nên nằm dưới phao và vòng loang).</summary>
     public void DrawShadows(CanvasItem on, float part)
     {
+        DrawIdleShadows(on, part);
         foreach ((string id, Angler a) in _anglers)
         {
             // Bóng cá vừa sổng đang vút đi (độc lập với pha hiện tại để không bị cắt ngang khi quăng lại).
@@ -416,8 +431,35 @@ public sealed class FishingMotion
             // Cá vừa/to đang vọt khỏi mặt nước thì chưa hiện bóng chìm.
             if (a.Breach.Active) continue;
 
-            Vector2 water = WaterPoint(a.WaterTile, body.Huong);
+            Vector2 water = AnglerWater(a, body.Huong);
             DrawActiveShadow(on, a, body.CauCa, body.Huong, water, part);
+        }
+    }
+
+    /// <summary>Các bóng cá của lõi đang lượn chờ mồi. Con đang cắn câu do pha câu vẽ.</summary>
+    private void DrawIdleShadows(CanvasItem on, float part)
+    {
+        float time = (_steps + part) / _stepsPerSecond;
+        int? hooked = _sim.State.NguoiChoi.CauCa?.Bong;
+        foreach (VeLang.Core.FishShadow s in _sim.Shadows)
+        {
+            if (s.Key == hooked) continue;
+            float phase = (s.Key % 97) * 0.65f, speed = s.Size >= 3 ? 0.35f : 0.7f - 0.1f * s.Size;
+            float around = time * speed + phase;
+            Vector2 centre = new Vector2(s.Tile.X + 0.5f, s.Tile.Y + 0.5f) * WorldView.TilePx;
+            Vector2 mouth = centre + new Vector2(MathF.Cos(around) * 5f, MathF.Sin(around) * 3f);
+            float heading = MathF.Atan2(MathF.Cos(around) * 3f, -MathF.Sin(around) * 5f);
+            _shadow.Draw(on, _map, mouth, heading, null, s.Size + 1, time * (s.Size >= 3 ? 3f : 5f) + phase, 0.8f, ShadowBaseAlpha);
+        }
+        if (_lost.Active)
+        {
+            float age = (_steps - _lost.StartStep + part) / _stepsPerSecond;
+            if (age < FleeDurationSec)
+            {
+                float u = age / FleeDurationSec;
+                _shadow.Draw(on, _map, _lost.StartPos + Dir(_lost.Angle) * _lost.Speed * age, _lost.Angle, null, _lost.Tier, time * 24f, 1.8f, ShadowBaseAlpha * (1f - u));
+            }
+            else _lost.Active = false;
         }
     }
 
@@ -443,9 +485,13 @@ public sealed class FishingMotion
             return;
         }
 
+        // Bọt sủi trên đầu cá to: tín hiệu để bấm.
+        if (line is { Keo: true } && id == StandingView.PlayerKey && _sim.Fight is { Bubbling: true })
+            standing.Add((AnglerWater(a, facing).Y + 0.3f, () => DrawBubbles(on, AnglerWater(a, facing), part)));
+
         Vector2 lean = LeanOf(id, facing, part);
         Vector2 hand = (foot + lean + StandingView.HandOf(facing)).Round();
-        Vector2 water = WaterPoint(a.WaterTile, facing);
+        Vector2 water = AnglerWater(a, facing);
         VisualFrame frame = EvaluateFrame(a, line, hand, foot, facing, water, part);
         float t = Elapsed(a, part);
 
@@ -488,7 +534,9 @@ public sealed class FishingMotion
     {
         a.WaterTile = line.O;
         a.FishMon = line.Mon;
-        a.FishTier = FishShadow.TierOf(_data, line.Mon);
+        a.FishTier = TierOfLine(line);
+        a.OnShadow = line.Bong != null;
+        a.WasReeled = false;
         float waitSec = MathF.Max(0f, line.Cho / _stepsPerSecond);
         a.ApproachDuration = MathF.Max(0.45f, waitSec - CastTouchdown - NibbleWindow);
         Vector2 water = WaterPoint(line.O, facing);
@@ -496,6 +544,13 @@ public sealed class FishingMotion
         float fallback = MathF.Atan2(ahead.Y, ahead.X);
         a.ApproachAngle = FishShadow.PickWaterAngle(_map, water, fallback, a.Seed + _steps * 7);
         a.DartAngle = FishShadow.PickWaterAngle(_map, water, a.ApproachAngle + 0.8f, a.Seed + _steps * 13 + 5);
+    }
+
+    /// <summary>Cỡ để vẽ: theo bóng đang ăn mồi, con đầu đàn to hơn loài một cỡ; 4 là cụ trắm.</summary>
+    private int TierOfLine(CauCa line)
+    {
+        int species = FishShadow.TierOf(_data, line.Mon);
+        return species >= 4 ? species : line.Bong != null ? Math.Min(3, species + (line.DauDan ? 1 : 0)) : species;
     }
 
     private void AdvanceAll()
@@ -529,7 +584,7 @@ public sealed class FishingMotion
                 if (id == StandingView.PlayerKey && !a.ShowcaseTriggered && catchAge >= a.CatchLiftSteps && a.CaughtItem != null)
                 {
                     a.ShowcaseTriggered = true;
-                    StartShowcase(a.CaughtItem, a.FishTier, body);
+                    StartShowcase(a.CaughtItem, a.FishTier, body, a);
                 }
 
                 if (a.RecastAfterCatch && catchAge >= a.CatchLiftSteps)
@@ -579,7 +634,7 @@ public sealed class FishingMotion
             else if (a.Phase == Phase.Miss && age >= a.MissEndSteps)
             {
                 a.FromRod = MissRodPose(a, a.MissDuration);
-                a.FromBobber = WaterPoint(a.WaterTile, body.Huong);
+                a.FromBobber = AnglerWater(a, body.Huong);
                 a.LiftBobberOnCast = true;
                 a.Phase = Phase.Cast;
                 a.StartStep = _steps;
@@ -632,7 +687,7 @@ public sealed class FishingMotion
             _escapeNotice.Active = false;
     }
 
-    private void StartShowcase(string itemId, int tier, TrangThaiNguoiChoi me)
+    private void StartShowcase(string itemId, int tier, TrangThaiNguoiChoi me, Angler from)
     {
         _escapeNotice.Active = false;
         _showcase = new ShowcaseState
@@ -646,6 +701,10 @@ public sealed class FishingMotion
             StartFacing = me.Huong,
             StartRegionId = me.VungId,
             StartHand = me.Tay,
+            Length = from.Length,
+            Leader = from.Leader,
+            NewSpecies = from.NewSpecies,
+            Record = from.Record,
         };
     }
 
@@ -782,8 +841,25 @@ public sealed class FishingMotion
         a.StartStep = _steps;
     }
 
-    private void HandleFishCaught(string id, string itemId, Tile tile)
+    /// <summary>Sổng lúc đang kéo: bóng vút đi, chữ "Sổng mất!".</summary>
+    private void HandleEscape(string id, FishEscaped e)
     {
+        if (!_anglers.TryGetValue(id, out Angler? a)) return;
+        TrangThaiNguoiChoi? body = BodyOf(id);
+        Huong facing = body?.Huong ?? Huong.Xuong;
+        _lost = new FleeState
+        {
+            Active = true, StartStep = _steps, StartPos = AnglerWater(a, facing), Angle = a.DartAngle,
+            Speed = BigFleeSpeed, Mon = null, Tier = Math.Max(2, a.FishTier),
+        };
+        if (id == StandingView.PlayerKey) _escapeNotice = new EscapeNoticeState { Active = true, StartStep = _steps, Tier = e.Size + 1 };
+        _anglers.Remove(id);
+    }
+
+    private void HandleFishCaught(string id, FishCaught caught)
+    {
+        string itemId = caught.ItemId;
+        Tile tile = caught.Tile;
         Angler a = GetOrCreate(id);
         a.PendingStopStep = 0;
         a.RecastAfterCatch = false;
@@ -792,14 +868,16 @@ public sealed class FishingMotion
         a.FromRod = CurrentRodPose(a, a.LastLine, part: 0f);
         a.WaterTile = tile;
         a.FishMon = itemId;
-        a.FishTier = FishShadow.TierOf(_data, itemId);
+        a.FishTier = a.LastLine is { } held ? TierOfLine(held) : FishShadow.TierOf(_data, itemId);
+        a.WasReeled = a.LastLine is { Keo: true };
+        (a.Length, a.Leader, a.NewSpecies, a.Record) = (caught.Length, caught.Leader, caught.NewSpecies, caught.Record);
         a.CaughtItem = itemId;
         a.CaughtFishKey = $"mon.{itemId}";
         a.HiddenHand = null;
         a.ShowcaseTriggered = false;
 
         // Thời gian ghì theo cỡ cá: nhỏ 0.5 giây, vừa 0.8, to 1.2; các pha sau dời theo đúng khoảng đó.
-        float fightSec = a.FishTier >= 3 ? FightLargeDuration : a.FishTier == 2 ? FightMediumDuration : FightSmallDuration;
+        float fightSec = a.WasReeled ? ReeledFightDuration : a.FishTier >= 3 ? FightLargeDuration : a.FishTier == 2 ? FightMediumDuration : FightSmallDuration;
         a.FightEnd = CatchJerkEnd + fightSec;
         a.LiftEnd = a.FightEnd + CatchLiftDuration;
         a.CatchEnd = a.LiftEnd + CatchDoneDuration;
@@ -815,7 +893,7 @@ public sealed class FishingMotion
             // Chỉ ẩn cá trên tay khi con vừa câu thật sự đã cộng vào tay (không phải rơi xuống đất vì khác loài).
             SoHang? now = body.Tay;
             SoHang? before = a.LastHand;
-            a.AddedToHand = now != null && now.Mon == itemId && now.So == (before?.Mon == itemId ? before.So : 0) + 1;
+            a.AddedToHand = now != null && now.Mon == itemId && now.So == (before?.Mon == itemId ? before.So : 0) + (caught.Leader ? 2 : 1);
             a.CatchExpectedCount = now?.So ?? 0;
             a.CatchStartX = body.X;
             a.CatchStartY = body.Y;
@@ -885,7 +963,7 @@ public sealed class FishingMotion
         {
             Phase.Cast => EvaluateCast(a, hand, facing, water, t),
             Phase.Wait => EvaluateWait(a, line, water, part),
-            Phase.Bite => EvaluateBite(a, water, t),
+            Phase.Bite => line is { Keo: true } ? EvaluateReel(a, line, facing, water, part) : EvaluateBite(a, water, t),
             Phase.Catch => EvaluateCatch(a, foot, facing, water, t),
             Phase.EarlyPull => EvaluateEarlyPull(a, hand, facing, water, t),
             Phase.Miss => EvaluateMiss(a, hand, facing, water, t),
@@ -990,6 +1068,18 @@ public sealed class FishingMotion
         // Dây căng dần sang vàng khi cá kéo chìm phao.
         float tension = 0.42f * blend;
         return new VisualFrame(rod, entry, Mathf.Lerp(WaitSagPx, 0f, blend), true, t < BitePlunge, true, entry, false, Vector2.Zero, false, LineTension: tension);
+    }
+
+    /// <summary>Đang giằng co theo tay người chơi: phao chạy qua lại, dây vàng, đỏ khi kéo sai.</summary>
+    private VisualFrame EvaluateReel(Angler a, CauCa line, Huong facing, Vector2 water, float part)
+    {
+        float time = (_steps + part) / _stepsPerSecond;
+        bool calm = _sim.Fight is { Bubbling: true };
+        Vector2 point = FightWaterPoint(a, facing, water, calm ? 0.5f : 0.15f + 0.7f * (0.5f + 0.5f * MathF.Sin(time * 2.3f)));
+        float strain = line.Do > 0 ? 1f : calm ? 0.45f : 0.62f + 0.08f * MathF.Sin(time * 13f);
+        float shake = HashSigned(a.Seed, _steps / 2, 23) * (line.Do > 0 ? 0.16f : calm ? 0.03f : 0.1f);
+        RodPose rod = new(Mathf.Lerp(BiteSwing, JerkSwing, 0.6f), Mathf.Lerp(BiteBend, JerkBend, calm ? 0.45f : 0.75f) + shake, shake * 6f);
+        return new VisualFrame(rod, point, 0f, true, false, true, point, false, Vector2.Zero, false, LineTension: strain);
     }
 
     private RodPose BiteRodPose(Angler a, float t)
@@ -1346,6 +1436,19 @@ public sealed class FishingMotion
         float headingNow = tangent.LengthSquared() > 0.001f ? MathF.Atan2(tangent.Y, tangent.X) : angleNow + MathF.PI;
 
         _shadow.Draw(on, _map, mouthNow, headingNow, a.FishMon, a.FishTier, timeSec * 5.5f, 0.75f, ShadowBaseAlpha * fade);
+    }
+
+    private void DrawBubbles(CanvasItem on, Vector2 water, float part)
+    {
+        float time = (_steps + part) / _stepsPerSecond;
+        for (int i = 0; i < 7; i++)
+        {
+            float life = (time * 2.2f + i * 0.37f) % 1f;
+            Vector2 at = water + new Vector2((i - 3) * 2.6f + MathF.Sin(time * 5f + i) * 1.2f, 3f - life * 9f);
+            float size = life < 0.5f ? 2f : 3f;
+            on.DrawRect(new Rect2(at.Round() - Vector2.One, Vector2.One * (size + 2f)), new Color(RodOutlineColor, 0.55f * (1f - life)));
+            on.DrawRect(new Rect2(at.Round(), Vector2.One * size), new Color(WaterBright, 1f - life * 0.6f));
+        }
     }
 
     private void DrawFleeShadow(CanvasItem on, Angler a, float part)
@@ -1786,6 +1889,9 @@ public sealed class FishingMotion
     /// Chỗ phao nằm: tâm ô nước dời ra xa người. Ô kế cũng là nước thì quăng xa hơn, để phao không nằm sát chân hay khuất sau đầu;
     /// quay mặt ra thì không, vì phía dưới là nhãn của phím E.
     /// </summary>
+    private Vector2 AnglerWater(Angler a, Huong facing) =>
+        a.OnShadow ? new Vector2(a.WaterTile.X + 0.5f, a.WaterTile.Y + 0.5f) * WorldView.TilePx : WaterPoint(a.WaterTile, facing);
+
     private Vector2 WaterPoint(Tile waterTile, Huong facing)
     {
         Vector2 ahead = WorkMotion.Ahead(facing);
