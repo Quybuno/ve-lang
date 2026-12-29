@@ -1,15 +1,15 @@
 [
-  {"mon": "ca_ro", "nuoc": ["song", "suoi"], "mua": ["xuan", "ha", "thu"], "he_so": 5},
-  {"mon": "ca_diec", "nuoc": ["song", "suoi"], "mua": ["xuan", "dong"], "he_so": 4, "gio": ["06:00", "12:00"]},
-  {"mon": "ca_chep", "nuoc": ["song"], "mua": ["xuan"], "he_so": 2, "gio": ["16:00", "24:00"]},
-  {"mon": "ca_tre", "nuoc": ["song"], "mua": ["xuan"], "he_so": 6, "mua_roi": true},
-  {"mon": "ca_me", "nuoc": ["song", "suoi"], "mua": ["ha"], "he_so": 4},
-  {"mon": "tom", "nuoc": ["song", "suoi"], "mua": ["ha"], "he_so": 3, "gio": ["16:00", "24:00"]},
-  {"mon": "ca_qua", "nuoc": ["song", "suoi"], "mua": ["ha"], "he_so": 6, "mua_roi": true},
-  {"mon": "ca_bong", "nuoc": ["song", "suoi"], "mua": ["thu"], "he_so": 4},
-  {"mon": "luon", "nuoc": ["song", "suoi"], "mua": ["thu"], "he_so": 3, "gio": ["16:00", "24:00"]},
-  {"mon": "ca_chach", "nuoc": ["song", "suoi"], "mua": ["thu"], "he_so": 6, "mua_roi": true},
-  {"mon": "ca_troi", "nuoc": ["song", "suoi"], "mua": ["dong"], "he_so": 5},
-  {"mon": "ca_ngao", "nuoc": ["song"], "mua": ["dong"], "he_so": 3, "gio": ["16:00", "24:00"]},
-  {"mon": "ca_chien", "nuoc": ["song", "suoi"], "mua": ["dong"], "he_so": 6, "mua_roi": true}
+  {"mon": "ca_ro", "nuoc": ["song", "suoi"], "mua": ["xuan", "ha", "thu"], "he_so": 5, "co": "nho", "dai": [8, 18]},
+  {"mon": "ca_diec", "nuoc": ["song", "suoi"], "mua": ["xuan", "dong"], "he_so": 4, "gio": ["06:00", "12:00"], "co": "nho", "dai": [10, 22]},
+  {"mon": "ca_chep", "nuoc": ["song"], "mua": ["xuan"], "he_so": 2, "gio": ["16:00", "24:00"], "co": "to", "dai": [30, 75]},
+  {"mon": "ca_tre", "nuoc": ["song"], "mua": ["xuan"], "he_so": 6, "mua_roi": true, "co": "vua", "dai": [20, 45]},
+  {"mon": "ca_me", "nuoc": ["song", "suoi"], "mua": ["ha"], "he_so": 4, "co": "vua", "dai": [25, 55]},
+  {"mon": "tom", "nuoc": ["song", "suoi"], "mua": ["ha"], "he_so": 3, "gio": ["16:00", "24:00"], "co": "nho", "dai": [4, 12]},
+  {"mon": "ca_qua", "nuoc": ["song", "suoi"], "mua": ["ha"], "he_so": 6, "mua_roi": true, "co": "to", "dai": [35, 80]},
+  {"mon": "ca_bong", "nuoc": ["song", "suoi"], "mua": ["thu"], "he_so": 4, "co": "nho", "dai": [6, 16]},
+  {"mon": "luon", "nuoc": ["song", "suoi"], "mua": ["thu"], "he_so": 3, "gio": ["16:00", "24:00"], "co": "vua", "dai": [30, 70]},
+  {"mon": "ca_chach", "nuoc": ["song", "suoi"], "mua": ["thu"], "he_so": 6, "mua_roi": true, "co": "nho", "dai": [8, 18]},
+  {"mon": "ca_troi", "nuoc": ["song", "suoi"], "mua": ["dong"], "he_so": 5, "co": "vua", "dai": [25, 55]},
+  {"mon": "ca_ngao", "nuoc": ["song"], "mua": ["dong"], "he_so": 3, "gio": ["16:00", "24:00"], "co": "vua", "dai": [30, 60]},
+  {"mon": "ca_chien", "nuoc": ["song", "suoi"], "mua": ["dong"], "he_so": 6, "mua_roi": true, "co": "to", "dai": [60, 120]}
 ]

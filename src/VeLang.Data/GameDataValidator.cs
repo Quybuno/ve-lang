@@ -196,6 +196,14 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
         Check(c.CauCa.GiayCho is [> 0, _] && c.CauCa.GiayCho[0] <= c.CauCa.GiayCho[1], file, "cau_ca.giay_cho", "Phải là hai số giây lớn hơn 0, số nhỏ trước.");
         Positive(c.CauCa.GiayCan, file, "cau_ca.giay_can");
+        if (c.CauCa.Bong is { } shadow)
+        {
+            Check(shadow.OMoiBong > 0 && shadow.ItNhat >= 0 && shadow.GioOLai > 0 && shadow.TamNgang >= 0, file, "cau_ca.bong", "Số ô mỗi bóng và số giờ ở lại phải lớn hơn 0.");
+            Check(shadow.GiayCan is [> 0, _] && shadow.GiayCan[0] <= shadow.GiayCan[1], file, "cau_ca.bong.giay_can", "Phải là hai số giây lớn hơn 0, số nhỏ trước.");
+        }
+        if (c.CauCa.Keo is { } fight)
+            Check(fight.NhipVua > 0 && fight.NhipTo > 0 && fight.GiayGianh > 0 && fight.GiayBot > 0 && fight.GiayDo > 0 && fight.LoBot > 0
+                && fight.GiayVung is [> 0, _] && fight.GiayVung[0] <= fight.GiayVung[1], file, "cau_ca.keo", "Số nhịp và số giây phải lớn hơn 0.");
         ChiSoThanThiet bond = c.ThanThiet;
         Check(bond.DiemKhac > 0 && bond.DiemThich >= bond.DiemKhac, file, "than_thiet.diem_thich", "Món nào cũng phải được điểm, và món thích không ít hơn món khác.");
         Check(bond.Muc.Count > 0 && bond.Muc[0] > 0 && bond.Muc.Zip(bond.Muc.Skip(1)).All(p => p.First < p.Second), file, "than_thiet.muc", "Phải là các số dương tăng dần.");
@@ -391,6 +399,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
     {
         foreach (Source<Ca> s in sources.Ca)
         {
+            OneOf(RuleIds.FishSizes, s.Def.Co, s.File, $"{s.Def.Mon}.co", "cỡ cá");
+            if (s.Def.Dai is { } length) Check(length is [> 0, _] && length[0] <= length[1], s.File, $"{s.Def.Mon}.dai", "Phải là hai độ dài lớn hơn 0, số nhỏ trước.");
             Exists(data.Mon, s.Def.Mon, s.File, s.Key("mon"), "món");
             Check(data.CongTrinh.Values.Any(c => c.Kho?.Loai.Contains(data.Mon.GetValueOrDefault(s.Def.Mon)?.Loai ?? "") == true), s.File, s.Key("mon"), "Cá thì ôm tay, nên phải có kho nhận.");
             Check(s.Def.Nuoc.Count > 0, s.File, s.Key("nuoc"), "Phải có ít nhất một loại nước.");

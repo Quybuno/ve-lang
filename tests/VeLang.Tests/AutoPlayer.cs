@@ -370,10 +370,17 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         while (_fishToday < FishPerDay && wants?.Invoke() != false && _sim.PeekInteract()?.ActionId == RuleIds.CauCa)
         {
             _sim.Execute(new Interact());
-            while (_sim.State.NguoiChoi.CauCa!.IsBiting() == false) Step(default);
+            while (_sim.State.NguoiChoi.CauCa?.IsBiting() == false) Step(default);
             Wait(ReactSeconds);
-            See($"câu {_sim.State.NguoiChoi.CauCa!.Mon}");
+            string hooked = _sim.State.NguoiChoi.CauCa!.Mon;
             _sim.Execute(new Interact());
+            while (_sim.Fight is { } fight)   // cá vừa bấm đều tay, cá to đợi sủi bọt
+            {
+                if (fight.Size >= 2) while (_sim.Fight is { Bubbling: false }) Step(default);
+                Wait(ReactSeconds);
+                if (_sim.Fight != null) _sim.Execute(new Interact());
+            }
+            See($"câu {hooked}");
             _fishToday++;
             Think();
         }
