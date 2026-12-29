@@ -131,31 +131,47 @@ function drawTwistedRope(p, cx, y0, y1, ramp, tilt = 1, guardFace = true) {
   }
 }
 
-// Nút thắt chão dày có khối 3D và đầu dây tưa.
+// Nút thắt chão quấn quanh cạp mạn thuyền có khối 3D, vòng dây ôm gọn cạp và đầu dây rũ mềm.
 function drawRopeKnot(p, cx, cy, ramp, tailDir = 1) {
   const k = layer();
-  for (let i = 0; i < 6; i++) {
-    const tx = cx + tailDir * (4 + i);
-    const ty = cy + 2 + Math.floor(i * 0.4);
-    k.set(tx, ty - 1, ramp[i < 3 ? 3 : 2]);
-    k.set(tx, ty, ramp[i < 4 ? 2 : 1]);
-    if (i >= 4) k.set(tx, ty + 1, ramp[1]);
+  // Hai vòng chão quấn gọn sát dưới cạp mạn thuyền (mảng liền khối, không rắc chấm).
+  for (let dy = 0; dy <= 3; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      if (Math.abs(dx) === 3 && dy >= 3) continue;
+      const shade = dx <= -2 ? 4 : dx <= 0 ? 3 : dx === 1 ? 2 : 1;
+      const v = clamp(shade - (dy >= 2 ? 1 : 0), 0, 5);
+      k.set(cx + dx, cy + dy, ramp[v]);
+    }
   }
-  fillEllipse(k, cx, cy, 4.4, 3.8, (x, y, nx, ny) => {
-    const d = (x - cx) + (y - cy) * 0.9;
+  // Rãnh dây vắt chéo giữa vòng ôm cạp mạn.
+  k.set(cx - 1, cy + 2, ramp[0]);
+  k.set(cx, cy + 3, ramp[0]);
+  k.set(cx + 1, cy + 2, ramp[1]);
+
+  // Đầu dây tưa rũ mềm gọn gàng sang một bên.
+  for (let i = 0; i < 4; i++) {
+    const tx = cx + tailDir * (3 + i);
+    const ty = cy + 1 + Math.floor(i * 0.65);
+    k.set(tx, ty, ramp[i < 2 ? 3 : 2]);
+    k.set(tx, ty + 1, ramp[i < 2 ? 2 : 1]);
+  }
+
+  // Nút thắt chính tròn chắc ngồi gọn trên gờ cạp mạn.
+  fillEllipse(k, cx, cy - 1, 3.8, 3.0, (x, y, nx, ny) => {
+    const d = (x - cx) + (y - (cy - 1)) * 0.85;
     const band = (((Math.round(d) % 3) + 3) % 3);
-    if (band === 0 && ny > -0.3) return ramp[0];
+    if (band === 0 && ny > -0.25) return ramp[0];
     if (nx < -0.15 && ny < 0.05) return ramp[5];
     if (ny < 0.15 && nx < 0.35) return ramp[4];
     if (ny < 0.55) return ramp[3];
     if (ny < 0.8) return ramp[1];
     return ramp[0];
   });
-  k.set(cx - 2, cy - 2, ramp[5]);
-  k.set(cx - 1, cy - 2, ramp[5]);
-  k.set(cx + 1, cy - 1, ramp[4]);
-  k.set(cx, cy + 1, ramp[0]);
-  stampWithShadow(p, k, 1, 2, GT[0], true, true);
+  k.set(cx - 2, cy - 3, ramp[5]);
+  k.set(cx - 1, cy - 3, ramp[5]);
+  k.set(cx + 1, cy - 2, ramp[4]);
+  k.set(cx, cy, ramp[0]);
+  stampWithShadow(p, k, 1, 1, GT[0], true, true);
 }
 
 // ---- Lá trầu hình tim có gân (vẽ thủ công từng điểm ảnh, rõ thùy tim, mũi nhọn và gân lá) ----
@@ -703,258 +719,450 @@ function drawLangCuB() {
 // 2. BÃI SÔNG (bai_song)
 // ============================================================================
 
+// ---- Đồ dùng riêng cho Bãi sông (bai_song) ----
+
+// Phao lưới hình trụ bầu dục nghiêng theo góc dây giềng (có cỡ to nhỏ khác nhau).
+function drawNetFloat(p, cx, cy, rx, ry, angle, ramp, hasBand = true) {
+  const fl = layer();
+  const cosA = Math.cos(angle), sinA = Math.sin(angle);
+  const pad = Math.ceil(Math.max(rx, ry)) + 2;
+  for (let y = Math.floor(cy - pad); y <= Math.ceil(cy + pad); y++) {
+    for (let x = Math.floor(cx - pad); x <= Math.ceil(cx + pad); x++) {
+      if (x < 180 && y < 54) continue;
+      const dx = x - cx, dy = y - cy;
+      const lx = dx * cosA + dy * sinA;
+      const ly = -dx * sinA + dy * cosA;
+      const nx = lx / rx, ny = ly / ry;
+      if (nx * nx + ny * ny > 1.0) continue;
+      if (hasBand && Math.abs(lx) < 0.72) {
+        fl.set(x, y, ny < -0.1 ? VUA[5] : ny < 0.35 ? VUA[4] : VUA[2]);
+      } else {
+        // Sáng từ trên-trái theo tọa độ thế giới (dx, dy).
+        const light = -(dx * 0.45 + dy * 0.85) / Math.max(rx, ry);
+        let idx;
+        if (light > 0.35) idx = 5;
+        else if (light > 0.05) idx = 4;
+        else if (light > -0.3) idx = 3;
+        else if (light > -0.6) idx = 2;
+        else idx = 1;
+        fl.set(x, y, ramp[idx]);
+      }
+    }
+  }
+  stampWithShadow(p, fl, 1, 1, GT[0], true, true);
+}
+
+// Vẽ lưới đánh cá vắt qua mép mạn lái phải (CHỈ ở x >= 180 hoặc y >= 54):
+// vải lưới gom thành nếp mềm ôm nghiêng theo gờ mạn, rủ thành 3 múi mềm, mắt lưới thưa 4-5 px nhìn xuyên thấy gỗ & nền trong suốt,
+// dây giềng võng nối phao to nhỏ hợp lý.
+function drawBaiSongNet(p, hullTop, hullBot) {
+  const inNetAllowed = (x, y) => (x >= 180 || y >= 54) && !inFace(x, y);
+
+  // Ba múi rủ mềm:
+  // Múi 1 (dưới bụng lái, nối êm từ đúng mép đáy lườn x=167, y=63): x = 167..182, võng xuống y = 67
+  // Múi 2 (múi chính giữa dưới): x = 182..198, võng xuống y = 68
+  // Múi 3 (múi ngoài bên phải rủ cong từ cạp mạn x=196 xuống x=203 rồi về nút (198, 57))
+  const swag1Bot = x => {
+    // Múi 1 bắt đầu tại (167, 63) ngay sát đáy lườn, võng xuống (175, 67), lên nút (182, 61).
+    const t = clamp((x - 167) / 15, 0, 1);
+    const chord = lerp(63.0, 61.0, t);
+    const sag = 4.6 * Math.sin(t * Math.PI);
+    return Math.round(chord + sag);
+  };
+  const swag2Bot = x => {
+    const t = clamp((x - 182) / 16, 0, 1);
+    const chord = lerp(61.0, 58.0, t);
+    const sag = 8.4 * Math.sin(t * Math.PI);
+    return Math.round(chord + sag);
+  };
+  const netBottomAt = x => {
+    if (x < 167 || x > 203) return -1;
+    if (x <= 182) return swag1Bot(x);
+    if (x <= 198) return swag2Bot(x);
+    const t = (x - 198) / 5;
+    return Math.round(58 - 12 * t);
+  };
+
+  // Mép trái uốn chữ S mềm từ chỗ vắt trên mạn (x=184) rủ nghiêng sang trái về (181, 53) rồi mở ra Múi 1!
+  const netLeftAt = y => {
+    if (y < 54) {
+      const t = clamp((y - 16) / 38, 0, 1);
+      const curve = 184.5 - 3.5 * Math.pow(t, 0.85) + Math.sin(t * Math.PI * 1.4) * 1.0;
+      return Math.max(181, Math.round(curve));
+    }
+    if (y <= 63) return Math.max(167, Math.round(181 - (y - 54) * 1.75));
+    const t = clamp((y - 63) / 5, 0, 1);
+    return Math.round(167 + 5 * t * t);
+  };
+  const netRightAt = y => {
+    if (y < 14) return 196;
+    if (y <= 46) {
+      const t = (y - 14) / 32;
+      return Math.round(196 + 7.0 * Math.sin(t * Math.PI * 0.88));
+    }
+    const t = clamp((y - 46) / 22, 0, 1);
+    return Math.round(203 - 11 * t * t);
+  };
+
+  const inNetBody = (x, y) => {
+    if (!inNetAllowed(x, y)) return false;
+    let topY;
+    if (x >= 182 && x <= 196) topY = hullTop(x) + 1;
+    else if (x < 182) topY = Math.max(54, hullBot(x));
+    else topY = hullTop(196) + 2 + Math.round((x - 196) * 1.3);
+    if (y < topY) return false;
+    const botY = netBottomAt(x);
+    if (botY < 0 || y > botY) return false;
+    const lx = netLeftAt(y), rx = netRightAt(y);
+    return x >= lx && x <= rx;
+  };
+
+  // 1) Mắt lưới chéo thưa (bước 8 -> cách 4.5-5.6 px), uốn mềm theo độ võng từng múi!
+  const P_STEP = 8;
+  const meshCoord = (x, y) => {
+    const sag = x < 182
+      ? 2.2 * Math.sin(clamp((x - 167) / 15, 0, 1) * Math.PI)
+      : 2.8 * Math.sin(clamp((x - 182) / 16, 0, 1) * Math.PI);
+    // Phía trên gần gờ mạn hơi gom hướng tâm về chỗ vắt x=190.
+    const pinch = y < 30 ? (190 - x) * 0.14 * (1 - (y - 14) / 16) : 0;
+    const mx = Math.round(x + Math.sin((y - 20) * 0.11) * 1.0 + pinch);
+    const my = Math.round(y - Math.max(0, sag) * 0.5);
+    return [mx, my];
+  };
+
+  const netMesh = layer();
+  for (let y = 15; y <= 68; y++) {
+    for (let x = 167; x <= 203; x++) {
+      if (!inNetBody(x, y)) continue;
+      const [mx, my] = meshCoord(x, y);
+      const step = x < 181 ? 6 : P_STEP;
+      const d1 = (((mx + my) % step) + step) % step;
+      const d2 = (((mx - my) % step) + step) % step;
+      if (d1 === 0 || d2 === 0) {
+        const isKnot = (d1 === 0 && d2 === 0);
+        const c = isKnot ? VUA[4] : d1 === 0 ? VUA[3] : VUA[2];
+        netMesh.set(x, y, c);
+        if (inNetAllowed(x + 1, y + 1) && p.get(x + 1, y + 1)) {
+          p.set(x + 1, y + 1, GT[0]);
+        }
+      }
+    }
+  }
+  p.put(netMesh, 0, 0);
+
+  // 2) Phần vải lưới gom thành nếp mềm ôm tự nhiên qua gờ cạp mạn thuyền (x = 182..197).
+  // Bất đối xứng mềm mại (phồng ở giữa, vuốt mỏng hai mép, nếp gấp chạy chéo theo hướng vắt - không thành 3 viên thẳng đều!).
+  const folds = layer();
+  for (let x = 182; x <= 197; x++) {
+    const ty = hullTop(x);
+    const t = (x - 182) / 15; // 0 trái -> 1 phải
+    const arch = Math.sin(t * Math.PI); // phồng tự nhiên ở giữa chỗ gom, vuốt gọn hai đầu!
+    const topLift = arch > 0.35 ? 1 : 0;
+    const dropLen = Math.round(1.5 + arch * 2.5);
+    for (let y = ty - topLift; y <= ty + dropLen; y++) {
+      if (!inNetAllowed(x, y)) continue;
+      const dy = y - (ty - topLift);
+      // Ba nếp gấp chéo nhẹ (vải lưới xếp lớp nghiêng khi vắt qua mạn cong).
+      const foldPhase = (x - 182) + dy * 1.15;
+      const isCrease = Math.abs(foldPhase - 5.2) < 0.85 || Math.abs(foldPhase - 10.8) < 0.85;
+      let idx;
+      if (isCrease) {
+        idx = dy === 0 ? 1 : 0;
+      } else if (dy === 0) {
+        idx = (t > 0.15 && t < 0.72) ? 4 : 3;
+      } else if (dy === 1) {
+        idx = t < 0.65 ? 3 : 2;
+      } else if (dy === 2) {
+        idx = 2;
+      } else {
+        idx = 1;
+      }
+      folds.set(x, y, VUA[clamp(idx, 0, 4)]);
+    }
+  }
+  stampWithShadow(p, folds, 0, 1, GT[0], true, true);
+
+  // 3) Dây giềng mảnh ấm nối liền 3 múi võng và viền mép rủ mềm của tấm lưới.
+  const hem = layer();
+  // Mép rủ bên trái cong chữ S mềm từ chỗ vắt (184, hullTop+2) xuống nối thẳng vào nút phao (182, 60)!
+  for (let y = hullTop(184) + 2; y <= 60; y++) {
+    const lx = y <= 54 ? netLeftAt(y) : Math.round(lerp(181, 182, (y - 54) / 6));
+    if (inNetAllowed(lx, y)) hem.set(lx, y, y <= 54 ? VUA[2] : VUA[3]);
+  }
+  // Dây giềng dưới nối Múi 1 (168..182, bắt đầu êm ngay sát đáy lườn cong) & Múi 2 (182..198).
+  for (let x = 168; x <= 198; x++) {
+    const by = netBottomAt(x);
+    if (by < 0) continue;
+    if (x < 181 && by < hullBot(x)) continue;
+    if (inNetAllowed(x, by - 1) && (x >= 181 || by - 1 >= hullBot(x))) hem.set(x, by - 1, VUA[3]);
+    if (inNetAllowed(x, by)) hem.set(x, by, VUA[1]);
+  }
+  // Dây giềng bên phải (Múi 3) cong từ (198, 58) lên (203, 46) về chỗ vắt (196, hullTop(196)+1).
+  for (let y = hullTop(196) + 1; y <= 58; y++) {
+    const rx = netRightAt(y);
+    if (inNetAllowed(rx, y)) hem.set(rx, y, y < 38 ? VUA[3] : VUA[2]);
+    if (y > 46 && inNetAllowed(rx - 1, y)) hem.set(rx - 1, y, VUA[1]);
+  }
+  stampWithShadow(p, hem, 1, 1, GT[0], false, true);
+
+  // 4) Phao lưới xâu dọc theo dây giềng võng (cỡ to nhỏ hợp lý, xoay theo độ dốc dây).
+  drawNetFloat(p, 174, 67, 2.5, 1.5, 0.04, NGOI, true);   // phao vừa ở đáy múi 1
+  drawNetFloat(p, 182, 61, 1.9, 1.3, -0.30, TK, false);   // phao bấc gỗ nhỏ ở nút gom giữa hai múi
+  drawNetFloat(p, 190, 68, 3.1, 1.8, 0.02, NGOI, true);   // phao lớn chính ở đáy múi 2
+  drawNetFloat(p, 199, 56, 2.2, 1.4, -0.82, NGOI, true);  // phao vừa ở góc nối lên múi 3
+  drawNetFloat(p, 202, 41, 1.8, 1.2, -1.42, TK, false);   // phao nhỏ trên dây biên phải
+}
+
+// Vẽ con ốc nhồi bám mạn mũi trái: vỏ hình giọt có đỉnh nhọn chếch trên-trái,
+// 2-3 vòng xoắn rõ bằng nét cong, một vệt sáng bóng, miệng vỏ tối có vành và cái chân mềm bám gỗ.
+function drawOcNhoi(p, ox, oy) {
+  const snail = layer();
+  // 'H': vệt sáng bóng (VUA[5]), '5'..'0': vỏ ốc nhồi nâu vàng (TK[5..0]), 'g': nét cong rãnh xoắn (GT[0]),
+  // 'm': miệng vỏ tối (O), 'f'/'s'/'d'/'k': chân ốc mềm bám gỗ tông ấm dịu (VACH[3], VACH[2], VACH[1], VACH[0])
+  const rows = [
+    '.0..............', // 0: đỉnh chóp nhọn chếch trên-trái
+    '.130............', // 1: vòng xoắn chóp nhỏ
+    '..24g...........', // 2: bắt đầu nét cong vòng xoắn 1
+    '..g0320.........', // 3: nét cong rãnh xoắn 1 + vòng thứ hai
+    '..245420........', // 4: vòng xoắn thứ hai bắt sáng
+    '..1343g20.......', // 5: bắt đầu nét cong vòng xoắn 2
+    '.2g00g4310......', // 6: nét cong rãnh xoắn 2 tách rõ vòng thân lớn!
+    '.24H543210......', // 7: vòng thân hình giọt phình tròn + vệt sáng bóng (H5)
+    '.23H4332103.....', // 8: vệt sáng cong + vành miệng vỏ (3) bên phải
+    '.12332210m2..f..', // 9: miệng vỏ tối (m) + râu trên mảnh nhô lên
+    '..122110mmfs....', // 10: miệng vỏ (mm) + đầu ốc thò ra
+    '...01100mffssdf.', // 11: chân ốc thò ra từ miệng vỏ + râu dưới vươn trước
+    '...ddddffffssd..', // 12: đế chân mềm bám phẳng sát vào ván gỗ!
+    '....kkdddddkk...'  // 13: bóng tiếp xúc chân ốc trên ván gỗ
+  ];
+  putArt(snail, ox, oy, rows, {
+    'H': VUA[5],
+    '5': TK[5], '4': TK[4], '3': TK[3], '2': TK[2], '1': TK[1], '0': TK[0],
+    'g': GT[0],
+    'm': O,
+    'f': VACH[3], 's': VACH[2], 'd': VACH[1], 'k': VACH[0]
+  }, false, true);
+  stampWithShadow(p, snail, 1, 2, GT[0], true, true);
+}
+
+// Vẽ viền rong bám rũ thành cụm có chủ ý dọc đáy ngấm nước (bố cục nhịp tự nhiên, có viền nối mảnh).
+function drawWaterMoss(p, hullBot) {
+  const moss = layer();
+  // 1) Viền rong ẩm mảnh bám liền dọc đáy lườn ngập nước (x = 26..158), dày mỏng tự nhiên theo cụm.
+  for (let x = 26; x <= 158; x++) {
+    const by = hullBot(x);
+    if (inFace(x, by)) continue;
+    // Viền mảnh liên tục (ngắt nhẹ vài nhịp tự nhiên) để các cụm rong hòa thành một dải sống động.
+    const gap = (x >= 50 && x <= 55) || (x >= 91 && x <= 97) || (x >= 122 && x <= 126);
+    if (gap) continue;
+    moss.set(x, by, LA[0]);
+    if ((x % 3) !== 0 && !inFace(x, by - 1)) moss.set(x, by - 1, LA[1]);
+  }
+
+  // 2) Bốn cụm rong rũ không đều nhau (to-nhỏ-nhỏ-vừa), tua thon hơi xuôi theo dòng nước sang phải.
+  const clusters = [
+    // [tâm x, bán kính đệm, danh sách tua [dx, len, lean]]
+    [37, 4, [[-3, 3, 0.2], [1, 4, 0.4]]],
+    [72, 7, [[-6, 3, 0.1], [-2, 6, 0.4], [2, 5, 0.6], [6, 3, 0.7]]],
+    [113, 4, [[-2, 3, 0.3], [2, 4, 0.5]]],
+    [141, 6, [[-4, 3, 0.2], [0, 5, 0.5], [4, 4, 0.6]]]
+  ];
+
+  for (const [cx, rad, strands] of clusters) {
+    // Đệm rêu ẩm ôm sát lườn trên mỗi cụm tua (tông rêu nước trầm LA[0..2], chỉ điểm nhẹ LA[3] trên góc sáng).
+    for (let dx = -rad; dx <= rad; dx++) {
+      const x = cx + dx;
+      const by = hullBot(x);
+      const hPad = Math.max(0, Math.round(2.4 - (Math.abs(dx) / rad) * 2.1));
+      for (let dy = -hPad; dy <= 0; dy++) {
+        const y = by + dy;
+        if (inFace(x, y)) continue;
+        let idx;
+        if (dy === -hPad && dx < 0 && hPad >= 2) idx = 3;
+        else if (dy < 0) idx = dx <= 1 ? 2 : 1;
+        else idx = 1;
+        moss.set(x, y, LA[idx]);
+      }
+    }
+    // Các tua rong rũ mềm thon dần xuống ngọn (giữ y <= 70).
+    for (const [dx, len, lean] of strands) {
+      const sx = cx + dx;
+      const y0 = hullBot(sx);
+      for (let i = 0; i < len; i++) {
+        const y = Math.min(70, y0 + i);
+        const x = Math.round(sx + lean * (i / Math.max(1, len - 1)));
+        if (inFace(x, y)) continue;
+        const tone = i === 0 ? 2 : i < len - 1 ? 1 : 0;
+        moss.set(x, y, LA[tone]);
+        if (i < len - 2) moss.set(x - 1, y, LA[i === 0 ? 2 : 1]);
+      }
+    }
+  }
+
+  stampWithShadow(p, moss, 1, 1, GT[0], false, true);
+}
+
 function drawBaiSongA() {
   const p = layer();
 
+  // --- B0. Đường cong liền khối của mạn đò (chênh 15 px ở mũi trái, 12 px ở lái phải; đáy cong sâu như lưng thuyền) ---
   const hullTop = x => {
-    if (x < 28) {
-      const t = (28 - x) / 23;
-      return Math.round(23 - 10 * t * t);
-    }
-    if (x > 179) {
-      const t = (x - 179) / 22;
-      return Math.round(23 - 5.5 * t * t);
-    }
-    const u = (x - 104) / 76;
-    return Math.round(24 - 1.2 * u * u);
+    const u = (x - 104) / 100;
+    if (u < 0) return Math.round(24.2 - 15.2 * Math.pow(-u, 2.05));
+    return Math.round(24.2 - 12.4 * Math.pow(u, 2.05));
+  };
+  const hullBot = x => {
+    const u = (x - 104) / 100;
+    const a = Math.abs(u);
+    if (u < 0) return Math.round(67.0 - 10.0 * u * u - 44.0 * Math.pow(a, 9));
+    return Math.round(67.0 - 9.5 * u * u - 38.5 * Math.pow(a, 9));
   };
 
-  const hullBot = x => {
-    if (x < 28) {
-      const t = (28 - x) / 23;
-      return Math.round(57 - 38 * Math.pow(t, 1.55));
-    }
-    if (x > 179) {
-      const t = (x - 179) / 22;
-      return Math.round(57 - 27 * Math.pow(t, 1.45));
-    }
-    const u = (x - 104) / 76;
-    return Math.round(63 - 6 * u * u);
+  // Đường ghép ván chạy cong theo dáng thuyền, riêng trong mặt chữ (x 28..179) thì gần như ngang!
+  const seamTop = x => {
+    const u = (x - 104) / 100;
+    const a = Math.abs(u);
+    const bend = a > 0.2 ? Math.pow((a - 0.2) / 0.8, 2.0) : 0;
+    return Math.round(28.0 - (u < 0 ? 11.5 : 10.0) * bend);
+  };
+  const seamMid = x => {
+    const u = (x - 104) / 100;
+    const a = Math.abs(u);
+    const outer = a > 0.65 ? Math.pow((a - 0.65) / 0.35, 2.1) : 0;
+    return Math.round(41.0 - 1.5 * u * u - (u < 0 ? 15.0 : 12.5) * outer);
+  };
+  const seamLow = x => {
+    const u = (x - 104) / 100;
+    const a = Math.abs(u);
+    const outer = a > 0.68 ? Math.pow((a - 0.68) / 0.32, 2.1) : 0;
+    return Math.round(52.5 - 1.6 * u * u - (u < 0 ? 19.0 : 15.0) * outer);
+  };
+
+  // Mép dải ngấm nước sẫm liền, gợn sóng đều tự nhiên (sâu nhất ở bụng thuyền, thu dần lên mũi và lái).
+  const waterTop = x => {
+    const u = (x - 104) / 100;
+    const depth = Math.max(2.2, 8.2 - 7.4 * u * u);
+    const wave = Math.sin(x * 0.24) * 1.05;
+    return Math.round(hullBot(x) - depth + wave);
   };
 
   // --- B1. Hai sợi chão vặn thừng chạm hàng 0, cân đối quanh cột 104 (x = 48 và x = 160) ---
-  drawTwistedRope(p, 48, 0, 23, TK, 1, true);
-  drawTwistedRope(p, 160, 0, 23, TK, -1, true);
+  drawTwistedRope(p, 48, 0, hullTop(48) + 2, TK, 1, true);
+  drawTwistedRope(p, 160, 0, hullTop(160) + 2, TK, -1, true);
 
-  // Vân gỗ tự nhiên không lặp chu kỳ cho mặt chữ mạn đò.
+  // Vân gỗ ngang mảnh, không lặp chu kỳ máy móc cho mặt chữ mạn đò.
   const boatGrain = [
-    [32, 36, 54], [32, 82, 102], [32, 132, 152],
-    [35, 58, 72], [35, 110, 124], [35, 158, 173],
-    [43, 33, 49], [43, 74, 92], [43, 120, 138], [43, 154, 168],
-    [46, 54, 68], [46, 98, 114], [46, 142, 152]
+    [31, 35, 53], [31, 81, 101], [31, 130, 151],
+    [35, 57, 72], [35, 108, 123], [35, 157, 173],
+    [44, 33, 49], [44, 73, 91], [44, 118, 136], [44, 153, 169],
+    [48, 52, 67], [48, 97, 113], [48, 140, 152]
   ];
   const isBoatGrain = (x, y) => boatGrain.some(([gy, a, b]) => y === gy && x >= a && x <= b);
 
-  // --- B2. Thân mạn đò gỗ cong, cạp mạn bắt sáng, mép dưới nước ăn sẫm liền mạch (KHÔNG chấm nhiễu!) ---
-  for (let x = 5; x <= 201; x++) {
+  // --- B2. Thân mạn đò gỗ cong liền khối từ mũi trái (x=4) tới lái phải (x=203) ---
+  for (let x = 4; x <= 203; x++) {
     const ty = hullTop(x);
     const by = hullBot(x);
     if (by < ty) continue;
-    const seam1 = Math.round(lerp(ty, by, 0.36));
-    const seam2 = Math.round(lerp(ty, by, 0.68));
-    // Ngấn nước lượn sóng mềm liên tục (sẫm dần, không chấm rải rác).
-    const wave = Math.round(Math.sin(x * 0.09) * 1.4 + Math.cos(x * 0.04) * 0.7);
-    const waterY = by - 6 + wave;
+    const s0 = seamTop(x);
+    const s1 = seamMid(x);
+    const s2 = seamLow(x);
+    const wy = waterTop(x);
 
     for (let y = ty; y <= by; y++) {
       if (inFace(x, y)) {
-        // Mặt chữ yên tuyệt đối: chỉ 3 bậc kề nhau của GT (1, 2, 3).
+        // Mặt chữ phẳng yên: CHỈ 3 bậc kề nhau của GT (1, 2, 3).
         let c = GT[2];
-        if (y === 28) c = GT[1]; // bóng dưới cạp mạn
-        else if (y === 40) c = GT[1]; // đường ghép hai tấm ván cong liền mạch
-        else if (y >= 51) c = GT[1]; // chớm tối ẩm ở đáy mặt chữ
-        else if (y === 50 && x >= 56 && x <= 148) c = GT[1];
-        else if (isBoatGrain(x, y)) c = GT[3];
+        if (y === 28 && y <= ty + 4) c = GT[1];      // bóng sát cạp mạn đoạn trũng giữa
+        else if (y === s1 || y === s2) c = GT[1];    // đường ghép ván gần như ngang
+        else if (isBoatGrain(x, y)) c = GT[3];       // vân gỗ ngang mảnh
         p.set(x, y, c);
         continue;
       }
 
+      // 1) Cạp mạn thuyền trên (bắt sáng nắng trên-trái, chạy cong liền từ mũi tới lái).
       if (y <= ty + 3) {
         const d = y - ty;
         let idx = d === 0 ? 5 : d === 1 ? 4 : d === 2 ? 3 : 1;
-        if (x > 168) idx = Math.max(1, idx - 1);
+        if (x > 164) idx = Math.max(1, idx - 1);
+        if (x < 18 && d <= 1) idx = 5;
         p.set(x, y, GO[idx]);
       } else if (y === ty + 4) {
-        p.set(x, y, GT[0]); // bóng đổ sâu của cạp mạn xuống mặt ván
-      } else if (y >= waterY) {
-        // Nước ăn sẫm mép dưới: mảng gỗ sẫm GT[0] liền khối + vệt bóng nước sông nằm ngang có chủ ý!
-        const dyW = y - waterY;
-        const wetGlint = (dyW === 1) && ((x >= 34 && x <= 44) || (x >= 72 && x <= 86) || (x >= 114 && x <= 126) || (x >= 146 && x <= 156));
-        const dampMoss = (dyW === 2) && ((x >= 52 && x <= 57) || (x >= 134 && x <= 139));
-        if (dyW === 0) p.set(x, y, GT[1]);
-        else if (wetGlint) p.set(x, y, NUOC[0]); // vệt ngấn nước ẩm liền mạch (không rắc chấm!)
-        else if (dampMoss) p.set(x, y, LA[0]);   // chút rêu nước sẫm dưới lườn
-        else p.set(x, y, GT[0]);
+        p.set(x, y, GT[0]); // bóng sâu ngay dưới gờ cạp mạn
+      } else if (y >= wy) {
+        // 2) Dải ngấm nước sẫm liền, mép gợn sóng đều (không vệt xanh nước lẻ tẻ!).
+        const dyW = y - wy;
+        if (dyW === 0) p.set(x, y, GT[1]);       // mép ẩm chuyển tiếp sóng đều
+        else if (dyW === 1) p.set(x, y, GO[0]);  // dải gỗ ngậm nước sẫm ấm
+        else p.set(x, y, GT[0]);                 // lườn ngấm nước sâu nhất
       } else {
-        // Ván mũi trái & đuôi phải ngoài mặt chữ.
-        let idx = 3;
-        if (y === seam1 || y === seam2) idx = 0;
-        else if (y === seam1 + 1 || y === seam2 + 1) idx = 4;
-        else if (x < 24) idx = y < ty + 9 ? 4 : 3;
-        else idx = 2;
+        // 3) Các tấm ván mạn cong: chuyển sắc mượt qua hai nấc (GT[4] -> GT[3] -> GT[2]) theo độ cong mũi/lái, KHÔNG nhảy bậc gắt!
+        const bowInner = x < 16 - Math.max(0, y - 20) * 0.2;
+        const bowMid = x < 24 - Math.max(0, y - 20) * 0.25;
+        const sternSun = x > 192 && y < s1;
+        let idx = 2; // đồng tông GT[2] với mặt chữ ở vùng chuyển tiếp!
+        if (y === s0 || y === s1 || y === s2) {
+          idx = (x < 22 || x > 185 || y < 27) ? 0 : 1;
+        } else if (y === s0 + 1 && y < 27 && x < 165) {
+          idx = 3;
+        } else if ((y === s1 + 1 || y === s2 + 1) && (x < 21 || x > 186)) {
+          idx = x < 16 ? 4 : 3;
+        } else if (bowInner && y < s1) {
+          idx = 4; // sống mũi cong đón nắng nhất
+        } else if (bowMid) {
+          idx = 3; // chuyển tiếp mượt sang thân thuyền
+        } else if (sternSun) {
+          idx = 3; // phần lái vểnh bắt chút nắng
+        } else if (y < s0 && x < 54) {
+          idx = 3; // tấm ván trên cùng phía mũi sáng nhẹ hơn
+        }
         p.set(x, y, GT[clamp(idx, 0, 5)]);
       }
     }
   }
 
-  // Đầu mũi đò vút cong bên trái (x = 3..10, y = 11..18).
-  const prow = layer();
-  for (let i = 0; i < 8; i++) {
-    prow.set(10 - i, 16 - Math.floor(i * 0.7), GO[5]);
-    prow.set(10 - i, 17 - Math.floor(i * 0.7), GO[4]);
-    prow.set(10 - i, 18 - Math.floor(i * 0.7), GO[2]);
+  // Mũi đò trái vút cong liền mạch (x = 2..8).
+  for (let i = 0; i < 6; i++) {
+    const px = 7 - i;
+    const py = hullTop(Math.max(4, px)) - (i >= 4 ? 1 : 0);
+    p.set(px, py, GO[5]);
+    p.set(px, py + 1, GO[4]);
+    if (i < 4) p.set(px, py + 2, GO[2]);
   }
-  stampWithShadow(p, prow, 1, 1, GT[0], false, true);
+  // Lái đò phải vểnh gọn sắc nét (x = 201..205), thò rõ dáng đuôi thuyền ra ngoài tấm lưới!
+  const sternTop = hullTop(203);
+  for (let i = 0; i < 4; i++) {
+    const px = 202 + i;
+    const py = sternTop - (i >= 2 ? 1 : 0);
+    p.set(px, py, i <= 1 ? GO[5] : GO[4]);
+    p.set(px, py + 1, i <= 2 ? GO[4] : GO[3]);
+    if (i < 3) p.set(px, py + 2, GO[2]);
+  }
+  for (let y = sternTop + 2; y <= hullBot(203) - 2; y++) {
+    p.set(203, y, y <= sternTop + 5 ? GO[3] : GO[2]);
+  }
 
-  // Chốt đinh gỗ đóng trên cạp mạn trên và lườn dưới.
-  for (const rx of [22, 68, 104, 140, 182]) {
+  // Đinh mộc đóng dọc cạp mạn thuyền cong.
+  for (const rx of [19, 36, 70, 104, 138, 174, 199]) {
     const ry = hullTop(rx) + 2;
     p.set(rx, ry, GO[5]);
     p.set(rx + 1, ry + 1, GT[0]);
   }
 
-  // --- B3. Hai nút thắt chão lớn bám chắc lấy cạp mạn thuyền tại x = 48 và x = 160 ---
+  // --- B3. Hai nút thắt chão lớn quấn chắc quanh cạp mạn cong tại x = 48 và x = 160 ---
   for (const hx of [48, 160]) {
-    p.rect(hx - 2, 25, 4, 2, O);
-    drawRopeKnot(p, hx, 22, TK, hx < 104 ? -1 : 1);
+    const ky = hullTop(hx) + 1;
+    drawRopeKnot(p, hx, ky, TK, hx < 104 ? -1 : 1);
   }
 
-  // --- B4. Góc phải vắt lưới đánh cá ĐƯỢC XẾP NẾP CONG TỰ NHIÊN (mắt lưới thoáng, KHÔNG viền kín lỗ, KHÔNG cắt thẳng đứng!) ---
-  // Mép trái của tấm lưới lượn cong mềm tự nhiên ngoài mặt chữ (x >= 180 tại y 28..53) rồi rũ võng xuống dưới đáy đò!
-  const netLeft = y => {
-    if (y < 27) {
-      // Vắt chéo từ trên cạp mạn tại x = 171 xuống (181, 27).
-      const t = clamp((y - 17) / 10, 0, 1);
-      return Math.round(171 + 10 * t);
-    }
-    if (y <= 53) {
-      // Lượn cong nhẹ ra ngoài (181 -> 185 -> 181) như tấm lưới bị gió/trọng lực kéo võng!
-      const u = (y - 40) / 13;
-      return Math.round(185 - 4 * u * u);
-    }
-    // Dưới đáy mạn (y >= 54), lưới xòe thành túi rũ võng sang trái về x = 161 rồi thu về đáy túi!
-    const t = clamp((y - 54) / 14, 0, 1);
-    return Math.round(161 + 14 * Math.pow(Math.max(0, t - 0.35) / 0.65, 1.8));
-  };
-  const netRight = y => {
-    if (y < 25) return 199;
-    if (y <= 48) {
-      const u = (y - 36) / 12;
-      return Math.round(205 - 3 * u * u);
-    }
-    const t = clamp((y - 48) / 20, 0, 1);
-    return Math.round(203 - 18 * t * t);
-  };
-  const netBottom = x => {
-    // Đáy túi lưới cong võng hình dây xích (catenary) từ x = 161 tới x = 197.
-    const u = (x - 179) / 18;
-    return Math.round(68 - 7.5 * u * u);
-  };
+  // --- B4. Viền rong bám rũ thành cụm có chủ ý dọc đáy ngấm nước ---
+  drawWaterMoss(p, hullBot);
 
-  // Lớp bóng lưới nhẹ chỉ đổ lên phần ván gỗ bên dưới (KHÔNG đổ lên không khí trống!).
-  for (let y = 18; y <= 68; y++) {
-    const x0 = netLeft(y), x1 = netRight(y);
-    for (let x = x0; x <= x1; x++) {
-      if (y > netBottom(x) || inFace(x, y)) continue;
-      const d1 = (((x + y) % 6) + 6) % 6;
-      const d2 = (((x - y) % 6) + 6) % 6;
-      if (d1 === 0 || d2 === 0) {
-        if (!inFace(x + 1, y + 1) && p.get(x + 1, y + 1)) p.set(x + 1, y + 1, GT[0]);
-      }
-    }
-  }
+  // --- B5. Lưới đánh cá vắt qua mép mạn lái phải (múi mềm, mắt thưa, dây giềng + phao) ---
+  drawBaiSongNet(p, hullTop, hullBot);
 
-  // Lớp lưới thật: mắt cáo 6×6 thoáng đẹp (nhìn xuyên thấy ván đò và nền cỏ!),
-  // chỉ viền ngoài quanh các sợi dây biên và nếp gấp trên đỉnh, không lấp kín ô lưới bằng #2A1A12!
-  const netRim = layer();
-  const netMesh = layer();
-
-  // 1) Nếp lưới vắt dày trên đỉnh cạp mạn (x = 171..199, y = 17..25).
-  for (let x = 171; x <= 199; x++) {
-    const fold = Math.round(Math.sin((x - 171) * 0.42) * 1.2);
-    for (let dy = 0; dy <= 5; dy++) {
-      const y = 18 + dy + (fold > 0 ? 1 : 0);
-      if (inFace(x, y)) continue;
-      netRim.set(x, y, VUA[dy === 0 ? 5 : dy === 1 ? 4 : dy <= 3 ? 3 : 1]);
-    }
-  }
-
-  // 2) Mắt lưới chéo 6×6 thoáng, sáng nhẹ ở giao nút; dây viền biên mảnh 1 px tự nhiên!
-  for (let y = 22; y <= 68; y++) {
-    const x0 = netLeft(y), x1 = netRight(y);
-    for (let x = x0; x <= x1; x++) {
-      if (y > netBottom(x) || inFace(x, y)) continue;
-      const d1 = (((x + y) % 6) + 6) % 6;
-      const d2 = (((x - y) % 6) + 6) % 6;
-      const isLeftRim = (x === x0);
-      const isRightRim = (x === x1);
-      const isBotRim = (y >= netBottom(x) - 1);
-      if (isLeftRim || isRightRim || isBotRim) {
-        netRim.set(x, y, (isLeftRim && y < 48) ? VUA[3] : isBotRim ? (y === netBottom(x) ? VUA[2] : VUA[4]) : VUA[2]);
-      } else if (d1 === 0 || d2 === 0) {
-        const isNode = (d1 === 0 && d2 === 0);
-        netMesh.set(x, y, isNode ? VUA[5] : d1 === 0 ? VUA[4] : VUA[3]);
-      }
-    }
-  }
-  p.put(netMesh, 0, 0);
-  // Bóng mảnh 1 px dưới sợi lưới treo ngoài không khí để rõ nét trên nền cỏ mà vẫn thoáng lỗ!
-  for (let y = 22; y <= 68; y++) {
-    for (let x = 160; x <= 205; x++) {
-      if (netMesh.get(x, y) && !netMesh.get(x, y + 1) && !netRim.get(x, y + 1) && !p.get(x, y + 1) && !inFace(x, y + 1)) {
-        p.set(x, y + 1, VUA[0]);
-      }
-    }
-  }
-  stampWithShadow(p, netRim, 1, 1, GT[0], true, true);
-
-  // Phao lưới (4 quả phao gỗ sơn đỏ-trắng có khối trụ 3D xâu dọc mép trên và mép túi lưới).
-  const floats = [
-    [176, 18, false],
-    [192, 19, false],
-    [167, 63, true],
-    [183, 66, true],
-    [196, 56, true]
-  ];
-  for (const [fx, fy, small] of floats) {
-    const fl = layer();
-    fillEllipse(fl, fx, fy, small ? 3.2 : 3.8, small ? 2.2 : 2.6, (x, y, nx, ny) => {
-      if (ny < -0.25 && nx < 0.25) return NGOI[5];
-      if (ny < 0.15) return NGOI[4];
-      if (ny < 0.55) return NGOI[3];
-      return NGOI[1];
-    });
-    fl.set(fx, fy - 1, VUA[5]);
-    fl.set(fx, fy, VUA[4]);
-    fl.set(fx, fy + 1, VUA[2]);
-    stampWithShadow(p, fl, 1, 1, GT[0], true, true);
-  }
-
-  // --- B5. Con ốc sông bám mũi đò trái (x = 9..25, y = 29..42) với vòng xoắn sắc nét ---
-  const snail = layer();
-  for (let x = 10; x <= 21; x++) {
-    snail.set(x, 40, VACH[2]);
-    snail.set(x, 41, VACH[1]);
-  }
-  snail.set(22, 39, VACH[3]); snail.set(23, 38, VACH[4]);
-  snail.set(22, 40, VACH[2]); snail.set(24, 40, VACH[3]);
-
-  const shellRows = [
-    '....3443....',
-    '..34555432..',
-    '.345#222432.',
-    '.45#443#221.',
-    '34#45#14#21.',
-    '34#3#54#321.',
-    '33#23#23#10.',
-    '.22#222#10..',
-    '..11###100..',
-    '...000000...'
-  ];
-  putArt(snail, 9, 30, shellRows, {
-    '5': DAT[5], '4': DAT[4], '3': DAT[3], '2': DAT[2], '1': DAT[1], '0': DAT[0]
-  }, false, true);
-  stampWithShadow(p, snail, 1, 2, GT[0], true, true);
+  // --- B6. Con ốc nhồi bám mạn mũi trái ---
+  drawOcNhoi(p, 10, 27);
 
   return outline(p);
 }
