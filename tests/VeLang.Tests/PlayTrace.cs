@@ -30,11 +30,12 @@ internal sealed class PlayTrace(string title)
         GiveGift c => $"l GiveGift {c.ItemId}",
         GiveToFestival c => $"l GiveToFestival {c.GiftId}",
         HelpRequest c => $"l HelpRequest {c.RequestId}",
+        Cook c => $"l Cook {c.DishId}",
         NameAnimal c => $"l NameAnimal {c.AnimalId} {c.Name}",
         TakeTool c => $"l TakeTool {c.ToolId}",
         SetKeep c => $"l SetKeep {c.ItemId} {c.Amount}",
         PlaceBuilding c => $"l PlaceBuilding {c.DefId} {c.Origin.X} {c.Origin.Y}",
-        Interact or PutDown or Core.Sleep => $"l {command.GetType().Name}",
+        Interact or PutDown or EatHeld or AcceptMeal or Core.Sleep => $"l {command.GetType().Name}",
         _ => throw new NotSupportedException(command.GetType().Name),
     });
 

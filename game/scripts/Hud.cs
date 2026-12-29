@@ -318,7 +318,7 @@ public partial class Hud : CanvasLayer
 
         // Nhắc phím nằm sát đáy màn hình, hoặc ngay trên thanh công trình khi đang dựng nhà.
         bool building = _build.Visible;
-        _help.Text = _display.Chu[building ? "hud.phim_dung" : _sim.Visiting != null ? "hud.phim_tham" : _sim.State.NguoiChoi.Tay != null ? "hud.phim_tay" : "hud.phim"] + (building ? "" : ExtraHelp);
+        _help.Text = _display.Chu[building ? "hud.phim_dung" : _sim.Visiting != null ? "hud.phim_tham" : _sim.State.NguoiChoi.Tay != null ? "hud.phim_tay" : "hud.phim"] + (building ? "" : (_sim.Check(new EatHeld()) == Result.KHONG_CO_GI ? "" : $"    {_display.Chu["hud.phim_an"]}") + ExtraHelp);
         _help.OffsetTop = _help.OffsetBottom = building ? -_build.CoveredHeight - HelpGap : -HelpGap;
 
         SoHang? hand = RefreshHand();

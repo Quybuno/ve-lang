@@ -9,7 +9,8 @@ namespace VeLang.Core;
 /// <param name="Gift">Món trên tay tặng được cho người này hôm nay, null nếu không có.</param>
 /// <param name="FestivalGifts">Những thứ người này đang nhận góp cho hội sắp tới, chưa góp. Kho hoặc tiền có thể chưa đủ.</param>
 /// <param name="Requests">Những lời nhờ người này đã dán mà chưa ai giúp. Kho có thể chưa đủ.</param>
-public sealed record Conversation(string VillagerId, IReadOnlyList<string> Lines, string? Relic, string? Tool, string? Gift, IReadOnlyList<GopHoi> FestivalGifts, IReadOnlyList<LoiNho> Requests);
+/// <param name="Meal">Người này thấy người chơi đói nên đang mời một bát.</param>
+public sealed record Conversation(string VillagerId, IReadOnlyList<string> Lines, string? Relic, string? Tool, string? Gift, IReadOnlyList<GopHoi> FestivalGifts, IReadOnlyList<LoiNho> Requests, bool Meal = false);
 
 /// <summary>Bắt chuyện với dân làng, và đưa đồ cũ để nghe chuyện người từng ở đó.</summary>
 internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung state, BagSystem bag, VillagerSystem villagers, FriendshipSystem friends, FestivalSystem festivals, RequestSystem requests, ConditionSystem conditions, List<IGameEvent> events)

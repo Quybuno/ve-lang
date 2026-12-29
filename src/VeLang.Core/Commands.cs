@@ -63,6 +63,15 @@ public sealed record TakeTool(string ToolId) : ICommand;
 /// <summary>Đặt hết hàng trên tay xuống ô đang đứng, để tay không bao giờ kẹt khi kho đầy.</summary>
 public sealed record PutDown : ICommand;
 
+/// <summary>Đang đứng trước bếp lửa: nấu một món trong <c>mon_an.json</c> bằng đồ trong kho làng rồi ăn luôn.</summary>
+public sealed record Cook(string DishId) : ICommand;
+
+/// <summary>Ăn ngay một miếng món đang ôm trên tay, đứng ở đâu cũng được.</summary>
+public sealed record EatHeld : ICommand;
+
+/// <summary>Đang đứng trước một người đang mời ăn: nhận bát của họ.</summary>
+public sealed record AcceptMeal : ICommand;
+
 /// <summary>Nhờ người chơi máy ở lại giúp làng làm một loại việc trước mọi việc khác, tới khi nhờ việc khác hoặc thôi.</summary>
 /// <param name="CompanionId">Null là nhờ tất cả.</param>
 /// <param name="Wish">Một khóa của <c>nho</c> trong <c>ban_choi.json</c>. Null là để họ tự chọn việc.</param>
@@ -106,6 +115,12 @@ public enum Result
     /// <summary>Muốn mời cả làng ăn cơm mới mà kho chưa đủ để nấu.</summary>
     THIEU_COM,
 
+    /// <summary>Mệt quá, việc nặng này phải nghỉ hoặc ăn đã.</summary>
+    HET_SUC,
+
+    /// <summary>Còn no, ăn bây giờ thì phí.</summary>
+    CHUA_DOI,
+
     /// <summary>Tay đang ôm hàng nên chưa câu được.</summary>
     TAY_BAN,
 
@@ -137,6 +152,13 @@ public sealed record RegionEntered(string VillageId, string RegionId) : IGameEve
 
 /// <summary>Một việc của phím E vừa làm xong và có kết quả.</summary>
 public sealed record ActionDone(string ActionId, Tile Tile) : IGameEvent;
+
+/// <summary>Người chơi vừa ăn.</summary>
+/// <param name="FoodId">Id món trong <c>mon_an.json</c>, id món hàng ăn ngay, hoặc id người vừa mời.</param>
+public sealed record MealEaten(string FoodId) : IGameEvent;
+
+/// <summary>Bụng vừa bắt đầu đói.</summary>
+public sealed record BecameHungry : IGameEvent;
 
 /// <summary>Vừa thả câu xuống ô này, kể cả khi thả lại.</summary>
 public sealed record LineCast(Tile Tile) : IGameEvent;

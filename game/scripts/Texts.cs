@@ -30,6 +30,24 @@ public static class Texts
             ? display.Text(crop.MocLaiSau != null ? "viec.gieo_moc_lai" : $"viec.{hint.ActionId}", ("mon", display.Item(seed)), ("dem", crop.SoDemChin), ("ra", display.Goods(crop.Ra)))
             : display.Chu[$"viec.{hint.ActionId}"];
 
+    /// <summary>Món này no tới đâu và cho lợi gì, hoặc kho còn thiếu gì.</summary>
+    public static string DishDetail(this DisplayData display, DishNow dish, GameData data)
+    {
+        if (!dish.IsReady)
+        {
+            string[] missing = [.. dish.Missing.Count > 0 ? [display.Goods(dish.Missing)] : (string[])[], .. dish.MissingFish > 0 ? [display.Text("bua.ca", ("so", dish.MissingFish))] : (string[])[]];
+            return display.Text("bua.con_thieu", ("mon", string.Join(", ", missing)));
+        }
+        string full = display.Chu[dish.Dish.No >= data.CanBang.SinhTon!.BungDay * 0.45 ? "bua.no_lau" : "bua.no_vua"];
+        return dish.Dish.LoiThe is { } gain ? $"{full}, {display.Chu[$"bua.{gain.Loai}"]}" : full;
+    }
+
+    /// <summary>Ăn xong món gì thì báo một câu. Null khi được người ta mời, vì họ đã nói rồi.</summary>
+    public static string? MealNews(this DisplayData display, string foodId, GameData data) =>
+        !data.MonAn.TryGetValue(foodId, out MonAn? dish) ? data.Mon.ContainsKey(foodId) ? display.Text("tin.an_xong", ("mon", display.Item(foodId))) : null
+        : dish.LoiThe is { } gain ? display.Text("tin.an_xong_loi", ("mon", display.Chu[$"mon_an.{foodId}"].ToLowerInvariant()), ("loi", display.Chu[$"bua.{gain.Loai}"]))
+        : display.Text("tin.an_xong", ("mon", display.Chu[$"mon_an.{foodId}"].ToLowerInvariant()));
+
     /// <summary>Nấu được bữa cơm mới bằng những cách nào.</summary>
     public static string MealNeeds(this DisplayData display, GameData data) => string.Join(" hoặc ", data.CanBang.DoiCong!.Com.Select(display.Goods));
 

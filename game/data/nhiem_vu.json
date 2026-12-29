@@ -4,6 +4,7 @@
   {"id": "tuoi_ngo", "chuong": 0, "dich": {"loai": "viec", "ten": "tuoi", "so": 6}},
   {"id": "chat_cay", "chuong": 0, "dich": {"loai": "viec", "ten": "chat_cay", "so": 3}},
   {"id": "cat_kho", "chuong": 0, "dich": {"loai": "viec", "ten": "cat_kho", "so": 3}},
+  {"id": "nau_bua", "chuong": 0, "dich": {"loai": "viec", "ten": "nau_an"}},
   {"id": "cat_co", "chuong": 0, "dich": {"loai": "viec", "ten": "cat_co", "so": 6}},
   {"id": "dat_nha", "chuong": 0, "dich": {"loai": "dat_nha", "ten": "nha_tranh"}},
   {"id": "ngu_dem", "chuong": 0, "dich": {"loai": "qua_ngay", "so": 2}},

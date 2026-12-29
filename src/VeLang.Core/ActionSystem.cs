@@ -6,7 +6,7 @@ namespace VeLang.Core;
 /// <param name="ownSeconds">Mỗi việc mất mấy giây, thay cho <c>giay_lam</c> chung.</param>
 /// <param name="isNeighbours">Đất của người chơi máy: chỉ tưới giúp, nhặt lại hàng đã đặt xuống và chào hỏi, không gặt hay gieo hộ.</param>
 internal sealed class ActionSystem(
-    GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement,
+    GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement, SurvivalSystem survival,
     StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours)
 {
     /// <summary>Người chơi là khách ở làng bạn: chỉ trò chuyện, để lại quà ở <see cref="_giftDoor"/> và lên đò về.</summary>
@@ -43,7 +43,7 @@ internal sealed class ActionSystem(
 
     public Result Check() =>
         IsBusy ? Result.DANG_BAN
-        : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan or RuleIds.NoiChuyen or RuleIds.XemLoiNho or RuleIds.GuiQua or RuleIds.VeLang } ? Result.CHON_MON
+        : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan or RuleIds.NoiChuyen or RuleIds.XemLoiNho or RuleIds.GuiQua or RuleIds.VeLang or RuleIds.NauAn } ? Result.CHON_MON
         : Peek() is { ActionId: RuleIds.MoiCom } && harvest.Meal() == null ? Result.THIEU_COM
         : Peek() != null ? Result.OK
         : Refusal();
@@ -53,6 +53,7 @@ internal sealed class ActionSystem(
         _isGuest ? Result.KHONG_CO_GI
         : TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
         : TilesInReach().Any(storage.Refuses) ? Result.KHO_KHONG_NHAN
+        : TilesInReach().Any(t => PossibleAt(t).Any(action => tools.Has(ToolFor(action, t)) && !survival.CanDo(action))) ? Result.HET_SUC
         : OwnTilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
         : TilesInReach().Any(workshops.LacksGoods) ? Result.THIEU_NGUYEN_LIEU
         : TilesInReach().Any(storage.BagIsFull) ? Result.TUI_DAY
@@ -107,7 +108,7 @@ internal sealed class ActionSystem(
     public Conversation? Talk() =>
         Peek() is not { ActionId: RuleIds.NoiChuyen } hint ? null
         : _isGuest ? new Conversation(hint.VillagerId!, Lines: [], Relic: null, Tool: null, Gift: null, FestivalGifts: [], Requests: [])
-        : talk.At(hint.Tile);
+        : talk.At(hint.Tile) is { } conversation ? conversation with { Meal = survival.IsOffered(conversation.VillagerId) } : null;
 
     public Result CheckGive(string item) =>
         IsBusy ? Result.DANG_BAN : Peek() is { ActionId: RuleIds.NoiChuyen } hint && talk.CanGive(hint.Tile, item) ? Result.OK : Result.KHONG_CO_GI;
@@ -143,6 +144,18 @@ internal sealed class ActionSystem(
     /// <summary>Chỉ gọi khi <see cref="CheckTakeTool"/> cho phép.</summary>
     public void TakeTool(string tool) => talk.TakeTool(Peek()!.Value.Tile, tool);
 
+    /// <summary>Những món nấu được ở bếp đang đứng trước mặt, null nếu không có bếp.</summary>
+    public IReadOnlyList<DishNow>? Dishes() => Peek() is { ActionId: RuleIds.NauAn } ? survival.Dishes() : null;
+
+    public Result CheckCook(string dish) => IsBusy ? Result.DANG_BAN : Dishes() == null ? Result.KHONG_CO_GI : survival.CheckCook(dish);
+
+    /// <summary>Chỉ gọi khi <see cref="CheckCook"/> cho phép.</summary>
+    public void Cook(string dish) => survival.Cook(dish, Peek()!.Value.Tile);
+
+    public Result CheckEatHeld() => IsBusy ? Result.DANG_BAN : survival.CheckEatHeld();
+
+    public Result CheckAcceptMeal() => IsBusy ? Result.DANG_BAN : Talk()?.Meal == true ? Result.OK : Result.KHONG_CO_GI;
+
     public Result CheckPutDown() => IsBusy ? Result.DANG_BAN : player.Tay == null ? Result.KHONG_CO_GI : Result.OK;
 
     /// <summary>Chỉ gọi khi <see cref="CheckPutDown"/> cho phép.</summary>
@@ -174,7 +187,7 @@ internal sealed class ActionSystem(
     {
         ViecDangLam job = player.DangLam!;
         job = job with { BuocLam = job.BuocLam + 1 };
-        bool done = job.BuocLam >= (ownSeconds == null ? data.CanBang.StepsFor(job.Viec) : ownSeconds[job.Viec] * data.CanBang.BuocMoiGiay);
+        bool done = job.BuocLam >= (ownSeconds == null ? data.CanBang.StepsFor(job.Viec) : ownSeconds[job.Viec] * data.CanBang.BuocMoiGiay) * survival.WorkFactor;
         player.DangLam = done ? null : job;
         // Kiểm lại điều kiện, vì mọi thứ có thể đã đổi trong lúc làm.
         if (done && ActionsAt(job.O).Contains(job.Viec)) Finish(job.Viec, job.O);
@@ -192,7 +205,7 @@ internal sealed class ActionSystem(
         map.Contains(t) && map.ResourceAt(t) is { } resource && resource.Viec == action ? resource.CanCongCu : data.CanBang.CanCongCu.GetValueOrDefault(action);
 
     /// <summary>Mọi việc hợp lệ trên một ô, theo thứ tự của bảng phím E; việc đầu tiên là việc được chọn.</summary>
-    private IEnumerable<string> ActionsAt(Tile t) => PossibleAt(t).Where(action => tools.Has(ToolFor(action, t)));
+    private IEnumerable<string> ActionsAt(Tile t) => PossibleAt(t).Where(action => tools.Has(ToolFor(action, t)) && survival.CanDo(action));
 
     /// <summary>Như <see cref="ActionsAt"/>, kể cả việc còn thiếu công cụ.</summary>
     private IEnumerable<string> PossibleAt(Tile t)
@@ -218,6 +231,7 @@ internal sealed class ActionSystem(
         if (trade.CanTrade(t)) yield return RuleIds.MuaBan;
         if (animals.CanFeed(t)) yield return RuleIds.ChoAn;
         if (workshops.CanStart(t)) yield return RuleIds.LamXuong;
+        if (survival.IsHearth(t)) yield return RuleIds.NauAn;
         if (map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai].ChoNgu) yield return RuleIds.Ngu;
         if (map.Contains(t) && map.ResourceAt(t) is { } resource) yield return resource.Viec;
         if (ruins.CanDig(t)) yield return RuleIds.DonNen;
@@ -233,6 +247,7 @@ internal sealed class ActionSystem(
 
     private void Finish(string action, Tile t)
     {
+        survival.Spend(action);
         switch (action)
         {
             case RuleIds.Phoi: storage.PutDown(t); break;

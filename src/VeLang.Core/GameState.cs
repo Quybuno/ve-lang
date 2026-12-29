@@ -249,7 +249,8 @@ public enum Huong { Len, Phai, Xuong, Trai }
 
 /// <summary><c>X</c>, <c>Y</c> là tâm hộp va chạm ở chân, tính bằng ô.</summary>
 public sealed class TrangThaiNguoiChoi(
-    string langId, string vungId, double x, double y, Huong huong, SoHang? tay, ViecDangLam? dangLam, IReadOnlyList<SoHang> tui, string? dangChon, CauCa? cauCa, int soLanCau)
+    string langId, string vungId, double x, double y, Huong huong, SoHang? tay, ViecDangLam? dangLam, IReadOnlyList<SoHang> tui, string? dangChon, CauCa? cauCa, int soLanCau,
+    int? bung = null, double? suc = null, BuaNgon? bua = null, int? ngayMoiAn = null)
 {
     internal readonly List<SoHang> TuiList = [.. tui];
 
@@ -278,7 +279,19 @@ public sealed class TrangThaiNguoiChoi(
     /// <summary>Số lần đã thả câu hôm nay.</summary>
     public int SoLanCau { get; internal set; } = soLanCau;
 
-    internal TrangThaiNguoiChoi Copy() => new(LangId, VungId, X, Y, Huong, Tay, DangLam, TuiList, DangChon, CauCa, SoLanCau);
+    /// <summary>Còn no thêm chừng này phút trong game. Null với người chơi máy và khách: họ không biết đói.</summary>
+    public int? Bung { get; internal set; } = bung;
+
+    /// <summary>Sức để làm việc nặng, null cùng lúc với <see cref="Bung"/>.</summary>
+    public double? Suc { get; internal set; } = suc;
+
+    /// <summary>Bữa ngon đang cho lợi thế.</summary>
+    public BuaNgon? Bua { get; internal set; } = bua;
+
+    /// <summary>Ngày gần nhất được dân làng mời ăn.</summary>
+    public int? NgayMoiAn { get; internal set; } = ngayMoiAn;
+
+    internal TrangThaiNguoiChoi Copy() => new(LangId, VungId, X, Y, Huong, Tay, DangLam, TuiList, DangChon, CauCa, SoLanCau, Bung, Suc, Bua, NgayMoiAn);
 }
 
 /// <summary>Một người chơi máy: có thân người, tay và túi như người chơi, cộng với điều đang định làm.</summary>
@@ -329,6 +342,10 @@ public sealed record CauCa(Tile O, string Mon, int Cho)
 }
 
 public sealed record SoHang(string Mon, int So);
+
+/// <param name="Mon">Id trong <c>mon_an.json</c>.</param>
+/// <param name="Con">Lợi thế còn kéo dài chừng này phút trong game.</param>
+public sealed record BuaNgon(string Mon, int Con);
 
 /// <param name="BuocLam">Số bước đã làm.</param>
 public sealed record ViecDangLam(string Viec, Tile O, int BuocLam);

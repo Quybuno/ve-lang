@@ -123,6 +123,7 @@ public partial class SoundPlayer : Node
             return;
         }
         foreach (ActionDone done in events.OfType<ActionDone>()) Play(SoundData.Xong + done.ActionId);
+        if (events.Any(e => e is MealEaten)) Play(SoundData.An);
         if (events.Any(e => e is FishCaught)) Play(SoundData.CauDuoc);
         if (events.Any(e => e is LineCast)) Play(SoundData.ThaCau);
         if (events.Any(e => e is FishBit)) Play(SoundData.CaCan);

@@ -78,6 +78,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckLoiNho();
         CheckMachChuyen();
         CheckSoViec();
+        CheckSinhTon();
         Check(sources.BanDo.Count > 0, GameData.BanDoFolder, "", "Phải có ít nhất một bản đồ.");
         Check(data.BanDo.Values.Any(data.HasBed), GameData.BanDoFolder, "",
             "Phải có một bản đồ đặt sẵn công trình có cho_ngu, để ván mới bắt đầu ở đó.");
@@ -233,6 +234,57 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
         for (int i = 0; i < c.TamTrang?.Count; i++)
             foreach (string doing in c.TamTrang[i].Lam ?? []) OneOf(RuleIds.ScheduleActions, doing, file, $"tam_trang[{i}].lam", "việc trong lịch");
+    }
+
+    private void CheckSinhTon()
+    {
+        const string file = GameData.CanBangFile;
+        if (data.CanBang.SinhTon is not { } s)
+        {
+            Check(data.MonAn.Count == 0 && data.CongTrinh.Values.All(c => !c.NauAn) && data.DanLang.Values.All(d => d.MoiAn == null), file, "sinh_ton", "Có món ăn, bếp lửa hoặc người mời ăn thì phải có sinh_ton.");
+            return;
+        }
+        Check(0 < s.Doi && s.Doi < s.BungDay && s.BungDau >= s.Doi && s.BungDau <= s.BungDay, file, "sinh_ton.doi", "Phải lớn hơn 0, nhỏ hơn bung_day, và bung_dau nằm giữa hai số ấy.");
+        Check(s.QuaDem >= 0, file, "sinh_ton.qua_dem", "Không được âm.");
+        foreach ((string key, double value) in ((string, double)[])[("doi_di", s.DoiDi), ("hoi_khi_lam", s.HoiKhiLam), ("hoi_kem", s.HoiKem), ("ngu_doi", s.NguDoi)])
+            Check(value is > 0 and <= 1, file, $"sinh_ton.{key}", "Phải lớn hơn 0 và không quá 1: đói, mệt chỉ làm chậm lại chứ không bao giờ làm kẹt.");
+        Check(s.DoiLam >= 1, file, "sinh_ton.doi_lam", "Đói thì làm lâu hơn, nên phải từ 1.");
+        Check(s.HoiBenBep >= 1, file, "sinh_ton.hoi_ben_bep", "Phải từ 1.");
+        Positive(s.SucDay, file, "sinh_ton.suc_day");
+        Positive(s.HoiMoiGio, file, "sinh_ton.hoi_moi_gio");
+        Positive(s.TamBep, file, "sinh_ton.tam_bep");
+        for (int i = 0; i < s.MuaRet.Count; i++) OneOf(RuleIds.Seasons, s.MuaRet[i], file, $"sinh_ton.mua_ret[{i}]", "mùa");
+        double dearest = data.MonAn.Values.Select(d => d.LoiThe).Where(g => g?.Loai == RuleIds.BenSuc).Select(g => g!.HeSo).Append(1).Max();
+        foreach ((string action, double cost) in s.TonSuc)
+        {
+            Exists(data.CanBang.GiayLam, action, file, $"sinh_ton.ton_suc.{action}", "việc trong giay_lam");
+            Check(cost > 0 && cost * dearest <= s.SucDay, file, $"sinh_ton.ton_suc.{action}", "Phải lớn hơn 0 và không quá suc_day.");
+        }
+        foreach ((string item, BuaAn bite) in s.AnNgay)
+        {
+            if (Exists(data.Mon, item, file, $"sinh_ton.an_ngay.{item}", "món")) Check(!IsLight(item) && !IsWet(item), file, $"sinh_ton.an_ngay.{item}", "Phải là món ôm trên tay được và đã ráo.");
+            CheckNo(bite, file, $"sinh_ton.an_ngay.{item}");
+        }
+        foreach (Source<MonAn> m in sources.MonAn)
+        {
+            Amounts(m.Def.Vao, m.File, m.Key("vao"));
+            Check(m.Def.Ca >= 0 && (m.Def.Ca > 0 || m.Def.Vao.Count > 0), m.File, m.Key("vao"), "Phải nấu bằng ít nhất một thứ.");
+            Check(m.Def.Vao.Keys.All(item => !IsLight(item) && !IsWet(item)), m.File, m.Key("vao"), "Nguyên liệu lấy từ kho nên phải là món kho nhận.");
+            Check(!data.Mon.ContainsKey(m.Def.Id) && !data.DanLang.ContainsKey(m.Def.Id), m.File, m.Key("id"), "Trùng id của một món hàng hoặc một người.");
+            CheckNo(m.Def, m.File, m.Key("no"));
+            if (m.Def.LoiThe is not { } gain) continue;
+            OneOf(RuleIds.MealGains, gain.Loai, m.File, m.Key("loi_the.loai"), "lợi thế");
+            Check(gain.Phut > 0 && (gain.Loai == RuleIds.BenSuc ? gain.HeSo is > 0 and < 1 : gain.HeSo > 1), m.File, m.Key("loi_the"), "phut phải lớn hơn 0; he_so của ben_suc phải nhỏ hơn 1, của hai loại kia phải lớn hơn 1.");
+        }
+        Check(data.MonAn.Count == 0 || data.CongTrinh.Values.Any(c => c is { NauAn: true, Cua: not null }), GameData.MonAnFile, "", "Có món ăn mà không có bếp lửa nào để nấu.");
+        foreach (Source<DanLang> d in sources.DanLang.Where(d => d.Def.MoiAn != null))
+        {
+            CheckNo(d.Def.MoiAn!, d.File, "moi_an");
+            Check(d.Def.Loi != null, d.File, "moi_an", "Phải bắt chuyện được thì mới mời ăn được.");
+        }
+        // Không có ai mời ăn thì ván xui có thể đói mãi: vẫn chơi được, chỉ là chậm.
+
+        void CheckNo(IMonNo food, string where, string key) => Check(food is { No: > 0, Suc: >= 0 }, where, key, "no phải lớn hơn 0, suc không được âm.");
     }
 
     private void CheckThoiTiet()
@@ -718,7 +770,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         switch (goal.Loai)
         {
             case RuleIds.Viec:
-                Check(goal.Ten == RuleIds.MoiCom || goal.Ten != null && data.CanBang.GiayLam.ContainsKey(goal.Ten), file, $"{key}.ten", $"Phải là một việc trong giay_lam, hoặc {RuleIds.MoiCom}.");
+                Check(goal.Ten is RuleIds.MoiCom or RuleIds.NauAn || goal.Ten != null && data.CanBang.GiayLam.ContainsKey(goal.Ten), file, $"{key}.ten", $"Phải là một việc trong giay_lam, {RuleIds.MoiCom} hoặc {RuleIds.NauAn}.");
                 break;
             case RuleIds.DatNha or RuleIds.DungXong:
                 Check(goal.Ten != null && data.CanBang.DungDuoc.Contains(goal.Ten), file, $"{key}.ten", "Phải là một công trình trong dung_duoc.");

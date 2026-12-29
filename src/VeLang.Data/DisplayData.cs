@@ -15,7 +15,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
 
     // Mã lỗi có chữ. KHONG_CO_GI và DANG_BAN không hiện chữ nên không có ở đây.
     private static readonly string[] ErrorCodes =
-        ["KHO_DAY", "KHO_KHONG_NHAN", "CON_UOT", "CHUA_DU_CAP", "THIEU_THUC_AN", "THIEU_NGUYEN_LIEU", "HET_HAT", "SAI_MUA", "TAY_BAN", "TUI_DAY", "DE_QUA_DEM", "THIEU_XU", "HET_CHO_NUOI", "HET_CHO_KHO", "VUNG_KHONG_DUNG_NHA", "SAI_CHO_CAU", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
+        ["KHO_DAY", "KHO_KHONG_NHAN", "CON_UOT", "CHUA_DU_CAP", "THIEU_THUC_AN", "THIEU_NGUYEN_LIEU", "HET_HAT", "SAI_MUA", "TAY_BAN", "HET_SUC", "CHUA_DOI", "TUI_DAY", "DE_QUA_DEM", "THIEU_XU", "HET_CHO_NUOI", "HET_CHO_KHO", "VUNG_KHONG_DUNG_NHA", "SAI_CHO_CAU", "NGOAI_BAN_DO", "O_KHONG_XAY_DUOC", "VUONG", "CHAN_DUONG", "THIEU_VAT_LIEU"];
     private static readonly string[] OtherTexts =
     [
         "tin.mo_dau", "tin.cung_choi", "tin.ban_dung_giup", "nhat_ky.kho_lang", "nhat_ky.kho_rieng", "nhat_ky.ban_hang", "nhat_ky.dat_nha", "nhat_ky.xong_nha", "ban_choi_noi.kho_day", "ban_choi_noi.nha_cua", "ban_choi_noi.dat_cua",
@@ -99,6 +99,10 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.NhiemVu.Keys.Select(id => $"nhiem_vu.{id}"), .. data.NhiemVu.Values.Where(q => q.Chuong == 0).Select(q => $"nhiem_vu.{q.Id}.cach"), .. data.NhiemVu.Values.Where(q => q.Don != null).Select(q => $"nhiem_vu.{q.Id}.don"),
             .. data.ViecNgay.Keys.SelectMany(id => (string[])[$"viec_ngay.{id}", $"viec_ngay.{id}.noi"]),
             .. data.ViecChung.Keys.SelectMany(id => (string[])[$"viec_chung.{id}", $"viec_chung.{id}.goi", $"viec_chung.{id}.mo", $"mo_ta.{id}"]), .. data.CanBang.SoViec == null ? [] : data.CapLang.Select(level => $"cap_lang.{level.Id}.goi"),
+            .. data.CanBang.SinhTon == null ? [] : (string[])["hoi.nau_an", "hoi.nau_an_cach", "bua.no_vua", "bua.no_lau", "bua.ca", "bua.con_thieu", "nut.nhan_bat", "tin.doi", "tin.an_xong", "tin.an_xong_loi", "hud.phim_an",
+                .. RuleIds.MealGains.Select(gain => $"bua.{gain}")],
+            .. data.MonAn.Keys.Select(id => $"mon_an.{id}"),
+            .. data.DanLang.Values.Where(d => d.MoiAn != null).SelectMany(d => (string[])[$"moi_an.{d.Id}", $"moi_an.{d.Id}.xong"]),
             .. data.CanBang.LoiNho == null ? [] : (string[])["hoi.loi_nho", "hoi.chua_co_loi_nho", "hoi.loi_nho_cach_giup", "nut.giup", "loi_nho.du", "loi_nho.thieu", "tin.loi_nho"],
             .. data.NgayHoi.Values.SelectMany(f => f.Gop).SelectMany(g => (string[])[$"gop.{g.Id}", $"cam_on.{g.Id}"]),
             .. ErrorCodes.Select(code => $"loi.{code}"),

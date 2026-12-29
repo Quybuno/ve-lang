@@ -23,6 +23,7 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
     {
         execute(new GreetVillager());
         if (talk.Tool is { } tool && execute(new TakeTool(tool)) == Result.OK) _text = display.Chu[$"tang.{talk.VillagerId}.{tool}"];
+        else if (talk.Meal) _text = display.Chu[$"moi_an.{talk.VillagerId}"];
         else SayNext(talk);
         _unlocked = null;
         panel.Open(TitleOf(talk.VillagerId), display.Chu["nut.thoi"], Choices, stays: true, () => _text);
@@ -41,6 +42,7 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
         if (talk.Gift is { } gift) choices.Add(new Choice(display.Text("nut.tang", ("mon", display.Item(gift))), "", () => GiveGift(gift), $"mon.{gift}"));
         choices.AddRange(talk.Requests.Select(r => new Choice(display.Text("nut.giup", ("mon", display.Goods(r.Mon))), "", () => Help(r))));
         choices.AddRange(talk.FestivalGifts.Select(g => new Choice(display.Text("nut.gop", ("ten", display.Chu[$"gop.{g.Id}"]), ("gia", PriceOf(g))), "", () => GiveToFestival(g))));
+        if (talk.Meal) choices.Insert(0, new Choice(display.Chu["nut.nhan_bat"], "", () => AcceptMeal(talk.VillagerId), "bat_com"));
         if (talk.Lines.Count > 1) choices.Add(new Choice(display.Chu["nut.nghe_tiep"], "", () => SayNext(talk)));
         return choices;
     }
@@ -70,6 +72,11 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
                 if (!heard.Contains(id)) return id;
             return null;
         }
+    }
+
+    private void AcceptMeal(string host)
+    {
+        if (execute(new AcceptMeal()) == Result.OK) _text = display.Chu[$"moi_an.{host}.xong"];
     }
 
     private void GiveGift(string item)

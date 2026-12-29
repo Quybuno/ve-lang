@@ -17,6 +17,7 @@ public interface IDefinition
 /// <param name="KeChuyen">Dân kể chuyện nối kỳ lúc tụ họp. Null thì chỉ nói bâng quơ.</param>
 /// <param name="TamTrang">Lúc nào trên đầu dân làng hiện hình nhỏ gì; điều đúng đầu tiên được chọn.</param>
 /// <param name="SoViec">Sổ việc: việc đầu tiên, việc của làng, việc hôm nay và việc chung. Null thì không có sổ.</param>
+/// <param name="SinhTon">Đói, sức và bữa ăn. Null thì người chơi không biết đói, không biết mệt.</param>
 public sealed record CanBang(
     int BuocMoiGiay,
     int BuocMoiPhutGame,
@@ -43,7 +44,8 @@ public sealed record CanBang(
     ChiSoDoiCong? DoiCong = null,
     ChiSoKeChuyen? KeChuyen = null,
     IReadOnlyList<TamTrang>? TamTrang = null,
-    ChiSoSoViec? SoViec = null)
+    ChiSoSoViec? SoViec = null,
+    ChiSoSinhTon? SinhTon = null)
 {
     /// <summary>Số bước từ <c>gio_day</c> tới <c>gio_dung</c>.</summary>
     public int BuocMoiNgay => (GioDung.Minutes - GioDay.Minutes) * BuocMoiPhutGame;
@@ -157,6 +159,51 @@ public sealed record ChiSoTui(int SoLoai, int MoiLoai);
 /// <param name="GiayLamRuong">Người làm ruộng tưới hoặc gặt một ô mất chừng này giây thật, tính cả bước sang ô bên.</param>
 public sealed record ChiSoDanLang(double TocDo, int SucGanh, int BuocTimViec, double GiayViecVat, int TamViecVat, int TamGheThem, double GiayDonNguoi, double GiayLamRuong);
 
+/// <summary>
+/// Đói, sức và bữa ăn, mục 2 của MILESTONE_6_PLAN.md. Bụng đếm bằng số phút trong game còn no, sức từ 0 tới <c>suc_day</c>.
+/// </summary>
+/// <param name="BungDay">No nhất thì được chừng này phút.</param>
+/// <param name="BungDau">Ván mới bắt đầu với chừng này.</param>
+/// <param name="Doi">Còn dưới mức này là đói.</param>
+/// <param name="QuaDem">Ngủ một đêm thì bớt chừng này phút no, đi ngủ sớm hay muộn cũng vậy.</param>
+/// <param name="DoiDi">Đang đói thì tốc độ đi nhân với số này.</param>
+/// <param name="DoiLam">Đang đói thì thời gian làm một việc nhân với số này.</param>
+/// <param name="HoiMoiGio">Đứng nghỉ một giờ trong game thì hồi chừng này sức.</param>
+/// <param name="HoiKhiLam">Đang đi hoặc đang làm thì chỉ hồi chừng này phần.</param>
+/// <param name="HoiKem">Đói, mưa ướt hoặc rét thì hồi sức nhân với số này.</param>
+/// <param name="HoiBenBep">Đứng gần bếp lửa thì hồi sức nhân với số này, và không còn sợ mưa rét.</param>
+/// <param name="TamBep">Gần bếp là cách nhiều nhất chừng này ô.</param>
+/// <param name="NguDoi">Đi ngủ lúc đói thì sáng ra chỉ có chừng này phần sức.</param>
+/// <param name="MuaRet">Những mùa trời rét.</param>
+/// <param name="TonSuc">Việc nặng nào tốn bao nhiêu sức. Việc không ghi là việc nhẹ.</param>
+/// <param name="AnNgay">Món nào ăn được ngay khi đang ôm trên tay, mỗi miếng một đơn vị.</param>
+public sealed record ChiSoSinhTon(
+    int BungDay, int BungDau, int Doi, int QuaDem, double DoiDi, double DoiLam,
+    double SucDay, double HoiMoiGio, double HoiKhiLam, double HoiKem, double HoiBenBep, int TamBep, double NguDoi,
+    IReadOnlyList<string> MuaRet, IReadOnlyDictionary<string, double> TonSuc, IReadOnlyDictionary<string, BuaAn> AnNgay);
+
+/// <summary>Thứ ăn vào thì no và lại sức.</summary>
+public interface IMonNo
+{
+    /// <summary>Thêm chừng này phút no.</summary>
+    int No { get; }
+
+    /// <summary>Lại ngay chừng này sức.</summary>
+    double Suc { get; }
+}
+
+public sealed record BuaAn(int No, double Suc = 0) : IMonNo;
+
+/// <summary>Một món nấu ở bếp lửa, nguyên liệu lấy từ kho của làng, nấu xong ăn luôn.</summary>
+/// <param name="Ca">Thêm chừng này con cá, loài nào cũng được.</param>
+/// <param name="LoiThe">Ăn món này thì được lợi gì trong mấy giờ. Null thì chỉ no.</param>
+public sealed record MonAn(string Id, IReadOnlyDictionary<string, int> Vao, int No, double Suc, int Ca = 0, LoiThe? LoiThe = null) : IDefinition, IMonNo;
+
+/// <param name="Loai">Một trong <see cref="RuleIds.MealGains"/>.</param>
+/// <param name="HeSo">Tốc độ đi, sức hồi, hoặc sức phải tốn nhân với số này.</param>
+/// <param name="Phut">Kéo dài chừng này phút trong game, tới hết ngày là thôi.</param>
+public sealed record LoiThe(string Loai, double HeSo, int Phut);
+
 public sealed record Mon(string Id, string Loai) : IDefinition;
 
 /// <summary>Công cụ: có rồi là dùng được mãi, không chiếm ô túi.</summary>
@@ -255,6 +302,7 @@ public sealed record CapLang(string Id, int HoMoi, IReadOnlyDictionary<string, i
 /// <param name="DiNhanh">Đi trên nền này nhanh gấp mấy lần đất thường.</param>
 /// <param name="BacCau">Cầu: đặt được lên nước, dựng xong thì đi lên được. Chỉ đặt ở chỗ mở ra một <see cref="LoiDi"/> chờ nó.</param>
 /// <param name="PhienCho">Chợ: ngày phiên thì mua bán được ở cửa.</param>
+/// <param name="NauAn">Bếp lửa: đứng ở ô cửa thì nấu ăn được, đứng gần thì ấm.</param>
 /// <param name="KetTruyen">Dựng xong công trình này là hết cốt truyện chính, sau đó chơi tiếp tự do.</param>
 public sealed record CongTrinh(
     string Id,
@@ -283,7 +331,8 @@ public sealed record CongTrinh(
     double DiNhanh = 1,
     bool BacCau = false,
     PhienCho? PhienCho = null,
-    bool KetTruyen = false) : IDefinition
+    bool KetTruyen = false,
+    bool NauAn = false) : IDefinition
 {
     /// <summary>Ô cửa, nằm ngay dưới nền, khi ô trên trái của nền là <paramref name="origin"/>. Chỉ gọi khi có cửa.</summary>
     public Tile DoorAt(Tile origin) => new(origin.X + Cua!.Value, origin.Y + KichThuoc.Rows);
@@ -421,6 +470,7 @@ public sealed record VatNuoi(
 /// <param name="MoiSang">Theo mùa: sáng nào người này cũng để sẵn các món này ở cửa nhà mình, như mẻ cá đánh từ đêm.</param>
 /// <param name="DonNguoiMoi">Có hộ mới dọn về thì người này bỏ việc đang làm, ra cửa nhà mới đón.</param>
 /// <param name="ThichViec">Việc vặt người này thích, một <c>dang</c> trong <c>viec_vat</c>: cứ rảnh là làm việc ấy nhiều hơn.</param>
+/// <param name="MoiAn">Thấy người chơi đói thì mời một bát, mỗi ngày một lần, không lấy tiền.</param>
 /// <param name="Loi">Những điều người này hay nói, xếp từ đáng nói nhất. Null thì không bắt chuyện được.</param>
 public sealed record DanLang(
     string Id,
@@ -441,7 +491,8 @@ public sealed record DanLang(
     string? NgoiCho = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>>? MoiSang = null,
     IReadOnlyDictionary<string, int>? Bieu = null,
-    string? ThichViec = null) : IDefinition
+    string? ThichViec = null,
+    BuaAn? MoiAn = null) : IDefinition
 {
     /// <summary>Việc trong lịch lúc này: dòng cuối cùng đã tới giờ.</summary>
     public string DoingAt(ClockTime time, bool raining) => (raining && LichMua != null ? LichMua : Lich).Last(l => l.Tu <= time).Lam;
@@ -694,6 +745,16 @@ public static class RuleIds
     /// <summary>Mời cả làng ăn bữa cơm mới sau ngày gặt chung.</summary>
     public const string MoiCom = "moi_com";
 
+    /// <summary>Đứng trước bếp lửa: chọn món để nấu.</summary>
+    public const string NauAn = "nau_an";
+
+    /// <summary>
+    /// Lợi thế của một bữa ngon: <c>di_nhanh</c> là đi nhanh hơn, <c>ben_suc</c> là việc nặng tốn ít sức hơn, <c>hoi_suc</c> là nghỉ mau
+    /// lại sức hơn.
+    /// </summary>
+    public const string DiNhanh = "di_nhanh", BenSuc = "ben_suc", HoiSuc = "hoi_suc";
+    public static IReadOnlyList<string> MealGains { get; } = [DiNhanh, BenSuc, HoiSuc];
+
     /// <summary>Tên đặt cho con vật dài nhất chừng này chữ.</summary>
     public const int LongestName = 14;
 
@@ -751,7 +812,7 @@ public static class RuleIds
     public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi, DonNen, Phoi, LamXuong, BonPhan];
 
     /// <summary>Những việc phải hỏi người chơi trước khi làm, nên giữ phím E không làm tới.</summary>
-    public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang, MuaBan, NoiChuyen, XemLoiNho, GuiQua, VeLang];
+    public static IReadOnlyList<string> AskingActions { get; } = [Ngu, LayHang, MuaBan, NoiChuyen, XemLoiNho, GuiQua, VeLang, NauAn];
     public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, DungNha, ChamVatNuoi, LamRuong, ViecRieng, Nghi, TuHop, ONha];
 
     /// <summary>Những buổi mà người đó gánh hàng trong tầm kho về, khi không có việc riêng của buổi ấy.</summary>

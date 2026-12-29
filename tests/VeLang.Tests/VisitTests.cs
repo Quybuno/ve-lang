@@ -61,7 +61,7 @@ public sealed class VisitTests : IDisposable
         Simulation visit = Simulation.VisitTo(Data, LansVillage().Snapshot(), Nam);
         ICommand[] commands =
         [
-            new Sleep(), new PutDown(), new ChangeLook(Lan), new SetVillageCode("khac"), new PackGift("go", 1), new OpenGift(new QuaTham("q", "lang1", Nam, "go", 1)), new SelectItem("hat_ngo"),
+            new Sleep(), new PutDown(), new ChangeLook(Lan), new SetVillageCode("khac"), new PackGift("gach", 1), new OpenGift(new QuaTham("q", "lang1", Nam, "go", 1)), new SelectItem("hat_ngo"),
             new TakeGoods("go"), new SetKeep("go", 1), new SellGoods("go", 1), new BuyItem("tra", 1), new BuyAnimal("ga"), new PlaceBuilding("nha_tranh", new Tile(20, 9)), new MoveBuilding(1, new Tile(20, 9)),
         ];
         HashSet<string> seen = [];
@@ -112,7 +112,7 @@ public sealed class VisitTests : IDisposable
         int before = lan.State.Total("trung");
 
         Assert.Equal(Result.KHONG_CO_GI, nam.Execute(new PackGift("trung", 6)));   // quá một gói
-        Assert.Equal(Result.KHONG_CO_GI, nam.Execute(new PackGift("go", 1)));      // kho không có
+        Assert.Equal(Result.KHONG_CO_GI, nam.Execute(new PackGift("gach", 1)));      // kho không có
         VillageFile.SaveGift(PathOf("qua"), new QuaTham("goi1", visit.Code, Nam, "trung", 5));
         Assert.Equal(Result.OK, nam.Execute(new PackGift("trung", 5)));
         Assert.Equal(3, nam.State.Total("trung"));
@@ -141,7 +141,7 @@ public sealed class VisitTests : IDisposable
     {
         VillageFile.SaveVillage(PathOf("lan"), LansVillage().Snapshot());
         string text = File.ReadAllText(PathOf("lan"));
-        foreach (string newer in (string[])[text.Replace("\"tep_ve_lang\":1", "\"tep_ve_lang\":2"), text.Replace("\"phien_ban\":15", "\"phien_ban\":119")])
+        foreach (string newer in (string[])[text.Replace("\"tep_ve_lang\":1", "\"tep_ve_lang\":2"), text.Replace("\"phien_ban\":16", "\"phien_ban\":119")])
         {
             Assert.NotEqual(text, newer);
             File.WriteAllText(PathOf("moi"), newer);

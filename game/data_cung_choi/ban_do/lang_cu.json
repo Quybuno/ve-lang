@@ -24,7 +24,8 @@
   ],
   "cong_trinh": [
     {"loai": "nha_nguoi_choi", "o": [88, 8]},
-    {"loai": "kho_nho", "o": [96, 15], "ton": {}},
+    {"loai": "kho_nho", "o": [96, 15], "ton": {"ngo": 6, "go": 10}},
+    {"loai": "bep_lua", "o": [87, 10]},
     {"loai": "nha_ba_to", "o": [109, 6], "dan_lang": ["ba_to"]}
   ],
   "nen": [

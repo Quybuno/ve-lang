@@ -9,6 +9,7 @@
   {"id": "go_xe", "nguoi": "chu_kha", "dich": {"loai": "viec", "ten": "chat_cay", "so": 5}},
   {"id": "da_ke", "nguoi": "chu_kha", "dich": {"loai": "viec", "ten": "duc_da", "so": 3}},
   {"id": "tre_dai", "nguoi": "chu_kha", "dich": {"loai": "viec", "ten": "chat_tre", "so": 4}},
+  {"id": "an_ngon", "nguoi": "ba_to", "dich": {"loai": "viec", "ten": "nau_an"}},
   {"id": "vuot_ga", "nguoi": "co_may", "dich": {"loai": "vuot_ve", "so": 2}},
   {"id": "cho_an_sang", "nguoi": "co_may", "dich": {"loai": "viec", "ten": "cho_an"}},
   {"id": "gieo_kin", "nguoi": "bac_dien", "dich": {"loai": "viec", "ten": "gieo", "so": 6}},
