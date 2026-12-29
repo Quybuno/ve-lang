@@ -1497,6 +1497,38 @@ function drawBambooShoot(obj, cfg) {
   }
 }
 
+// Dán một lá tre vẽ tay từng điểm ảnh, tách lớp lá chồng bằng LA[0] (KHÔNG dùng viền đen giữa các lá).
+function stampBambooLeafArt(dst, ox, oy, rows, pal, flipX = false) {
+  const tmp = layer();
+  putArt(tmp, ox, oy, rows, pal, flipX, true);
+  // Chỉ tạo đường phân lớp mảnh LA[0] tại pixel lá cũ nằm ngay dưới/sát lá mới.
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      if (tmp.get(x, y) || !dst.get(x, y) || inFace(x, y)) continue;
+      if (tmp.get(x, y - 1) || tmp.get(x - 1, y) || tmp.get(x + 1, y) || tmp.get(x, y + 1)) {
+        dst.set(x, y, LA[0]);
+      }
+    }
+  }
+  for (let y = 2; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const c = tmp.get(x, y);
+      if (c && !inFace(x, y)) dst.set(x, y, c);
+    }
+  }
+}
+
+// Vẽ một đầu nan phẳng chéo 45° cùng hướng nan đan, dày đúng 2 px (cạnh trên TK[3], cạnh dưới TK[2]).
+function drawFrayedSlat(p, x0, y0, dx, dy, len) {
+  for (let i = 0; i < len; i++) {
+    const x = x0 + dx * i;
+    const y = y0 + dy * i;
+    if (inFace(x, y) || x < 2 || x >= W - 2 || y < 2 || y >= H - 2) continue;
+    p.set(x, y, TK[3]);
+    if (!inFace(x, y + 1) && y + 1 < H - 2) p.set(x, y + 1, TK[2]);
+  }
+}
+
 function drawDoiTreA() {
   const p = layer();
 
@@ -1534,146 +1566,55 @@ function drawDoiTreA() {
   drawLatHanger(p, 48, 0, Math.round(topPoleY(48)) + 4, 1);
   drawLatHanger(p, 160, 0, Math.round(topPoleY(160)) + 3, -1);
 
-  // --- C2. Phên nan tre đan chéo 45° lóng đôi (hoa chữ V) + mép hai bên tưa nan chéo dài ngắn ---
-  // Mảng độ vươn tất định cho từng nan chéo / (chỉ số a) và \ (chỉ số b) thò ra ngoài mép phên.
-  const frayLeftA  = [13, 5, 15, 7, 11, 4, 14, 8];
-  const frayLeftB  = [6, 14, 4, 12, 8, 13, 5, 10];
-  const frayRightA = [11, 4, 14, 6, 10, 3, 13, 5];
-  const frayRightB = [5, 13, 3, 10, 6, 12, 4, 8];
-
-  const S = 5; // Nan tre rộng 5 đơn vị chéo (~3.5 px bề ngang phẳng) -> đọc rõ từng thanh nan tre đan chéo!
+  // --- C2. Phên là một tấm liền: hoa chữ V zigzag TK[2] liền nét dày 1 px, cách nhau 6 px trên nền TK[1] ---
   const coreL = 24;
-  const coreR = 181;
+  // Mép phải răng cưa chéo 45° theo nhịp hoa chữ V (chu kỳ 6 px: 181 -> 184 -> 181).
+  const rightEdgeAt = y => {
+    const ph = ((y - 1) % 6 + 6) % 6;
+    const saw = ph <= 3 ? ph : 6 - ph;
+    return 181 + saw;
+  };
 
-  // Trước hết dựng mặt nạ phên để loại sạch mọi điểm ảnh rời rạc ở đầu nan tưa (không để hạt rơi trơ trọi).
-  const matMask = Array.from({ length: H }, () => new Uint8Array(W));
   const getBounds = x => {
-    const yUp = Math.floor(topPoleY(clamp(x, 12, 182)) + topPoleH(clamp(x, 12, 182)) * 0.45);
+    const yUp = Math.floor(topPoleY(clamp(x, 12, 184)) + topPoleH(clamp(x, 12, 184)) * 0.45);
     const yLo = x <= botX1
       ? Math.ceil(botPoleY(clamp(x, botX0, botX1)) + botPoleH(clamp(x, botX0, botX1)) * 0.45)
-      : Math.ceil(botPoleY(botX1) + 2 - (x - botX1) * 0.14);
+      : Math.ceil(botPoleY(botX1) + 2 - (x - botX1) * 0.12);
     return [yUp, yLo];
   };
 
   for (let y = 13; y <= 62; y++) {
-    for (let x = 8; x <= 198; x++) {
+    const coreR = rightEdgeAt(y);
+    for (let x = coreL; x <= coreR; x++) {
       const [yUpperLimit, yLowerLimit] = getBounds(x);
       if (y < yUpperLimit || y > yLowerLimit) continue;
 
-      if (x >= coreL && x <= coreR) {
-        matMask[y][x] = 1;
-        continue;
-      }
+      // Đường zigzag chéo 45° liền nét (bước ngang 10 px: 5 px xuống, 5 px lên), nét dày đúng 1 px, cách nhau 6 px!
+      const rx = ((x % 10) + 10) % 10;
+      const zigY = rx <= 5 ? rx : 10 - rx;
+      const isZig = (((y - zigY) % 6) + 6) % 6 === 0;
 
-      const u = x + y, v = x - y;
-      const a = Math.floor(u / S), b = Math.floor(v / S);
-      const lu = ((u % S) + S) % S, lv = ((v % S) + S) % S;
-      const idxA = ((a % 8) + 8) % 8, idxB = ((b % 8) + 8) % 8;
+      // Ngoài hay trong mặt chữ đều cùng đúng hoa văn và hai màu TK[1], TK[2] chạy liền qua biên!
+      let c = isZig ? TK[2] : TK[1];
 
-      if (x < coreL) {
-        if (y >= 46 && x < 21) continue; // nhường sạch góc dưới trái cho cụm búp măng
-        const inA = x >= coreL - frayLeftA[idxA] && lu >= 1 && lu <= 3;
-        const inB = x >= coreL - frayLeftB[idxB] && lv >= 1 && lv <= 3;
-        if (inA || inB) matMask[y][x] = 2;
-      } else {
-        // Phía phải: chỉ cho nan đan tưa dài ngắn sắc nét (tránh tạo vòng khép kín ở góc dưới phải).
-        const rA = frayRightA[idxA];
-        const rB = (y >= 46) ? Math.min(frayRightB[idxB], 7) : frayRightB[idxB];
-        const inA = x <= coreR + rA && lu >= 1 && lu <= 3;
-        const inB = x <= coreR + rB && lv >= 1 && lv <= 3;
-        if (inA || inB) matMask[y][x] = 2;
+      // Chỉ có bóng đổ TK[0] dày 2 px ngay dưới ống tre trên, chạy theo đường cong của ống (không lấn mặt chữ).
+      if (!inFace(x, y)) {
+        const yPoleBot = Math.round(topPoleY(clamp(x, 12, 184))) + Math.max(2, Math.round(topPoleH(clamp(x, 12, 184)))) - 1;
+        if (y <= yPoleBot + 2) c = TK[0];
       }
+      p.set(x, y, c);
     }
   }
 
-  // Giữ duy nhất phần phên liền mạch nối với tâm (104, 40) qua BFS 4 hướng -> tuyệt đối không có chấm rơi lẻ!
-  const visited = Array.from({ length: H }, () => new Uint8Array(W));
-  const qx = [104], qy = [40];
-  visited[40][104] = 1;
-  for (let qi = 0; qi < qx.length; qi++) {
-    const cx = qx[qi], cy = qy[qi];
-    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-    for (const [dx, dy] of dirs) {
-      const nx = cx + dx, ny = cy + dy;
-      if (nx >= 0 && nx < W && ny >= 0 && ny < H && matMask[ny][nx] && !visited[ny][nx]) {
-        visited[ny][nx] = 1;
-        qx.push(nx);
-        qy.push(ny);
-      }
-    }
-  }
+  // Mép phải kèm 4 đầu nan phẳng dày 2 px, dài 3..7 px, chéo 45° cùng hướng nan đan (cạnh trên TK[3], cạnh dưới TK[2]).
+  drawFrayedSlat(p, 183, 37, 1, -1, 5); // nan 1 chéo lên 45°, dài 5 px (thoáng dưới mũi lá 7)
+  drawFrayedSlat(p, 183, 41, 1,  1, 7); // nan 2 chéo xuống 45°, dài 7 px (mở khe chữ V rõ với nan 1)
+  drawFrayedSlat(p, 183, 47, 1,  1, 4); // nan 3 chéo xuống 45°, dài 4 px
+  drawFrayedSlat(p, 182, 52, 1,  1, 3); // nan 4 chéo xuống 45°, dài 3 px gọn ở góc dưới phải
 
-  for (let y = 13; y <= 62; y++) {
-    for (let x = 8; x <= 198; x++) {
-      if (!visited[y][x]) continue;
-      const [yUpperLimit, yLowerLimit] = getBounds(x);
-
-      const u = x + y, v = x - y;
-      const a = Math.floor(u / S), b = Math.floor(v / S);
-      const lu = ((u % S) + S) % S, lv = ((v % S) + S) % S;
-      const slashOver = (((a + b) % 4) + 4) % 4 < 2;
-      const idxA = ((a % 8) + 8) % 8, idxB = ((b % 8) + 8) % 8;
-      const isFrayTip = matMask[y][x] === 2;
-
-      if (inFace(x, y)) {
-        // Mặt chữ x 28..179, y 28..53: CHỈ đúng 2 bậc kề nhau của TK (1 và 2), hoa chữ V êm dịu, tương phản thấp!
-        const hi = slashOver
-          ? (lu === 1 || lu === 2)
-          : (lv === 1 || (lv === 2 && lu !== 0));
-        p.set(x, y, hi ? TK[2] : TK[1]);
-      } else {
-        // Ngoài mặt chữ: hoa đan chéo đủ bậc sáng tối (TK[0..5]), chuyển êm không tạo viền hộp quanh mặt chữ!
-        const distTop = y - yUpperLimit;
-        const distBot = yLowerLimit - y;
-        const distFaceX = x < FACE.x0 ? FACE.x0 - x : x > FACE.x1 ? x - FACE.x1 : 0;
-        const distFaceY = y < FACE.y0 ? FACE.y0 - y : y > FACE.y1 ? y - FACE.y1 : 0;
-        const wave = Math.sin(x * 0.13 + y * 0.08) * 1.1;
-        const distFace = Math.hypot(distFaceX, distFaceY) + wave;
-        const outerStrength = clamp((distFace - 2.6) / 6.8, 0, 1);
-
-        let idx;
-        if (isFrayTip) {
-          const reachA = x < coreL ? coreL - frayLeftA[idxA] : coreR + frayRightA[idxA];
-          const rB = (x > coreR && y >= 46) ? Math.min(frayRightB[idxB], 7) : frayRightB[idxB];
-          const reachB = x < coreL ? coreL - frayLeftB[idxB] : coreR + rB;
-          const inA = (x < coreL ? x >= reachA : x <= reachA) && lu >= 1 && lu <= 3;
-          const inB = (x < coreL ? x >= reachB : x <= reachB) && lv >= 1 && lv <= 3;
-          const tipDist = Math.min(inA ? Math.abs(x - reachA) : 99, inB ? Math.abs(x - reachB) : 99);
-          const useSlash = (inA && inB) ? slashOver : inA;
-          if (useSlash) {
-            idx = lu === 1 ? 4 : lu === 2 ? 3 : 2;
-          } else {
-            idx = lv === 1 ? 3 : lv === 2 ? 2 : 1;
-          }
-          if (tipDist <= 1 && x < coreL) idx = Math.min(5, idx + 1);
-          if (x > coreR + 6 && idx > 1) idx -= 1;
-        } else {
-          if (slashOver) {
-            if (lu === 0) idx = outerStrength > 0.52 ? 0 : 1;
-            else if (lu === 1) idx = outerStrength > 0.78 ? 4 : outerStrength > 0.36 ? 3 : 2;
-            else if (lu === 2) idx = outerStrength > 0.55 ? 3 : 2;
-            else if (lu === 3) idx = outerStrength > 0.70 ? 2 : 1;
-            else idx = outerStrength > 0.62 ? 0 : 1;
-          } else {
-            if (lv === 0) idx = outerStrength > 0.52 ? 0 : 1;
-            else if (lv === 1) idx = outerStrength > 0.58 ? 3 : 2;
-            else if (lv === 2) idx = outerStrength > 0.44 ? 2 : 1;
-            else if (lv === 3) idx = 1;
-            else idx = outerStrength > 0.62 ? 0 : 1;
-          }
-          // Bóng đổ tự nhiên ngay dưới cần tre trên và sát ống tre dưới.
-          if (distTop <= 2) idx = Math.max(0, idx - 2);
-          else if (distTop === 3) idx = Math.max(0, idx - 1);
-          if (distBot <= 2) idx = Math.max(0, idx - 1);
-        }
-        p.set(x, y, TK[clamp(idx, 0, 5)]);
-      }
-    }
-  }
-
-  // --- C3. Hai ống tre tươi: cần trên vươn cong rồi trĩu ngọn (x=3..201), ống dưới ngắn và nghiêng (x=28..171) ---
+  // --- C3. Hai ống tre tươi: cần trên vươn cong rồi trĩu ngọn tới mấu lá (x=3..193), ống dưới ngắn và nghiêng (x=28..171) ---
   const poles = layer();
-  drawHorizontalBambooPole(poles, 3, 201, topPoleY, topPoleH, [24, 64, 104, 142, 170, 189], true, false);
+  drawHorizontalBambooPole(poles, 3, 193, topPoleY, topPoleH, [24, 64, 104, 142, 170, 189], true, false);
   drawHorizontalBambooPole(poles, botX0, botX1, botPoleY, botPoleH, [56, 96, 134, 160], true, true);
   stampWithShadow(p, poles, 0, 2, TK[0], true, true);
 
@@ -1685,34 +1626,125 @@ function drawDoiTreA() {
   drawLatBinding(ties, 146, botPoleY(146), botPoleH(146), 5);
   stampWithShadow(p, ties, 1, 1, TRE[0], true, true);
 
-  // --- C5. Chùm nhánh lá tre thon nhọn (10..14 px), tỏa mượt từ các mấu nhánh dọc ngọn cần tre trĩu, thoáng không rối ---
+  // --- C5. Hai chùm lá tre (7 lá vẽ tay từng điểm ảnh): bụng 3..4 px, dài 12..15 px, xòe thoáng như bàn tay rủ ---
   const branch = layer();
 
-  // Ba mấu nhánh ngắn gọn ôm sát chiều uốn cong của ngọn cần tre (KHÔNG dựng thân trơ lên cao như cây dừa!).
-  // Mấu 1: chồi ngắn vươn thấp từ đốt x=170 (y~13) ra (176, 10).
-  line(branch, 170, Math.round(topPoleY(170)) + 1, 176, 10, TRE[3], 0, true);
-  // Mấu 2: đầu ngọn cần tre uốn rủ ra (195, 20).
-  line(branch, 189, Math.round(topPoleY(189)) + 1, 195, 20, TRE[3], 0, true);
-  // Mấu 3: nhánh mảnh vươn chéo nhẹ xuống (190, 26) (không buông thẳng đứng!).
-  line(branch, 185, Math.round(topPoleY(185)) + 2, 190, 27, TRE[2], 0, true);
+  // Hai mấu nhánh ngắn gọn từ đốt ngọn cần tre: mấu 1 tại (175, 10), mấu 2 tại đầu ngọn (191, 19).
+  line(branch, 170, Math.round(topPoleY(170)) + 1, 175, 10, TRE[3], 0, true);
+  line(branch, 188, Math.round(topPoleY(188)) + 1, 191, 19, TRE[3], 0, true);
 
-  // Lớp sau (LA[1..3]): tạo chiều sâu, góc tỏa thoáng để thấy khoảng không giữa các mũi lá nhọn.
-  drawBambooLeaf(branch, 176, 10, 10.5, -2.66, 1.15, { droop: 0.24, tone: 'back', sepColor: LA[0] }); // vươn mảnh lướt dọc trên cần tre, chừa khe thoáng với dây treo phải
-  drawBambooLeaf(branch, 177, 10, 13, -0.58, 1.20, { droop: 0.44, tone: 'back', sepColor: LA[0] }); // cong vồng sang phải-trên rồi rủ
-  drawBambooLeaf(branch, 194, 20, 12,  0.14, 1.20, { droop: 0.36, tone: 'back', sepColor: LA[0] }); // vươn ngang phải ở đầu ngọn
-  drawBambooLeaf(branch, 189, 27, 12,  1.42, 1.15, { droop: 0.14, tone: 'back', sepColor: LA[0] }); // rủ dọc thanh mảnh sát mép phên
+  // Bảng màu rõ nửa trên sáng / nửa dưới tối ngăn bởi gân giữa ('3'); lá sau tối hơn lá trước!
+  const LEAF_FRONT = { '5': LA[5], '4': LA[4], '3': LA[3], '2': LA[2] };
+  const LEAF_BACK  = { '5': LA[4], '4': LA[3], '3': LA[2], '2': LA[1] };
 
-  // Lớp giữa (LA[2..4]): xòe tỏa từ 3 mấu nhánh nối nhịp mượt thành thác lá rủ!
-  drawBambooLeaf(branch, 177, 11, 13, -0.14, 1.25, { droop: 0.44, tone: 'mid', sepColor: LA[0] });  // nối mượt từ mấu 1 sang đầu ngọn
-  drawBambooLeaf(branch, 194, 21, 14,  0.60, 1.25, { droop: 0.30, tone: 'mid', sepColor: LA[0] });  // lá dài rủ chéo nổi bật nhất
-  drawBambooLeaf(branch, 190, 27, 12,  0.96, 1.20, { droop: 0.24, tone: 'mid', sepColor: LA[0] });  // lá rủ tầng dưới vươn phải
+  // Chùm 1 (mấu trên tại 175,10): 3 lá xòe thoáng (2 lá sau + 1 lá trước), có khe hở thấy nền cỏ!
+  // Lá 1 (sau, dài 12 px, bụng 3..4 px): vươn nhẹ sang trái-trên rồi rủ, chừa thoáng dây treo phải (x=160).
+  const LEAF_1 = [
+    '....4554....',
+    '..4554444...',
+    '.443333444..',
+    '43322223344.',
+    '322....22344',
+    '2.........23'
+  ];
+  // Lá 2 (sau, dài 15 px, bụng 4 px): vồng cao sang phải-trên rồi rủ mũi.
+  const LEAF_2 = [
+    '....55544......',
+    '..554444444....',
+    '.44433333444...',
+    '3332222223344..',
+    '22........2234.',
+    '............234',
+    '..............2'
+  ];
+  // Lá 3 (trước, sáng, dài 14 px, bụng 4 px): vồng sang phải rồi rủ xuống, tách khe rõ với Lá 2!
+  const LEAF_3 = [
+    '..5554........',
+    '45544444......',
+    '343333444.....',
+    '2222223344....',
+    '......22344...',
+    '........2344..',
+    '.........234..',
+    '..........23..',
+    '...........2..'
+  ];
 
-  // Lớp trước (sáng nắng LA[3..5]): từng lá thon dài nhọn mũi tách biệt, có khoảng thở sáng rõ.
-  drawBambooLeaf(branch, 176, 10, 11, -1.96, 1.20, { droop: 0.48, tone: 'front', sepColor: LA[0] }); // lá đỉnh vồng sáng (y >= 3)
-  drawBambooLeaf(branch, 183, 14, 12, -0.26, 1.20, { droop: 0.46, tone: 'front', sepColor: LA[0] }); // lá sáng vồng đẹp giữa chùm
-  drawBambooLeaf(branch, 193, 21, 13,  0.92, 1.25, { droop: 0.24, tone: 'front', sepColor: LA[0] }); // lá rủ chính sáng từ đầu ngọn
-  drawBambooLeaf(branch, 189, 28, 11,  1.22, 1.20, { droop: 0.18, tone: 'front', sepColor: LA[0] }); // lá buông mảnh sáng tầng dưới
+  // Chùm 2 (mấu dưới tại đầu ngọn 191,19): 4 lá xòe như bàn tay rủ (2 lá sau + 2 lá trước), có khe hở thoáng!
+  // Lá 4 (sau, dài 15 px, bụng 4 px): vươn ngang-phải cao hơn để mở khe cỏ rộng rõ với Lá 5, không hở lỗ kim!
+  const LEAF_4 = [
+    '....55544......',
+    '..554444444....',
+    '.44433333444...',
+    '3332222223344..',
+    '222.......2234.',
+    '............234',
+    '.............23',
+    '..............2'
+  ];
+  // Lá 5 (trước, sáng chủ đạo, dài 15 px, bụng 4 px): rủ chéo phải-dưới, tách khe rộng với Lá 4!
+  const LEAF_5 = [
+    '.54.........',
+    '4544........',
+    '34444.......',
+    '234444......',
+    '2233444.....',
+    '.223344.....',
+    '..223344....',
+    '...22344....',
+    '....22344...',
+    '.....2234...',
+    '......234...',
+    '.......234..',
+    '........23..',
+    '.........23.',
+    '..........2.'
+  ];
+  // Lá 6 (sau, tối hơn, dài 14 px, bụng 3..4 px): rủ giữa chùm, lộ khe hở nền ở hai bên mũi lá!
+  const LEAF_6 = [
+    '.45.....',
+    '3454....',
+    '23444...',
+    '23344...',
+    '22344...',
+    '.23344..',
+    '.22344..',
+    '..2334..',
+    '..2234..',
+    '...234..',
+    '...234..',
+    '....234.',
+    '....23..',
+    '.....2..'
+  ];
+  // Lá 7 (trước, sáng, dài 13 px, bụng 4 px): rủ trong cùng (x >= 184, ngoài mặt chữ), tách khe thoáng với Lá 6!
+  const LEAF_7 = [
+    '....54',
+    '...543',
+    '..5432',
+    '.54322',
+    '.54322',
+    '54322.',
+    '54322.',
+    '4432..',
+    '4322..',
+    '432...',
+    '322...',
+    '32....',
+    '2.....'
+  ];
 
+  // Vẽ lá sau trước (tối hơn), sau đó vẽ lá trước đè lên và CHỈ tách bằng LA[0] (tuyệt đối không viền đen giữa lá!).
+  stampBambooLeafArt(branch, 165, 4,  LEAF_1, LEAF_BACK);
+  stampBambooLeafArt(branch, 175, 3,  LEAF_2, LEAF_BACK);
+  stampBambooLeafArt(branch, 191, 15, LEAF_4, LEAF_BACK);
+  stampBambooLeafArt(branch, 189, 20, LEAF_6, LEAF_BACK);
+
+  stampBambooLeafArt(branch, 176, 9,  LEAF_3, LEAF_FRONT);
+  stampBambooLeafArt(branch, 191, 20, LEAF_5, LEAF_FRONT);
+  stampBambooLeafArt(branch, 184, 21, LEAF_7, LEAF_FRONT);
+
+  // Ghép chùm lá lên nền (chỉ có bóng đổ nhẹ và viền tách ở chỗ chồng lên thân tre/phên, không làm đen trong lá).
   stampWithShadow(p, branch, 1, 2, TRE[0], true, true);
 
   // --- C6. Cụm búp măng góc trái dưới: măng chính mập nhọn + măng con thấp hơn cạnh nó, đáy tròn mọc từ đất/mo ---
