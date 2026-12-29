@@ -112,7 +112,8 @@ public sealed record OpenGift(QuaTham Gift) : ICommand;
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;
 
 /// <summary>Chỉ dời được công trình có trong <c>dung_duoc</c> và món đồ của việc chung.</summary>
-public sealed record MoveBuilding(int BuildingId, Tile Origin) : ICommand;
+/// <param name="Turned">Đặt xuống theo hướng kia, chỉ với công trình có <c>xoay</c>.</param>
+public sealed record MoveBuilding(int BuildingId, Tile Origin, bool Turned = false) : ICommand;
 
 public enum Result
 {
@@ -398,3 +399,37 @@ public sealed record HaulPicked(string VillagerId, string ItemId, int Amount) : 
 
 /// <summary>Dân làng vừa cất hàng trên vai vào kho.</summary>
 public sealed record HaulDelivered(string VillagerId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Nhận giúp một buổi cho người đang đứng trước mặt.</summary>
+public sealed record AcceptShift : ICommand;
+
+/// <summary>Thôi buổi đang giúp dở, không mất gì.</summary>
+public sealed record DropShift : ICommand;
+
+/// <summary>Đưa lại một thẻ công cho người đang đứng trước mặt để nhờ giúp.</summary>
+public sealed record SpendTag : ICommand;
+
+/// <summary>Sáng ra giỏ của người này có thêm hàng.</summary>
+public sealed record BasketStocked(string VillagerId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Người khác sang lấy món trong giỏ về dùng.</summary>
+public sealed record BasketTaken(string VillagerId, string TakerId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Người chơi mua trong giỏ.</summary>
+public sealed record BasketBought(string VillagerId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Người chơi bán cho họ món đang cần.</summary>
+public sealed record BasketSold(string VillagerId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Người này gánh hàng tới kho vì đã nhận lại thẻ công.</summary>
+public sealed record GoodsCarried(string VillagerId, IReadOnlyDictionary<string, int> Goods) : IGameEvent;
+
+public sealed record ShiftDone(string VillagerId) : IGameEvent;
+public sealed record TagUsed(string VillagerId) : IGameEvent;
+public sealed record SkillRaised(string SkillId, int Level) : IGameEvent;
+
+/// <summary>Người chơi có mặt lúc đang có chuyện.</summary>
+public sealed record HappeningSeen(string Id) : IGameEvent;
+
+/// <summary>Được nghe kể lại chuyện hôm nay ở chỗ tụ họp.</summary>
+public sealed record HappeningTold(string Id, bool Present) : IGameEvent;

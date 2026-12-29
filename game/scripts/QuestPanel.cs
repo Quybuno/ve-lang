@@ -87,6 +87,7 @@ public partial class QuestPanel : Control
         Clear(_right);
         Clear(_road);
         AddRoad();
+        AddShift();
         if (book.First.Count > 0) AddFirstSteps(book);
         else
         {
@@ -95,6 +96,7 @@ public partial class QuestPanel : Control
             AddVillage(book);
             AddRequests();
         }
+        AddSkills();
         _right.AddChild(Line(_display.Chu["so.viec_chung"], Gold, HeadingSize));
         if (book.Projects.All(p => !p.IsOpen)) _right.AddChild(Line(_display.Chu["so.chua_co_viec_chung"], Light));
         // Việc góp được lên đầu, rồi tới chuyện đang nghe dở, món đã có xuống cuối. Món chưa mở thì thấy bóng, một câu gợi và cách mở: biết là
@@ -143,6 +145,39 @@ public partial class QuestPanel : Control
     }
 
     // ---- Trang trái ----
+
+    /// <summary>Buổi giúp đang dở, và thẻ công đang treo ở hiên.</summary>
+    private void AddShift()
+    {
+        if (_sim.State.LangSong is not { } village) return;
+        if (village.Buoi is { } doing && _data.DanLang[doing.Nguoi].Buoi is { } shift)
+            _left.AddChild(Line(_display.Text("buoi.dang", ("ten", _display.Chu[$"dan_lang.{doing.Nguoi}"]), ("viec", _display.Chu[$"buoi.{doing.Nguoi}"]), ("xong", doing.Xong), ("can", shift.So)), Good));
+        if (village.The.Count > 0)
+            _left.AddChild(Line($"{_display.Chu["so.the"]}: {string.Join(", ", village.The.Select(t => t.So > 1 ? $"{_display.Chu[$"dan_lang.{t.Mon}"]} ×{t.So}" : _display.Chu[$"dan_lang.{t.Mon}"]))}", Light));
+    }
+
+    /// <summary>Tay nghề nói bằng chữ, không có số. Chưa thạo thì chỉ cách lên.</summary>
+    private void AddSkills()
+    {
+        if (_data.CanBang.LangSong == null || _data.TayNghe.Count == 0) return;
+        _left.AddChild(Line(_display.Chu["so.tay_nghe"], Gold, HeadingSize));
+        foreach (TayNghe skill in _data.TayNghe.Values)
+        {
+            int level = Skills.LevelOf(_data, _sim.State.NguoiChoi, skill.Id);
+            _left.AddChild(Line($"{_display.Chu[$"tay_nghe.{skill.Id}"]}: {_display.Chu[$"tay_nghe.bac.{level}"]}", level > 0 ? Good : Light));
+            if (level >= skill.Bac.Count) continue;
+            // Vạch đầy dần tới bậc kế, không hiện số.
+            int from = level == 0 ? 0 : skill.Bac[level - 1];
+            MarginContainer indent = new();
+            indent.AddThemeConstantOverride("margin_left", 36);
+            indent.AddChild(new ProgressBar
+            {
+                MinValue = from, MaxValue = skill.Bac[level], Value = Skills.Count(_sim.State.NguoiChoi, skill.Id), ShowPercentage = false, CustomMinimumSize = new Vector2(0, 10),
+            });
+            _left.AddChild(indent);
+            _left.AddChild(Under(_display.Chu[$"tay_nghe.{skill.Id}.cach"], Dim));
+        }
+    }
 
     private void AddFirstSteps(QuestBook book)
     {

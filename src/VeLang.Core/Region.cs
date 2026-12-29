@@ -11,9 +11,10 @@ internal sealed class Region
     private readonly Hands _player;
     private readonly ChoreSystem _chores;
 
-    public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, CalendarSystem calendar, LevelSystem levels, HelpSystem help, BagSystem bag, IReadOnlyList<Region> all, List<IGameEvent> events)
+    public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, CalendarSystem calendar, LevelSystem levels, HelpSystem help, BagSystem bag, IReadOnlyList<Region> all, LivingVillageSystem living, List<IGameEvent> events)
     {
         State = state;
+        Living = living;
         Map = new VillageMap(data, game, state);
         Storage = new StorageSystem(data, game, game.NguoiChoi, state, Map, bag, help, events);
         Access = new AccessSystem(data, state, Map);
@@ -32,7 +33,7 @@ internal sealed class Region
         FieldSystem fields = new(data, game.NguoiChoi, state, Map, Storage, bag, calendar);
         FarmhandSystem farm = new(data, game, state, Map, fields);
         SharedHarvest = new SharedHarvestSystem(data, game, state, time, calendar, fields, farm, chores, Stock, Festivals, friends, events);
-        Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Workshops, Hauls, farm, SharedHarvest, chores, Festivals, friends, events);
+        Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Workshops, Hauls, farm, SharedHarvest, chores, Festivals, friends, living, events);
         Stories = new StorySystem(data, game, state, chores, Villagers, Festivals, Conditions, events);
         Wild = new WildSystem(data, game, game.NguoiChoi, state, Map, Storage, bag, events);
         Crafting = new CraftSystem(data, game, Stock, bag, events);
@@ -41,6 +42,7 @@ internal sealed class Region
     }
 
     public TrangThaiVung State { get; }
+    public LivingVillageSystem Living { get; }
     public VillageMap Map { get; }
     public WildSystem Wild { get; }
     internal FishingSystem Fishing => _player.Fishing;

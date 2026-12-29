@@ -88,5 +88,8 @@
     {"id": "thich_oc"},
     {"id": "nuoc_che"},
     {"id": "cay_da"}
-  ]
+  ],
+  "gio_hang": {"ra": {"che": 4}, "can": {"ca_ro": 1}, "them": {"che": 2}, "ban": {"che": 8}, "tra": {"ca_ro": 2}},
+  "buoi": {"viec": ["viec.hai_rau"], "so": 2},
+  "tra_the": "ganh"
 }

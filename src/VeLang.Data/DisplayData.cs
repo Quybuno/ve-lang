@@ -31,7 +31,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         "chieu_lai.nhan", "hud.xa_kho", "kho.de_danh", "kho.ghi_chu", "thuyen.de_danh",
     ];
     private static readonly string[] OtherColors =
-        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "xe_day", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao", "chau_hoa", "hoa", "ke_ky_vat", "bang_loi_nho", "manh_giay", "khoi_bep", "day_thung"];
+        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "xe_day", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao", "chau_hoa", "hoa", "ke_ky_vat", "bang_loi_nho", "manh_giay", "khoi_bep", "day_thung",
+            "leu_dam", "vach_leu", "gio_hang", "gio_hang_rong", "the_cong"];
 
     /// <summary>Màu của một công trình: tìm theo <c>id.hinh</c> trước, không có thì theo <c>id</c>.</summary>
     public string? BuildingColor(string id, string stage) =>
@@ -58,8 +59,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         IEnumerable<string> textKeys =
         [
             .. data.CongTrinh.Keys.Select(id => $"cong_trinh.{id}"),
-            .. data.CanBang.DungDuoc.Select(id => $"mo_ta.{id}"),
-            .. data.CongTrinh.Keys.Except(data.CanBang.DungDuoc).Concat(data.ODat.Values.Where(o => !o.Di).Select(o => o.Id)).Concat(RuleIds.Sights).Select(id => $"xem.{id}"),
+            .. data.CongTrinh.Keys.Where(id => data.CanBang.DungDuoc.Contains(data.ListedAs(id))).Select(id => $"mo_ta.{id}"),
+            .. data.CongTrinh.Keys.Where(id => !data.CanBang.DungDuoc.Contains(data.ListedAs(id))).Concat(data.ODat.Values.Where(o => !o.Di).Select(o => o.Id)).Concat(RuleIds.Sights).Select(id => $"xem.{id}"),
             .. data.CanBang.DungDuoc.SelectMany(id => data.CongTrinh[id].ChiPhi.Keys).Distinct().Select(item => $"nguon.{item}"),
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
             .. data.DanLang.Keys.Select(id => $"dan_lang.{id}"),
@@ -107,6 +108,12 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.DanLang.Values.Where(d => d.MoiAn != null).SelectMany(d => (string[])[$"moi_an.{d.Id}", $"moi_an.{d.Id}.xong"]),
             .. data.CanBang.LoiNho == null ? [] : (string[])["hoi.loi_nho", "hoi.chua_co_loi_nho", "hoi.loi_nho_cach_giup", "nut.giup", "loi_nho.du", "loi_nho.thieu", "tin.loi_nho"],
             .. data.NgayHoi.Values.SelectMany(f => f.Gop).SelectMany(g => (string[])[$"gop.{g.Id}", $"cam_on.{g.Id}"]),
+            .. data.CanBang.LangSong == null ? [] : (string[])["gio.tieu_de", "gio.con", "gio.can", "gio.thieu", "gio.het", "buoi.nhan", "buoi.thoi", "buoi.dang", "buoi.moi", "the.dua", "the.treo",
+                "tin.xong_buoi", "tin.ganh_toi", "tin.tay_nghe", "tay_nghe.bac.0", "tay_nghe.bac.1", "tay_nghe.bac.2", "so.tay_nghe", "so.the",
+                .. data.DanLang.Values.SelectMany(d => (d.LoiLeu ?? []).Select(line => $"noi.{d.Id}.{line}")),
+                .. data.DanLang.Values.Where(d => d.Buoi != null).Select(d => $"buoi.{d.Id}"), .. data.DanLang.Values.Where(d => d.TraThe != null).Select(d => $"the.{d.Id}"),
+                .. data.TayNghe.Keys.SelectMany(id => (string[])[$"tay_nghe.{id}", $"tay_nghe.{id}.cach"]),
+                .. data.ChuyenNgay.Keys.SelectMany(id => (string[])[$"chuyen_ngay.{id}.canh", $"chuyen_ngay.{id}.ke", $"chuyen_ngay.{id}.co_mat"])],
             .. ErrorCodes.Select(code => $"loi.{code}"),
             .. data.DanLang.Values.Where(d => d.ViecVat?.Any(c => c.Gan == RuleIds.GanNguoi) == true || d.Lich.Any(l => l.Lam == RuleIds.TuHop)).Select(d => $"{RuleIds.TanGau}.{d.Id}"),
             .. OtherTexts,

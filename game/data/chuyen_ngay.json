@@ -1,0 +1,8 @@
+[
+  {"id": "me_ca_lon", "nguoi": ["ong_chai", "co_nep"], "cho": "ong_chai", "tu": "14:00", "den": "16:00"},
+  {"id": "dieu_dut_day", "nguoi": ["cu_ti", "thay_khue"], "cho": "co_nep", "tu": "14:00", "den": "16:00"},
+  {"id": "ganh_hang_la", "nguoi": ["chi_sen", "ba_to"], "cho": "ba_to", "tu": "13:30", "den": "15:30"},
+  {"id": "noi_banh_khet", "nguoi": ["co_nep", "cu_ti"], "cho": "co_nep", "tu": "09:00", "den": "11:00"},
+  {"id": "ban_cho_thay", "nguoi": ["chu_kha", "thay_khue"], "cho": "chi_sen", "tu": "14:00", "den": "16:00", "cong_trinh": "nha_tranh"},
+  {"id": "ga_lac_me", "nguoi": ["co_may", "ba_to"], "cho": "co_may", "tu": "09:00", "den": "11:00", "cong_trinh": "chuong_ga"}
+]

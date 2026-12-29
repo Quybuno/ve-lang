@@ -18,6 +18,14 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckCapLang();
         CheckBanChoi();
         CheckDangNguoi();
+        foreach (TayNghe skill in data.TayNghe.Values)
+            Check(skill.Viec.Count > 0 && skill.Bac.Count > 0 && skill.Bac.SequenceEqual(skill.Bac.Order()) && skill.Giam * skill.Bac.Count < 1, GameData.TayNgheFile, skill.Id, "Phải có việc, bậc tăng dần và còn lại hơn 0 phần.");
+        foreach (ChuyenNgay story in data.ChuyenNgay.Values)
+        {
+            foreach (string person in story.Nguoi.Append(story.Cho)) Exists(data.DanLang, person, GameData.ChuyenNgayFile, story.Id, "dân làng");
+            Check(story.Tu < story.Den && data.DanLang.GetValueOrDefault(story.Cho)?.GioHang != null, GameData.ChuyenNgayFile, story.Id, "Giờ phải trước sau, và người ở chỗ có chuyện phải có giỏ hàng.");
+            if (story.CongTrinh is { } built) Exists(data.CongTrinh, built, GameData.ChuyenNgayFile, story.Id, "công trình");
+        }
         CheckSymbols();
         foreach (Source<ODat> s in sources.ODat)
             foreach ((string season, string other) in s.Def.TheoMua ?? new Dictionary<string, string>())
@@ -586,9 +594,10 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CongTrinh c = s.Def;
         Check(c.KichThuoc is { Cols: > 0, Rows: > 0 }, s.File, "kich_thuoc", "Mỗi cạnh phải lớn hơn 0.");
         Check(c.Cua is not { } door || door >= 0 && door < c.KichThuoc.Cols, s.File, "cua", $"Phải từ 0 tới nhỏ hơn số cột ({c.KichThuoc.Cols}).");
-        Check(c.Cua != null || c is { Nguoi: null, ChoNgu: false, NguNho: false, Nuoi: null, Kho: null, TuHop: false } && (c.DiQua || c.CotDiQua != null), s.File, "cua", "Chỉ công trình đi qua được, không phải nhà, kho, chuồng hay quán, mới không cần cửa.");
+        Check(c.Cua != null || c is { Nguoi: null, ChoNgu: false, NguNho: false, Nuoi: null, Kho: null, TuHop: false } && (c.DiQua || c.CotDiQua != null || c.Rao), s.File, "cua", "Chỉ công trình đi qua được, không phải nhà, kho, chuồng hay quán, mới không cần cửa.");
         Check(!c.DiQua || c is { ChoNgu: false, Nguoi: null, Nuoi: null, Kho: null }, s.File, "di_qua", "Nhà, kho và chuồng thì không đi qua được.");
         Check(c.CotDiQua is not { } gap || gap >= 0 && gap < c.KichThuoc.Cols && c is { DiQua: false, Cua: null }, s.File, "cot_di_qua", $"Phải từ 0 tới nhỏ hơn số cột ({c.KichThuoc.Cols}), và không đi cùng di_qua hay cua.");
+        Check(!c.Rao || c is { Cua: null, DiQua: false, CotDiQua: null }, s.File, "rao", "Hàng rào không đi cùng cua, di_qua hay cot_di_qua.");
         Check(c.SoDem >= 0, s.File, "so_dem", "Không được âm.");
         Check(c.Hinh.Count == c.SoDem + 1, s.File, "hinh", $"Phải có đúng so_dem + 1 = {c.SoDem + 1} phần tử, đang có {c.Hinh.Count}.");
         Check(c.CapLang >= 1 && c.CapLang <= data.CapLang.Count, s.File, "cap_lang", $"Phải từ 1 tới {data.CapLang.Count}, là số cấp trong cap_lang.json.");
@@ -716,6 +725,16 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             if (Exists(data.CongCu, tools[i].CongCu, s.File, $"tang[{i}].cong_cu", "công cụ")) Check(!data.CongCu[tools[i].CongCu].CoSan, s.File, $"tang[{i}].cong_cu", "Đã có sẵn thì không cần ai tặng.");
             Check(tools[i].SauNgay >= 0, s.File, $"tang[{i}].sau_ngay", "Không được âm.");
         }
+
+        if (s.Def.GioHang is { } basket)
+        {
+            foreach ((IReadOnlyDictionary<string, int> goods, string key) in new[] { (basket.Ra, "ra"), (basket.Can, "can"), (basket.Them, "them"), (basket.Ban, "ban"), (basket.Tra, "tra") })
+                Amounts(goods, s.File, $"gio_hang.{key}");
+            Check(basket.Ra.Keys.Concat(basket.Them.Keys).All(basket.Ban.ContainsKey), s.File, "gio_hang.ban", "Món nào có trong giỏ cũng phải có giá.");
+            Check(basket.Can.Keys.All(basket.Tra.ContainsKey), s.File, "gio_hang.tra", "Món đang cần phải có giá trả.");
+        }
+        if (s.Def.TraThe is { } way) OneOf([RuleIds.TraDung, RuleIds.TraTuoi, RuleIds.TraGanh], way, s.File, "tra_the", "cách giúp");
+        if (s.Def.Buoi is { } shift) Check(shift.So > 0 && shift.Viec.Count > 0 && s.Def.TraThe != null, s.File, "buoi", "Phải có việc, số lần lớn hơn 0 và cách giúp lại.");
 
         Amounts(s.Def.Bieu ?? new Dictionary<string, int>(), s.File, "bieu");
         IReadOnlyList<ViecVat> chores = s.Def.ViecVat ?? [];
@@ -947,7 +966,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                     $"Ô [{t.X}, {t.Y}] không dựng được.");
                 Check(occupied.Add(t), s.File, $"{key}.o", $"Ô [{t.X}, {t.Y}] đã có công trình khác.");
             }
-            places.Add((def.AccessAt(placed.O), $"{key}.o"));
+            if (!def.Rao) places.Add((def.AccessAt(placed.O), $"{key}.o"));
             CheckContents(s.File, key, placed, def);
         }
 

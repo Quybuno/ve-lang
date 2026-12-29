@@ -197,7 +197,7 @@ public partial class Hud : CanvasLayer
     private string? BuildGoalText(string id)
     {
         (string, object) name = ("ten", _display.Chu[$"cong_trinh.{id}"]);
-        TrangThaiCongTrinh[] built = [.. Buildings().Where(c => c.Loai == id)];
+        TrangThaiCongTrinh[] built = [.. Buildings().Where(c => _data.ListedAs(c.Loai) == id)];
         if (built.Any(c => _data.CongTrinh[id].IsFinished(c.DemDaQua))) return null;
         if (built.Length > 0) return _display.Text("muc_tieu.cho_nha", name);
         IReadOnlyDictionary<string, int> missing = _sim!.Missing(id);

@@ -56,5 +56,6 @@
   "san": {"bay": "bay_tre", "di_khe": 0.5, "giay_an": [2.5, 5], "giay_ngo": [1.2, 2.2], "giay_chua_ro": 0.5, "tam_chay": 1.2, "gio_tro_lai": 2,
     "tam_ban": 7, "tam_khit": [2, 7], "giay_khit": [0.9, 0.35], "giay_mo": 0.5, "giay_ngo_khi_ngam": 1.0,
     "bay_nhieu_nhat": 4, "trung_tren_vet": 0.85, "trung_cho_khac": 0.2, "ve_lai_dem": 2},
-  "dung_duoc": ["leu", "nha_tranh", "san_phoi", "chuong_ga", "gieng", "kho_thoc", "kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc", "ban_che_tre", "lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cau_go", "bep_lang", "nha_ngoi_ba_gian", "cho_lang", "dinh_lang", "cay_buoi", "hang_rao_tre", "chum_nuoc", "bep_lua"]
+  "dung_duoc": ["leu", "nha_tranh", "san_phoi", "chuong_ga", "gieng", "kho_thoc", "kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc", "ban_che_tre", "lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cau_go", "bep_lang", "nha_ngoi_ba_gian", "cho_lang", "dinh_lang", "cay_buoi", "hang_rao_tre", "chum_nuoc", "bep_lua"],
+  "lang_song": {"ban_kinh": 6, "diem_co_mat": 2, "han_lay": "13:00", "gio_ke": "17:00"}
 }

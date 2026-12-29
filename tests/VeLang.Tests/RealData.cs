@@ -16,6 +16,9 @@ internal static class RealData
             files[$"data/ban_do/{Path.GetFileName(f)}"] = File.ReadAllText(f);
         // Làng gốc có nhà sẵn, ngủ ngay ở cửa. Bên trong nhà chỉ có ở bản chơi thật.
         files.Remove("data/ban_do/nha_minh.json");
+        // Luật làng tự sống có bài kiểm thử riêng trên đúng dữ liệu người chơi gặp; các bài khác chạy không có nó.
+        // Cắt đúng một khóa, giữ nguyên cách viết của tệp vì nhiều bài sửa dữ liệu bằng cách thay chữ.
+        files["data/can_bang.json"] = System.Text.RegularExpressions.Regex.Replace(files["data/can_bang.json"], ",\\s*\"lang_song\":\\s*\\{[^}]*\\}", "");
         return files;
     }
 

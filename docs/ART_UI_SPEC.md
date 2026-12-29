@@ -17,7 +17,7 @@ Bản 29/12/2026. Quy chuẩn hình, màu, kích thước ô, màn hình. Nhãn 
 **Bắt buộc:**
 
 - Dữ liệu và luật chơi chỉ dùng đơn vị ô. Đổi ô sang pixel ở một chỗ duy nhất qua `TILE_PX`, trong lớp presentation.
-- Một công trình có đúng một hướng nhìn, mặt tiền quay xuống dưới, về phía người chơi. Nút Xoay chỉ lật trái phải.
+- Một công trình có đúng một hướng nhìn, mặt tiền quay xuống dưới, về phía người chơi. Nút Xoay chỉ lật trái phải. Riêng hàng rào tre có thêm hình dọc `hang_rao_tre_doc` 1 × 3 ô (16 × 52 px).
 - Gốc hình là điểm giữa cạnh dưới của nền. Vật có cạnh dưới thấp hơn vẽ đè lên vật cao hơn.
 - Mái được đua ra ngoài nền tối đa 8 px mỗi bên và 16 px phía trên; riêng cổng làng 32 px phía trên `[đề xuất]`. Phần đua ra không chặn đường.
 - Mỗi chất liệu dùng đúng dải màu của nó ở mục 4. Không thêm màu ngoài bảng.

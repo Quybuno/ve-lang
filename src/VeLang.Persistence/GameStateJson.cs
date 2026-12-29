@@ -21,7 +21,7 @@ public static class GameStateJson
     /// Các bậc nâng bản lưu cũ: phần tử đầu nâng từ phiên bản 1 lên 2, phần tử sau từ 2 lên 3. Đổi cấu trúc bản lưu
     /// thì thêm một bậc ở cuối, không sửa bậc cũ.
     /// </summary>
-    private static readonly IReadOnlyList<Action<JsonObject>> Upgrades = [MoveIntoRegions, AddTools, AllowSeveralStops, AddKeepLevels, AddFriendship, AllowWelcome, AddLook, AllowVisits, AllowWorkshops, AllowNewRegions, AllowFestivals, AllowRequests, AllowSharedHarvest, AllowQuestBook, AllowHunger, JoinVillages, AllowOwnHouse, AllowHunting, AllowFishBook];
+    private static readonly IReadOnlyList<Action<JsonObject>> Upgrades = [MoveIntoRegions, AddTools, AllowSeveralStops, AddKeepLevels, AddFriendship, AllowWelcome, AddLook, AllowVisits, AllowWorkshops, AllowNewRegions, AllowFestivals, AllowRequests, AllowSharedHarvest, AllowQuestBook, AllowHunger, JoinVillages, AllowOwnHouse, AllowHunting, AllowLivingVillage, AllowFishBook];
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerOptions.Strict)
     {
@@ -144,7 +144,10 @@ public static class GameStateJson
     /// <summary>18 lên 19: thêm thú rừng, bẫy và lúc giương cung, bỏ trống được nên không phải đổi gì.</summary>
     private static void AllowHunting(JsonObject save) { }
 
-    /// <summary>19 lên 20: kéo cá, bóng cá đã mất và sổ cá. Khóa mới bỏ trống được, chỉ để bản game cũ biết mà từ chối.</summary>
+    /// <summary>19 lên 20: làng tự sống và tay nghề. Khóa mới bỏ trống được, lúc nạp làng tự dựng lều và đổ giỏ.</summary>
+    private static void AllowLivingVillage(JsonObject save) { }
+
+    /// <summary>20 lên 21: kéo cá, bóng cá đã mất và sổ cá. Khóa mới bỏ trống được, chỉ để bản game cũ biết mà từ chối.</summary>
     private static void AllowFishBook(JsonObject save) { }
 
     /// <summary>Khóa không bắt buộc, như <c>ton</c> của công trình không phải kho, thì không ghi ra khi là null.</summary>

@@ -46,5 +46,8 @@
     {"id": "trong_ga"},
     {"id": "de_danh_ngo"},
     {"id": "ve_lang"}
-  ]
+  ],
+  "gio_hang": {"ra": {"trung": 1}, "can": {"gao": 1}, "them": {"trung": 2}, "ban": {"trung": 6}, "tra": {"gao": 8}},
+  "buoi": {"viec": ["viec.cho_an"], "so": 1},
+  "tra_the": "tuoi"
 }
