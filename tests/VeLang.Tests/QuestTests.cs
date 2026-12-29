@@ -108,12 +108,36 @@ public class QuestTests
     public void Village_goals_open_with_the_level_and_unfinished_ones_stay()
     {
         Simulation sim = Learned();
-        Assert.Equal(Data.NhiemVu.Values.Where(q => q.Chuong == 1).Select(q => q.Id), sim.Quests!.Village.Select(q => q.Def.Id));
+        Assert.Equal(Data.NhiemVu.Values.Where(q => q is { Chuong: 1, Don: null }).Select(q => q.Id), sim.Quests!.Village.Select(q => q.Def.Id));
         Put(sim, "chuong_ga", new Tile(24, 14));
         sim.DrainEvents();
         sim.Execute(new Sleep());
         Assert.Contains(new QuestDone("chuong_ga"), sim.DrainEvents());
         Assert.True(sim.Quests.Village.Single(q => q.Def.Id == "chuong_ga").IsDone);
+    }
+
+    [Fact]
+    public void Rumours_come_a_few_at_a_time_and_end_when_the_player_finds_out()
+    {
+        Simulation sim = Learned();
+        Assert.InRange(sim.Quests!.Rumours.Count, 1, Data.CanBang.SoViec!.LoiDon);
+        Assert.DoesNotContain(sim.Quests.Village, q => q.Def.Don != null);
+        string fish = Data.NhiemVu.Values.Single(q => q.Dich.Ten == RuleIds.CaMua).Id;
+        Assert.DoesNotContain(fish, sim.Quests.Rumours.Select(r => r.Id));   // người kể chưa về làng thì chưa có ai mà đồn
+        Put(sim, "nha_tranh", new Tile(3, 9));
+        sim.Execute(new Sleep());
+        Assert.Contains(fish, sim.Quests!.Rumours.Select(r => r.Id));
+
+        // Cá thường thì chưa đúng con trong lời đồn, con chỉ cắn ngày mưa mới đúng.
+        SoViec book = sim.State.SoViecList.Single();
+        book.DemList.Add(new DemViec(RuleIds.CauCa, 9));
+        sim.DrainEvents();
+        sim.Execute(new Sleep());
+        Assert.Contains(fish, sim.Quests!.Rumours.Select(r => r.Id));
+        book.DemList.Add(new DemViec($"{RuleIds.CauCa}.{RuleIds.CaMua}", 1));
+        sim.Execute(new Sleep());
+        Assert.Contains(new QuestDone(fish), sim.DrainEvents());
+        Assert.DoesNotContain(fish, sim.Quests!.Rumours.Select(r => r.Id));
     }
 
     // ---- Việc hôm nay ----

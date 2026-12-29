@@ -179,17 +179,15 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     /// <summary>Góp mọi thứ còn dư sau khi để dành cho các công trình sắp dựng.</summary>
     private void Contribute()
     {
-        foreach (ProjectNow project in _sim.Quests!.Projects.Where(p => p.IsOpen && p.Missing.Count > 0).ToArray())
+        foreach (string id in _sim.Quests!.Projects.Where(p => p.IsOpen).Select(p => p.Def.Id).ToArray())
         {
             Read();
-            foreach ((string item, int amount) in project.Missing.ToArray())
-                for (int left = amount; left > 0 && (item == RuleIds.Xu ? _sim.State.Xu - SavingsForBuildings() >= Math.Min(left, _data.CanBang.SoViec!.LoXu) : Spare(new Dictionary<string, int> { [item] = left }));)
-                {
-                    int before = item == RuleIds.Xu ? _sim.State.Xu : _sim.InStock(item);
-                    if (_sim.Execute(new Contribute(project.Def.Id, item)) != Result.OK) break;
-                    left -= before - (item == RuleIds.Xu ? _sim.State.Xu : _sim.InStock(item));
-                }
+            while (_sim.Quests.Projects.Single(p => p.Def.Id == id).Offers.Where(offer => LeftOver(offer.Key) >= offer.Value).Select(offer => offer.Key).FirstOrDefault() is { } item)
+                if (_sim.Execute(new Contribute(id, item)) != Result.OK) break;
         }
+
+        int LeftOver(string item) => item == RuleIds.Xu ? _sim.State.Xu - SavingsForBuildings()
+            : _sim.InStock(item) - _toBuild.Take(KeepForBuildings).Sum(building => _data.CongTrinh[building].ChiPhi.GetValueOrDefault(item));
     }
 
     /// <summary>Chỉ góp cho hội phần dư, sau khi để dành cho các công trình sắp dựng.</summary>

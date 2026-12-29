@@ -12,7 +12,6 @@
   {"id": "hai_ho", "chuong": 1, "dich": {"loai": "ho_moi", "so": 2}},
   {"id": "chuong_ga", "chuong": 1, "dich": {"loai": "dung_xong", "ten": "chuong_ga"}},
   {"id": "kho_thoc", "chuong": 1, "dich": {"loai": "dung_xong", "ten": "kho_thoc"}},
-  {"id": "don_nen_dau", "chuong": 1, "dich": {"loai": "nen_hoang"}, "nguoi": "ba_to", "diem": 1},
   {"id": "tang_ba_mon", "chuong": 1, "dich": {"loai": "tang_qua", "so": 3}, "thuong": {"phan_bon": 6}},
   {"id": "nghe_mot_chuyen", "chuong": 1, "dich": {"loai": "nghe_het"}, "nguoi": "ba_to", "diem": 2},
   {"id": "viec_chung_dau", "chuong": 1, "dich": {"loai": "viec_chung"}},
@@ -39,7 +38,12 @@
   {"id": "viec_chung_nam", "chuong": 4, "dich": {"loai": "viec_chung", "so": 5}},
   {"id": "dinh_lang", "chuong": 5, "dich": {"loai": "dung_xong", "ten": "dinh_lang"}},
   {"id": "tri_ky", "chuong": 5, "dich": {"loai": "than_thiet", "muc": 5}},
-  {"id": "nghe_het_chuyen", "chuong": 5, "dich": {"loai": "nghe_het", "so": 9}, "nguoi": "ba_to", "diem": 3},
-  {"id": "viec_chung_chin", "chuong": 5, "dich": {"loai": "viec_chung", "so": 9}},
-  {"id": "cau_mot_tram", "chuong": 5, "dich": {"loai": "cau_ca", "so": 100}}
+  {"id": "viec_chung_bay", "chuong": 5, "dich": {"loai": "viec_chung", "so": 7}},
+  {"id": "cau_mot_tram", "chuong": 5, "dich": {"loai": "cau_ca", "so": 100}},
+  {"id": "don_nen_dau", "chuong": 1, "dich": {"loai": "nen_hoang"}, "nguoi": "ba_to", "diem": 2, "don": "ba_to"},
+  {"id": "ca_ngay_mua", "chuong": 1, "dich": {"loai": "cau_ca", "ten": "mua_roi"}, "thuong": {"phan_bon": 4}, "don": "chu_kha"},
+  {"id": "vit_xuong_ruong", "chuong": 3, "dich": {"loai": "viec", "ten": "tha_vit"}, "nguoi": "co_may", "diem": 2, "don": "co_may"},
+  {"id": "ruong_kho_nut", "chuong": 3, "dich": {"loai": "viec", "ten": "thao_nuoc"}, "nguoi": "bac_dien", "diem": 2, "don": "bac_dien"},
+  {"id": "mam_com_moi", "chuong": 2, "dich": {"loai": "viec", "ten": "moi_com"}, "nguoi": "ba_to", "diem": 2, "don": "ba_to"},
+  {"id": "cho_tren_ke", "chuong": 2, "dich": {"loai": "than_thiet", "muc": 5}, "nguoi": "ba_to", "diem": 2, "don": "ba_to"}
 ]

@@ -107,7 +107,8 @@ public sealed record ChiSoLoiNho(int NhieuNhat, int CachNgay, int Diem);
 /// <param name="Diem">Làm xong một việc hôm nay thì thân thêm chừng này điểm với người gợi ý.</param>
 /// <param name="LoXu">Mỗi lần bấm góp xu cho việc chung thì góp nhiều nhất chừng này.</param>
 /// <param name="ChuaCho">Món đồ của việc chung không đặt sát chỗ cả làng ngồi: chừa mỗi bên chừng này cột, và nửa số đó hàng.</param>
-public sealed record ChiSoSoViec(int MoiNgay, int TuNgay, int Diem, int LoXu, int ChuaCho);
+/// <param name="LoiDon">Sổ ghi cùng lúc nhiều nhất chừng này lời đồn.</param>
+public sealed record ChiSoSoViec(int MoiNgay, int TuNgay, int Diem, int LoXu, int ChuaCho, int LoiDon);
 
 /// <summary>
 /// Đổi công: sáng nào có đủ lúa chín thì cả làng bỏ việc riêng ra gặt chung. Gặt xong người chơi mời cả làng một bữa cơm mới, hôm nào
@@ -233,7 +234,8 @@ public sealed record Thuyen(
 /// <summary>Một cấp của làng. Cấp đứng thứ mấy trong tệp thì là cấp mấy, đếm từ 1.</summary>
 /// <param name="HoMoi">Số hộ đã dọn về, không tính người ở sẵn từ đầu.</param>
 /// <param name="CongTrinh">Số công trình đã dựng xong của từng loại.</param>
-public sealed record CapLang(string Id, int HoMoi, IReadOnlyDictionary<string, int> CongTrinh) : IDefinition;
+/// <param name="Hinh">Công trình đứng làm hình cho cấp này trong sổ việc, chỉ phần hình dùng.</param>
+public sealed record CapLang(string Id, int HoMoi, IReadOnlyDictionary<string, int> CongTrinh, string? Hinh = null) : IDefinition;
 
 /// <summary>
 /// Hành vi suy từ khóa có mặt: <c>Nguoi</c> là nhà đón hộ, <c>ChoNgu</c> là chỗ ngủ, <c>Nuoi</c> là chuồng,
@@ -481,7 +483,7 @@ public sealed record LoiNho(string Id, string Nguoi, IReadOnlyDictionary<string,
 /// <summary>Đích của một việc trong sổ. Loại đếm việc thì cộng dồn từ đầu ván, loại còn lại nhìn thẳng vào làng lúc này.</summary>
 /// <param name="Loai">Một trong <see cref="RuleIds.CountedGoals"/> hoặc <see cref="RuleIds.VillageGoals"/>.</param>
 /// <param name="So">Đủ chừng này là xong.</param>
-/// <param name="Ten">Việc nào của phím E, công trình nào, hay người nào, tùy loại. Null là loại không cần.</param>
+/// <param name="Ten">Việc nào của phím E, công trình nào, hay người nào, tùy loại. Với <c>cau_ca</c> là <see cref="RuleIds.CaMua"/>. Null là loại không cần.</param>
 /// <param name="Muc">Riêng <c>than_thiet</c>: thân với <c>So</c> người tới mức này.</param>
 public sealed record Dich(string Loai, int So = 1, string? Ten = null, int? Muc = null)
 {
@@ -493,7 +495,8 @@ public sealed record Dich(string Loai, int So = 1, string? Ten = null, int? Muc 
 /// <param name="Chuong">0 là việc đầu tiên, làm lần lượt theo thứ tự trong tệp. Từ 1 là việc của làng, hiện khi làng tới cấp ấy.</param>
 /// <param name="Nguoi">Người thân thêm <c>Diem</c> điểm khi xong.</param>
 /// <param name="Thuong">Đồ nhẹ vào túi, thứ khác vào kho, kho hết chỗ thì nằm trước cửa nhà mình.</param>
-public sealed record NhiemVu(string Id, int Chuong, Dich Dich, string? Nguoi = null, int Diem = 0, IReadOnlyDictionary<string, int>? Thuong = null) : IDefinition;
+/// <param name="Don">Có người này thì đây là lời đồn: sổ chỉ ghi một câu úp mở của họ, không nói phải làm gì, tới lúc thử ra mới biết.</param>
+public sealed record NhiemVu(string Id, int Chuong, Dich Dich, string? Nguoi = null, int Diem = 0, IReadOnlyDictionary<string, int>? Thuong = null, string? Don = null) : IDefinition;
 
 /// <summary>Một gợi ý cho hôm nay. Sang ngày thì đổi gợi ý khác, làm hay không cũng không sao.</summary>
 /// <param name="Nguoi">Người gợi ý, phải đang ở làng.</param>
@@ -759,6 +762,8 @@ public static class RuleIds
     /// <c>ban_hang</c> đếm số lần bán. Còn <see cref="CauCa"/>, <see cref="VuotVe"/>.
     /// </summary>
     public const string Viec = "viec", TangQua = "tang_qua", GiupNho = "giup_nho", BanHang = "ban_hang";
+    /// <summary>Riêng <see cref="CauCa"/>: chỉ đếm loài cá cắn ngày mưa.</summary>
+    public const string CaMua = "mua_roi";
     public static IReadOnlyList<string> CountedGoals { get; } = [Viec, NoiChuyen, CauCa, VuotVe, TangQua, GiupNho, BanHang];
 
     /// <summary>

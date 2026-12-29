@@ -204,9 +204,7 @@ public partial class Hud : CanvasLayer
     private string LevelGoalText()
     {
         if (_sim!.NextLevel is not { } next) return _data.CanBang.DungDuoc.Select(BuildGoalText).FirstOrDefault(text => text != null) ?? "";
-        List<string> missing = [.. next.Buildings.Select(b => (b.Value > 1 ? $"{b.Value} " : "") + _display.Chu[$"cong_trinh.{b.Key}"].ToLowerInvariant())];
-        if (next.Households > 0) missing.Insert(0, _display.Text("muc_tieu.ho", ("so", next.Households)));
-        return _display.Text("muc_tieu.len_cap", ("ten", LevelName(next.LevelId)), ("thieu", string.Join(", ", missing)));
+        return _display.Text("muc_tieu.len_cap", ("ten", LevelName(next.LevelId)), ("thieu", _display.LevelNeeds(next.Households, next.Buildings)));
     }
 
     private string LevelName(string id) => _display.Chu[$"cap_lang.{id}"];

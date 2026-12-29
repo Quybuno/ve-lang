@@ -11,17 +11,19 @@ public sealed record TaskNow(ViecNgay Def, int Count, bool IsDone);
 
 /// <summary>Một việc chung.</summary>
 /// <param name="PartsHeard">Đã nghe mấy kỳ của mạch chuyện mở ra nó.</param>
+/// <param name="CanHear">Người kể chuyện ấy đã ở trong làng, chỉ còn chờ tối ra nghe.</param>
 /// <param name="Missing">Còn phải góp gì, theo thứ tự trong dữ liệu. Rỗng là đã đủ.</param>
 /// <param name="Offers">Bấm góp một lần thì mỗi thứ góp được bao nhiêu; thứ nào chưa góp được thì không có.</param>
 /// <param name="IsBuilt">Món đồ đã đứng trong làng.</param>
-public sealed record ProjectNow(ViecChung Def, int PartsHeard, bool IsOpen, IReadOnlyDictionary<string, int> Missing, IReadOnlyDictionary<string, int> Offers, bool IsBuilt);
+public sealed record ProjectNow(ViecChung Def, int PartsHeard, bool CanHear, bool IsOpen, IReadOnlyDictionary<string, int> Missing, IReadOnlyDictionary<string, int> Offers, bool IsBuilt);
 
 /// <summary>Sổ việc lúc này.</summary>
 /// <param name="First">Các việc đầu tiên. Rỗng khi đã xong hết.</param>
 /// <param name="Village">Việc của làng: của cấp hiện giờ, và việc cũ chưa xong. Rỗng khi còn việc đầu tiên.</param>
+/// <param name="Rumours">Lời đồn đang nghe được, mỗi lúc vài câu. Đích của nó là điều người chơi phải tự tìm ra, đừng hiện.</param>
 /// <param name="Today">Việc hôm nay.</param>
 /// <param name="Projects">Mọi việc chung, kể cả chưa mở.</param>
-public sealed record QuestBook(IReadOnlyList<QuestNow> First, IReadOnlyList<QuestNow> Village, IReadOnlyList<TaskNow> Today, IReadOnlyList<ProjectNow> Projects)
+public sealed record QuestBook(IReadOnlyList<QuestNow> First, IReadOnlyList<QuestNow> Village, IReadOnlyList<NhiemVu> Rumours, IReadOnlyList<TaskNow> Today, IReadOnlyList<ProjectNow> Projects)
 {
     /// <summary>Việc người mới nên làm ngay lúc này.</summary>
     public QuestNow? Next => First.FirstOrDefault(q => !q.IsDone);
@@ -60,9 +62,10 @@ internal sealed class QuestSystem(
 
     public QuestBook? View => Book is not { } book ? null : new QuestBook(
         IsLearning(book) ? [.. FirstSteps.Select(q => Now(book, q))] : [],
-        IsLearning(book) ? [] : [.. data.NhiemVu.Values.Where(q => q.Chuong == levels.LevelOf(Village) || IsOpen(q) && !book.XongList.Contains(q.Id)).Select(q => Now(book, q))],
+        IsLearning(book) ? [] : [.. data.NhiemVu.Values.Where(q => q.Don == null && (q.Chuong == levels.LevelOf(Village) || IsOpen(q) && !book.XongList.Contains(q.Id))).Select(q => Now(book, q))],
+        IsLearning(book) ? [] : [.. data.NhiemVu.Values.Where(q => q.Don is { } teller && IsOpen(q) && !book.XongList.Contains(q.Id) && LivesHere(teller)).Take(data.CanBang.SoViec!.LoiDon)],
         [.. TodaysTasks(book).Select(t => new TaskNow(data.ViecNgay[t.Id], t.Xong ? data.ViecNgay[t.Id].Dich.So : Math.Min(CountOf(data.ViecNgay[t.Id].Dich) - t.Goc, data.ViecNgay[t.Id].Dich.So), t.Xong))],
-        [.. data.ViecChung.Values.Select(p => new ProjectNow(p, PartsHeard(p), IsOpen(p), Missing(book, p), Offers(book, p), IsBuilt(p)))]);
+        [.. data.ViecChung.Values.Select(p => new ProjectNow(p, PartsHeard(p), data.MachChuyen[p.Mach].Khi?.CoNguoi is not { } teller || LivesHere(teller), IsOpen(p), Missing(book, p), Offers(book, p), IsBuilt(p)))]);
 
     /// <summary>
     /// Chỗ cần tới cho việc đầu tiên đang làm, ở vùng này. Null khi hết việc đầu tiên, khi việc ấy không ở một chỗ nào, hoặc chỗ ấy ở
@@ -163,7 +166,11 @@ internal sealed class QuestSystem(
         switch (e)
         {
             case ActionDone done: Add($"{RuleIds.Viec}.{done.ActionId}"); break;
-            case FishCaught: Add(RuleIds.CauCa); break;
+            case FishCaught caught:
+                Add(RuleIds.CauCa);
+                if (data.Ca.Any(fish => fish.Mon == caught.ItemId && fish.MuaRoi)) Add($"{RuleIds.CauCa}.{RuleIds.CaMua}");
+                break;
+            case MealPlanned: Add($"{RuleIds.Viec}.{RuleIds.MoiCom}"); break;
             case AnimalPetted: Add(RuleIds.VuotVe); break;
             case GiftGiven: Add(RuleIds.TangQua); break;
             case RequestDone: Add(RuleIds.GiupNho); break;

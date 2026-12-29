@@ -527,7 +527,7 @@ public partial class Main : Node2D
     {
         List<(string Name, IReadOnlyDictionary<string, int>? Goods)> done =
         [
-            .. events.OfType<QuestDone>().Select(q => (_display.Chu[$"nhiem_vu.{q.QuestId}"], _data.NhiemVu[q.QuestId].Thuong)),
+            .. events.OfType<QuestDone>().Where(q => _data.NhiemVu[q.QuestId].Don == null).Select(q => (_display.Chu[$"nhiem_vu.{q.QuestId}"], _data.NhiemVu[q.QuestId].Thuong)),
             .. events.OfType<DailyTaskDone>().Select(t => (_display.Chu[$"viec_ngay.{t.TaskId}"], _data.ViecNgay[t.TaskId].Thuong)),
         ];
         if (done.Count > 0)
@@ -536,6 +536,7 @@ public partial class Main : Node2D
             Dictionary<string, int> goods = done.SelectMany(d => d.Goods ?? new Dictionary<string, int>()).GroupBy(g => g.Key).ToDictionary(g => g.Key, g => g.Sum(x => x.Value));
             _hud.ShowNews(goods.Count == 0 ? _display.Text("tin.xong_viec", ("viec", names)) : _display.Text("tin.xong_viec_thuong", ("viec", names), ("mon", _display.Goods(goods))));
         }
+        foreach (QuestDone found in events.OfType<QuestDone>().Where(q => _data.NhiemVu[q.QuestId].Don != null)) _hud.ShowNews(_display.Text("tin.thi_ra", ("viec", _display.Chu[$"nhiem_vu.{found.QuestId}"])));
         if (events.Any(e => e is FirstStepsDone)) _hud.ShowNews(_display.Chu["tin.xong_dau_tien"]);
         foreach (ProjectOpened opened in events.OfType<ProjectOpened>()) _hud.ShowNews(_display.Text("tin.mo_viec_chung", ("viec", _display.Chu[$"viec_chung.{opened.ProjectId}"].ToLowerInvariant())));
         foreach (ProjectFunded funded in events.OfType<ProjectFunded>()) _hud.ShowNews(_display.Text("tin.gop_du", ("ten", _display.Chu[$"cong_trinh.{funded.ProjectId}"].ToLowerInvariant())));

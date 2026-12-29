@@ -13,17 +13,18 @@ namespace VeLang.Game;
 /// </summary>
 public partial class QuestPanel : Control
 {
-    private const int TitleSize = 48, HeadingSize = 34, SmallSize = 24, IconZoom = 2, ButtonHeight = 52;
+    private const int TitleSize = 48, HeadingSize = 34, SmallSize = 24, IconZoom = 2, ButtonHeight = 52, RoadHeight = 108;
     private static readonly Rect2 Frame = new(140, 84, 1640, 912);
     private static readonly Vector2 IconBox = new(112, 88);
-    private static readonly Color Gold = new("#FFD65A"), Light = new("#FFF8E8"), Dim = new("#D9C7A6"), Good = new("#A6EC66"), Edge = new("#7A5534");
+    private static readonly Color Gold = new("#FFD65A"), Light = new("#FFF8E8"), Dim = new("#D9C7A6"), Good = new("#A6EC66"), Edge = new("#7A5534"),
+        Day = new("#9CBC50"), Dusk = new("#DE9A72"), Shadow = new(0, 0, 0, 0.8f);
 
     private GameData _data = null!;
     private DisplayData _display = null!;
     private Icons _icons = null!;
     private ISimulation _sim = null!;
     private Func<ICommand, Result> _execute = null!;
-    private VBoxContainer _left = null!, _right = null!;
+    private VBoxContainer _road = null!, _left = null!, _right = null!;
     private ScrollContainer _rightScroll = null!;
     private Label _money = null!;
     private Button _close = null!;
@@ -50,6 +51,7 @@ public partial class QuestPanel : Control
         _close.Pressed += Hide;
         top.AddChild(_close);
         rows.AddChild(top);
+        rows.AddChild(_road = new VBoxContainer());
 
         HBoxContainer pages = new() { SizeFlagsVertical = SizeFlags.ExpandFill };
         pages.AddThemeConstantOverride("separation", 32);
@@ -83,20 +85,61 @@ public partial class QuestPanel : Control
         _money.Text = _display.Text("so.xu", ("xu", _sim.State.Xu));
         Clear(_left);
         Clear(_right);
+        Clear(_road);
+        AddRoad();
         if (book.First.Count > 0) AddFirstSteps(book);
         else
         {
             AddToday(book);
-            AddRequests();
+            AddRumours(book);
             AddVillage(book);
+            AddRequests();
         }
         _right.AddChild(Line(_display.Chu["so.viec_chung"], Gold, HeadingSize));
         if (book.Projects.All(p => !p.IsOpen)) _right.AddChild(Line(_display.Chu["so.chua_co_viec_chung"], Light));
-        // Việc đang góp dở lên đầu, việc chưa mở ở giữa để còn cái mà chờ, món đã có xuống cuối.
-        foreach (ProjectNow project in book.Projects.OrderBy(p => p.IsBuilt ? 2 : p.IsOpen ? 0 : 1)) _right.AddChild(ProjectRow(project));
+        // Việc góp được lên đầu, rồi tới chuyện đang nghe dở, món đã có xuống cuối. Món chưa mở thì thấy bóng, một câu gợi và cách mở: biết là
+        // có, biết đi đâu, còn nó là gì thì nghe chuyện mới rõ.
+        foreach (ProjectNow project in book.Projects.OrderBy(p => p.IsBuilt ? 3 : p.IsOpen ? 0 : p.PartsHeard > 0 ? 1 : 2)) _right.AddChild(ProjectRow(project));
 
         Button[] buttons = [.. _right.FindChildren("*", nameof(Button), owned: false).Cast<Button>()];
         (buttons.FirstOrDefault(b => focus != null && b.Name == focus) ?? buttons.FirstOrDefault() ?? _close).GrabFocus();
+    }
+
+    // ---- Con đường của làng ----
+
+    /// <summary>
+    /// Năm cấp của làng, bày ra từ ngày đầu như tòa nhà thấy từ xa: cấp chưa tới thì là bóng đen. Cấp kế và cấp cuối có một câu gợi và ghi rõ
+    /// cần gì, còn lên tới nơi thì làng ra sao thì phải tự lên mới biết.
+    /// </summary>
+    private void AddRoad()
+    {
+        HBoxContainer steps = new();
+        steps.AddThemeConstantOverride("separation", 0);
+        for (int i = 0; i < _data.CapLang.Count; i++)
+        {
+            bool reached = i < _sim.Level;
+            VBoxContainer step = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            PanelContainer sky = new() { CustomMinimumSize = new Vector2(0, RoadHeight) };
+            sky.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = reached ? Day : Dusk });
+            if (_data.CapLang[i].Hinh is { } sign && _icons.FinishedPicture(_data.CongTrinh[sign]) is { } picture)
+                sky.AddChild(new TextureRect
+                {
+                    Texture = picture, SelfModulate = reached ? Colors.White : Shadow, StretchMode = TextureRect.StretchModeEnum.Keep,
+                    SizeFlagsHorizontal = SizeFlags.ShrinkCenter, SizeFlagsVertical = SizeFlags.ShrinkEnd,
+                });
+            Label name = Line(_display.Chu[$"cap_lang.{_data.CapLang[i].Id}"], i == _sim.Level - 1 ? Gold : reached ? Good : Dim);
+            name.HorizontalAlignment = HorizontalAlignment.Center;
+            step.AddChild(sky);
+            step.AddChild(name);
+            steps.AddChild(step);
+        }
+        _road.AddChild(steps);
+        if (_sim.NextLevel is not { } next) return;
+        _road.AddChild(Line($"{Ahead("so.sap_toi", next.LevelId)}. {_display.Text("so.con_can", ("thieu", _display.LevelNeeds(next.Households, next.Buildings)))}", Light));
+        CapLang last = _data.CapLang[^1];
+        if (last.Id != next.LevelId) _road.AddChild(Line($"{Ahead("so.con_xa", last.Id)}. {_display.Text("so.can", ("thieu", _display.LevelNeeds(last.HoMoi, last.CongTrinh)))}", Dim));
+
+        string Ahead(string key, string level) => _display.Text(key, ("ten", _display.Chu[$"cap_lang.{level}"]), ("goi", _display.Chu[$"cap_lang.{level}.goi"]));
     }
 
     // ---- Trang trái ----
@@ -104,11 +147,13 @@ public partial class QuestPanel : Control
     private void AddFirstSteps(QuestBook book)
     {
         _left.AddChild(Line(_display.Chu["so.dau_tien"], Gold, HeadingSize));
-        foreach (QuestNow step in book.First)
+        // Chỉ nói rõ việc đang làm, và cho biết làm tới cuối thì được gì.
+        foreach (QuestNow step in book.First.TakeWhile(q => q.IsDone)) _left.AddChild(Task($"nhiem_vu.{step.Def.Id}", step.Count, step.Def.Dich.Steps(), done: true, Good));
+        if (book.Next is { } next)
         {
-            bool isNext = step == book.Next;
-            _left.AddChild(Task($"nhiem_vu.{step.Def.Id}", step.Count, step.Def.Dich.Steps(), step.IsDone, isNext ? Light : Dim));
-            if (isNext) _left.AddChild(Under(_display.Chu[$"nhiem_vu.{step.Def.Id}.cach"], Gold));
+            _left.AddChild(Task($"nhiem_vu.{next.Def.Id}", next.Count, next.Def.Dich.Steps(), done: false, Light));
+            _left.AddChild(Under(_display.Chu[$"nhiem_vu.{next.Def.Id}.cach"], Gold));
+            _left.AddChild(Under(_display.Chu["so.con_nua"], Dim));
         }
         _left.AddChild(Under(_display.Chu["so.ghi_chu"], Dim));
     }
@@ -152,6 +197,14 @@ public partial class QuestPanel : Control
         quest.Nguoi is { } person ? _display.Text("so.than", ("ten", Person(person))) : "",
     }.Where(part => part != ""));
 
+    /// <summary>Lời đồn chỉ có câu nói. Không ghi đích, không ghi đếm: tự thử ra mới vui.</summary>
+    private void AddRumours(QuestBook book)
+    {
+        if (book.Rumours.Count == 0) return;
+        _left.AddChild(Line(_display.Chu["so.nghe_don"], Gold, HeadingSize));
+        foreach (NhiemVu rumour in book.Rumours) _left.AddChild(Marked("?", $"{Person(rumour.Don!)}: “{_display.Chu[$"nhiem_vu.{rumour.Id}.don"]}”", "", Light));
+    }
+
     private Control Task(string key, int count, int all, bool done, Color color) =>
         Marked(done ? "✓" : "•", _display.Chu[key], done || all == 1 ? "" : $"{count}/{all}", done ? Good : color);
 
@@ -163,14 +216,24 @@ public partial class QuestPanel : Control
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 20);
         Control icon = IconOf(_data.CongTrinh[id]);
-        if (!project.IsOpen) icon.Modulate = new Color(0, 0, 0, 0.55f);   // chưa nghe hết chuyện thì chỉ thấy bóng
-        row.AddChild(icon);
+        if (project.IsOpen) row.AddChild(icon);
+        else
+        {
+            // Chưa nghe hết chuyện thì chỉ thấy bóng.
+            icon.Modulate = Shadow;
+            PanelContainer sky = new() { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            sky.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Dusk });
+            sky.AddChild(icon);
+            row.AddChild(sky);
+        }
         VBoxContainer words = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         words.AddThemeConstantOverride("separation", 4);
         row.AddChild(words);
         if (!project.IsOpen)
         {
-            words.AddChild(Line(_display.Text("so.khoa", ("mach", _display.Chu[$"mach.{project.Def.Mach}"]), ("so", project.PartsHeard), ("tong", _data.MachChuyen[project.Def.Mach].Ky.Count)), Dim));
+            words.AddChild(Line(_display.Chu[$"viec_chung.{id}.goi"], Light));
+            words.AddChild(Line(_display.Chu[project.CanHear ? $"viec_chung.{id}.mo" : "so.chua_ve"], Dim));
+            if (project.PartsHeard > 0) words.AddChild(Line(_display.Text("so.nghe_duoc", ("so", project.PartsHeard), ("tong", _data.MachChuyen[project.Def.Mach].Ky.Count)), Good));
             return row;
         }
         words.AddChild(Line(_display.Chu[$"{(project.IsBuilt ? "cong_trinh" : "viec_chung")}.{id}"], project.IsBuilt ? Good : Light, 28));

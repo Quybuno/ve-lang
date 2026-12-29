@@ -54,6 +54,11 @@ public static class Texts
     public static string GoodsOrMoney(this DisplayData display, IReadOnlyDictionary<string, int> goods) =>
         string.Join(", ", goods.Select(g => g.Key == RuleIds.Xu ? display.Text("so.xu", ("xu", g.Value)) : $"{g.Value} {display.Item(g.Key)}"));
 
+    /// <summary>Một cấp của làng cần gì, ví dụ "2 hộ dọn về, kho thóc".</summary>
+    public static string LevelNeeds(this DisplayData display, int households, IReadOnlyDictionary<string, int> buildings) => string.Join(", ",
+        (households > 0 ? [display.Text("muc_tieu.ho", ("so", households))] : Enumerable.Empty<string>())
+            .Concat(buildings.Select(b => (b.Value > 1 ? $"{b.Value} " : "") + display.Chu[$"cong_trinh.{b.Key}"].ToLowerInvariant())));
+
     /// <summary>Đếm tới mấy thì xong, để hiện "4/6". Ngủ qua đêm thì số ngày không phải thứ để đếm.</summary>
     public static int Steps(this Dich goal) => goal.Loai == RuleIds.QuaNgay ? 1 : goal.So;
 

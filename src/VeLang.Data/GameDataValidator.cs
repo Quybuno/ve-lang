@@ -336,6 +336,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         {
             Source<CapLang> s = sources.CapLang[i];
             Check(s.Def.HoMoi >= 0, s.File, s.Key("ho_moi"), "Không được âm.");
+            if (s.Def.Hinh is { } sign) Exists(data.CongTrinh, sign, s.File, s.Key("hinh"), "công trình");
             Check(i > 0 || s.Def is { HoMoi: 0, CongTrinh.Count: 0 }, s.File, s.Key("ho_moi"), "Cấp đầu tiên không được có điều kiện.");
             foreach ((string id, int amount) in s.Def.CongTrinh)
             {
@@ -650,6 +651,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Positive(rules.TuNgay, rulesFile, "so_viec.tu_ngay");
             Positive(rules.Diem, rulesFile, "so_viec.diem");
             Positive(rules.LoXu, rulesFile, "so_viec.lo_xu");
+            Positive(rules.LoiDon, rulesFile, "so_viec.loi_don");
             Check(rules.ChuaCho >= 0, rulesFile, "so_viec.chua_cho", "Không được âm.");
         }
         else Check(sources.NhiemVu.Count + sources.ViecNgay.Count + sources.ViecChung.Count == 0, rulesFile, "so_viec", "Có việc trong sổ thì phải có các số của sổ.");
@@ -661,6 +663,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             CheckDich(q.Dich, s.File, s.Key("dich"));
             Check(q.Diem >= 0 && (q.Nguoi == null) == (q.Diem == 0), s.File, s.Key("diem"), "Có nguoi thì diem phải lớn hơn 0, không có thì bỏ cả hai.");
             if (q.Nguoi is { } friend) Exists(data.DanLang, friend, s.File, s.Key("nguoi"), "dân làng");
+            if (q.Don is { } teller && Exists(data.DanLang, teller, s.File, s.Key("don"), "dân làng")) Check(q.Chuong > 0, s.File, s.Key("don"), "Việc đầu tiên thì phải nói rõ, không để thành lời đồn.");
             Amounts(q.Thuong ?? new Dictionary<string, int>(), s.File, s.Key("thuong"));
         }
         foreach (Source<ViecNgay> s in sources.ViecNgay)
@@ -694,13 +697,16 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         switch (goal.Loai)
         {
             case RuleIds.Viec:
-                Check(goal.Ten != null && data.CanBang.GiayLam.ContainsKey(goal.Ten), file, $"{key}.ten", "Phải là một việc trong giay_lam.");
+                Check(goal.Ten == RuleIds.MoiCom || goal.Ten != null && data.CanBang.GiayLam.ContainsKey(goal.Ten), file, $"{key}.ten", $"Phải là một việc trong giay_lam, hoặc {RuleIds.MoiCom}.");
                 break;
             case RuleIds.DatNha or RuleIds.DungXong:
                 Check(goal.Ten != null && data.CanBang.DungDuoc.Contains(goal.Ten), file, $"{key}.ten", "Phải là một công trình trong dung_duoc.");
                 break;
             case RuleIds.NoiChuyen:
                 Check(goal.Ten == null || data.DanLang.TryGetValue(goal.Ten, out DanLang? person) && person.Loi != null, file, $"{key}.ten", "Phải là một người bắt chuyện được.");
+                break;
+            case RuleIds.CauCa:
+                Check(goal.Ten is null or RuleIds.CaMua, file, $"{key}.ten", $"Chỉ nhận \"{RuleIds.CaMua}\".");
                 break;
             default:
                 Check(goal.Ten == null, file, $"{key}.ten", "Loại này không có ten.");
