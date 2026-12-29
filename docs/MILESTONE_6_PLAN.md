@@ -205,9 +205,96 @@ Nhà tranh có sẵn buồng ngủ ở giữa. Mỗi lần dựng một gian, qu
 
 **Chưa làm ở bước này `[đề xuất]`:** nhờ hàng xóm dựng nhà mình, chum nước cho ngày nắng, tay nghề, xưởng.
 
-## 5. Bước 4
+## 5. Bước 4: Săn và hái ở Đồi tre
 
-Luật chi tiết viết vào đây ngay trước khi làm.
+Bước này trả lời: **lúc giương cung có hồi hộp không**. Mọi con số là `[tạm]`, lời thoại là `[đề xuất]`. Bản lưu 18 mở được.
+
+### 5.1 Làm đồ
+
+- Bàn chẻ tre đặt ngoài trời bằng màn dựng nhà: làng cấp 2, 10 gỗ, xong ngay. Bấm E thì chọn món để làm, làm xong liền.
+- Gian Xưởng mở ở bước này: cần có bếp, 40 gỗ, 20 tre, 1 đêm. Nằm bên trái gian bếp, bản đồ trong nhà cũ giữ nguyên chỗ. Trong xưởng đặt được bàn mộc, làm thêm hai món từ da.
+
+| Món | Làm ở | Cần | Việc |
+|---|---|---|---|
+| Bẫy tre | Bàn chẻ tre, bàn mộc | 4 tre, 2 rơm | Đồ nhẹ trong túi, gỡ ra dùng lại mãi |
+| Cung tre | Bàn chẻ tre, bàn mộc | 8 tre, 4 rơm | Công cụ, có là dùng mãi |
+| Gùi | Bàn mộc | 10 tre, 4 da thú | Công cụ, ôm được 20 thay vì 10 |
+| Áo da | Bàn mộc | 6 da thú | Công cụ, mưa và mùa đông không còn làm chậm hồi sức |
+
+Không đếm tên: tên bắn ra coi như nhặt lại được, để không thêm việc sổ sách.
+
+### 5.2 Đi khẽ và con thú
+
+Giữ Shift là đi khẽ: chậm một nửa, không gây tiếng. Con thú chỉ có ba dáng, nhìn là biết:
+
+| Dáng | Kéo dài | Người chơi làm gì được |
+|---|---|---|
+| Cúi ăn | 2.5 tới 5 giây | Đi khẽ lại gần |
+| Ngẩng đầu, có dấu trên đầu | 1.2 tới 2.2 giây | Đứng im. Nửa giây đầu nó chưa nhìn rõ, sau đó còn nhúc nhích trong tầm mắt là nó chạy |
+| Chạy | tới khi khuất | Thôi con này. Hai giờ sau nó ra ăn ở chỗ khác |
+
+- Đi thường trong tầm tai thì nó ngẩng đầu ngay. Lại sát dưới 1.2 ô thì nó chạy.
+- Chỉ người chơi làm thú sợ. Hàng xóm đi ngang không tính, để không mất con thú vì người khác.
+
+| Thú | Giờ ra ăn | Tầm mắt, tầm tai (ô) | Bắt bằng | Được |
+|---|---|---|---|---|
+| Thỏ rừng | 06:00 tới 10:00, 16:00 tới 20:00 | 6, 5 | bẫy, cung | 2 thịt, 1 da |
+| Dúi | không thấy mặt, chỉ có dấu | - | bẫy | 2 thịt, 1 da |
+| Gà rừng | 06:00 tới 11:00, 15:00 tới 18:00 | 6, 6 | cung | 2 thịt |
+| Chim cu | 08:00 tới 17:00 | 7, 6 | cung | 1 thịt |
+
+### 5.3 Giương cung
+
+1. Đang đi khẽ, có cung, quay mặt về phía con thú trong 7 ô, giữa hai bên không có cây chắn: E là giương cung. Không đi khẽ thì E vẫn là chặt, hái như cũ, nên hai việc không giẫm nhau.
+2. Vòng ngắm quanh con thú khép lại trong 1 giây, đứng khít một lát rồi tay mỏi, vòng mở ra và khép lại từ đầu.
+3. Bấm E lúc vòng khít thì trúng. Khít bao lâu tùy khoảng cách: 0.9 giây khi trong 2 ô, còn 0.35 giây khi xa 7 ô. Vì vậy lại gần là đáng công.
+4. Con thú ngẩng đầu trong lúc mình giương cung thì chỉ còn 1 giây, quá là nó chạy. Bắt đầu giương khi nó đang ngẩng thì nó chạy luôn.
+5. Trượt thì nó chạy, không mất gì khác. Trúng thì nó hóa thành đống thịt và da tại chỗ, như cây chặt xong thành gỗ. Không vẽ máu, không vẽ xác. Mỗi lần giương tốn chút sức.
+
+### 5.4 Bẫy và dấu chân
+
+- Mỗi sáng dấu chân thỏ và dấu dúi hiện ra ở chỗ mới, mỗi vệt vài ô. Dúi hay ở gần bụi tre.
+- Chọn bẫy trong túi, bấm E ở ô đất trống trong Đồi tre để đặt. Nhiều nhất bốn cái cùng lúc.
+- Qua đêm: đặt trên vệt chân thì 85 % có con ấy, đặt đại thì 20 %. Không có gì thì bẫy vẫn nằm đó.
+- Có thú thì bấm E gỡ bẫy: thịt và da rơi thành đống, bẫy về túi. Để mấy ngày cũng không hỏng, không mất.
+
+### 5.5 Thú thưa dần
+
+Mỗi loài có một số con: thỏ 4, dúi 3, gà rừng 4, chim cu 5. Bắt một con thì bớt một, cứ hai đêm về lại một. Không loài nào hết hẳn. Tính ra mỗi ngày được khoảng bốn thịt, nên săn không thay được ruộng.
+
+### 5.6 Hái lượm và món ăn
+
+| Thứ hái | Ở đâu | Mùa | Có lại |
+|---|---|---|---|
+| Măng | Cạnh bụi tre | xuân, hạ | Sau mỗi trận mưa, cần cuốc |
+| Nấm | Trong rừng | xuân, thu | Sau mỗi trận mưa |
+| Lá thuốc | Rải rác | quanh năm | Mỗi sáng một phần, như rau rừng |
+
+| Món | Cần | Lợi thế |
+|---|---|---|
+| Thịt nướng | 1 thịt | No lâu |
+| Canh măng | 1 thịt, 2 măng | No trọn ngày, làm việc đỡ tốn sức |
+| Nấm xào | 2 nấm, 1 rau rừng | Hồi sức nhanh |
+| Nước lá | 2 lá thuốc | Hồi nhiều sức ngay, không no |
+
+Thuyền mua thịt 4 xu, da 6 xu, măng 2, nấm 3, lá thuốc 2.
+
+### 5.7 Mã và dữ liệu
+
+| Lớp | Tệp |
+|---|---|
+| data | `thu_rung.json` (loài, giờ, tầm, số con, cách bắt), `do_nghe.json` (món làm ở bàn), khối `san` trong `can_bang.json`; khóa `lam_do` của công trình, `mua` của tài nguyên, `suc_ganh` và `am` của công cụ, `thu` của bản đồ |
+| core | `WildSystem` (thú, dấu chân, bẫy, ngắm), `CraftSystem`; `MoveInput` thêm đi khẽ; lệnh `Craft(id)`. Thú chỉ chạy khi người chơi ở trong vùng; dấu chân suy từ ngày nên không lưu |
+| persistence | Bản lưu 19: số con mỗi loài, thú đang ra, bẫy, lần ngắm. Bản 18 nâng lên được |
+| presentation | Vẽ thú, dấu chân, bẫy, vòng ngắm, tên bay, dấu trên đầu; bảng làm đồ; tiếng cung. Hình vẽ bằng mã |
+
+### 5.8 Xong khi
+
+- Kiểm thử: đi thường thì thú chạy, đi khẽ rồi đứng im đúng lúc thì tới gần được; bấm lúc vòng khít thì trúng, sớm hay muộn thì trượt; cây chắn thì không ngắm được; bẫy trên vệt chân bắt nhiều hơn đặt đại; bắt nhiều thì thưa, nghỉ thì về lại; bẫy không bao giờ mất; gùi ôm 20; áo da hết rét; đúng mùa mới có măng, nấm; bảo toàn hàng, tất định, lưu rồi nạp đúng cả khi đang giương cung; bản lưu 18 mở được.
+- Máy đi săn biết chờ thì bắn trúng phần lớn, máy đi thẳng tới thì gần như không được con nào.
+- Mở game thật: làm bẫy, đặt bẫy, sáng gỡ, làm cung, rình và bắn một con gà rừng.
+
+**Chưa làm ở bước này `[đề xuất]`:** mật ong và đuốc, hàng xóm đi săn cùng, phơi thịt, hươu và lợn rừng (rừng già, bước 7).
 
 ## 6. Đầu việc
 
@@ -219,8 +306,8 @@ Luật chi tiết viết vào đây ngay trước khi làm.
 - [x] **M6-T5b.** Lõi: tám người có đất, độ quen, trí nhớ, nhờ và từ chối, xin; bản lưu 17; kiểm thử.
 - [x] **M6-T5c.** Màn hình: phím T, lời thoại riêng, bảng cả xóm, tên ẩn khi chưa quen.
 - [x] **M6-T5d.** Đo nhịp, đóng bản chơi bước 2.
-- [ ] **M6-T6a.** Lõi: ngủ nhờ, ba bậc nhà, thêm gian, phần sức khi ngủ, bản lưu 18, kiểm thử.
-- [ ] **M6-T6b.** Trong nhà: vùng riêng, ra vào, đồ đạc và việc của từng món, hàng xóm qua hiên.
-- [ ] **M6-T6c.** Màn hình: bảng Nhà mình, cảnh trong nhà, hình ghép theo gian, việc đầu tiên trong sổ.
-- [ ] **M6-T6d.** Đo nhịp, đóng bản chơi bước 3.
-- [ ] **M6-T7.** Bước 4: săn và hái ở Đồi tre.
+- [x] **M6-T6a.** Lõi: ngủ nhờ, ba bậc nhà, thêm gian, phần sức khi ngủ, bản lưu 18, kiểm thử.
+- [x] **M6-T6b.** Trong nhà: vùng riêng, ra vào, đồ đạc và việc của từng món, hàng xóm qua hiên.
+- [x] **M6-T6c.** Màn hình: bảng Nhà mình, cảnh trong nhà, hình ghép theo gian, việc đầu tiên trong sổ.
+- [x] **M6-T6d.** Đo nhịp, đóng bản chơi bước 3.
+- [ ] **M6-T7.** Bước 4: săn và hái ở Đồi tre. T7a: luật trong lõi. T7b: màn hình, hình thú và bẫy, việc trong sổ. T7c: đo nhịp, mở game, gửi bản chơi.
