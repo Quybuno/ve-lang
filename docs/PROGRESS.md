@@ -1,6 +1,6 @@
 # Về Làng: PROGRESS
 
-Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 6 của `MILESTONE_2_PLAN.md` mục 5 của `MILESTONE_3_PLAN.md`, `MILESTONE_4_PLAN.md` và mục 7 của `MILESTONE_5_PLAN.md`. Cập nhật sau mỗi đầu việc.
+Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 6 của `MILESTONE_2_PLAN.md` mục 5 của `MILESTONE_3_PLAN.md`, `MILESTONE_4_PLAN.md` và mục 8 của `MILESTONE_5_PLAN.md`. Cập nhật sau mỗi đầu việc.
 
 | Đầu việc | Trạng thái | Ghi chú |
 |---|---|---|
@@ -73,6 +73,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 
 | M5-T1, T2. Chuyện nối kỳ, tâm trạng | Đã vào `dev` 28/12/2026, chờ người chơi thử | `StorySystem` đọc `mach_chuyen.json`: chín mạch, 34 kỳ, lỡ tối nào thì chờ tối sau; `VillagerTalk` vẽ khung lời có tên mạch. Tâm trạng suy từ giờ, trời, việc đang làm (`tam_trang` trong `can_bang.json`), không lưu gì. Bản lưu 14 (`VillageLifeTests`) |
 | M5-T3, T4. Chăm lúa, đổi công, bữa cơm mới | Đã vào `dev` 28/12/2026, chờ người chơi thử | Lùa vịt và tháo nước khai ở khóa `cham` của cây; `SharedHarvestSystem` cho cả làng gặt chung buổi sáng và mời ăn cơm mới, tối đó dùng lại phần ngày hội (`com_moi`). Đã xem cảnh gặt, bữa cơm, kể chuyện, ruộng rút nước trong game trên Linux; chưa xem trên Windows. Sửa kèm: ô có cua giữa ruộng nước từng bị vẽ thành cỏ |
 | M5-T5. Hình hai đợt đầu | Xong 28/12/2026 | Antigravity vẽ chín hình bằng mã `tools/hinh/doi_cong.js` theo `art_src/de_bai/mua_gat_doi_cong.md`, tốn 3 lượt SpriteAI. Claude vẽ lại sào lùa vịt (buộc túm lá cọ, trước đó giống rìu) và xếp ruộng rút nước thành bộ ghép giữ nguyên bờ |
+| M5-T10. Sổ việc làng | Mã đã xong 29/12/2026, chờ chủ dự án thử | `QuestSystem` đọc sự kiện của lõi rồi tự ghi việc nào xong; dữ liệu ở `nhiem_vu.json`, `viec_ngay.json`, `viec_chung.json`; màn `QuestPanel` phím J, mũi tên `GuideArrow` (`QuestTests`). Lời đồn là việc có khóa `don`, sổ chỉ ghi câu nói. Bản lưu lên phiên bản 15; bản cũ nạp được, bỏ qua phần dạy chơi. Món của việc chung là công trình có `so_dem` 0, không nằm trong `dung_duoc`. Đã chạy game thật trên Linux, chưa xem trên Windows |
 
 ## Hình tạm
 
@@ -131,6 +132,7 @@ godot --headless --path game --export-release "Windows cung choi"
 
 ## Làm tiếp từ đâu
 
+- Thêm một việc vào sổ: một dòng trong `nhiem_vu.json` hoặc `viec_ngay.json`, chữ ở `nhiem_vu.<id>` hoặc `viec_ngay.<id>` và `viec_ngay.<id>.noi`, thiếu chữ thì game báo khi nạp. Loại đích xem `RuleIds.CountedGoals` và `VillageGoals`. Màn mới, nội dung mới thì soát theo bảng "Khoảng trống thông tin" ở mục 2 của `GDD.md`.
 - Người chơi máy chỉ có trong bản cùng chơi thử, không phải dân làng và không thuộc nội dung game trong `GDD.md`. Bản này dùng bản đồ riêng ở `game/data_cung_choi`, đè lên `game/data`. Đừng sửa tay bản đồ đó: sửa bản đồ chơi một mình hoặc bản vẽ `tools/ban_do/quy_hoach.js` rồi chạy `node tools/ban_do/rong.js`, nó nới rộng làng, chia mảnh đất và ghi `dat`, `dat_lang` vào `data/ban_choi.json`. Đổi bản đồ thì bản lưu cũ của bản này được cất riêng và mở ván mới. Chỉnh họ ở `data/ban_choi.json`: ai có `dat` là người tự lập, không có là người giúp làng; `chua_lai` là phần cây cỏ trong làng để lại cho người chơi, `giu_kho` và `du_tru` là mức hàng người giúp làng giữ trong kho, `du_tru_rieng` là phần hàng để bán của người tự lập, `giay_lam` là mỗi việc mất mấy giây, `cong_moi_nac` là số nhát búa để nhà cao thêm một nấc, `nho` là các việc người chơi nhờ được, `thich` là việc mỗi người hay chọn. Nhật ký nằm ở `user://nhat_ky`, F8 mở thư mục, F9 chụp chỗ lỗi.
 - Muốn xem một ván của máy chơi thử: đặt biến môi trường `GHI_VAN` là một thư mục rồi chạy `PersonaTests`, sau đó mở game với `-- --chieu-lai=<tệp> --nhanh=20`. Chiếu lại không đụng tới bản lưu.
 - Phím E ở chỗ không có việc gì thì game nói một câu, chữ ở khóa `xem.*`. Thêm loại vật mới thì thêm câu cho nó. Bảng dựng nhà ghi món thiếu kiếm ở đâu, chữ ở khóa `nguon.*`.
