@@ -50,6 +50,7 @@ public partial class Main : Node2D
     private CompanionBoard? _board;
     private MiniMap _miniMap = null!;
     private QuestPanel _quests = null!;
+    private RegionSign _sign = null!;
     private readonly Pictures _pictures = new();
     private VillagerTalk _chat = null!;
     private CompanionLog? _log;
@@ -148,6 +149,11 @@ public partial class Main : Node2D
         _quests = new QuestPanel();
         _hud.AddChild(_quests);
         _quests.Setup(_data, _display, icons, _sim, Execute);
+        _sign = new RegionSign();
+        _hud.AddChild(_sign);
+        _hud.MoveChild(_sign, 0);
+        _sign.Setup(_display, _pictures, _player);
+        _hud.Sign = _sign;
         _look = new LookPanel();
         _hud.AddChild(_look);
         _look.Setup(data, _display, _pictures);
@@ -508,7 +514,9 @@ public partial class Main : Node2D
         }
         foreach (ToolGiven gift in events.OfType<ToolGiven>())
             _hud.ShowNews(_display.Text("tin.cong_cu", ("ten", _display.Chu[$"dan_lang.{gift.VillagerId}"]), ("cong_cu", _display.Chu[$"cong_cu.{gift.ToolId}"].ToLowerInvariant())));
-        if (morning || events.Any(e => e is RegionEntered)) _player.OnMovedAway();
+        RegionEntered? entered = events.OfType<RegionEntered>().LastOrDefault();
+        if (morning || entered != null) _player.OnMovedAway();
+        if (entered != null) _sign.OnEntered(entered);
         if (morning && _replay == null) SaveOwn();
         _sound.OnEvents(events);
         _motion.OnEvents(events);

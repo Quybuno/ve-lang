@@ -53,6 +53,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Nhắc thêm sau các phím thường dùng, rỗng nếu không có gì.</summary>
     public string ExtraHelp { get; set; } = "";
 
+    /// <summary>Biển tên vùng treo giữa mép trên. Lúc nó hiện thì dòng nhắc việc nhường chỗ.</summary>
+    public RegionSign? Sign { get; set; }
+
     /// <summary>Đang chờ trả lời. Trong lúc này giờ trong game dừng.</summary>
     public bool Asking => _ask.Visible;
 
@@ -311,7 +314,7 @@ public partial class Hud : CanvasLayer
         if (_newsLeft <= 0 && _waitingNews.TryDequeue(out string? news)) (_news.Text, _newsLeft) = (news, NewsSeconds);
         _newsPanel.Visible = _newsLeft > 0;
         // Cùng hàng với giờ và ngày để không che cây cối. Tin mới cần chỗ thì nhường.
-        _goalPanel.Visible = _goal.Text != "" && !_build.Visible && !_newsPanel.Visible;
+        _goalPanel.Visible = _goal.Text != "" && !_build.Visible && !_newsPanel.Visible && Sign is not { Showing: true };
 
         // Nhắc phím nằm sát đáy màn hình, hoặc ngay trên thanh công trình khi đang dựng nhà.
         bool building = _build.Visible;
