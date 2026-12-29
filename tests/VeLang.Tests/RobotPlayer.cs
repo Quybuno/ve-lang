@@ -77,9 +77,23 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
     /// <summary>Đi tới đứng cạnh một ô, quay mặt vào và bấm E, nếu phím E đúng là làm việc này ở ô này.</summary>
     protected bool Do(string action, string region, Tile t)
     {
-        if (!FaceTile(region, t) || _sim.PeekInteract() is not { } hint || hint.ActionId != action || hint.Tile != t || Execute(new Interact()) != Result.OK) return false;
+        if (!FaceTile(region, t)) return false;
+        while (_sim.Check(new Interact()) == Result.HET_SUC) Wait(1);   // hết sức thì đứng thở một lát rồi làm tiếp
+        if (_sim.PeekInteract() is not { } hint || hint.ActionId != action || hint.Tile != t || Execute(new Interact()) != Result.OK) return false;
         while (_sim.State.NguoiChoi.DangLam != null) Step(default);
         return true;
+    }
+
+    /// <summary>Đói thì về bếp nấu món no lâu nhất kho làm được; không có gì để nấu thì xin bà Tơ một bát.</summary>
+    protected bool EatWhenHungry()
+    {
+        if (_sim.Body is not { Hungry: true } || Hand != null) return false;
+        TrangThaiCongTrinh? hearth = Finished(Village).FirstOrDefault(c => _data.CongTrinh[c.Loai].NauAn);
+        bool canCook = _data.MonAn.Values.Any(d => d.Vao.All(g => _sim.InStock(g.Key) >= g.Value) && _data.Ca.Select(f => f.Mon).Distinct().Sum(_sim.InStock) >= d.Ca);
+        if (canCook && hearth != null && FaceTile(Main, _data.CongTrinh[hearth.Loai].DoorAt(hearth.O))
+            && _sim.DishesHere()?.Where(d => d.IsReady).MaxBy(d => d.Dish.No) is { } dish) return Execute(new Cook(dish.Dish.Id)) == Result.OK;
+        return _sim.State.NguoiChoi.NgayMoiAn != _sim.State.Ngay && _data.DanLang.Values.FirstOrDefault(d => d.MoiAn != null) is { } host
+            && MeetPerson(host.Id) && Execute(new AcceptMeal()) == Result.OK;
     }
 
     protected bool FaceTile(string region, Tile t)

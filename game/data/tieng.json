@@ -24,6 +24,7 @@
     "dang.gat": {"tep": ["cat_co_1", "cat_co_2"], "am": -11, "tam": 7},
     "dang.dung_nha": {"tep": ["dong_1", "dong_2"], "am": -9, "tam": 12},
     "xong.chat_cay": {"tep": ["cay_do_1"], "am": -1},
+    "an": {"tep": ["dat_xuong_1", "dat_xuong_2"], "am": -4},
     "xong.cat_kho": {"tep": ["dat_xuong_1", "dat_xuong_2"], "am": -2},
     "buoc.co": {"tep": ["buoc_co_1", "buoc_co_2", "buoc_co_3", "buoc_co_4", "buoc_co_5"], "am": -13},
     "buoc.duong_dat": {"tep": ["buoc_dat_1", "buoc_dat_2", "buoc_dat_3", "buoc_dat_4", "buoc_dat_5"], "am": -11},

@@ -19,7 +19,9 @@ internal sealed class Hands
         Fields = new FieldSystem(data, player, state, map, Storage, Bag, calendar);
         Drying = new DryingSystem(player, state, map, Storage, calendar);
         Resources = new ResourceSystem(data, game, state, map, region.Access, Storage, calendar);
-        Actions = new ActionSystem(data, player, map, Movement, Storage, region.Ways, Resources, new RuinSystem(game, state, map, Movement, Storage, events), Fields, Drying,
+        Survival = new SurvivalSystem(data, game, player, state, map, Movement, region.Stock, calendar, events);
+        Movement.Pace = () => Survival.WalkFactor;
+        Actions = new ActionSystem(data, player, map, Movement, Survival, Storage, region.Ways, Resources, new RuinSystem(game, state, map, Movement, Storage, events), Fields, Drying,
             region.Animals, region.Workshops, region.Hauls, new TradeSystem(data, game, state, map, calendar, region.Stock, Bag, all, events), new TalkSystem(data, game, state, Bag, region.Villagers, new FriendshipSystem(data, game, events), region.Festivals, region.Requests, region.Conditions, events), region.Requests, region.SharedHarvest,
             new FishingSystem(data, game, player, state, map, Movement, Storage, calendar, events), new ToolBox(data, game, companions?.CongCu), events, companions?.GiayLam,
             isNeighbours: t => companions == null && game.IsOnPlot(data, state, t));
@@ -31,5 +33,6 @@ internal sealed class Hands
     public FieldSystem Fields { get; }
     public DryingSystem Drying { get; }
     public ResourceSystem Resources { get; }
+    public SurvivalSystem Survival { get; }
     public ActionSystem Actions { get; }
 }

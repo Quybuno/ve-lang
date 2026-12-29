@@ -256,7 +256,7 @@ public partial class StandingView : Node2D
         // Cùng chân thì giữ thứ tự đã thêm.
         foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
-            if (_smoke.RisesFrom(c, HasPeople(c))) _smoke.Draw(this, _pictures.Find("khoi_bep"), c.Id, WithRoof(c), Color("khoi_bep"));
+            if (_smoke.RisesFrom(c, HasPeople(c)) || _data.CongTrinh[c.Loai] is { NauAn: true } hearth && hearth.IsFinished(c.DemDaQua)) _smoke.Draw(this, _pictures.Find("khoi_bep"), c.Id, WithRoof(c), Color("khoi_bep"));
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh) DrawProgress(c);
         // Hàng đang nảy ở trên không nên không ai che.
         foreach ((TrangThaiDong pile, Vector2 offset) in _motion.Flying(_part)) DrawLoad(pile.Mon, _pileFeet[pile.Id] + offset);

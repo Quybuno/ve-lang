@@ -1,0 +1,8 @@
+[
+  {"id": "ngo_luoc", "vao": {"ngo": 3, "go": 1}, "no": 420, "suc": 15},
+  {"id": "canh_rau", "vao": {"rau_rung": 3, "go": 1}, "no": 360, "suc": 25},
+  {"id": "trung_ran", "vao": {"trung": 2, "go": 1}, "no": 420, "suc": 30},
+  {"id": "chao_ca", "vao": {"ngo": 2, "go": 1}, "ca": 1, "no": 540, "suc": 30, "loi_the": {"loai": "ben_suc", "he_so": 0.6, "phut": 480}},
+  {"id": "canh_cua", "vao": {"cua": 2, "rau_rung": 1, "go": 1}, "no": 480, "suc": 40, "loi_the": {"loai": "hoi_suc", "he_so": 2, "phut": 480}},
+  {"id": "banh_khoai", "vao": {"khoai_lang": 3, "go": 1}, "no": 540, "suc": 30, "loi_the": {"loai": "di_nhanh", "he_so": 1.2, "phut": 480}}
+]

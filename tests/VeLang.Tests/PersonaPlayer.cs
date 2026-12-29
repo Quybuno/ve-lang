@@ -86,7 +86,7 @@ internal sealed class PersonaPlayer : RobotPlayer
         _day.BedWhy = "tới giờ ngủ";
         while (Now.Minutes < _who.BedHour * 60)
         {
-            if (!EmptyHand() && !DoSomething() && !BeLost()) break;
+            if (!EmptyHand() && !EatWhenHungry() && !DoSomething() && !BeLost()) break;
             Spend(Thinking, _who.Think * (0.5 + _random.NextDouble()));
         }
         _kind = Walk;

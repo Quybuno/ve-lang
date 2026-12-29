@@ -65,6 +65,12 @@ public interface ISimulation
     /// <summary>Hàng trong kho mà phím E đang mở để lấy; null nếu không đứng ở cửa kho hoặc tay đang bận.</summary>
     IReadOnlyDictionary<string, int>? StockHere();
 
+    /// <summary>Những món nấu được ở bếp mà phím E đang mở, kể cả món còn thiếu đồ; null nếu trước mặt không có bếp.</summary>
+    IReadOnlyList<DishNow>? DishesHere();
+
+    /// <summary>Bụng và sức của người chơi. Null khi ván này không có đói, hoặc đang làm khách.</summary>
+    BodyNow? Body { get; }
+
     /// <summary>Chỗ mua bán mà phím E đang mở, null nếu không có.</summary>
     Shop? ShopHere();
 
@@ -194,6 +200,7 @@ public sealed class Simulation : ISimulation
         foreach (TrangThaiCongTrinh c in state.VungList.SelectMany(v => v.CongTrinhList)) c.DemDaQua = Math.Min(c.DemDaQua, data.CongTrinh[c.Loai].SoDem);
         _data = data;
         State = state;
+        FeedNewcomer();
         _time = new TimeSystem(data, state);
         _bag = new BagSystem(data, state.NguoiChoi, _events);
         _calendar = new CalendarSystem(data, state);
@@ -253,6 +260,7 @@ public sealed class Simulation : ISimulation
         (TrangThaiVung region, TrangThaiCongTrinh home) = sim.FindHome();
         Visit visit = new(village.NhanVat, village.MaLang ?? throw new ArgumentException("Làng chưa có mã.", nameof(village)), region.VungId, data.CongTrinh[home.Loai].DoorAt(home.O));
         sim.Visiting = visit;
+        (player.Bung, player.Suc, player.Bua) = (null, null, null);   // khách thì được chủ nhà lo, không đói không mệt
         foreach (Region r in sim._regions) r.Actions.TreatAsGuest(r.State == region ? visit.Door : null);
         // Khách tới bằng đò, làng không có bến thì vào từ cửa nhà chủ.
         if (state.VungList.Find(v => data.BanDo[v.BanDo].BenDo != null) is { } river) sim.PutPlayer(river.LangId, river.VungId, data.BanDo[river.BanDo].BenDo!.Value);
@@ -262,13 +270,24 @@ public sealed class Simulation : ISimulation
 
     public void Step(MoveInput move)
     {
+        bool timePasses = !_time.DayIsOver;
         StepVillage(move);
+        _here.Survival.Step(resting: move == default && !_here.Actions.IsBusy, timePasses);
         if (Visiting == null) _here.Stories.Step();
         foreach (CompanionSystem companion in _companions) companion.Step();
         // Bình thường làng chỉ lên cấp qua đêm, nhưng người giúp đóng xong nhà ngay trong ngày thì phải mừng ngay lúc ấy.
         if (_events.Any(e => e is CompanionFinished { Owner: null })) AnnounceLevelUp();
         if (Visiting == null) _quests.Observe();
         if (_companions.Count > 0 && !_time.DayIsOver && State.BuocTrongNgay % (int)(_data.BanChoi.GiayMocLai * _data.CanBang.BuocMoiGiay) == 0) GrowBack();
+    }
+
+    /// <summary>Ván mới, và bản lưu từ trước khi có đói, thì bắt đầu với bụng khá no và đủ sức. Số trong dữ liệu vừa hạ xuống thì hạ theo.</summary>
+    private void FeedNewcomer()
+    {
+        TrangThaiNguoiChoi player = State.NguoiChoi;
+        if (_data.CanBang.SinhTon is not { } rules) (player.Bung, player.Suc, player.Bua) = (null, null, null);
+        else (player.Bung, player.Suc) = (Math.Min(player.Bung ?? rules.BungDau, rules.BungDay), Math.Min(player.Suc ?? rules.SucDay, rules.SucDay));
+        if (player.Bua is { } meal && _data.MonAn.GetValueOrDefault(meal.Mon)?.LoiThe == null) player.Bua = null;
     }
 
     /// <summary>Có người chơi máy thì cây cỏ mọc lại cả trong ngày, mỗi vùng một chỗ, tránh chỗ có người đứng.</summary>
@@ -312,6 +331,9 @@ public sealed class Simulation : ISimulation
         NameAnimal c => _here.Animals.CheckName(c.AnimalId, c.Name),
         TakeTool c => _here.Actions.CheckTakeTool(c.ToolId),
         PutDown => _here.Actions.CheckPutDown(),
+        Cook c => _here.Actions.CheckCook(c.DishId),
+        EatHeld => _here.Actions.CheckEatHeld(),
+        AcceptMeal => _here.Actions.CheckAcceptMeal(),
         ChangeLook c => c.Look.FitsIn(_data.DangNguoi) ? Result.OK : Result.KHONG_CO_GI,
         SetVillageCode c => State.MaLang == null && QuaTham.IsCode(c.Code) ? Result.OK : Result.KHONG_CO_GI,
         AskHelpers c => Helpers(c.CompanionId).Any() && (c.Wish == null || _data.BanChoi.Nho.ContainsKey(c.Wish)) ? Result.OK : Result.KHONG_CO_GI,
@@ -347,6 +369,9 @@ public sealed class Simulation : ISimulation
             case NameAnimal c: _here.Animals.Name(c.AnimalId, c.Name); break;
             case TakeTool c: _here.Actions.TakeTool(c.ToolId); break;
             case PutDown: _here.Actions.PutDown(); break;
+            case Cook c: _here.Actions.Cook(c.DishId); break;
+            case EatHeld: _here.Survival.EatHeld(); break;
+            case AcceptMeal: _here.Survival.Accept(TalkHere()!.VillagerId); break;
             case ChangeLook c: State.NhanVat = c.Look; break;
             case SetVillageCode c: State.MaLang = c.Code; break;
             case PackGift c: _here.Stock.Take(new Dictionary<string, int> { [c.ItemId] = c.Amount }); break;
@@ -391,6 +416,10 @@ public sealed class Simulation : ISimulation
 
     public IReadOnlyDictionary<string, int>? StockHere() =>
         PeekInteract() is { ActionId: RuleIds.LayHang, Tile: var door } ? Map.BuildingAtDoor(door)!.Ton : null;
+
+    public IReadOnlyList<DishNow>? DishesHere() => _here.Actions.Dishes();
+
+    public BodyNow? Body => _here.Survival.Now;
 
     public Shop? ShopHere() => _here.Actions.Shop();
 
@@ -559,6 +588,7 @@ public sealed class Simulation : ISimulation
         State.DangKe = null;
         while (!_time.DayIsOver) StepVillage(default);
         TrangThaiCongTrinh[] unfinished = [.. State.VungList.SelectMany(v => v.CongTrinhList).Where(c => c.Chu != null && !IsFinished(c))];
+        _here.Survival.Night();
         foreach (Region region in _regions) region.Night();
         foreach (CompanionSystem companion in _companions) companion.Night();
         State.NguoiChoi.SoLanCau = 0;

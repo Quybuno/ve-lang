@@ -6,6 +6,7 @@
   "thich": ["che", "hoa_sen", "banh_chung", "oc", "cua", "lac"],
   "bieu": {"che": 1},
   "thich_gan": "cay_buoi",
+  "moi_an": {"no": 300, "suc": 20},
   "lich": [
     {"tu": "06:00", "lam": "nghi"},
     {"tu": "17:00", "lam": "tu_hop"},

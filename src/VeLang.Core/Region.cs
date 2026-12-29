@@ -56,9 +56,10 @@ internal sealed class Region
 
     public SignSystem Signs { get; }
 
-    // Ba hệ thống dưới đây làm theo lệnh của người chơi, nên chỉ dùng ở vùng người chơi đang đứng.
+    // Các hệ thống dưới đây làm theo lệnh của người chơi, nên chỉ dùng ở vùng người chơi đang đứng.
     public MovementSystem Movement => _player.Movement;
     public ActionSystem Actions => _player.Actions;
+    public SurvivalSystem Survival => _player.Survival;
     public BuildingSystem Buildings { get; }
 
     /// <summary>Ruộng của vùng, nhìn từ tay người chơi: gieo được hay không là tùy hạt trong túi họ.</summary>

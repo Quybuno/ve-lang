@@ -5,6 +5,9 @@ namespace VeLang.Core;
 /// <summary>Người chơi đi 8 hướng và va chạm với ô không đi được.</summary>
 internal sealed class MovementSystem(GameData data, TrangThaiNguoiChoi player, VillageMap map)
 {
+    /// <summary>Đi nhanh gấp mấy lần lúc bình thường, tùy bụng đói hay no.</summary>
+    public Func<double> Pace { get; set; } = () => 1;
+
     // Sai số cho phép khi hộp nằm sát mép ô, để số thực làm tròn lệch không bị tính là chồng lên ô bên cạnh.
     private const double Epsilon = 1e-9;
 
@@ -18,7 +21,7 @@ internal sealed class MovementSystem(GameData data, TrangThaiNguoiChoi player, V
         if (dx == 0 && dy == 0) return;
 
         player.Huong = Facing(player.Huong, dx, dy);
-        double length = _stepLength * map.SpeedAt(StandingTile());
+        double length = _stepLength * map.SpeedAt(StandingTile()) * Pace();
         if (dx != 0 && dy != 0) length /= Math.Sqrt(2);
 
         // Trục x trước, trục y sau: trục bị chặn không cản trục kia, nên trượt được dọc tường.

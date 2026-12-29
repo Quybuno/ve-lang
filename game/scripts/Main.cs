@@ -49,6 +49,7 @@ public partial class Main : Node2D
     private CompanionFeed? _feed;
     private CompanionBoard? _board;
     private MiniMap _miniMap = null!;
+    private BodyBar _body = null!;
     private QuestPanel _quests = null!;
     private RegionSign _sign = null!;
     private readonly Pictures _pictures = new();
@@ -143,6 +144,10 @@ public partial class Main : Node2D
         _hud.AddChild(_miniMap);
         _hud.MoveChild(_miniMap, 0);   // dưới mọi bảng khác
         _miniMap.Setup(data, _display, _sim);
+        _body = new BodyBar();
+        _hud.AddChild(_body);
+        _hud.MoveChild(_body, 0);
+        _body.Setup(_display, _pictures, _sim);
         GuideArrow arrow = new();
         GetNode("Sky").AddChild(arrow);
         arrow.Setup(_sim, _standing, () => !Paused);
@@ -302,6 +307,7 @@ public partial class Main : Node2D
         _player.ShowAt(part);
         _standing.ShowAt(part);
         _miniMap.Visible = !_build.Active && _board is not { Visible: true };
+        _body.Visible = _miniMap.Visible && _sim?.Body != null;
     }
 
     public override void _PhysicsProcess(double delta)
@@ -345,6 +351,7 @@ public partial class Main : Node2D
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.Ngu: _hud.Ask("hoi.ngu", "nut.ngu", () => Work()); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.LayHang: ChooseGoods(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.MuaBan: Trade(); break;
+            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.NauAn: ChooseDish(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.XemLoiNho: ReadRequests(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.VeLang: GoHome(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.GuiQua: LeaveGift(_sim.Visiting!); break;
@@ -354,6 +361,13 @@ public partial class Main : Node2D
                 break;
             case Key.E: if (!Work()) _sound.Play(SoundData.KhongDuoc); break;
             case Key.Q when !_build.Active: if (Execute(new PutDown()) == Result.OK) _sound.Play(SoundData.DatXuong); break;
+            case Key.F when !_build.Active:
+                if (Execute(new EatHeld()) is var eaten and not Result.OK)
+                {
+                    _hud.ShowResult(eaten);
+                    _sound.Play(SoundData.KhongDuoc);
+                }
+                break;
             case Key.Escape when _board is { Visible: true }: _board.Hide(); break;
             case Key.Escape when !_build.Active: _volume.Open(); break;
             case >= Key.Key1 and <= Key.Key9 when !_build.Active: _bag.PickSlot((int)(key.PhysicalKeycode - Key.Key1)); break;
@@ -392,6 +406,15 @@ public partial class Main : Node2D
             .. _data.Mon.Keys.Where(item => stock.GetValueOrDefault(item) > 0).Select(item => new Choice(_display.Chu[$"mon.{item}"], KeepText(stock[item], _sim.KeepOf(item)),
                 () => Execute(new TakeGoods(item)), $"mon.{item}", Adjust: change => Execute(new SetKeep(item, Mathf.Max(0, _sim.KeepOf(item) + change * KeepStep))))),
         ], note: () => _display.Chu["kho.ghi_chu"]);
+    }
+
+    /// <summary>Nấu món gì ở bếp lửa đang đứng trước. Món còn thiếu đồ vẫn bày ra, kèm thứ còn thiếu, để biết mai cần kiếm gì.</summary>
+    private void ChooseDish()
+    {
+        _sound.Play(SoundData.MoBang);
+        _choice.Open(_display.Chu["hoi.nau_an"], _display.Chu["nut.thoi"], () => [.. (_sim!.DishesHere() ?? []).Select(d =>
+            new Choice(_display.Chu[$"mon_an.{d.Dish.Id}"], _display.DishDetail(d, _data), () => _hud.ShowResult(Execute(new Cook(d.Dish.Id))), $"mon_an.{d.Dish.Id}", d.IsReady))],
+            note: () => _display.Chu["hoi.nau_an_cach"]);
     }
 
     /// <summary>Nhờ người giúp làng: mấy dòng đầu là nhờ cả nhóm, mấy dòng sau là riêng từng người, bấm bớt thêm để đổi việc.</summary>
@@ -500,6 +523,9 @@ public partial class Main : Node2D
         if (events.OfType<MealPlanned>().FirstOrDefault() is { } meal) _hud.ShowNews(_display.Chu[meal.Tonight ? "tin.com_toi_nay" : "tin.com_toi_mai"]);
         if (morning && _sim.State.Vung.Any(v => v.VuGat?.NgayCom == _sim.State.Ngay)) _hud.ShowNews(_display.Chu["tin.com_toi_nay"]);
         foreach (StoryHeard story in events.OfType<StoryHeard>().Where(s => s.Last)) _hud.ShowNews(_display.Text("tin.nghe_xong_mach", ("mach", _display.Chu[$"mach.{story.ThreadId}"])));
+        foreach (MealEaten eating in events.OfType<MealEaten>())
+            if (_display.MealNews(eating.FoodId, _data) is { } eaten) _hud.ShowNews(eaten);
+        if (events.Any(e => e is BecameHungry) && !morning) _hud.ShowNews(_display.Chu["tin.doi"]);
         TellQuests(events);
         if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
         if (events.OfType<StoryCompleted>().Any()) TellEnding();

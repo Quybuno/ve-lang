@@ -187,6 +187,8 @@ public class ArtTests
             return Data.CanBang.TamTrang?.Any(m => $"tam_trang.{m.Id}" == name) != true ? "không có tâm trạng nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
         if (name.StartsWith("bien_ten."))
             return Data.BanDo.Values.All(m => $"bien_ten.{m.VungId}" != name) ? "không có vùng nào tên này" : (width, height) == (208, 72) ? null : "208 × 72, mặt chữ như RegionSign.Face";
+        if (name.StartsWith("mon_an.")) return !Data.MonAn.ContainsKey(name["mon_an.".Length..]) ? "không có món ăn nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
+        if (name == "bat_com") return (width, height) == (5 * TilePx, TilePx) ? null : "năm bát 16 × 16 từ hết tới đầy";
         if (name.StartsWith("ky_vat.")) return (width, height) == (8, 8) ? null : "8 × 8, vừa một ngăn kệ";
         if (name is "chau_hoa" or "ghe") return width <= 16 && height <= 16 && width % 2 == 0 ? null : "đồ nhỏ, bề ngang chẵn, không quá 16 × 16";
         if (name == "khoi_bep") return width % TilePx == 0 && width >= 2 * TilePx && width <= 8 * TilePx && height == 24 ? null : "khói bếp xếp 2 tới 8 hình 16 × 24";
