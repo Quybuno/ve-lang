@@ -12,6 +12,11 @@
   ],
   "diem_nghi": [26, 9],
   "cho_nghi": {"ba_to": [24, 8], "co_may": [28, 9], "bac_dien": [25, 10], "anh_doan": [28, 11], "ong_gom": [23, 11]},
+  "dau": [
+    {"mach": "ngon_den", "o": [5, 7]},
+    {"mach": "dieu_sao", "o": [7, 2]},
+    {"mach": "con_muc", "o": [9, 20]}
+  ],
   "nen_hoang": [
     {"loai": "nen_nha_cu", "o": [3, 4], "do_cu": "gach_hoa"},
     {"loai": "nen_nha_sap", "o": [16, 5], "do_cu": "chum_sanh"},

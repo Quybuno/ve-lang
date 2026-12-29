@@ -102,12 +102,8 @@ internal sealed class VillagerSystem(
         Tile entrance = data.BanDo[state.BanDo].LoiVao;
         foreach (TrangThaiCongTrinh house in state.OfVillage)
         {
-            CongTrinh def = data.CongTrinh[house.Loai];
-            if (def.Nguoi == null || !def.IsFinished(house.DemDaQua) || state.DanLangList.Exists(v => v.Nha == house.Id)) continue;
-            DanLang? newcomer = data.DanLang.Values
-                .Where(d => d.VeKhi is { OCung: null } when && (data.CongTrinh[when.CongTrinh].BacCau ? VillageHas(when.CongTrinh) : Has(state, when.CongTrinh)) && IsAway(d))
-                .OrderBy(d => d.VeKhi!.ThuTu).ThenBy(d => d.Id, StringComparer.Ordinal).FirstOrDefault();
-            if (newcomer == null) continue;
+            if (!IsEmptyHome(house)) continue;
+            if (HouseholdsAway().FirstOrDefault(HasWorkplace) is not { } newcomer) continue;
             MoveIn(newcomer, house, entrance);
         }
 
@@ -118,6 +114,28 @@ internal sealed class VillagerSystem(
                 && state.DanLangList.Count(v => v.Nha == house.Id) < data.CongTrinh[house.Loai].Nguoi)
                 MoveIn(relative, house, behind);
     }
+
+    /// <summary>
+    /// Ai nhắn sẽ về căn nhà trống này. Mỗi nhà một người, theo đúng thứ tự sẽ dọn về: ai đủ điều kiện thì trước, còn lại thì xếp theo <c>thu_tu</c>.
+    /// Null nếu nhà chưa xong, đã có chủ, hoặc không còn ai để về.
+    /// </summary>
+    public HouseLetter? LetterAt(int houseId)
+    {
+        int index = state.OfVillage.Where(IsEmptyHome).Select(c => c.Id).ToList().IndexOf(houseId);
+        return index >= 0 && HouseholdsAway().OrderByDescending(HasWorkplace).ElementAtOrDefault(index) is { } person
+            ? new HouseLetter(person.Id, HasWorkplace(person) ? null : person.VeKhi!.CongTrinh) : null;
+    }
+
+    private bool IsEmptyHome(TrangThaiCongTrinh c) =>
+        data.CongTrinh[c.Loai] is { Nguoi: not null } def && def.IsFinished(c.DemDaQua) && !state.DanLangList.Exists(v => v.Nha == c.Id);
+
+    /// <summary>Người đứng đầu các hộ chưa về, ai về trước thì đứng trước.</summary>
+    private IEnumerable<DanLang> HouseholdsAway() =>
+        data.DanLang.Values.Where(d => d.VeKhi is { OCung: null } && IsAway(d)).OrderBy(d => d.VeKhi!.ThuTu).ThenBy(d => d.Id, StringComparer.Ordinal);
+
+    /// <summary>Đã có công trình mà người này chờ.</summary>
+    private bool HasWorkplace(DanLang person) =>
+        person.VeKhi!.CongTrinh is var kind && (data.CongTrinh[kind].BacCau ? VillageHas(kind) : Has(state, kind));
 
     /// <summary>Báo ai tối nay sang nhà người chơi. Gọi sau khi mọi người đã đứng ở chỗ buổi sáng.</summary>
     public void AnnounceCallers()
