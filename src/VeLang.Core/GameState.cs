@@ -437,7 +437,7 @@ public sealed class TrangThaiCongTrinh(int id, string loai, Tile o, int demDaQua
     internal readonly OrderedDictionary<string, int>? TonKho = ton == null ? null : new(ton);
 
     public int Id { get; } = id;
-    /// <summary>Chỉ đổi khi nhà mình lên bậc.</summary>
+    /// <summary>Chỉ đổi khi nhà mình lên bậc, hoặc xoay công trình lúc dời.</summary>
     public string Loai { get; internal set; } = loai;
     public Tile O { get; internal set; } = o;
     public int DemDaQua { get; internal set; } = demDaQua;

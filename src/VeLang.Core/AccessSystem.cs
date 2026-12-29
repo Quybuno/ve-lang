@@ -34,7 +34,7 @@ internal sealed class AccessSystem(GameData data, TrangThaiVung state, VillageMa
             && (oldSave || when.CongTrinh is { } bridge && !buildings.Any(c => c.Loai == bridge && data.CongTrinh[bridge].IsFinished(c.DemDaQua))))];
         return
         [
-            .. buildings.Select(c => data.CongTrinh[c.Loai].AccessAt(c.O)),
+            .. buildings.Where(c => !data.CongTrinh[c.Loai].Rao).Select(c => data.CongTrinh[c.Loai].AccessAt(c.O)),
             def.LoiVao, def.DiemNghi, .. def.ChoNghi.Values, .. def.LoiDi.Except(closed).Select(way => way.O),
             .. data.ArrivalTiles(def, except: [.. closed.Select(way => way.Vung)]),
         ];

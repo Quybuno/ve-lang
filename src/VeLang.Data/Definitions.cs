@@ -343,6 +343,8 @@ public sealed record CapLang(string Id, int HoMoi, IReadOnlyDictionary<string, i
 /// <param name="PhienCho">Chợ: ngày phiên thì mua bán được ở cửa.</param>
 /// <param name="NauAn">Bếp lửa: đứng ở ô cửa thì nấu ăn được, đứng gần thì ấm.</param>
 /// <param name="KetTruyen">Dựng xong công trình này là hết cốt truyện chính, sau đó chơi tiếp tự do.</param>
+/// <param name="Rao">Hàng rào: chỉ chắn đường, không có cửa, không có ô nào phải đi tới được, nên nối được thành dãy và quây góc.</param>
+/// <param name="Xoay">Cùng công trình này quay hướng kia, nền đảo cột với hàng. Không ghi trong <c>dung_duoc</c>, đi theo cái gốc.</param>
 public sealed record CongTrinh(
     string Id,
     string Nhom,
@@ -378,7 +380,9 @@ public sealed record CongTrinh(
     double? Giuong = null,
     double NauNo = 1,
     IReadOnlyDictionary<string, int>? ChiPhiKhac = null,
-    IReadOnlyList<string>? LamDo = null) : IDefinition
+    IReadOnlyList<string>? LamDo = null,
+    bool Rao = false,
+    string? Xoay = null) : IDefinition
 {
     /// <summary>Ô cửa, nằm ngay dưới nền, khi ô trên trái của nền là <paramref name="origin"/>. Chỉ gọi khi có cửa.</summary>
     public Tile DoorAt(Tile origin) => new(origin.X + Cua!.Value, origin.Y + KichThuoc.Rows);
