@@ -200,7 +200,7 @@ Chi phí và số đêm là `[tạm]`. Kích thước ô: `ART_UI_SPEC.md` mục
 - Bốn hình: `nen`, `khung`, `mai`, `xong`. Trong JSON, `hinh` ghi hình hiện sau từng đêm, gồm `so_dem` + 1 phần tử; công trình dựng nhanh thì bỏ bớt hình giữa.
 - Dời công trình miễn phí, không giới hạn số lần, giữ nguyên tiến độ.
 - Thu hồi thì hoàn đủ vật liệu `[đề xuất]`.
-- Mỗi công trình có một hướng nhìn, mặt tiền quay về phía người chơi. Nút Xoay chỉ lật trái phải.
+- Mỗi công trình có một hướng nhìn, mặt tiền quay về phía người chơi. Nút Xoay chỉ lật trái phải. Riêng hàng rào tre xoay được dọc (1 × 3 ô), phím X hoặc chuột phải, không có ô cửa nên nối thành dãy và quây góc được (chủ dự án yêu cầu ngày 29/12/2026).
 - Khi đặt, lưới hiện đường đi, nguồn nước, tầm kho.
 - Thanh công trình bày đủ mọi công trình từ ngày đầu, tới tận đình làng (chốt 29/12/2026). Công trình chưa tới cấp hiện bóng đen, một câu gợi và cách mở; công dụng và người sẽ về thì để người chơi tự thấy. Thứ đã mở thì luôn hiện đủ giá, số đêm, vật liệu còn thiếu.
 - Lối đi còn khóa nói điều nghe thấy, nhìn thấy từ bên này và cách mở, ví dụ "Sau rặng tre nghe có tiếng suối". Nhà trống có mảnh giấy của người muốn về, kèm thứ cần dựng, không ghi tên (chốt 29/12/2026).
