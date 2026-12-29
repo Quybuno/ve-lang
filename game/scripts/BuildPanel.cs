@@ -150,7 +150,10 @@ public partial class BuildPanel : Control
         rows.SetAnchorsPreset(LayoutPreset.FullRect);
         Control picture = _icons.Building(def) ?? Edged(new ColorRect { Color = new Color(_display.BuildingColor(def.Id, def.Hinh[^1])!), CustomMinimumSize = new Vector2(12 * def.KichThuoc.Cols, 12 * def.KichThuoc.Rows) });
         rows.AddChild(picture);
-        rows.AddChild(SlotLabel(_display.Chu[$"cong_trinh.{def.Id}"]));
+        // Tên dài hơn ô thì cắt bằng ba chấm; tên đủ có ở bảng của công trình.
+        Label name = SlotLabel(_display.Chu[$"cong_trinh.{def.Id}"]);
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        rows.AddChild(name);
 
         HBoxContainer cost = new() { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
         foreach ((string item, int amount) in def.ChiPhi)
