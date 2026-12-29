@@ -176,6 +176,8 @@ Chi phí và số đêm là `[tạm]`. Kích thước ô: `ART_UI_SPEC.md` mục
 - Thu hồi thì hoàn đủ vật liệu `[đề xuất]`.
 - Mỗi công trình có một hướng nhìn, mặt tiền quay về phía người chơi. Nút Xoay chỉ lật trái phải.
 - Khi đặt, lưới hiện đường đi, nguồn nước, tầm kho.
+- Thanh công trình bày đủ mọi công trình từ ngày đầu, tới tận đình làng (chốt 29/12/2026). Công trình chưa tới cấp hiện bóng đen, một câu gợi và cách mở; công dụng và người sẽ về thì để người chơi tự thấy. Thứ đã mở thì luôn hiện đủ giá, số đêm, vật liệu còn thiếu.
+- Lối đi còn khóa nói điều nghe thấy, nhìn thấy từ bên này và cách mở, ví dụ "Sau rặng tre nghe có tiếng suối". Nhà trống có mảnh giấy của người muốn về, kèm thứ cần dựng, không ghi tên (chốt 29/12/2026).
 - Nhà ở cần nước, đường đi, chỗ tụ họp gần đó. Thiếu thì vẫn đặt được và dân vẫn ở, chỉ ít ra ngoài hơn.
 - Nhà tranh chỉ dựng 1 đêm, để hộ đầu tiên về ngay sáng ngày 2 khi người chơi đặt nhà trong ngày 1.
 - Hộ mới đến bằng xe trâu hoặc đò, có một cảnh ngắn, rồi bắt đầu làm việc. Bà Tơ ra tận cửa nhà mới đón, hai người nói với nhau một câu, nhà lên khói bếp `[đề xuất]`.
@@ -305,6 +307,7 @@ Lịch ngày thường:
 
 - Lúc rảnh trong giờ làm thì dân làm việc vặt đúng nghề: đẽo gỗ, quét sân, rải thóc, đứng nói chuyện. Việc vặt chỉ để nhìn, không sinh ra hàng.
 - Tối dân tụ ở quán nước, chưa có quán thì ở gốc đa, nói chuyện với nhau rồi mới về nhà. Có những chuyện kể nối kỳ, mỗi tối một kỳ, lỡ thì chờ tối sau `[đề xuất]`.
+- Chuyện nào có dấu trong làng thì dấu hiện trước, lời kể đến sau (chốt 29/12/2026). Năm dấu đầu: đèn cháy ở nhà hoang, sáo diều đêm, gà gáy lúc nửa đêm, tiếng lục lạc, con đò mục còn buộc dây `[đề xuất]`. Dấu không bao giờ dẫn tới thứ đáng sợ, bỏ qua cũng không sao.
 - Hình nhỏ trên đầu cho biết ai đang vui, khát hay mệt. Không có thanh số, không phạt `[đề xuất]`.
 - Mỗi người có ba lịch: ngày thường, ngày mưa, ngày hội. Ngày mưa thì trú dưới hiên gần chỗ làm `[đề xuất]`. Lịch ngày hội chốt ngày 27/12/2026, xem `MILESTONE_4_PLAN.md` mục 8.
 - Thân thiết 5 mức. Mỗi mức mở một chuyện riêng và một thay đổi thấy được.
