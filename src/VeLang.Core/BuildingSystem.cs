@@ -10,15 +10,16 @@ internal sealed class BuildingSystem(
     {
         CongTrinh def = Buildable(defId);
         if (def.CapLang > levels.LevelOf(state.LangId)) return Result.CHUA_DU_CAP;
+        if (def.ChoNgu && game.VungList.Any(v => v.CongTrinhList.Any(c => c.Chu == null && data.CongTrinh[c.Loai].ChoNgu))) return Result.DA_CO_NHA;
         if (IsOnPlot(def, origin)) return Result.VUONG;
         Result result = CheckGround(def, origin, moving: null);
-        return result == Result.OK && !stock.Has(def.ChiPhi) ? Result.THIEU_VAT_LIEU : result;
+        return result == Result.OK && !stock.Has(CostOf(def)) ? Result.THIEU_VAT_LIEU : result;
     }
 
     public void Place(string defId, Tile origin)
     {
         CongTrinh def = Buildable(defId);
-        stock.Take(def.ChiPhi);
+        stock.Take(CostOf(def));
         IReadOnlyDictionary<string, int>? goods = def.Kho == null ? null : new Dictionary<string, int>();
         TrangThaiCongTrinh building = new(game.IdKe++, defId, origin, demDaQua: 0, goods);
         state.CongTrinhList.Add(building);
@@ -129,6 +130,9 @@ internal sealed class BuildingSystem(
         if (!data.BanDo[state.BanDo].DungNha) return Result.VUNG_KHONG_DUNG_NHA;
         Tile[] ground = [.. def.FootprintAt(origin)];
         if (!ground.All(map.Contains)) return Result.NGOAI_BAN_DO;
+        if (def.TrongNha != map.IsIndoors) return Result.O_KHONG_XAY_DUOC;
+        if (ground.Any(map.IsSealed)) return Result.CHUA_CO_GIAN;
+        if (def.Gian != null && ground.Any(t => map.GroundAt(t).Gian != def.Gian)) return Result.SAI_GIAN;
         if (!ground.All(t => def.FitsOn(map.GroundAt(t)))) return Result.O_KHONG_XAY_DUOC;
         if (def.BacCau && !(data.BridgeSpot(state.BanDo, def.Id) == origin)) return Result.SAI_CHO_CAU;
 
@@ -142,8 +146,12 @@ internal sealed class BuildingSystem(
 
     private bool IsInside(TrangThaiDanLang v, TrangThaiCongTrinh? house) => v.Nha == house?.Id && villagers.IsHome(v);
 
+    /// <summary>Giá dựng: thiếu giá chính mà có đủ giá thay thế thì trả bằng giá thay thế.</summary>
+    private IReadOnlyDictionary<string, int> CostOf(CongTrinh def) =>
+        def.ChiPhiKhac is { } other && !stock.Has(def.ChiPhi) && stock.Has(other) ? other : def.ChiPhi;
+
     private CongTrinh Buildable(string defId) =>
-        data.CanBang.DungDuoc.Contains(defId)
+        data.CanBang.DungDuoc.Contains(defId) || data.CanBang.NhaMinh?.Do?.Contains(defId) == true
             ? data.CongTrinh[defId]
             : throw new ArgumentException($"\"{defId}\" không có trong dung_duoc.", nameof(defId));
 

@@ -128,6 +128,7 @@ public partial class Main : Node2D
         panel.Setup(data, _display, icons);
         _standing.Wanted = new WantedGoods(data, _sim);
         _build.Setup(data, _display, _pictures, _sim, _standing, _player, panel, Execute);
+        panel.HomeAsked += ChooseHome;
         Volumes.Load();
         _sound = GetNode<SoundPlayer>("Sound");
         _sound.Setup(data, sounds, _sim);
@@ -346,6 +347,8 @@ public partial class Main : Node2D
             case Key.E when _build.Active: break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.Ngu: _hud.Ask("hoi.ngu", "nut.ngu", () => Work()); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.LayHang: ChooseGoods(); break;
+            // Trong nhà, bấm vào vách hay gian còn bỏ trống thì mở bảng Nhà mình.
+            case Key.E when _sim.Map.IsIndoors && _sim.PeekInteract() == null && _sim.LookingAt() is { } sight && (sight == RuleIds.GianChua || _data.ODat.ContainsKey(sight)): ChooseHome(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.MuaBan: Trade(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.NauAn: ChooseDish(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.XemLoiNho: ReadRequests(); break;
@@ -405,6 +408,14 @@ public partial class Main : Node2D
             .. _data.Mon.Keys.Where(item => stock.GetValueOrDefault(item) > 0).Select(item => new Choice(_display.Chu[$"mon.{item}"], KeepText(stock[item], _sim.KeepOf(item)),
                 () => Execute(new TakeGoods(item)), $"mon.{item}", Adjust: change => Execute(new SetKeep(item, Mathf.Max(0, _sim.KeepOf(item) + change * KeepStep))))),
         ], note: () => _display.Chu["kho.ghi_chu"]);
+    }
+
+    private void ChooseHome()
+    {
+        _sound.Play(SoundData.MoBang);
+        _choice.Open(_display.Chu["nha.tieu_de"], _display.Chu["nut.thoi"],
+            () => HomeMenu.Choices(_data, _display, _sim!, id => _build.Open(id), id => _hud.ShowResult(Execute(new ExtendHome(id)))),
+            note: () => _display.Chu["nha.ghi_chu"]);
     }
 
     /// <summary>Nấu món gì ở bếp lửa đang đứng trước. Món còn thiếu đồ vẫn bày ra, kèm thứ còn thiếu, để biết mai cần kiếm gì.</summary>

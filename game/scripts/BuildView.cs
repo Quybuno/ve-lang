@@ -65,12 +65,20 @@ public partial class BuildView : Node2D
     {
         Tile feet = new(Mathf.FloorToInt(_sim!.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));
         Visible = _panel.Visible = true;
+        _panel.Use(_sim.Map.IsIndoors && _data.CanBang.NhaMinh?.Do is { } furniture ? furniture : _data.CanBang.DungDuoc);
         _panel.ShowLevel(_sim.Level);
         _center = feet;
-        Pick(Math.Max(0, _data.CanBang.DungDuoc.ToList().IndexOf(_standing.Wanted!.Viewed ?? "")));
+        Pick(Math.Max(0, _panel.List.ToList().IndexOf(_standing.Wanted!.Viewed ?? "")));
         // Bóng bắt đầu với cửa ở ngay chân người chơi, để người dùng phím không phải tìm.
         Tile corner = _data.CongTrinh[_defId].AccessAt(new Tile(0, 0));
         PointAt(new Tile(feet.X - corner.X + _grab.X, feet.Y - corner.Y + _grab.Y));
+    }
+
+    /// <summary>Mở màn dựng nhà với sẵn một công trình trong tay.</summary>
+    public void Open(string defId)
+    {
+        _standing.Wanted!.Viewed = defId;
+        Open();
     }
 
     public void Close()
@@ -113,6 +121,10 @@ public partial class BuildView : Node2D
                 if (_moving != null) PutDown();
                 else Close();
                 return true;
+            case Key.H when !key.Echo:
+                Close();
+                _panel.AskHome();
+                return true;
             case Key.Q when !key.Echo: _panel.TurnPage(-1); return true;
             case Key.E when !key.Echo: _panel.TurnPage(1); return true;
             case >= Key.Key1 and < Key.Key1 + BuildPanel.Slots when !key.Echo && _panel.IndexAt((int)(key.PhysicalKeycode - Key.Key1)) is { } index:
@@ -125,7 +137,7 @@ public partial class BuildView : Node2D
     /// <summary>Chọn một công trình trên thanh. Đang cầm nhà để dời thì trả nó về chỗ cũ.</summary>
     private void Pick(int index)
     {
-        _defId = _data.CanBang.DungDuoc[index];
+        _defId = _panel.List[index];
         _panel.Select(index);
         _standing.Wanted!.Viewed = _defId;
         PutDown();

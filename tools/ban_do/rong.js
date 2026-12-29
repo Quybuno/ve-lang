@@ -9,6 +9,8 @@ const root = path.join(__dirname, '../../game'), read = f => JSON.parse(fs.readF
 const origin = id => JSON.parse(fs.readFileSync(path.join(__dirname, 'lang_goc', `${id}.json`), 'utf8'));
 
 const village = origin('lang_cu'), [VW, VH] = village.kich_thuoc, [W, H] = plan.co, OX = W - VW;   // làng ở sát góc trên phải
+// Trong game thật người chơi tự dựng nhà (MILESTONE_6_PLAN mục 4): bỏ nhà có sẵn, bếp lửa dời về gốc đa, kho thêm vừa đủ một cái lều.
+village.cong_trinh = village.cong_trinh.filter(c => c.loai !== 'nha_nguoi_choi').map(c => c.loai === 'bep_lua' ? { ...c, o: [28, 8] } : c.loai === 'kho_nho' ? { ...c, ton: { ...c.ton, go: c.ton.go + 10, rom: c.ton.rom + 6 } } : c);
 const SOLID = 'BTtmD~uCGL';
 
 // Bừa nhưng lần nào chạy cũng ra một kết quả.

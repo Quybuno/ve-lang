@@ -201,6 +201,8 @@ public class ArtTests
         if (name.StartsWith("hoi."))
             return !Festive.Contains(name["hoi.".Length..]) ? "không ngày hội nào bày hay cầm thứ này" : width % 2 == 0 && width <= 3 * TilePx && height <= 5 * TilePx ? null : "đồ ngày hội có bề ngang chẵn, không quá 48 × 80";
         if (width % 2 != 0) return "bề ngang phải chẵn, để gốc hình rơi đúng giữa";
+        if (name.StartsWith("gian."))
+            return Data.CanBang.NhaMinh?.Gian.Any(g => $"gian.{g.Id}" == name) != true ? "không có gian nào tên này" : (width, height) == (80, 64) ? null : "phần thêm của gian vẽ chồng lên nhà, 80 × 64";
         if (name.Split('.') is [var id, var stage] && Data.CongTrinh.TryGetValue(id, out CongTrinh? building) && building.Hinh.Contains(stage))
         {
             int ground = building.KichThuoc.Cols * TilePx, depth = building.KichThuoc.Rows * TilePx;

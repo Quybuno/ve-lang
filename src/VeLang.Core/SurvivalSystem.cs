@@ -63,11 +63,12 @@ internal sealed class SurvivalSystem(GameData data, GameState game, TrangThaiNgu
         GetHungrier(1);
     }
 
-    /// <summary>Ngủ dậy thì khỏe. Đi ngủ lúc bụng đói thì sức chỉ hồi một phần.</summary>
-    public void Night()
+    /// <summary>Ngủ dậy thì khỏe. Đi ngủ lúc bụng đói thì sức chỉ hồi một phần, ngủ chỗ tạm cũng vậy. Đêm không lấy bớt sức đang có.</summary>
+    /// <param name="share">Chỗ ngủ cho dậy đầy tới phần này của sức.</param>
+    public void Night(double share)
     {
         if (!IsOn) return;
-        player.Suc = Math.Max(player.Suc!.Value, _rules!.SucDay * (IsHungry ? _rules.NguDoi : 1));
+        player.Suc = Math.Max(player.Suc!.Value, _rules!.SucDay * share * (IsHungry ? _rules.NguDoi : 1));
         player.Bua = null;
         GetHungrier(_rules.QuaDem);
     }
@@ -75,7 +76,7 @@ internal sealed class SurvivalSystem(GameData data, GameState game, TrangThaiNgu
     // ---- Ăn ----
 
     /// <summary>Ô này là chỗ đứng nấu của một bếp lửa.</summary>
-    public bool IsHearth(Tile t) => IsOn && map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai].NauAn;
+    public bool IsHearth(Tile t) => IsOn && map.UsableAt(t) is { } building && data.CongTrinh[building.Loai].NauAn;
 
     public IReadOnlyList<DishNow> Dishes() => [.. data.MonAn.Values.Select(dish => new DishNow(dish,
         dish.Vao.Where(g => stock.InStock(g.Key) < g.Value).ToDictionary(g => g.Key, g => g.Value - stock.InStock(g.Key)), Math.Max(0, dish.Ca - Fish().Sum(stock.InStock))))];
@@ -100,7 +101,7 @@ internal sealed class SurvivalSystem(GameData data, GameState game, TrangThaiNgu
             left -= amount;
         }
         stock.Take(used);
-        Eat(id, dish);
+        Eat(id, dish, map.UsableAt(hearth) is { } stove ? data.CongTrinh[stove.Loai].NauNo : 1);
         events.Add(new ActionDone(RuleIds.NauAn, hearth));
     }
 
@@ -126,9 +127,9 @@ internal sealed class SurvivalSystem(GameData data, GameState game, TrangThaiNgu
         Eat(villager, data.DanLang[villager].MoiAn!);
     }
 
-    private void Eat(string id, IMonNo food)
+    private void Eat(string id, IMonNo food, double filling = 1)
     {
-        player.Bung = Math.Min(_rules!.BungDay, player.Bung!.Value + food.No);
+        player.Bung = Math.Min(_rules!.BungDay, player.Bung!.Value + (int)Math.Round(food.No * filling));
         player.Suc = Math.Min(_rules.SucDay, player.Suc!.Value + food.Suc);
         if (food is MonAn { LoiThe: { } gain }) player.Bua = new BuaNgon(id, gain.Phut);
         events.Add(new MealEaten(id));
@@ -153,7 +154,7 @@ internal sealed class SurvivalSystem(GameData data, GameState game, TrangThaiNgu
 
     private IEnumerable<string> Fish() => data.Mon.Keys.Where(data.IsFish);
 
-    private bool IsCold() => calendar.IsRaining && !game.NhanVat.DoiNon || _rules!.MuaRet.Contains(calendar.Season);
+    private bool IsCold() => !map.IsIndoors && (calendar.IsRaining && !game.NhanVat.DoiNon || _rules!.MuaRet.Contains(calendar.Season));
 
     private bool IsByFire()
     {

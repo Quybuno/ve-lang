@@ -14,6 +14,8 @@ internal static class RealData
         Dictionary<string, string> files = TogetherFiles();
         foreach (string f in Directory.EnumerateFiles(Path.Combine(RepoFolder, "tools", "ban_do", "lang_goc"), "*.json"))
             files[$"data/ban_do/{Path.GetFileName(f)}"] = File.ReadAllText(f);
+        // Làng gốc có nhà sẵn, ngủ ngay ở cửa. Bên trong nhà chỉ có ở bản chơi thật.
+        files.Remove("data/ban_do/nha_minh.json");
         return files;
     }
 

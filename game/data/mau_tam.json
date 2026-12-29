@@ -1,4 +1,22 @@
 {
+  "ngoai_nha": "#2A1A12",
+  "vach_nha": "#8F6840",
+  "ngach_cua": "#47291B",
+  "san_buong_ngu": "#CFA76F",
+  "san_bep": "#C47450",
+  "san_gian_giua": "#E3C28D",
+  "san_buong_chua": "#B38955",
+  "cua_bep": "#A5553A",
+  "cua_gian_giua": "#B38955",
+  "cua_buong_chua": "#8F6840",
+  "chong_tre": "#CDA254",
+  "giuong_go": "#835330",
+  "bep_dat": "#7E3B2A",
+  "chum_gao": "#885733",
+  "ban_ghe_trong": "#AB733F",
+  "den_dau": "#FFDC82",
+  "chau_hoa_trong": "#69A43A",
+  "chieu_coi": "#D7A346",
   "mau_toc.den": "#2C222F", "mau_toc.nau": "#6F463C", "mau_toc.hung": "#A35A36",
   "mau_ao.cham": "#3F5A8C", "mau_ao.xanh_la": "#4A8A58", "mau_ao.do": "#B9373A", "mau_ao.nghe": "#CC8D38", "mau_ao.nau_song": "#6B4336",
   "co": "#9CBC50", "duong_dat": "#EDBB7E", "ruong": "#CC8B50", "ruong_uot": "#8A5836", "ruong_nuoc": "#8DB8A0", "bai_cat": "#F8D7A4", "bo_dat_set": "#B0733F", "luy_tre": "#2B5E28",
@@ -43,5 +61,6 @@
   "van_cau": "#AB733F", "bui_tre": "#437F2F", "mo_da": "#8D8990", "cho_rau": "#86B43B", "ong_chai": "#326B92", "chi_sen": "#DE9A72", "thay_khue": "#46424A", "co_nep": "#A7472B", "cu_ti": "#D7A346", "chi_tham": "#76B842", "mon.rau_rung": "#5C8D2F", "mon.com_trang": "#FFFBEA", "mon.banh_chung": "#437F2F", "mon.tuong": "#813322", "cau_go": "#AB733F", "bep_lang": "#A5553A", "nha_ngoi_ba_gian": "#C55F37", "cho_lang": "#D7A346", "dinh_lang": "#A7472B",
   "hoi.den_long": "#C74A2E", "hoi.cau_doi": "#B9373A", "hoi.cot_co": "#CDA254", "hoi.sap_hang": "#D7A346", "hoi.cay_du": "#69A43A", "hoi.duoc": "#FBBE55", "hoi.mam_xoi": "#E8963A", "hoi.co_hoi": "#B9373A", "hoi.trong_hoi": "#813322", "hoi.den_sen": "#F0BE98", "hoi.am_che": "#C47450", "hoi.chieu_coi": "#D7A346", "hoi.sao_lon": "#B9373A", "hoi.mam_qua": "#86B43B", "hoi.mam_banh": "#E3C28D", "hoi.den_ca_chep": "#DC8050", "hoi.noi_banh": "#46424A", "hoi.chong_banh": "#437F2F", "hoi.dong_lua": "#FBBE55", "hoi.cay_quat": "#3F6B28",
   "hoi.mam_com": "#FFFAE6", "hoi.bo_lua": "#F2CB58", "hoi.quang_ganh": "#CDA254", "ruong_rao": "#8A5836",
-  "den_con_co": "#EFC768", "o_ga_cham": "#CF9756", "gian_dieu": "#E9C87C", "ban_dai": "#885733", "coc_trau": "#673E26", "do_cu": "#5D3922", "chan_com": "#A67B3C", "bang_cau_doi": "#C55F37", "noi_com_chung": "#46424A"
+  "den_con_co": "#EFC768", "o_ga_cham": "#CF9756", "gian_dieu": "#E9C87C", "ban_dai": "#885733", "coc_trau": "#673E26", "do_cu": "#5D3922", "chan_com": "#A67B3C", "bang_cau_doi": "#C55F37", "noi_com_chung": "#46424A",
+  "leu": "#D7A346", "nha_minh_ngoi": "#A7472B"
 }

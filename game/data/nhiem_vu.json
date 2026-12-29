@@ -1,5 +1,6 @@
 [
   {"id": "chao_ba_to", "chuong": 0, "dich": {"loai": "noi_chuyen", "ten": "ba_to"}, "nguoi": "ba_to", "diem": 1, "thuong": {"hat_ngo": 6}},
+  {"id": "dung_leu", "chuong": 0, "dich": {"loai": "dat_nha", "ten": "leu"}},
   {"id": "gieo_ngo", "chuong": 0, "dich": {"loai": "viec", "ten": "gieo", "so": 6}},
   {"id": "tuoi_ngo", "chuong": 0, "dich": {"loai": "viec", "ten": "tuoi", "so": 6}},
   {"id": "chat_cay", "chuong": 0, "dich": {"loai": "viec", "ten": "chat_cay", "so": 3}},

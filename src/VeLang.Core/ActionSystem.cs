@@ -7,7 +7,7 @@ namespace VeLang.Core;
 /// <param name="isNeighbours">Đất của người chơi máy: chỉ tưới giúp, nhặt lại hàng đã đặt xuống và chào hỏi, không gặt hay gieo hộ.</param>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement, SurvivalSystem survival,
-    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours)
+    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours, Func<bool> hasHome)
 {
     /// <summary>Người chơi là khách ở làng bạn: chỉ trò chuyện, để lại quà ở <see cref="_giftDoor"/> và lên đò về.</summary>
     private bool _isGuest;
@@ -73,6 +73,7 @@ internal sealed class ActionSystem(
     private string? SightAt(Tile t)
     {
         if (!map.Contains(t)) return null;
+        if (map.IsSealed(t)) return RuleIds.GianChua;
         if ((map.BuildingAtDoor(t) ?? map.BuildingOn(t)) is { } building)
             return building.Me != null ? RuleIds.DangLamXuong : data.CongTrinh[building.Loai].IsFinished(building.DemDaQua) ? building.Loai : RuleIds.DangDung;
         if (ways.ClosedAt(t) is { } closed) return RuleIds.LoiDong + closed.Vung;
@@ -232,7 +233,13 @@ internal sealed class ActionSystem(
         if (animals.CanFeed(t)) yield return RuleIds.ChoAn;
         if (workshops.CanStart(t)) yield return RuleIds.LamXuong;
         if (survival.IsHearth(t)) yield return RuleIds.NauAn;
-        if (map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai].ChoNgu) yield return RuleIds.Ngu;
+        // Có nhà của mình rồi thì không ngủ nhờ nữa.
+        if (map.UsableAt(t) is { } building && data.CongTrinh[building.Loai] is var bed)
+        {
+            // Nhà của mình vào được trong thì ngủ ở giường bên trong.
+            if (!_isGuest && building.Chu == null && data.Interior(player.LangId, building.Loai) != null) yield return RuleIds.VaoNha;
+            else if (bed.Giuong != null || bed.ChoNgu || bed.NguNho && !hasHome()) yield return RuleIds.Ngu;
+        }
         if (map.Contains(t) && map.ResourceAt(t) is { } resource) yield return resource.Viec;
         if (ruins.CanDig(t)) yield return RuleIds.DonNen;
         if (fields.CanSow(t)) yield return RuleIds.Gieo;

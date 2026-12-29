@@ -79,6 +79,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckMachChuyen();
         CheckSoViec();
         CheckSinhTon();
+        CheckNhaMinh();
         Check(sources.BanDo.Count > 0, GameData.BanDoFolder, "", "Phải có ít nhất một bản đồ.");
         Check(data.BanDo.Values.Any(data.HasBed), GameData.BanDoFolder, "",
             "Phải có một bản đồ đặt sẵn công trình có cho_ngu, để ván mới bắt đầu ở đó.");
@@ -242,6 +243,34 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         }
         for (int i = 0; i < c.TamTrang?.Count; i++)
             foreach (string doing in c.TamTrang[i].Lam ?? []) OneOf(RuleIds.ScheduleActions, doing, file, $"tam_trang[{i}].lam", "việc trong lịch");
+    }
+
+    private void CheckNhaMinh()
+    {
+        if (data.CanBang.NhaMinh is not { } home) return;
+        const string file = GameData.CanBangFile;
+        Check(home.NguNho is > 0 and <= 1, file, "nha_minh.ngu_nho", "Phải lớn hơn 0 và không quá 1.");
+        Check(home.Bac.Count > 0, file, "nha_minh.bac", "Phải có ít nhất một bậc.");
+        for (int i = 0; i < home.Bac.Count; i++)
+        {
+            BacNha bac = home.Bac[i];
+            if (!Exists(data.CongTrinh, bac.CongTrinh, file, $"nha_minh.bac[{i}].cong_trinh", "công trình")) continue;
+            CongTrinh def = data.CongTrinh[bac.CongTrinh];
+            Check(def.ChoNgu, file, $"nha_minh.bac[{i}].cong_trinh", "Bậc nhà phải có cho_ngu.");
+            Check(def.KichThuoc == data.CongTrinh.GetValueOrDefault(home.Bac[0].CongTrinh)?.KichThuoc, file, $"nha_minh.bac[{i}].cong_trinh", "Mọi bậc phải cùng kích thước để lên bậc không vướng.");
+            Check(bac.Ngu is > 0 and <= 1 && bac.NguMua is null or > 0 and <= 1, file, $"nha_minh.bac[{i}].ngu", "Phải lớn hơn 0 và không quá 1.");
+        }
+        HashSet<string> rooms = [];
+        for (int i = 0; i < home.Gian.Count; i++)
+        {
+            GianNha room = home.Gian[i];
+            Check(IsNewRoom(room), file, $"nha_minh.gian[{i}].id", "Id gian bị trùng.");
+            Amounts(room.ChiPhi, file, $"nha_minh.gian[{i}].chi_phi");
+            Check(room.SoDem > 0, file, $"nha_minh.gian[{i}].so_dem", "Phải lớn hơn 0.");
+            Check(room.Sau == null || rooms.Contains(room.Sau), file, $"nha_minh.gian[{i}].sau", "Gian đi trước phải ghi trước gian này.");
+        }
+
+        bool IsNewRoom(GianNha room) => rooms.Add(room.Id);
     }
 
     private void CheckSinhTon()
@@ -500,7 +529,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CongTrinh c = s.Def;
         Check(c.KichThuoc is { Cols: > 0, Rows: > 0 }, s.File, "kich_thuoc", "Mỗi cạnh phải lớn hơn 0.");
         Check(c.Cua is not { } door || door >= 0 && door < c.KichThuoc.Cols, s.File, "cua", $"Phải từ 0 tới nhỏ hơn số cột ({c.KichThuoc.Cols}).");
-        Check(c.Cua != null || c is { Nguoi: null, ChoNgu: false, Nuoi: null, Kho: null, TuHop: false } && (c.DiQua || c.CotDiQua != null), s.File, "cua", "Chỉ công trình đi qua được, không phải nhà, kho, chuồng hay quán, mới không cần cửa.");
+        Check(c.Cua != null || c is { Nguoi: null, ChoNgu: false, NguNho: false, Nuoi: null, Kho: null, TuHop: false } && (c.DiQua || c.CotDiQua != null), s.File, "cua", "Chỉ công trình đi qua được, không phải nhà, kho, chuồng hay quán, mới không cần cửa.");
         Check(!c.DiQua || c is { ChoNgu: false, Nguoi: null, Nuoi: null, Kho: null }, s.File, "di_qua", "Nhà, kho và chuồng thì không đi qua được.");
         Check(c.CotDiQua is not { } gap || gap >= 0 && gap < c.KichThuoc.Cols && c is { DiQua: false, Cua: null }, s.File, "cot_di_qua", $"Phải từ 0 tới nhỏ hơn số cột ({c.KichThuoc.Cols}), và không đi cùng di_qua hay cua.");
         Check(c.SoDem >= 0, s.File, "so_dem", "Không được âm.");

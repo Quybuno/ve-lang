@@ -14,7 +14,7 @@ public sealed class GameState(
     int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, IReadOnlyList<string> congCu, NhanVat nhanVat, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
     IReadOnlyList<MucGiu> giuLai, IReadOnlyList<ThanThiet> thanThiet, IReadOnlyList<TrangThaiBanChoi>? banChoi = null,
     string? maLang = null, IReadOnlyList<string>? quaDaMo = null, IReadOnlyList<DaGopHoi>? gopHoi = null, IReadOnlyList<DaDanLoiNho>? loiNho = null,
-    IReadOnlyList<DaNgheChuyen>? chuyenDaNghe = null, DangKe? dangKe = null, IReadOnlyList<SoViec>? soViec = null)
+    IReadOnlyList<DaNgheChuyen>? chuyenDaNghe = null, DangKe? dangKe = null, IReadOnlyList<SoViec>? soViec = null, TrangThaiNha? nha = null)
 {
     internal readonly List<string> DoCuDaTraoList = [.. doCuDaTrao];
     internal readonly List<string> CongCuList = [.. congCu];
@@ -27,6 +27,9 @@ public sealed class GameState(
     internal readonly List<DaDanLoiNho> LoiNhoList = [.. loiNho ?? []];
     internal readonly List<DaNgheChuyen> ChuyenDaNgheList = [.. chuyenDaNghe ?? []];
     internal readonly List<SoViec> SoViecList = [.. soViec ?? []];
+
+    /// <summary>Các gian nhà mình và thứ đang dựng thêm. Null khi chưa dựng thêm gì.</summary>
+    public TrangThaiNha? Nha { get; internal set; } = nha;
 
     /// <summary>Đếm từ 1.</summary>
     public int Ngay { get; internal set; } = ngay;
@@ -90,7 +93,7 @@ public sealed class GameState(
 
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
     internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList, CongCuList, NhanVat,
-        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())], MaLang, QuaDaMoList, GopHoiList, LoiNhoList, ChuyenDaNgheList, DangKe, [.. SoViecList.Select(b => b.Copy())]);
+        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())], MaLang, QuaDaMoList, GopHoiList, LoiNhoList, ChuyenDaNgheList, DangKe, [.. SoViecList.Select(b => b.Copy())], Nha);
 }
 
 /// <summary>Người chơi là ai, chọn từ các danh sách trong <c>dang_nguoi.json</c>. Chỉ để nhìn và để gọi tên, không đổi luật chơi.</summary>
@@ -388,7 +391,8 @@ public sealed class TrangThaiCongTrinh(int id, string loai, Tile o, int demDaQua
     internal readonly OrderedDictionary<string, int>? TonKho = ton == null ? null : new(ton);
 
     public int Id { get; } = id;
-    public string Loai { get; } = loai;
+    /// <summary>Chỉ đổi khi nhà mình lên bậc.</summary>
+    public string Loai { get; internal set; } = loai;
     public Tile O { get; internal set; } = o;
     public int DemDaQua { get; internal set; } = demDaQua;
 
@@ -498,3 +502,7 @@ public sealed record ViecCho(int Dong, string Mon, int So, int Kho, TrangThaiVie
 public sealed record ChangGhe(int Dong, int So);
 
 public enum TrangThaiViec { DiLay, DangGanh }
+
+/// <param name="Gian">Các gian đã dựng xong, theo thứ tự dựng.</param>
+/// <param name="DangDung">Bậc nhà hoặc gian đang dựng, null khi không dựng gì.</param>
+public sealed record TrangThaiNha(IReadOnlyList<string> Gian, string? DangDung = null, int DemDaQua = 0);

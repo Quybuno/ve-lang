@@ -722,6 +722,7 @@ public partial class StandingView : Node2D
         {
             if (Pictures.IsJoined(picture)) Pictures.DrawColumn(this, picture, JoinsOf(c, def), FootOf(ground));
             else Pictures.DrawStanding(this, picture, FootOf(ground), new Color(1, 1, 1, alpha));
+            if (def.ChoNgu && c.Chu == null) DrawRooms(c, def, FootOf(ground), alpha);
             if (lit) DrawRect(DoorwayRect(def, c.O), new Color(Color("cua_so_sang"), alpha));
         }
         else
@@ -739,6 +740,14 @@ public partial class StandingView : Node2D
         else if (_pictures.IsFilled(front, new Rect2(frame.Position - Pictures.CornerOf(front, FootOf(ground)), frame.Size), FrameColor)) DrawStock(frame, def.Kho!, c.Ton);
         else DrawStockInside(ground, c.Ton);
         if (def.IsFinished(c.DemDaQua) && c == _sim.Region.CongTrinh.First(b => b.Ton != null)) DrawWantedBoard(ground);
+    }
+
+    /// <summary>Gian nào đã dựng thì thêm vào dáng nhà. Vẽ theo thứ tự trong dữ liệu, ngược lại, để hiên nằm trên cùng.</summary>
+    private void DrawRooms(TrangThaiCongTrinh c, CongTrinh def, Vector2 foot, float alpha)
+    {
+        if (_data.CanBang.NhaMinh is not { } home || _sim!.State.Nha is not { } nha || !def.IsFinished(c.DemDaQua)) return;
+        foreach (GianNha room in home.Gian.Reverse().OrderBy(g => g.Khach))
+            if (nha.Gian.Contains(room.Id) && _pictures.Find($"gian.{room.Id}") is { } extra) Pictures.DrawStanding(this, extra, foot, new Color(1, 1, 1, alpha));
     }
 
     /// <summary>Biển gỗ treo ngang mái kho đầu tiên, để đứng xa cũng biết cần gom gì. Đủ hàng rồi thì cất biển đi.</summary>

@@ -13,7 +13,7 @@
   "cong_trinh.nha_tranh": "Nhà tranh", "cong_trinh.kho_moc1": "Kho", "cong_trinh.chuong_ga": "Chuồng gà",
   "cong_trinh.nha_nguoi_choi": "Nhà mình", "mon.go": "Gỗ", "mon.rom": "Rơm", "mon.ngo": "Ngô", "mon.trung": "Trứng", "mon.ca_ro": "Cá rô", "cong_cu.gau": "Cái gàu", "cong_cu.can_cau": "Cần câu", "tin.cong_cu": "{ten} tặng {cong_cu}", "loi.TAY_BAN": "Tay đang bận", "viec.cau_ca": "Thả câu", "viec.cho_ca": "Chờ", "viec.giat_can": "Giật cần", "ban_choi_noi.cau_ca": "Suỵt", "mon.hat_ngo": "Hạt ngô",
   "dan_lang.chu_kha": "Chú Kha", "viec.nhat": "Nhặt", "viec.cat_kho": "Cất vào kho", "viec.cho_an": "Cho gà ăn",
-  "viec.ngu": "Đi ngủ", "viec.nau_an": "Nấu ăn", "loi.HET_SUC": "Mệt rồi", "loi.CHUA_DOI": "Còn no", "viec.lay_hang": "Lấy hàng", "viec.chat_cay": "Chặt cây", "viec.cat_co": "Cắt cỏ", "viec.gieo": "Gieo {mon}: {dem} đêm, được {ra}", "viec.tuoi": "Tưới",
+  "viec.ngu": "Đi ngủ", "viec.vao_nha": "Vào nhà", "viec.nau_an": "Nấu ăn", "loi.HET_SUC": "Mệt rồi", "loi.CHUA_DOI": "Còn no", "viec.lay_hang": "Lấy hàng", "viec.chat_cay": "Chặt cây", "viec.cat_co": "Cắt cỏ", "viec.gieo": "Gieo {mon}: {dem} đêm, được {ra}", "viec.tuoi": "Tưới",
   "viec.gat": "Gặt", "viec.phoi": "Phơi", "viec.xem_loi_nho": "Xem", "viec.noi_chuyen": "Trò chuyện với {ten}", "mo_ta.nha_tranh": "Đón một hộ", "cap_lang.xom_hoang": "Xóm hoang", "tin.len_cap": "Làng đã thành {ten}", "muc_tieu.len_cap": "Để thành {ten}, còn thiếu {thieu}", "muc_tieu.ho": "{so} hộ",
   "loi.KHO_KHONG_NHAN": "Kho không nhận {mon}", "loi.CON_UOT": "{mon} còn ướt", "loi.CHUA_DU_CAP": "Chờ làng thành {ten}", "viec.mua_ban": "Mua bán", "vat_nuoi.ga": "Gà", "tin.thuyen": "Thuyền ghé", "hud.xu": "{xu} xu", "hoi.mua_ban": "Thuyền buôn",
   "thuyen.thu_mua": "Bán {so} {mon}", "thuyen.con": "+{xu} xu, còn {con}", "thuyen.kho_het": "Kho hết, {xu} xu", "thuyen.ban": "Mua {so} {mon}", "thuyen.gia": "{xu} xu", "thuyen.ghi_chu": "Đang có {xu} xu.", "thuyen.ngay_toi": "Thuyền ghé lại ngày {ngay}.",
@@ -45,7 +45,7 @@
   
   "bang.tieu_de": "Cả xóm", "bang.hom_nay": "hôm nay {so} món", "bang.gia_tai": "{nha} công trình, {xu} xu", "bang.nghi": "đang nghỉ", "bang.dong": "Tab: Đóng    T: Nói chuyện", "ban_choi_noi.ban": "Bạn", "ban_choi_noi.kho_day": "Kho đầy rồi, dựng thêm gì đi!|Kho hết chỗ, tớ nghỉ tí nhé", "ban_choi_noi.nha_cua": "Nhà {ten}", "ban_choi_noi.dat_cua": "Đất {ten}", "tin.da_ghi": "Đã ghi",
   "xem.nha_nguoi_choi": "Nhà mình", "xem.kho_moc1": "Kho", "xem.chuong_ga": "Chuồng gà", "xem.luy_tre": "Lũy tre", "xem.song": "Sông", "xem.cay_da": "Cây đa",
-  "xem.dang_dung": "Đang dựng", "xem.cay_dang_lon": "Cây đang lớn", "xem.ben_do": "Thuyền ghé ngày {ngay}", "nguon.go": "Gỗ: chặt cây", "nguon.rom": "Rơm: cắt cỏ",
+  "xem.dang_dung": "Đang dựng", "xem.cay_dang_lon": "Cây đang lớn", "xem.gian_chua": "Gian này chưa dựng", "xem.ben_do": "Thuyền ghé ngày {ngay}", "nguon.go": "Gỗ: chặt cây", "nguon.rom": "Rơm: cắt cỏ",
   "nut.tang": "Tặng {mon}", "tin.than_hon": "{ten} quý bạn hơn", "hoi.than_thiet": "{ten} {muc}/{het}", "viec.vuot_ve": "Vuốt ve {ten}", "hoi.dat_ten": "Đặt tên?", "nut.de_sau": "Để sau", "tin.dat_ten": "Tên là {ten}", "ten_goi.ga": "Mơ|Mận",
   "chieu_lai.nhan": "{ten}: {viec} x{lan}",
   "xem.dang_lam_xuong": "Sáng mai có hàng", "viec.che_bien": "Làm việc ở xưởng", "viec.bon_phan": "Bón phân", "loi.THIEU_NGUYEN_LIEU": "Kho chưa đủ {mon}",
