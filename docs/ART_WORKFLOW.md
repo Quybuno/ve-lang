@@ -26,7 +26,7 @@ Chủ dự án đã chốt: Claude Code làm engine; đồ họa, bố cục và
 5. **Soát.** Chạy `dotnet test tests/VeLang.Tests --filter ArtTests`, rồi xem hình trong game cạnh các hình đã duyệt.
 6. **Duyệt.** Chủ dự án xem ảnh chụp trong game. Được thì gộp vào `dev`.
 
-Bố cục bản đồ đi tương tự: Antigravity giao ảnh và danh sách tọa độ ô theo mục 3 của `ART_UI_SPEC.md`, Claude Code nhập vào `game/data/ban_do/` và chạy kiểm thử. Bố cục màn hình ghi khung `(x, y) rộng × cao` như mục 6 của tệp đó, Claude Code dựng bằng mã.
+Bố cục bản đồ đi tương tự: Antigravity giao ảnh và danh sách tọa độ ô theo mục 3 của `ART_UI_SPEC.md`, Claude Code nhập vào `tools/ban_do/lang_goc/` rồi chạy `node tools/ban_do/rong.js` và chạy kiểm thử. Bố cục màn hình ghi khung `(x, y) rộng × cao` như mục 6 của tệp đó, Claude Code dựng bằng mã.
 
 ## 3. Nét chuẩn
 

@@ -75,6 +75,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 
 | M5-T5. Hình hai đợt đầu | Xong 28/12/2026 | Antigravity vẽ chín hình bằng mã `tools/hinh/doi_cong.js` theo `art_src/de_bai/mua_gat_doi_cong.md`, tốn 3 lượt SpriteAI. Claude vẽ lại sào lùa vịt (buộc túm lá cọ, trước đó giống rìu) và xếp ruộng rút nước thành bộ ghép giữ nguyên bờ |
 | M5-T10. Sổ việc làng | Mã đã xong 29/12/2026, chờ chủ dự án thử | `QuestSystem` đọc sự kiện của lõi rồi tự ghi việc nào xong; dữ liệu ở `nhiem_vu.json`, `viec_ngay.json`, `viec_chung.json`; màn `QuestPanel` phím J, mũi tên `GuideArrow` (`QuestTests`). Lời đồn là việc có khóa `don`, sổ chỉ ghi câu nói. Bản lưu lên phiên bản 15; bản cũ nạp được, bỏ qua phần dạy chơi. Món của việc chung là công trình có `so_dem` 0, không nằm trong `dung_duoc`. Đã chạy game thật trên Linux, chưa xem trên Windows |
 | M6-T1 tới T4. Đói, sức, bữa ăn (bước 1) | Đã vào `dev` 29/12/2026, chờ chủ dự án thử | `SurvivalSystem`, sáu món trong `mon_an.json`, bếp lửa cạnh nhà mình, phím F ăn thứ đang ôm, bà Tơ mời một bát mỗi ngày; bát cơm và thanh sức không có số; hình vẽ bằng `tools/hinh/kiem_bua.js`. Bản lưu lên phiên bản 16. Cân lại: món no gấp đôi bản đầu và không tốn củi; người chơi máy vẫn dựng đình sau khoảng một tuần muộn hơn (`SurvivalTests`, `YearPlaythroughTests`). Đã chạy game thật trên Linux, chưa mở trên Windows |
+| M6-T5. Một làng chung (bước 2) | Đã vào `dev` 29/12/2026, chờ chủ dự án thử | Gộp hai bản, bản lưu 17 (bản lưu cũ không chuyển sang); `NeighbourSystem`, phím T, lời thoại riêng, bảng cả xóm. Máy chơi trên bản đồ rộng mà không nhờ ai thì mở cổng làng khoảng ngày 17 |
 
 ## Hình tạm
 
@@ -125,16 +126,10 @@ Xuất bản Windows vào `xuat/VeLang` (thư mục không đưa lên GitHub). C
 godot --headless --path game --export-release Windows
 ```
 
-Bản cùng chơi thử có 20 người chơi máy, lưu ở tệp riêng `cung_choi.json`. Chạy thẳng từ Godot thì thêm `-- --cung-choi`, xuất ra Windows thì dùng khuôn riêng:
-
-```bash
-godot --headless --path game --export-release "Windows cung choi"
-```
-
 ## Làm tiếp từ đâu
 
 - Thêm một việc vào sổ: một dòng trong `nhiem_vu.json` hoặc `viec_ngay.json`, chữ ở `nhiem_vu.<id>` hoặc `viec_ngay.<id>` và `viec_ngay.<id>.noi`, thiếu chữ thì game báo khi nạp. Loại đích xem `RuleIds.CountedGoals` và `VillageGoals`. Màn mới, nội dung mới thì soát theo bảng "Khoảng trống thông tin" ở mục 2 của `GDD.md`.
-- Người chơi máy chỉ có trong bản cùng chơi thử, không phải dân làng và không thuộc nội dung game trong `GDD.md`. Bản này dùng bản đồ riêng ở `game/data_cung_choi`, đè lên `game/data`. Đừng sửa tay bản đồ đó: sửa bản đồ chơi một mình hoặc bản vẽ `tools/ban_do/quy_hoach.js` rồi chạy `node tools/ban_do/rong.js`, nó nới rộng làng, chia mảnh đất và ghi `dat`, `dat_lang` vào `data/ban_choi.json`. Đổi bản đồ thì bản lưu cũ của bản này được cất riêng và mở ván mới. Chỉnh họ ở `data/ban_choi.json`: ai có `dat` là người tự lập, không có là người giúp làng; `chua_lai` là phần cây cỏ trong làng để lại cho người chơi, `giu_kho` và `du_tru` là mức hàng người giúp làng giữ trong kho, `du_tru_rieng` là phần hàng để bán của người tự lập, `giay_lam` là mỗi việc mất mấy giây, `cong_moi_nac` là số nhát búa để nhà cao thêm một nấc, `nho` là các việc người chơi nhờ được, `thich` là việc mỗi người hay chọn. Nhật ký nằm ở `user://nhat_ky`, F8 mở thư mục, F9 chụp chỗ lỗi.
+- Từ 29/12/2026 chỉ còn một bản, luôn có tám người hàng xóm là người chơi máy (`MILESTONE_6_PLAN.md` mục 3). Bản đồ game chạy ở `game/data/ban_do` được sinh từ `tools/ban_do/lang_goc` bằng `node tools/ban_do/rong.js`, đừng sửa tay. Chỉnh họ ở `data/ban_choi.json`: `so_nguoi` là số người về, `quen` là điểm quen và giờ giúp, mỗi người có `can_quen`, `cho_no`, `ranh`, `khong_nhan`, `qua`, `thich_dong`. Lời thoại ở khóa `hang_xom.*`. Nhật ký nằm ở `user://nhat_ky`, F8 mở thư mục, F9 chụp chỗ lỗi.
 - Muốn xem một ván của máy chơi thử: đặt biến môi trường `GHI_VAN` là một thư mục rồi chạy `PersonaTests`, sau đó mở game với `-- --chieu-lai=<tệp> --nhanh=20`. Chiếu lại không đụng tới bản lưu.
 - Phím E ở chỗ không có việc gì thì game nói một câu, chữ ở khóa `xem.*`. Thêm loại vật mới thì thêm câu cho nó. Bảng dựng nhà ghi món thiếu kiếm ở đâu, chữ ở khóa `nguon.*`.
 - Mốc 1 và Mốc 2 đã vào `main` ngày 26/12/2026, chờ chủ dự án nghiệm thu. Bản Windows xuất từ `2f060f9` trên Linux; đã chạy bản xuất trên Linux, chưa mở `VeLang.exe` của lần này trên Windows. Cổng sang Mốc 2 còn chờ người chơi thử 20 phút, cách ghi lại ở T10 của kế hoạch.

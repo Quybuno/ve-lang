@@ -126,7 +126,7 @@ Bước này trả lời: **có nhớ được tên ba người bot không**. M�
 
 - Mỗi mã từ chối có một kiểm thử; nhờ được, giúp đúng ba giờ rồi về; hàng riêng và hàng làng không lẫn; bảo toàn hàng, tất định, lưu rồi nạp vẫn đúng.
 - Người chơi không nhờ ai thì bot không thêm món nào vào kho làng trong bảy ngày.
-- Trong ngày đầu, một người chơi đứng ở sân kho gặp ít nhất ba người bot khác nhau.
+- Trong ngày đầu, một người chơi ngồi ở chỗ nghỉ dưới gốc đa gặp ít nhất ba người bot khác nhau.
 - Máy chơi mười bốn ngày trên bản đồ rộng vẫn có việc mới mỗi ngày.
 - Mở game thật: gặp, chào, nhờ, bị từ chối, tặng quà, xem bảng, sang thăm làng bạn.
 
@@ -142,9 +142,9 @@ Luật chi tiết viết vào đây ngay trước khi làm từng bước.
 - [x] **M6-T2.** Bếp lửa, sáu món, bà Tơ mời, rau dại ở Bãi sông, việc đầu tiên "nấu một bữa".
 - [x] **M6-T3.** Màn hình, hình, tiếng, chữ.
 - [x] **M6-T4.** Đo lại nhịp, đóng bản chơi bước 1.
-- [ ] **M6-T5a.** Gộp hai bản: bản đồ, dữ liệu, ô lưu, khuôn xuất bản, sang thăm.
-- [ ] **M6-T5b.** Lõi: tám người có đất, độ quen, trí nhớ, nhờ và từ chối, xin; bản lưu 17; kiểm thử.
-- [ ] **M6-T5c.** Màn hình: phím T, lời thoại riêng, bảng cả xóm, tên ẩn khi chưa quen.
-- [ ] **M6-T5d.** Đo nhịp, đóng bản chơi bước 2.
+- [x] **M6-T5a.** Gộp hai bản: bản đồ, dữ liệu, ô lưu, khuôn xuất bản, sang thăm.
+- [x] **M6-T5b.** Lõi: tám người có đất, độ quen, trí nhớ, nhờ và từ chối, xin; bản lưu 17; kiểm thử.
+- [x] **M6-T5c.** Màn hình: phím T, lời thoại riêng, bảng cả xóm, tên ẩn khi chưa quen.
+- [x] **M6-T5d.** Đo nhịp, đóng bản chơi bước 2.
 - [ ] **M6-T6.** Bước 3: nhà mình.
 - [ ] **M6-T7.** Bước 4: săn và hái ở Đồi tre.
