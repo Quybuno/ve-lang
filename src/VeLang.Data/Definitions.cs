@@ -245,6 +245,7 @@ public sealed record CapLang(string Id, int HoMoi, IReadOnlyDictionary<string, i
 /// <param name="DiQua">Người đi được lên nền, như sân phơi.</param>
 /// <param name="CotDiQua">Cột đi xuyên qua được, đếm từ 0, hai bên vẫn chặn, như lòng cổng.</param>
 /// <param name="TrenDuong">Đặt được cả lên đường đi, như cổng làng.</param>
+/// <param name="Sang">Có đèn, tối thì soi sáng một vùng nhỏ. Chỉ phần hình dùng.</param>
 /// <param name="Phoi">Món còn ướt trải lên đây, qua một ngày nắng thì thành món gì.</param>
 /// <param name="MoiSang">Theo mùa: sáng nào ở cửa cũng có sẵn các món này, như sen dưới ao.</param>
 /// <param name="ThaTrenNen">Con vật đã ăn thì chơi ngay trên nền, như vịt dưới ao.</param>
@@ -272,6 +273,7 @@ public sealed record CongTrinh(
     IReadOnlyDictionary<string, string>? Phoi = null,
     Nuoc? Nuoc = null,
     bool TuHop = false,
+    bool Sang = false,
     CheBien? CheBien = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>>? MoiSang = null,
     bool ThaTrenNen = false,

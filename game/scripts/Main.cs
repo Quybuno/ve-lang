@@ -48,6 +48,7 @@ public partial class Main : Node2D
     private CompanionFeed? _feed;
     private CompanionBoard? _board;
     private MiniMap _miniMap = null!;
+    private QuestPanel _quests = null!;
     private readonly Pictures _pictures = new();
     private VillagerTalk _chat = null!;
     private CompanionLog? _log;
@@ -139,6 +140,12 @@ public partial class Main : Node2D
         _hud.AddChild(_miniMap);
         _hud.MoveChild(_miniMap, 0);   // dưới mọi bảng khác
         _miniMap.Setup(data, _display, _sim);
+        GuideArrow arrow = new();
+        GetNode("Sky").AddChild(arrow);
+        arrow.Setup(_sim, _standing, () => !Paused);
+        _quests = new QuestPanel();
+        _hud.AddChild(_quests);
+        _quests.Setup(_data, _display, icons, _sim, Execute);
         _look = new LookPanel();
         _hud.AddChild(_look);
         _look.Setup(data, _display, _pictures);
@@ -278,7 +285,7 @@ public partial class Main : Node2D
     }
 
     /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
-    private bool Paused => _hud.Asking || _build.Active || _choice.Visible || _volume.Visible || _look.Visible || _files.Asking;
+    private bool Paused => _hud.Asking || _build.Active || _choice.Visible || _volume.Visible || _look.Visible || _quests.Visible || _files.Asking;
 
     public override void _Process(double delta)
     {
@@ -343,6 +350,10 @@ public partial class Main : Node2D
             case >= Key.Key1 and <= Key.Key9 when !_build.Active: _bag.PickSlot((int)(key.PhysicalKeycode - Key.Key1)); break;
             case Key.Tab when _board != null && !_build.Active: _board.Toggle(); break;
             case Key.M when _miniMap.Visible: _miniMap.Toggle(); break;
+            case Key.J when !_build.Active && _sim.Quests != null:
+                _sound.Play(SoundData.MoBang);
+                _quests.Open();
+                break;
             case Key.T when _board != null && !_build.Active: AskHelpers(); break;
             case Key.F9 when _log != null:
                 _log.Mark(GetViewport());
@@ -480,6 +491,7 @@ public partial class Main : Node2D
         if (events.OfType<MealPlanned>().FirstOrDefault() is { } meal) _hud.ShowNews(_display.Chu[meal.Tonight ? "tin.com_toi_nay" : "tin.com_toi_mai"]);
         if (morning && _sim.State.Vung.Any(v => v.VuGat?.NgayCom == _sim.State.Ngay)) _hud.ShowNews(_display.Chu["tin.com_toi_nay"]);
         foreach (StoryHeard story in events.OfType<StoryHeard>().Where(s => s.Last)) _hud.ShowNews(_display.Text("tin.nghe_xong_mach", ("mach", _display.Chu[$"mach.{story.ThreadId}"])));
+        TellQuests(events);
         if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
         if (events.OfType<StoryCompleted>().Any()) TellEnding();
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
@@ -508,6 +520,26 @@ public partial class Main : Node2D
             _miniMap.OnGroundChanged();
         }
         _hud.OnChanged();
+    }
+
+    /// <summary>Tin của sổ việc. Xong nhiều việc cùng lúc thì gộp một tin, để không phải chờ đọc cả hàng dài.</summary>
+    private void TellQuests(IReadOnlyList<IGameEvent> events)
+    {
+        List<(string Name, IReadOnlyDictionary<string, int>? Goods)> done =
+        [
+            .. events.OfType<QuestDone>().Select(q => (_display.Chu[$"nhiem_vu.{q.QuestId}"], _data.NhiemVu[q.QuestId].Thuong)),
+            .. events.OfType<DailyTaskDone>().Select(t => (_display.Chu[$"viec_ngay.{t.TaskId}"], _data.ViecNgay[t.TaskId].Thuong)),
+        ];
+        if (done.Count > 0)
+        {
+            string names = string.Join(", ", done.Select((d, i) => i == 0 ? d.Name : d.Name.ToLowerInvariant()));
+            Dictionary<string, int> goods = done.SelectMany(d => d.Goods ?? new Dictionary<string, int>()).GroupBy(g => g.Key).ToDictionary(g => g.Key, g => g.Sum(x => x.Value));
+            _hud.ShowNews(goods.Count == 0 ? _display.Text("tin.xong_viec", ("viec", names)) : _display.Text("tin.xong_viec_thuong", ("viec", names), ("mon", _display.Goods(goods))));
+        }
+        if (events.Any(e => e is FirstStepsDone)) _hud.ShowNews(_display.Chu["tin.xong_dau_tien"]);
+        foreach (ProjectOpened opened in events.OfType<ProjectOpened>()) _hud.ShowNews(_display.Text("tin.mo_viec_chung", ("viec", _display.Chu[$"viec_chung.{opened.ProjectId}"].ToLowerInvariant())));
+        foreach (ProjectFunded funded in events.OfType<ProjectFunded>()) _hud.ShowNews(_display.Text("tin.gop_du", ("ten", _display.Chu[$"cong_trinh.{funded.ProjectId}"].ToLowerInvariant())));
+        foreach (ProjectBuilt built in events.OfType<ProjectBuilt>()) _hud.ShowNews(_display.Text("tin.da_dat", ("ten", _display.Chu[$"cong_trinh.{built.ProjectId}"])));
     }
 
     /// <summary>Mức nào có thay đổi thì nói rõ thay đổi đó, để người chơi biết mà chờ.</summary>

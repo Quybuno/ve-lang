@@ -12,8 +12,9 @@ public sealed record TaskNow(ViecNgay Def, int Count, bool IsDone);
 /// <summary>Một việc chung.</summary>
 /// <param name="PartsHeard">Đã nghe mấy kỳ của mạch chuyện mở ra nó.</param>
 /// <param name="Missing">Còn phải góp gì, theo thứ tự trong dữ liệu. Rỗng là đã đủ.</param>
+/// <param name="Offers">Bấm góp một lần thì mỗi thứ góp được bao nhiêu; thứ nào chưa góp được thì không có.</param>
 /// <param name="IsBuilt">Món đồ đã đứng trong làng.</param>
-public sealed record ProjectNow(ViecChung Def, int PartsHeard, bool IsOpen, IReadOnlyDictionary<string, int> Missing, bool IsBuilt);
+public sealed record ProjectNow(ViecChung Def, int PartsHeard, bool IsOpen, IReadOnlyDictionary<string, int> Missing, IReadOnlyDictionary<string, int> Offers, bool IsBuilt);
 
 /// <summary>Sổ việc lúc này.</summary>
 /// <param name="First">Các việc đầu tiên. Rỗng khi đã xong hết.</param>
@@ -61,7 +62,7 @@ internal sealed class QuestSystem(
         IsLearning(book) ? [.. FirstSteps.Select(q => Now(book, q))] : [],
         IsLearning(book) ? [] : [.. data.NhiemVu.Values.Where(q => q.Chuong == levels.LevelOf(Village) || IsOpen(q) && !book.XongList.Contains(q.Id)).Select(q => Now(book, q))],
         [.. TodaysTasks(book).Select(t => new TaskNow(data.ViecNgay[t.Id], t.Xong ? data.ViecNgay[t.Id].Dich.So : Math.Min(CountOf(data.ViecNgay[t.Id].Dich) - t.Goc, data.ViecNgay[t.Id].Dich.So), t.Xong))],
-        [.. data.ViecChung.Values.Select(p => new ProjectNow(p, PartsHeard(p), IsOpen(p), Missing(book, p), IsBuilt(p)))]);
+        [.. data.ViecChung.Values.Select(p => new ProjectNow(p, PartsHeard(p), IsOpen(p), Missing(book, p), Offers(book, p), IsBuilt(p)))]);
 
     /// <summary>
     /// Chỗ cần tới cho việc đầu tiên đang làm, ở vùng này. Null khi hết việc đầu tiên, khi việc ấy không ở một chỗ nào, hoặc chỗ ấy ở
@@ -137,6 +138,9 @@ internal sealed class QuestSystem(
     /// <summary>Một lần bấm góp được bao nhiêu: phần dư của kho, sau khi chừa mức để dành.</summary>
     private int Offer(SoViec book, ViecChung project, string item) => Math.Min(Missing(book, project).GetValueOrDefault(item),
         item == RuleIds.Xu ? Math.Min(game.Xu, data.CanBang.SoViec!.LoXu) : findHome().Home.Stock.Spare(item));
+
+    private OrderedDictionary<string, int> Offers(SoViec book, ViecChung project) => new((IsOpen(project) ? Missing(book, project) : []).Keys
+        .Select(item => KeyValuePair.Create(item, Offer(book, project, item))).Where(offer => offer.Value > 0));
 
     private static OrderedDictionary<string, int> Missing(SoViec book, ViecChung project) => new(project.Can
         .Select(c => KeyValuePair.Create(c.Key, c.Value - (book.GopList.Find(g => g.Viec == project.Id && g.Mon == c.Key)?.So ?? 0))).Where(m => m.Value > 0));

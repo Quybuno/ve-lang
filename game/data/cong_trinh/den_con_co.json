@@ -6,5 +6,6 @@
   "chi_phi": {},
   "so_dem": 0,
   "cap_lang": 1,
-  "hinh": ["xong"]
+  "hinh": ["xong"],
+  "sang": true
 }

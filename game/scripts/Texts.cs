@@ -50,6 +50,17 @@ public static class Texts
         data.ThoiTiet.DayOfSeason(day) is var date && data.ThoiTiet.SeasonOf(day) is var season && season == sim.Season ? $"{date}"
         : display.Text("ngay.mua_sau", ("ngay", date), ("mua", display.Chu[$"mua.{season}"].ToLowerInvariant()));
 
+    /// <summary>Như <see cref="Goods"/>, và có thể có cả tiền, ví dụ "50 xu, 20 gỗ".</summary>
+    public static string GoodsOrMoney(this DisplayData display, IReadOnlyDictionary<string, int> goods) =>
+        string.Join(", ", goods.Select(g => g.Key == RuleIds.Xu ? display.Text("so.xu", ("xu", g.Value)) : $"{g.Value} {display.Item(g.Key)}"));
+
+    /// <summary>Đếm tới mấy thì xong, để hiện "4/6". Ngủ qua đêm thì số ngày không phải thứ để đếm.</summary>
+    public static int Steps(this Dich goal) => goal.Loai == RuleIds.QuaNgay ? 1 : goal.So;
+
+    /// <summary>Tên một việc và đã được mấy phần, ví dụ "Gieo ngô, 4 trên 6". Việc chỉ làm một lần thì chỉ có tên.</summary>
+    public static string Progress(this DisplayData display, string key, int count, int all) =>
+        all == 1 ? display.Chu[key] : display.Text("so.duoc_may", ("viec", display.Chu[key]), ("so", count), ("tong", all));
+
     /// <summary>Ví dụ "60 gỗ, 40 rơm".</summary>
     public static string Goods(this DisplayData display, IReadOnlyDictionary<string, int> goods) =>
         string.Join(", ", goods.Select(g => $"{g.Value} {display.Item(g.Key)}"));

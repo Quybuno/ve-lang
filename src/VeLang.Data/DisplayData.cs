@@ -91,7 +91,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.MachChuyen.Count == 0 ? [] : (string[])["mach.moi", "mach.cho", "tin.nghe_xong_mach"],
             .. data.LoiNho.Keys.SelectMany(id => (string[])[$"loi_nho.{id}", $"giup_xong.{id}"]),
             .. data.CanBang.SoViec == null ? [] : (string[])["so.tieu_de", "so.dau_tien", "so.hom_nay", "so.cua_lang", "so.viec_chung", "so.loi_nho", "so.mai_co", "so.chua_co_viec_chung", "so.khoa", "so.con_thieu", "so.gop",
-                "so.gop_du", "so.dong", "so.thuong", "so.than", "so.xong_het", "so.phim", "so.con_viec", "so.xu", "so.ghi_chu", "tin.xong_viec", "tin.xong_viec_thuong", "tin.xong_dau_tien", "tin.mo_viec_chung", "tin.gop_du", "tin.da_dat"],
+                "so.gop_du", "so.dong", "so.thuong", "so.than", "so.xong_het", "so.phim", "so.con_viec", "so.mo", "so.duoc_may", "so.da_xong", "so.xu", "so.ghi_chu", "tin.xong_viec", "tin.xong_viec_thuong", "tin.xong_dau_tien", "tin.mo_viec_chung", "tin.gop_du", "tin.da_dat"],
             .. data.NhiemVu.Keys.Select(id => $"nhiem_vu.{id}"), .. data.NhiemVu.Values.Where(q => q.Chuong == 0).Select(q => $"nhiem_vu.{q.Id}.cach"),
             .. data.ViecNgay.Keys.SelectMany(id => (string[])[$"viec_ngay.{id}", $"viec_ngay.{id}.noi"]),
             .. data.ViecChung.Keys.SelectMany(id => (string[])[$"viec_chung.{id}", $"mo_ta.{id}"]),

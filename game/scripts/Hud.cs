@@ -171,6 +171,18 @@ public partial class Hud : CanvasLayer
     private string GoalText()
     {
         if (_sim!.Visiting is { } visit) return _display.Text("tham.dang_tham", ("ten", visit.Host.Ten));
+        if (_sim.Quests is { Next: { } step })
+            return $"{_display.Progress($"nhiem_vu.{step.Def.Id}", step.Count, step.Def.Dich.Steps())}\n{_display.Chu[$"nhiem_vu.{step.Def.Id}.cach"]}";
+        string goal = BigGoalText();
+        if (_sim.Quests is not { } book) return goal;
+        int left = book.Today.Count(t => !t.IsDone);
+        string reminder = left > 0 ? _display.Text("so.con_viec", ("so", left)) : _display.Chu["so.mo"];
+        return goal == "" ? reminder : $"{goal}\n{reminder}";
+    }
+
+    /// <summary>Căn nhà đầu tiên, rồi tới cấp kế tiếp của làng.</summary>
+    private string BigGoalText()
+    {
         string? house = _data.CanBang.DungDuoc.FirstOrDefault(id => _data.CongTrinh[id].Nguoi != null);
         return house == null ? "" : BuildGoalText(house) ?? LevelGoalText();
     }
