@@ -150,6 +150,8 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
         {
             // Trong lúc đi có người vừa đặt móng, hoặc cây vừa mọc lại: tìm đường khác.
             if (version != _sim.Map.Version) (left, version) = (Paths.DistancesFrom(goal, t => t == goal || IsPassable(t)), _sim.Map.Version);
+            // Người khác vừa dựng nhà đè lên ô đích thì thôi, không đứng bước mãi vào tường.
+            if (!_sim.Map.IsWalkable(goal) && !_data.BanDo[Here.BanDo].LoiDi.Any(way => way.O == goal)) return false;
             if (!left.TryGetValue(Standing, out int distance)) return false;
             WalkTo(Paths.Neighbors(Standing).First(n => left.TryGetValue(n, out int d) && d < distance));
             for (int i = 0; i < (detour - 1) * _data.CanBang.BuocMoiGiay / _data.CanBang.NguoiChoi.TocDo; i++) Step(default);

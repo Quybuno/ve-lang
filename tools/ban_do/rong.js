@@ -141,7 +141,7 @@ const wide = {
   loi_di: village.loi_di.map(way => ({ ...way, o: shift(way.o) })), diem_nghi: shift(village.diem_nghi),
   cho_nghi: Object.fromEntries(Object.entries(village.cho_nghi).map(([who, t]) => [who, shift(t)])),
   dau: village.dau.map(d => ({ ...d, o: shift(d.o) })),
-  nen_hoang: village.nen_hoang.map(n => ({ ...n, o: shift(n.o) })), cong_trinh: village.cong_trinh.map(c => ({ ...c, o: shift(c.o) })),
+  nen_hoang: village.nen_hoang.map(n => ({ ...n, o: shift(n.o) })), cong_trinh: village.cong_trinh.map(c => ({ ...c, o: shift(c.o), ...(c.ton?.rom ? { ton: Object.fromEntries(Object.entries(c.ton).filter(([mon]) => mon !== "rom")) } : {}) })),   // làng chung đã có người gom rơm, thêm nữa thì kho đầy sớm
   nen: map.map(row => row.join('')),
 };
 write(path.join(target, 'lang_cu.json'), wide);
