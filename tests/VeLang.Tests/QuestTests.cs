@@ -204,7 +204,7 @@ public class QuestTests
         Assert.True(sim.Quests!.Projects.Single(p => p.Def.Id == Lamp).IsOpen);
 
         Assert.Equal(Result.OK, sim.Execute(new Contribute(Lamp, "go")));
-        Assert.Equal(30, sim.InStock("go"));
+        Assert.Equal(50 - project.Can["go"], sim.InStock("go"));
         Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new Contribute(Lamp, "go")));   // đủ gỗ rồi
         Assert.Equal(Result.OK, sim.Execute(new Contribute(Lamp, RuleIds.Xu)));
         Assert.Equal(100 - Data.CanBang.SoViec!.LoXu, sim.State.Xu);

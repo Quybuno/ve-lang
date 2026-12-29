@@ -26,7 +26,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     : RobotPlayer(data, style.Detour, withCompanions)
 {
     private const string Corn = "ngo", CornSeed = "hat_ngo", CornSeason = "xuan";
-    private const int CornForAnimals = 20, KeepForBuildings = 2;
+    private const int CornForAnimals = 20, KeepForBuildings = 2, AFewGoods = 20;
 
     /// <summary>Câu được chừng này con là nghỉ. Cá không bao giờ hết, câu tới tối thì ngày nào cũng dài như nhau và không đo được gì.</summary>
     private const int FishPerDay = 10;
@@ -182,12 +182,14 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         foreach (string id in _sim.Quests!.Projects.Where(p => p.IsOpen).Select(p => p.Def.Id).ToArray())
         {
             Read();
-            while (_sim.Quests.Projects.Single(p => p.Def.Id == id).Offers.Where(offer => LeftOver(offer.Key) >= offer.Value).Select(offer => offer.Key).FirstOrDefault() is { } item)
+            while (_sim.Quests.Projects.Single(p => p.Def.Id == id) is var project
+                && project.Offers.FirstOrDefault(offer => LeftOver(offer.Key, project.Missing[offer.Key]) >= offer.Value) is { Key: { } item })
                 if (_sim.Execute(new Contribute(id, item)) != Result.OK) break;
         }
 
-        int LeftOver(string item) => item == RuleIds.Xu ? _sim.State.Xu - SavingsForBuildings()
-            : _sim.InStock(item) - _toBuild.Take(KeepForBuildings).Sum(building => _data.CongTrinh[building].ChiPhi.GetValueOrDefault(item));
+        // Còn thiếu chút ít thì góp luôn, không ai để dành từng khúc gỗ mà bỏ dở cái đèn.
+        int LeftOver(string item, int missing) => item == RuleIds.Xu ? _sim.State.Xu - SavingsForBuildings()
+            : _sim.InStock(item) - (missing <= AFewGoods ? 0 : _toBuild.Take(KeepForBuildings).Sum(building => _data.CongTrinh[building].ChiPhi.GetValueOrDefault(item)));
     }
 
     /// <summary>Chỉ góp cho hội phần dư, sau khi để dành cho các công trình sắp dựng.</summary>
