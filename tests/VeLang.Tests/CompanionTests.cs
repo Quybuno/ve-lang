@@ -235,7 +235,7 @@ public class CompanionTests
         Assert.All(sim.State.CongTrinh.Where(c => c.Chu != null), c =>
             Assert.All(Real.CongTrinh[c.Loai].FootprintAt(c.O), t => Assert.True(Real.BanChoi.PlotOf(c.Chu!)!.Khu.Contains(t))));
         Assert.Equal(Simulation.NewGame(Real).State.CongTrinh.Count, sim.State.CongTrinh.Count(c => c.Chu == null));
-        Assert.True(sim.InStock("go") >= 60 && sim.InStock("rom") >= 40, "Nửa ngày thì năm người giúp phải gom đủ hàng cho căn nhà đầu tiên.");
+        Assert.True(sim.InStock("go") >= 60 && sim.InStock("rom") >= 40, $"Nửa ngày thì năm người giúp phải gom đủ hàng cho căn nhà đầu tiên, mới có {sim.InStock("go")} gỗ, {sim.InStock("rom")} rơm.");
         Assert.All(sim.State.BanChoiList.Where(b => Helpers.Contains(b.Id)), b => Assert.Null(b.Nha));
     }
 
@@ -306,7 +306,8 @@ public class CompanionTests
     public void A_week_together_still_leaves_something_to_play_for()
     {
         AutoPlayer player = new(Real, PlaythroughTests.Newcomer, BuildOrder, withCompanions: true);
-        List<PlayedDay> days = player.Play(8);
+        // Ngày 4, 7, 10 có thuyền. Lỡ mua gạch một chuyến thì chuyến sau vẫn kịp, nên chờ hết ngày 11.
+        List<PlayedDay> days = player.Play(11);
         string report = PlaythroughTests.Report(days);
         StateCheck.Run(Real, player.Sim.State);
         Assert.True(player.Problems.Count == 0, string.Join("\n", player.Problems));

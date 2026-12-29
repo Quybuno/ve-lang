@@ -1,7 +1,7 @@
-// Dáng đi ngang: từ hình đứng nghiêng của một người, dựng tám hình đi có gập gối, tay vung ngược chân, người nhún, đầu trễ một nhịp.
-// Mỗi người một tệp <tên>.di.png: tám cột là một vòng đi (hai bước chân), hàng trên quay trái, hàng dưới quay phải. Tệp <tên>.png giữ nguyên.
+// Dáng đi: từ hình đứng của một người, dựng tám hình đi có gập gối, tay vung ngược chân, người nhún. Tệp này lo dáng đi ngang (đầu trễ một nhịp), dang_di_doc.js lo đi xuống và đi lên.
+// Mỗi người một tệp <tên>.di.png: tám cột là một vòng đi (hai bước chân), bốn hàng xuống, lên, trái, phải như tệp <tên>.png. Tệp <tên>.png giữ nguyên.
 // Chạy: node tools/hinh/dang_di.js, sau các tệp vẽ người (moc3, moc4, cap3, cap5), rồi mở Godot để nhập hình. Đổi áo quần hay mặt mũi ai thì chạy lại.
-const P = require('./png.js'), M = require('./mau.js'), path = require('path'), fs = require('fs'), O = M.vien[0];
+const P = require('./png.js'), M = require('./mau.js'), upright = require('./dang_di_doc.js'), path = require('path'), fs = require('fs'), O = M.vien[0];
 const ART = path.join(__dirname, '../../game/art'), art = n => P.load(path.join(ART, n + '.png'));
 const FW = 24, FH = 32, STEPS = 8;
 
@@ -97,7 +97,8 @@ const PEOPLE = {
 };
 for (const f of fs.readdirSync(ART)) if (/^nguoi_choi\..*\.png$/.test(f) && !f.endsWith('.di.png')) PEOPLE[f.slice(0, -4)] = f.includes('xoa_dai') ? { ...PLAYER, above: HAIR } : PLAYER;
 for (const [name, build] of Object.entries(PEOPLE)) {
-  const p = art(name), s = new P(FW * STEPS, FH * 2), pick = (row, col) => { const c = p.crop(col * FW, row * FH, FW, FH); return row === 2 ? c.flip() : c; };
-  for (const row of [2, 3]) side(pick(row, 0), pick(row, 1), build).forEach((f, k) => s.put(row === 2 ? f.flip() : f, k * FW, (row - 2) * FH));
+  const p = art(name), s = new P(FW * STEPS, FH * 4), pick = (row, col) => { const c = p.crop(col * FW, row * FH, FW, FH); return row === 2 ? c.flip() : c; };
+  for (const row of [2, 3]) side(pick(row, 0), pick(row, 1), build).forEach((f, k) => s.put(row === 2 ? f.flip() : f, k * FW, row * FH));
+  for (const row of [0, 1]) upright([0, 1, 2, 3].map(col => pick(row, col)), build, row === 1).forEach((f, k) => s.put(f, k * FW, row * FH));
   s.save(path.join(ART, name + '.di.png'));
 }

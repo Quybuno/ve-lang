@@ -21,7 +21,7 @@ public sealed class SaveSlot(GameData data, bool together)
     {
         try
         {
-            GameState? saved = SaveFile.Load(_path, state => StateCheck.Run(data, state));
+            GameState? saved = SaveFile.Load(_path, state => StateCheck.Run(data, state, fitToMap: true));
             return (saved == null ? Simulation.NewGame(data, together) : new Simulation(data, saved, together), null);
         }
         catch (DamagedSaveException e)

@@ -10,7 +10,7 @@ public class SaveTests
 {
     private const string NewGameSave =
         """
-        {"phien_ban":13,"ngay":1,"buoc_trong_ngay":0,"id_ke":5,"xu":0,"do_cu_da_trao":[],"cong_cu":[],"giu_lai":[],"than_thiet":[],
+        {"phien_ban":14,"ngay":1,"buoc_trong_ngay":0,"id_ke":5,"xu":0,"do_cu_da_trao":[],"cong_cu":[],"giu_lai":[],"than_thiet":[],
         "nhan_vat":{"ten":"Mai","guong_mat":"mem_mai","kieu_toc":"buoc_hai_ben","mau_toc":"den","mau_ao":"cham","doi_non":false},
         "nguoi_choi":{"lang_id":"lang_chinh","vung_id":"lang_cu","x":10.5,"y":10.5,"huong":"xuong","tay":null,"dang_lam":null,"tui":[{"mon":"hat_ngo","so":99}],"dang_chon":null,"cau_ca":null,"so_lan_cau":0},
         "vung":[{"lang_id":"lang_chinh","vung_id":"lang_cu","ban_do":"lang_cu_m1",
@@ -34,6 +34,25 @@ public class SaveTests
         """;
 
     private static readonly GameData Data = GameData.Load(TestWorld.Files());
+
+    /// <summary>Bản mới trồng thêm cây đúng chỗ có hàng và người chơi đang đứng: mở ván thì dời sang bên, không bỏ cả ván.</summary>
+    [Fact]
+    public void Opening_an_old_save_steps_aside_for_a_new_tree()
+    {
+        GameData data = GameData.Load(TestWorld.Files());
+        BanDo map = data.BanDo["lang_cu_m1"];
+        Tile tree = map.KichThuoc.TilesFrom(new Tile(0, 0)).First(t => map.Nen[t.Y][t.X] == 'T');
+        string save = NewGameSave.Replace("\"x\":10.5,\"y\":10.5", $"\"x\":{tree.X}.5,\"y\":{tree.Y}.5")
+            .Replace("\"dong\":[]", $$"""\"dong\":[{"id":4,"o":[{{tree.X}},{{tree.Y}}],"mon":"go","so":3}]""".Replace("\\", ""))
+            .Replace("{\"id\":4,\"loai\":\"ga\"", "{\"id\":5,\"loai\":\"ga\"").Replace("\"id_ke\":5", "\"id_ke\":6");
+        Assert.Throws<InvalidStateException>(() => StateCheck.Run(data, GameStateJson.FromJson(save)));
+
+        GameState opened = GameStateJson.FromJson(save);
+        StateCheck.Run(data, opened, fitToMap: true);
+        StateCheck.Run(data, opened);
+        Assert.Equal(3, opened.Vung[0].Dong[0].So);
+        Assert.InRange(Math.Abs(opened.Vung[0].Dong[0].O.X - tree.X) + Math.Abs(opened.Vung[0].Dong[0].O.Y - tree.Y), 1, 2);
+    }
 
     [Fact]
     public void New_game_is_written_with_the_keys_of_the_plan() =>
@@ -94,7 +113,7 @@ public class SaveTests
         Simulation sim = Simulation.NewGame(Data, withCompanions: true);
         sim.State.DanLangList.Add(new TrangThaiDanLang("chu_kha", 1, new Tile(10, 10), new Tile(10, 10), 0, moiVe: false, viec: null, ngayVe: 1));
         string now = GameStateJson.ToJson(sim.State);
-        string old = now.Replace("\"phien_ban\":13", "\"phien_ban\":2").Replace(",\"giu_lai\":[],\"than_thiet\":[]", "").Replace(",\"da_vuot_ve\":false", "").Replace(",\"cong_cu\":[]", "").Replace(",\"cau_ca\":null,\"so_lan_cau\":0", "").Replace(",\"ngay_ve\":1", "");
+        string old = now.Replace("\"phien_ban\":14", "\"phien_ban\":2").Replace(",\"giu_lai\":[],\"than_thiet\":[]", "").Replace(",\"da_vuot_ve\":false", "").Replace(",\"cong_cu\":[]", "").Replace(",\"cau_ca\":null,\"so_lan_cau\":0", "").Replace(",\"ngay_ve\":1", "");
         Assert.DoesNotContain("cau_ca", old);
         Assert.DoesNotContain("ngay_ve", old);
         GameState upgraded = GameStateJson.FromJson(old);
@@ -127,10 +146,10 @@ public class SaveTests
     [InlineData("\"huong\":\"xuong\"", "\"huong\":2")]
     [InlineData("\"o\":[9,7]", "\"o\":[9]")]
     [InlineData("\"dong\":[]", "\"dong\":null")]
-    [InlineData("\"phien_ban\":13,", "")]                         // không rõ phiên bản
-    [InlineData("\"phien_ban\":13,", "\"phien_ban\":0,")]
-    [InlineData("\"phien_ban\":13,", "\"phien_ban\":\"9\",")]
-    [InlineData("\"phien_ban\":13,", "\"phien_ban\":1,")]         // nội dung không phải của phiên bản ấy
+    [InlineData("\"phien_ban\":14,", "")]                         // không rõ phiên bản
+    [InlineData("\"phien_ban\":14,", "\"phien_ban\":0,")]
+    [InlineData("\"phien_ban\":14,", "\"phien_ban\":\"9\",")]
+    [InlineData("\"phien_ban\":14,", "\"phien_ban\":1,")]         // nội dung không phải của phiên bản ấy
     [InlineData("\"dan_lang\":[]}]}", "\"dan_lang\":[]}]")]      // tệp bị cắt cụt
     public void Damaged_save_is_refused(string find, string replace)
     {

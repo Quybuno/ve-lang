@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using VeLang.Core;
@@ -16,17 +17,21 @@ public static class Texts
     public static string Item(this DisplayData display, string item) => display.Chu[$"mon.{item}"].ToLowerInvariant();
 
     /// <summary>Tên việc của phím E. Gieo hạt thì nói luôn mấy đêm chín và được gì, dọn nền thì nói đang tới lớp nào, trò chuyện thì nói với ai.</summary>
-    public static string Action(this DisplayData display, Hint hint, GameData data, VillageMap map) =>
-        map.RuinOn(hint.Tile) is { } ruin
+    public static string Action(this DisplayData display, Hint hint, GameData data, ISimulation sim) =>
+        sim.Map is var map && map.RuinOn(hint.Tile) is { } ruin
             ? display.Text($"viec.{hint.ActionId}", ("lop", display.Chu[$"lop.{ruin.Layer.Id}"]), ("nhat", ruin.HitsLeft))
         : hint.VillagerId is { } person ? display.Text($"viec.{hint.ActionId}", ("ten", display.Chu[$"dan_lang.{person}"]))
         : hint.Animal is { } animal ? display.Text($"viec.{hint.ActionId}", ("ten", display.NameOf(animal)))
         : hint.ActionId == RuleIds.ChoAn ? display.Text($"viec.{hint.ActionId}", ("con", display.Chu[$"vat_nuoi.{data.CongTrinh[map.BuildingAtDoor(hint.Tile)!.Loai].Nuoi!.Keys.First()}"].ToLowerInvariant()))
         : hint.ActionId == RuleIds.LamXuong ? display.Text($"{hint.ActionId}.{map.BuildingAtDoor(hint.Tile)!.Loai}", ("mon", display.Item(hint.ItemId!)))
+        : hint.ActionId == RuleIds.MoiCom ? display.Text($"viec.{hint.ActionId}", ("mon", sim.SharedMeal is { } meal ? display.Goods(meal) : display.MealNeeds(data)))
         : hint.ActionId == RuleIds.MuaBan && map.BuildingAtDoor(hint.Tile) != null ? display.Chu["viec.mua_ban_cho"]
         : hint.ItemId is { } seed && data.CropFrom(seed) is { } crop
             ? display.Text(crop.MocLaiSau != null ? "viec.gieo_moc_lai" : $"viec.{hint.ActionId}", ("mon", display.Item(seed)), ("dem", crop.SoDemChin), ("ra", display.Goods(crop.Ra)))
             : display.Chu[$"viec.{hint.ActionId}"];
+
+    /// <summary>Nấu được bữa cơm mới bằng những cách nào.</summary>
+    public static string MealNeeds(this DisplayData display, GameData data) => string.Join(" hoặc ", data.CanBang.DoiCong!.Com.Select(display.Goods));
 
     /// <summary>Kho thiếu gì để làm việc ở công trình này: thức ăn của con vật, hoặc nguyên liệu của xưởng.</summary>
     public static string Needs(this DisplayData display, CongTrinh def, GameData data) =>
@@ -40,6 +45,26 @@ public static class Texts
     public static string Sight(this DisplayData display, string id, GameData data, ISimulation sim) =>
         display.Text(display.Chu.ContainsKey($"xem.{id}") ? $"xem.{id}" : $"mo_ta.{id}",
             ("ngay", (data.CongTrinh.ContainsKey(id) ? sim.NextMarketDay(id) : sim.NextBoatDay) is { } day ? display.DayName(data, sim, day) : ""));
+
+    /// <summary>Ví dụ "2 hộ dọn về, kho chung, 2 nhà ngói ba gian".</summary>
+    public static string LevelNeeds(this DisplayData display, int households, IReadOnlyDictionary<string, int> buildings) => string.Join(", ",
+        (households > 0 ? [display.Text("muc_tieu.ho", ("so", households))] : Array.Empty<string>())
+        .Concat(buildings.Select(b => (b.Value > 1 ? $"{b.Value} " : "") + display.Chu[$"cong_trinh.{b.Key}"].ToLowerInvariant())));
+
+    /// <summary>Công trình của cấp sau thì khi nào dựng được. Cấp kế tiếp chỉ kể phần còn thiếu, cấp xa hơn kể đủ điều kiện.</summary>
+    public static string HowToUnlock(this DisplayData display, CongTrinh def, GameData data, ISimulation sim)
+    {
+        CapLang level = data.CapLang[def.CapLang - 1];
+        (string, object) name = ("ten", display.Chu[$"cap_lang.{level.Id}"]);
+        return sim.NextLevel is { } next && next.LevelId == level.Id
+            ? display.Text("dung.mo_cap_ke", name, ("thieu", display.LevelNeeds(next.Households, next.Buildings)))
+            : display.Text("dung.mo_cap_xa", name, ("cap", def.CapLang), ("can", display.LevelNeeds(level.HoMoi, level.CongTrinh)));
+    }
+
+    /// <summary>Mảnh giấy cài ở cửa nhà trống: một câu gợi, rồi nói rõ cần dựng gì thì người ấy về.</summary>
+    public static string LetterText(this DisplayData display, HouseLetter letter) =>
+        display.Text("nhan.giay", ("loi", display.Chu[$"nhan.{letter.VillagerId}"])) + "\n"
+        + (letter.Building is { } waits ? display.Text("nhan.con_cho", ("nha", display.Chu[$"cong_trinh.{waits}"].ToLowerInvariant())) : display.Chu["nhan.sap_ve"]);
 
     /// <summary>Ngày thứ mấy trong mùa. Rơi vào mùa sau thì nói rõ, ví dụ "2 mùa hạ".</summary>
     public static string DayName(this DisplayData display, GameData data, ISimulation sim, int day) =>

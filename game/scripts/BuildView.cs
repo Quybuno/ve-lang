@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using VeLang.Core;
@@ -20,6 +21,12 @@ public partial class BuildView : Node2D
 
     private const double CameraSeconds = 0.25;
 
+    /// <summary>
+    /// Tầm đặt quanh chỗ người chơi đứng, tính bằng ô. Vừa trong khung màn hình ở ×3 (40 × 22.5 ô, trừ thanh công trình),
+    /// nên camera đứng yên theo người chơi mà ô nào trong tầm cũng thấy và bấm được, dù bản đồ rộng bao nhiêu.
+    /// </summary>
+    private const int ReachX = 16, ReachUp = 8, ReachDown = 6;
+
     private GameData _data = null!;
     private DisplayData _display = null!;
     private ISimulation? _sim;
@@ -27,7 +34,7 @@ public partial class BuildView : Node2D
     private StandingView _standing = null!;
     private BuildPanel _panel = null!;
     private Func<ICommand, Result> _execute = null!;
-    private Node2D _player = null!;
+    private PlayerView _player = null!;
     private Camera2D _camera = null!;
 
     private string _defId = "";
@@ -35,19 +42,19 @@ public partial class BuildView : Node2D
     private Tile _pointer, _grab;
     private bool _justPlaced;
     private float _open;
-    private Vector2 _view;
+    private Tile _center;
 
     // Thứ đang hiện: nền của bóng, hoặc của căn nhà mà con trỏ đang chỉ và có thể nhấc lên.
     private CongTrinh? _shown;
     private int _shownNights;
     private Tile _shownAt;
-    private bool _good;
+    private bool _good, _locked;
     private string _status = "";
 
     public bool Active => Visible;
 
     /// <param name="execute">Gửi lệnh vào lõi rồi báo cho các phần hình khác.</param>
-    public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, StandingView standing, Node2D player, BuildPanel panel, Func<ICommand, Result> execute)
+    public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, StandingView standing, PlayerView player, BuildPanel panel, Func<ICommand, Result> execute)
     {
         (_data, _display, _pictures, _sim, _standing, _player, _panel, _execute) = (data, display, pictures, sim, standing, player, panel, execute);
         _camera = player.GetNode<Camera2D>("Camera");
@@ -59,7 +66,7 @@ public partial class BuildView : Node2D
         Tile feet = new(Mathf.FloorToInt(_sim!.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));
         Visible = _panel.Visible = true;
         _panel.ShowLevel(_sim.Level);
-        _view = _camera.GetScreenCenterPosition();
+        _center = feet;
         Pick(Math.Max(0, _data.CanBang.DungDuoc.ToList().IndexOf(_standing.Wanted!.Viewed ?? "")));
         // Bóng bắt đầu với cửa ở ngay chân người chơi, để người dùng phím không phải tìm.
         Tile corner = _data.CongTrinh[_defId].AccessAt(new Tile(0, 0));
@@ -137,11 +144,20 @@ public partial class BuildView : Node2D
 
     private void PointAt(Tile t)
     {
-        t = new Tile(Mathf.Clamp(t.X, 0, _sim!.Map.Cols - 1), Mathf.Clamp(t.Y, 0, _sim.Map.Rows - 1));
+        Rect2I reach = Reach();
+        t = new Tile(Mathf.Clamp(t.X, reach.Position.X, reach.End.X - 1), Mathf.Clamp(t.Y, reach.Position.Y, reach.End.Y - 1));
         if (t == _pointer) return;
         _pointer = t;
         _justPlaced = false; // vừa đặt xong thì bóng ẩn tới lần di chuyển này
         Refresh();
+    }
+
+    /// <summary>Các ô đặt được: quanh chỗ người chơi đứng, và nằm trong bản đồ.</summary>
+    private Rect2I Reach()
+    {
+        int left = Math.Max(0, _center.X - ReachX), top = Math.Max(0, _center.Y - ReachUp);
+        int right = Math.Min(_sim!.Map.Cols, _center.X + ReachX + 1), bottom = Math.Min(_sim.Map.Rows, _center.Y + ReachDown + 1);
+        return new Rect2I(left, top, right - left, bottom - top);
     }
 
     /// <summary>Đặt, thả nhà đang dời, hoặc nhấc căn nhà dưới con trỏ lên.</summary>
@@ -195,6 +211,7 @@ public partial class BuildView : Node2D
         _standing.LiftedId = _moving?.Id;
         QueueRedraw();
         _shown = null;
+        _locked = false;
         _panel.HideInfo();
         if (!Active || _justPlaced) return;
 
@@ -210,7 +227,9 @@ public partial class BuildView : Node2D
             _shownAt = new Tile(_pointer.X - _grab.X, _pointer.Y - _grab.Y);
             Result result = _sim!.Check(GhostCommand());
             _good = result == Result.OK;
-            _status = result != Result.OK ? _display.Text($"loi.{result}", ("mon", _display.Goods(_sim.Missing(_shown.Id))), ("ten", _display.Chu[$"cap_lang.{_data.CapLang[_shown.CapLang - 1].Id}"])) + SourcesText(result)
+            _locked = _moving == null && _shown.CapLang > _sim.Level;
+            _status = _locked ? _display.HowToUnlock(_shown, _data, _sim)
+                : result != Result.OK ? _display.Text($"loi.{result}", ("mon", _display.Goods(_sim.Missing(_shown.Id))), ("ten", _display.Chu[$"cap_lang.{_data.CapLang[_shown.CapLang - 1].Id}"])) + SourcesText(result)
                 : _moving != null ? _display.Text("dung.doi")
                 : _sim.NightsToBuild(_shown.Id) is var nights && nights < _shown.SoDem ? _display.Text("dung.so_dem_giup", ("dem", nights))
                 : _display.Text("dung.so_dem", ("dem", nights));
@@ -222,7 +241,7 @@ public partial class BuildView : Node2D
     private string SourcesText(Result result) =>
         result == Result.THIEU_VAT_LIEU ? string.Concat(_sim!.Missing(_shown!.Id).Keys.Select(item => "\n" + _display.Chu[$"nguon.{item}"])) : "";
 
-    private void PlaceInfo() => _panel.ShowInfo(_shown!, _status, _good, GetViewport().GetCanvasTransform() * WorldView.GroundRect(_shown!, _shownAt));
+    private void PlaceInfo() => _panel.ShowInfo(_shown!, _status, _good, _locked, GetViewport().GetCanvasTransform() * WorldView.GroundRect(_shown!, _shownAt));
 
     public override void _Process(double delta)
     {
@@ -232,21 +251,16 @@ public partial class BuildView : Node2D
     }
 
     /// <summary>
-    /// Đang dựng nhà thì camera lướt theo con trỏ thay vì người chơi, và xuống thấp thêm một khoảng bằng thanh công trình,
-    /// để mọi ô của bản đồ đều nhìn thấy và bấm được.
+    /// Đang dựng nhà thì camera vẫn ở chỗ người chơi, chỉ xuống thấp thêm nửa thanh công trình để người chơi nằm giữa phần màn hình
+    /// không bị thanh che. Không chạy theo con trỏ: bản đồ rộng thì con trỏ nhích một chút đã đi rất xa.
     /// </summary>
     private void MoveCamera(float delta)
     {
         _open = Mathf.MoveToward(_open, Active ? 1 : 0, delta / (float)CameraSeconds);
-        Vector2 map = new Vector2(_sim!.Map.Cols, _sim.Map.Rows) * WorldView.TilePx;
         float covered = _panel.CoveredHeight / _camera.Zoom.Y;
-        _camera.LimitBottom = Mathf.RoundToInt(map.Y + covered * _open);
-
-        Vector2 screen = GetViewportRect().Size / _camera.Zoom;
-        Vector2 room = (map + new Vector2(0, covered) - screen).Max(Vector2.Zero);
-        Vector2 target = screen / 2 + room * new Vector2(_pointer.X, _pointer.Y) / new Vector2(_sim.Map.Cols - 1, _sim.Map.Rows - 1);
-        _view = _view.Lerp(target, 1 - Mathf.Exp(-10 * delta));
-        _camera.GlobalPosition = _player.GlobalPosition.Lerp(_view, _open);
+        _camera.LimitBottom = Mathf.RoundToInt(_sim!.Map.Rows * WorldView.TilePx + covered * _open);
+        // Làm tròn về điểm ảnh màn hình, để hình pixel không rung khi camera dừng ở nửa điểm.
+        _camera.GlobalPosition = _player.Snap(_player.GlobalPosition + new Vector2(0, covered / 2 * _open));
     }
 
     public override void _Draw()
@@ -265,7 +279,7 @@ public partial class BuildView : Node2D
         Color tint = new(_display.MauTam[_good ? "bong_duoc" : "bong_hong"]);
         Texture2D? picture = _pictures.Find($"{_shown.Id}.{_shown.Hinh[_shownNights]}");
         if (picture == null || Pictures.IsJoined(picture)) DrawRect(ground, new Color(tint, 0.45f));
-        else Pictures.DrawStanding(this, picture, new Vector2(ground.GetCenter().X, ground.End.Y), new Color(tint, 0.8f));
+        else Pictures.DrawStanding(this, picture, new Vector2(ground.GetCenter().X, ground.End.Y), new Color(_locked ? BuildPanel.Silhouette : tint, 0.8f));
         foreach (Tile t in _shown.FootprintAt(_shownAt).Union([_shown.AccessAt(_shownAt)]))
         {
             Rect2 cell = new(t.X * WorldView.TilePx, t.Y * WorldView.TilePx, WorldView.TilePx, WorldView.TilePx);
@@ -298,10 +312,20 @@ public partial class BuildView : Node2D
     /// <summary>Kẻ ô trên mọi nền dựng được công trình đang cầm.</summary>
     private void DrawGrid()
     {
-        for (int y = 0; y < _sim!.Map.Rows; y++)
-            for (int x = 0; x < _sim.Map.Cols; x++)
-                if (_sim.Map.GroundAt(new Tile(x, y)) is var ground && (_shown?.FitsOn(ground) ?? ground.Xay))
-                    DrawRect(new Rect2(x * WorldView.TilePx + 0.5f, y * WorldView.TilePx + 0.5f, WorldView.TilePx, WorldView.TilePx), GridLine, filled: false, width: 1);
+        Rect2I reach = Reach();
+        // Một lần vẽ cho cả lưới, và chỉ trong tầm đặt: vẽ từng ô cho cả bản đồ rộng thì mỗi lần con trỏ nhích là hàng nghìn lệnh vẽ.
+        List<Vector2> lines = [];
+        for (int y = reach.Position.Y; y < reach.End.Y; y++)
+            for (int x = reach.Position.X; x < reach.End.X; x++)
+                if (_sim!.Map.GroundAt(new Tile(x, y)) is var ground && (_shown?.FitsOn(ground) ?? ground.Xay))
+                {
+                    Vector2 corner = new(x * WorldView.TilePx + 0.5f, y * WorldView.TilePx + 0.5f);
+                    lines.AddRange([corner, corner + new Vector2(WorldView.TilePx, 0), corner, corner + new Vector2(0, WorldView.TilePx),
+                        corner + new Vector2(WorldView.TilePx, 0), corner + new Vector2(WorldView.TilePx, WorldView.TilePx),
+                        corner + new Vector2(0, WorldView.TilePx), corner + new Vector2(WorldView.TilePx, WorldView.TilePx)]);
+                }
+        if (lines.Count > 0) DrawMultiline([.. lines], GridLine, 1);
+        DrawRect(new Rect2(reach.Position * WorldView.TilePx, reach.Size * WorldView.TilePx).Grow(-0.5f), new Color(GridLine, 0.5f), filled: false, width: 1);
     }
 
     private Tile TileUnder(InputEvent mouse)

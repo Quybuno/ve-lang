@@ -34,12 +34,14 @@ public partial class Main : Node2D
     private PlayerView _player = null!;
     private StandingView _standing = null!;
     private WorkMotion _motion = null!;
+    private FishingMotion _fishing = null!;
     private Hud _hud = null!;
     private BuildView _build = null!;
     private BagBar _bag = null!;
     private ChoicePanel _choice = null!;
     private TalkMenu _talk = null!;
     private SoundPlayer _sound = null!;
+    private SignWatch? _signs;
     private VolumePanel _volume = null!;
     private LookPanel _look = null!;
     private FriendFiles _files = null!;
@@ -47,6 +49,7 @@ public partial class Main : Node2D
     private CompanionFeed? _feed;
     private CompanionBoard? _board;
     private MiniMap _miniMap = null!;
+    private RegionSign _sign = null!;
     private readonly Pictures _pictures = new();
     private VillagerTalk _chat = null!;
     private CompanionLog? _log;
@@ -80,6 +83,7 @@ public partial class Main : Node2D
         }
 
         Engine.PhysicsTicksPerSecond = data.CanBang.BuocMoiGiay;
+        Engine.PhysicsJitterFix = 0;   // game tự nội suy giữa hai bước; để Godot chỉnh nhịp bước thêm lần nữa thì hình lúc nhanh lúc chậm
         _hud = GetNode<Hud>("Hud");
         _save = new SaveSlot(data, Together);
         (_sim, string? news) = _save.Open();
@@ -104,15 +108,24 @@ public partial class Main : Node2D
         _player.Setup(data, _pictures, _sim);
         _standing = GetNode<StandingView>("Standing");
         _motion = new WorkMotion(data, sounds, _sim);
-        _standing.Setup(data, _display, _pictures, _sim, _player, _motion);
+        _fishing = new FishingMotion(data, _sim);
+        _standing.Setup(data, _display, _pictures, _sim, _player, _motion, _fishing);
         GetNode<SpeechView>("Sky/Speech").Setup(data, _display, _sim, _standing);
         _choice = GetNode<ChoicePanel>("Hud/Choice");
         _choice.Setup(icons);
         _bag = GetNode<BagBar>("Hud/Bag");
         _bag.Setup(_display, icons);
         _bag.Picked += item => Execute(new SelectItem(item));
-        GetNode<WeatherView>("Sky/Weather").Setup(_data, _sim);
-        _hud.Setup(data, _display, icons, _sim, _player);
+        WeatherView weather = GetNode<WeatherView>("Sky/Weather");
+        weather.Setup(_data, _sim);
+        if (_display.AnhSang is { } light)
+        {
+            NightView night = new();
+            AddChild(night);
+            MoveChild(night, _player.GetIndex() + 1);   // trên mọi thứ của bản đồ, dưới lưới và bóng nhà đang đặt
+            night.Setup(data, light, _sim, _standing, weather);
+        }
+        _hud.Setup(data, _display, icons, _sim, _player, _fishing);
         _build = GetNode<BuildView>("Build");
         BuildPanel panel = GetNode<BuildPanel>("Hud/Build");
         panel.Setup(data, _display, icons);
@@ -121,6 +134,7 @@ public partial class Main : Node2D
         Volumes.Load();
         _sound = GetNode<SoundPlayer>("Sound");
         _sound.Setup(data, sounds, _sim);
+        _signs = new SignWatch(data, _display, _sim, _hud);
         _standing.Struck += _sound.PlayWork;
         _volume = GetNode<VolumePanel>("Hud/Volume");
         _volume.Setup(_display, () => _sound.Play(SoundData.Nut));
@@ -128,6 +142,11 @@ public partial class Main : Node2D
         _hud.AddChild(_miniMap);
         _hud.MoveChild(_miniMap, 0);   // dưới mọi bảng khác
         _miniMap.Setup(data, _display, _sim);
+        _sign = new RegionSign();
+        _hud.AddChild(_sign);
+        _hud.MoveChild(_sign, 0);
+        _sign.Setup(_display, _pictures, _player);
+        _hud.Sign = _sign;
         _look = new LookPanel();
         _hud.AddChild(_look);
         _look.Setup(data, _display, _pictures);
@@ -136,9 +155,10 @@ public partial class Main : Node2D
         AddSettingsButtons();
         _chat = new VillagerTalk();
         GetNode("Sky").AddChild(_chat);
-        _chat.Setup(_display, _sim, _standing);
+        _chat.Setup(_data, _display, _pictures, _sim, _standing, _hud.ShowNews);
         if (Together) SetUpCompanions();
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
+        System.GC.Collect();   // lần dọn bộ nhớ đầu tiên sau khi nạp dữ liệu mất vài chục mili giây, làm luôn ở đây để lúc đang đi không khựng
         if (news != null) _hud.ShowNews(_display.Chu[news]);
         if (_sim.Visiting != null)
         {
@@ -296,7 +316,9 @@ public partial class Main : Node2D
         _player.OnStepped();
         _standing.OnStepped();
         _motion.OnStepped();
+        _fishing.OnStepped();
         _sound.OnStepped();
+        _signs!.OnStepped();
         _chat.OnStepped(1.0 / _data.CanBang.BuocMoiGiay);
         _tags?.OnStepped();
         _log?.OnStepped();
@@ -345,7 +367,7 @@ public partial class Main : Node2D
     private bool Work()
     {
         Result result = Execute(new Interact());
-        if (result == Result.KHONG_CO_GI && _sim!.LookingAt() is { } sight) _hud.ShowSight(sight);
+        if (result == Result.KHONG_CO_GI && !_signs!.ReadAgain() && _sim!.LookingAt() is { } sight) _hud.ShowSight(sight);
         return !_hud.ShowResult(result);
     }
 
@@ -462,6 +484,11 @@ public partial class Main : Node2D
             _hud.ShowNews(_display.Text("tin.toi_sang_choi", ("ten", _display.Chu[$"dan_lang.{caller.VillagerId}"])));
         foreach (RequestPosted posted in events.OfType<RequestPosted>())
             _hud.ShowNews(_display.Text("tin.loi_nho", ("ten", _display.Chu[$"dan_lang.{_data.LoiNho[posted.RequestId].Nguoi}"])));
+        foreach (SharedHarvestCalled _ in events.OfType<SharedHarvestCalled>()) _hud.ShowNews(_display.Chu["tin.gat_chung"]);
+        foreach (SharedHarvestDone _ in events.OfType<SharedHarvestDone>()) _hud.ShowNews(_display.Chu["tin.gat_xong"]);
+        if (events.OfType<MealPlanned>().FirstOrDefault() is { } meal) _hud.ShowNews(_display.Chu[meal.Tonight ? "tin.com_toi_nay" : "tin.com_toi_mai"]);
+        if (morning && _sim.State.Vung.Any(v => v.VuGat?.NgayCom == _sim.State.Ngay)) _hud.ShowNews(_display.Chu["tin.com_toi_nay"]);
+        foreach (StoryHeard story in events.OfType<StoryHeard>().Where(s => s.Last)) _hud.ShowNews(_display.Text("tin.nghe_xong_mach", ("mach", _display.Chu[$"mach.{story.ThreadId}"])));
         if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
         if (events.OfType<StoryCompleted>().Any()) TellEnding();
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
@@ -475,17 +502,20 @@ public partial class Main : Node2D
         }
         foreach (ToolGiven gift in events.OfType<ToolGiven>())
             _hud.ShowNews(_display.Text("tin.cong_cu", ("ten", _display.Chu[$"dan_lang.{gift.VillagerId}"]), ("cong_cu", _display.Chu[$"cong_cu.{gift.ToolId}"].ToLowerInvariant())));
-        if (morning || events.Any(e => e is RegionEntered)) _player.OnMovedAway();
+        RegionEntered? entered = events.OfType<RegionEntered>().LastOrDefault();
+        if (morning || entered != null) _player.OnMovedAway();
+        if (entered != null) _sign.OnEntered(entered);
         if (morning && _replay == null) SaveOwn();
         _sound.OnEvents(events);
         _motion.OnEvents(events);
+        _fishing.OnEvents(events);
         _log?.OnEvents(events);
         _tags?.OnEvents(events);
         _feed?.OnEvents(events);
         // Đồ trên đất và người thì StandingView vẽ lại từng khung hình, nên nền chỉ cần vẽ lại khi một việc ở ngay vùng này vừa xong.
         if (events.Any(e => e is not (CompanionStuck or CompanionDid or CompanionStored or CompanionTraded) || e is CompanionDid { What: ActionDone } did && did.RegionId == _sim.Region.VungId))
         {
-            _world.QueueRedraw();
+            _world.OnChanged();
             _miniMap.OnGroundChanged();
         }
         _hud.OnChanged();

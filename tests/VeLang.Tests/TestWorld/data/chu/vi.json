@@ -1,4 +1,5 @@
 {
+  "vung.lang_cu": "Làng cũ",
   "tham.gui_lang": "Gửi làng mình cho bạn", "tham.mo_tep": "Mở tệp bạn gửi", "tham.ve": "Về làng mình", "tham.hoi_qua": "Để lại gì cho {ten}?", "tham.ghi_chu_qua": "Lấy từ kho làng mình, mỗi gói nhiều nhất {so}.",
   "tham.kho_rong": "Kho làng mình chưa có gì để làm quà.", "tham.loai_tep": "Tệp Về Làng", "tham.ten_tep_lang": "Làng của {ten}", "tham.ten_tep_qua": "Quà {ten} gửi", "tham.dang_tham": "Đang chơi ở làng của {ten}", "tham.chao": "{ten} sang chơi à? Vào đây!",
   "tin.da_gui_lang": "Đã ghi tệp làng. Gửi tệp ấy cho bạn, bạn mở ra là sang chơi được", "tin.da_goi_qua": "Đã gói {mon}. Gửi tệp quà ấy cho {ten} nhé", "tin.nhan_qua": "{ten} gửi tặng {mon}, để ở trước cửa nhà mình",
@@ -50,5 +51,6 @@
   "xem.dang_lam_xuong": "Sáng mai có hàng", "viec.che_bien": "Làm việc ở xưởng", "viec.bon_phan": "Bón phân", "loi.THIEU_NGUYEN_LIEU": "Kho chưa đủ {mon}",
   "loi.SAI_CHO_CAU": "Cầu bắc sai chỗ", "viec.mua_ban_cho": "Mua bán ở chợ", "cho.phien": "Hôm nay họp phiên, phiên sau ngày {ngay}", "cho.ngay_thuong": "Phiên sau ngày {ngay}", "tin.hop_cho": "Hôm nay họp chợ", "tin.cho_lang": "Chợ",
   "ket.tieu_de": "Xong", "ket.loi": "Ngày {ngay}, {ho} nhà, {nguoi} người", "ket.xong": "Ở lại",
-  "nut.gop": "Góp {ten}: {gia}", "hoi.thieu_gop": "Thiếu {mon}"
+  "nut.gop": "Góp {ten}: {gia}", "hoi.thieu_gop": "Thiếu {mon}",
+  "nhan.chu_kha": "x", "dung.cap": "x", "dung.mo_cap_ke": "x", "dung.mo_cap_xa": "x", "nhan.giay": "x", "nhan.con_cho": "x", "nhan.sap_ve": "x"
 }

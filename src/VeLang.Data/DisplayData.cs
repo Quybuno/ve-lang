@@ -5,7 +5,13 @@ namespace VeLang.Data;
 /// </summary>
 public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadOnlyDictionary<string, string> MauTam)
 {
-    internal const string ChuFile = "data/chu/vi.json", MauFile = "data/mau_tam.json";
+    internal const string ChuFile = "data/chu/vi.json", MauFile = "data/mau_tam.json", CanhVatFile = "data/canh_vat.json", AnhSangFile = "data/anh_sang.json";
+
+    /// <summary>Cây cỏ làm cảnh rắc trên đất trống. Không có tệp thì không có gì để rắc.</summary>
+    public IReadOnlyList<CanhVat> CanhVat { get; private init; } = [];
+
+    /// <summary>Màu trời theo giờ và quầng đèn ban đêm. Không có tệp thì trời sáng cả ngày.</summary>
+    public AnhSang? AnhSang { get; private init; }
 
     // Mã lỗi có chữ. KHONG_CO_GI và DANG_BAN không hiện chữ nên không có ở đây.
     private static readonly string[] ErrorCodes =
@@ -20,7 +26,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         "tham.gui_lang", "tham.mo_tep", "tham.ve", "tham.hoi_qua", "tham.ghi_chu_qua", "tham.kho_rong", "tham.loai_tep", "tham.ten_tep_lang", "tham.ten_tep_qua", "tham.dang_tham", "tham.chao",
         "tin.da_gui_lang", "tin.da_goi_qua", "tin.nhan_qua", "tin.tep_hong", "tin.tep_moi_hon", "tin.tep_loi", "hud.phim_tham",
         "am.tieu_de", "am.nhac", "am.nen", "am.dong",
-        "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi",
+        "dung.kich_thuoc", "dung.so_dem", "dung.so_dem_giup", "dung.doi", "dung.cap", "dung.mo_cap_ke", "dung.mo_cap_xa", "nhan.giay", "nhan.con_cho", "nhan.sap_ve",
         "muc_tieu.gom_hang", "muc_tieu.dat_nha", "muc_tieu.cho_nha", "muc_tieu.len_cap", "muc_tieu.ho",
         "chieu_lai.nhan", "hud.xa_kho", "kho.de_danh", "kho.ghi_chu", "thuyen.de_danh",
     ];
@@ -40,7 +46,15 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         var colors = json.Read<Dictionary<string, string>>(MauFile);
         if (texts == null || colors == null) throw new DataException(errors);
 
-        DisplayData display = new(texts, colors);
+        List<Source<CanhVat>> scenery = files.ContainsKey(CanhVatFile) ? json.ReadList<CanhVat>(CanhVatFile) : [];
+        foreach (Source<CanhVat> s in scenery)
+        {
+            foreach (string ground in s.Def.Nen.Where(id => !data.ODat.ContainsKey(id))) errors.Add(new DataError(s.File, s.Key("nen"), $"Không có ô đất \"{ground}\"."));
+            if (s.Def.Phan is not (> 0 and <= 1) || s.Def.Cum is not (> 0 and <= 1)) errors.Add(new DataError(s.File, s.Key("phan"), "phan và cum phải lớn hơn 0, không quá 1."));
+        }
+        AnhSang? light = files.ContainsKey(AnhSangFile) ? json.Read<AnhSang>(AnhSangFile) : null;
+        if (light != null) CheckLight(light, errors);
+        DisplayData display = new(texts, colors) { CanhVat = [.. scenery.Select(s => s.Def)], AnhSang = light };
         IEnumerable<string> textKeys =
         [
             .. data.CongTrinh.Keys.Select(id => $"cong_trinh.{id}"),
@@ -62,6 +76,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.CongTrinh.Values.Where(c => c.CheBien != null).Select(c => $"{RuleIds.LamXuong}.{c.Id}"),
             .. (data.CanBang.NangKho ?? []).Select(step => $"nang_kho.{step.Id}"),
             .. data.CapLang.Select(level => $"cap_lang.{level.Id}"),
+            .. data.BanDo.Values.Select(m => $"vung.{m.VungId}").Distinct(),
             .. data.BanDo.Values.SelectMany(m => m.LoiDi).Where(way => way.MoKhi != null).Select(way => $"xem.{RuleIds.LoiDong}{way.Vung}").Distinct(),
             .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Concat(RuleIds.FishingActions).Append(RuleIds.VuotVe).Select(id => $"viec.{id}"),
             .. data.CongCu.Keys.Select(id => $"cong_cu.{id}"),
@@ -71,7 +86,13 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.BanChoi.Nguoi.Select(n => $"ban_choi.{n.Id}"),
             .. data.BanChoi.Nho.Keys.Select(wish => $"nho.{wish}"),
             .. data.TaiNguyen.Values.Select(r => r.Viec).Concat(RuleIds.CompanionWork).Concat(RuleIds.CompanionPastimes).Concat([RuleIds.CatKho, RuleIds.Phoi]).Distinct().SelectMany(id => (string[])[$"ban_choi_noi.{id}", $"dang.{id}"]),
-            .. data.NgayHoi.Values.SelectMany(f => (string[])[$"tin.truoc_hoi.{f.Id}", $"tin.ngay_hoi.{f.Id}", $"reo.{f.Id}"]),
+            .. data.NgayHoi.Values.SelectMany(f => f.Ngay == null ? (string[])[$"reo.{f.Id}"] : [$"tin.truoc_hoi.{f.Id}", $"tin.ngay_hoi.{f.Id}", $"reo.{f.Id}"]),
+            .. data.CanBang.DoiCong == null ? [] : (string[])[$"viec.{RuleIds.MoiCom}", RuleIds.GatChung, "tin.gat_chung", "tin.gat_xong", "tin.com_toi_nay", "tin.com_toi_mai", "loi.THIEU_COM"],
+            .. data.MachChuyen.Values.SelectMany(m => m.Ky.Select((_, i) => $"mach.{m.Id}.{i + 1}").Prepend($"mach.{m.Id}")),
+            .. data.MachChuyen.Values.Where(m => m.Dau != null).Select(m => $"dau.{m.Id}"),
+            .. data.CanBang.DungDuoc.Where(id => data.CongTrinh[id].CapLang > 1).Select(id => $"goi.{id}"),
+            .. data.DanLang.Values.Where(d => d.VeKhi is { OCung: null }).Select(d => $"nhan.{d.Id}"),
+            .. data.MachChuyen.Count == 0 ? [] : (string[])["mach.moi", "mach.cho", "tin.nghe_xong_mach"],
             .. data.LoiNho.Keys.SelectMany(id => (string[])[$"loi_nho.{id}", $"giup_xong.{id}"]),
             .. data.CanBang.LoiNho == null ? [] : (string[])["hoi.loi_nho", "hoi.chua_co_loi_nho", "hoi.loi_nho_cach_giup", "nut.giup", "loi_nho.du", "loi_nho.thieu", "tin.loi_nho"],
             .. data.NgayHoi.Values.SelectMany(f => f.Gop).SelectMany(g => (string[])[$"gop.{g.Id}", $"cam_on.{g.Id}"]),
@@ -81,6 +102,10 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         ];
         foreach (string key in textKeys)
             if (string.IsNullOrWhiteSpace(texts.GetValueOrDefault(key))) errors.Add(new DataError(ChuFile, key, "Thiếu chữ."));
+        foreach (MachChuyen thread in data.MachChuyen.Values)
+            foreach ((int i, KyChuyen part) in thread.Ky.Index())
+                if (texts.TryGetValue($"mach.{thread.Id}.{i + 1}", out string? told) && told.Split('|').Length != part.Noi.Count)
+                    errors.Add(new DataError(ChuFile, $"mach.{thread.Id}.{i + 1}", $"Phải có đúng {part.Noi.Count} câu, mỗi người trong noi một câu."));
 
         IEnumerable<string> colorKeys =
         [
@@ -98,10 +123,62 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             foreach (string stage in c.Hinh)
                 if (display.BuildingColor(c.Id, stage) == null) errors.Add(new DataError(MauFile, $"{c.Id}.{stage}", "Thiếu màu."));
         foreach ((string key, string color) in colors)
-            if (color.Length != 7 || color[0] != '#' || !color.Skip(1).All(char.IsAsciiHexDigit))
+            if (!IsColor(color))
                 errors.Add(new DataError(MauFile, key, $"Màu \"{color}\" phải có dạng #RRGGBB."));
 
         if (errors.Count > 0) throw new DataException(errors);
         return display;
     }
+
+    private static bool IsColor(string color) => color.Length == 7 && color[0] == '#' && color.Skip(1).All(char.IsAsciiHexDigit);
+
+    private static void CheckLight(AnhSang light, List<DataError> errors)
+    {
+        if (light.MauTheoGio.Count == 0) errors.Add(new DataError(AnhSangFile, "mau_theo_gio", "Phải có ít nhất một mốc giờ."));
+        foreach ((int i, MauTroi sky) in light.MauTheoGio.Index())
+        {
+            if (!IsColor(sky.Mau)) errors.Add(new DataError(AnhSangFile, $"mau_theo_gio[{i}].mau", $"Màu \"{sky.Mau}\" phải có dạng #RRGGBB."));
+            if (i > 0 && sky.Tu <= light.MauTheoGio[i - 1].Tu) errors.Add(new DataError(AnhSangFile, $"mau_theo_gio[{i}].tu", "Các mốc phải xếp theo giờ tăng dần."));
+        }
+        if (!IsColor(light.Den)) errors.Add(new DataError(AnhSangFile, "den", $"Màu \"{light.Den}\" phải có dạng #RRGGBB."));
+        if (light.Quang is not { Nha: > 0, TuHop: > 0, Hoi: > 0, NguoiChoi: > 0 }) errors.Add(new DataError(AnhSangFile, "quang", "Bán kính quầng sáng phải lớn hơn 0."));
+    }
+}
+
+/// <summary>Màu trời theo giờ, mục 4.3 của ART_UI_SPEC.md. Mọi thứ trên bản đồ nhân với màu này, chỗ có đèn thì ngả về màu đèn.</summary>
+/// <param name="MauTheoGio">Các mốc xếp theo giờ. Giữa hai mốc thì chuyển dần, trước mốc đầu và sau mốc cuối thì giữ nguyên.</param>
+/// <param name="Quang">Bán kính các quầng sáng, tính bằng ô.</param>
+public sealed record AnhSang(IReadOnlyList<MauTroi> MauTheoGio, string Den, QuangSang Quang)
+{
+    /// <summary>Hai mốc kẹp giờ này, và đã đi được mấy phần từ mốc trước sang mốc sau.</summary>
+    /// <param name="minutes">Số phút từ nửa đêm, có phần lẻ để màu đổi mượt.</param>
+    public (string From, string To, double Part) At(double minutes)
+    {
+        int next = MauTheoGio.Index().FirstOrDefault(m => m.Item.Tu.Minutes > minutes, (MauTheoGio.Count, null!)).Index;
+        if (next == 0) return (MauTheoGio[0].Mau, MauTheoGio[0].Mau, 0);
+        MauTroi from = MauTheoGio[next - 1];
+        if (next == MauTheoGio.Count) return (from.Mau, from.Mau, 0);
+        MauTroi to = MauTheoGio[next];
+        return (from.Mau, to.Mau, (minutes - from.Tu.Minutes) / (to.Tu.Minutes - from.Tu.Minutes));
+    }
+}
+
+/// <summary>Từ giờ này trời có màu này.</summary>
+public sealed record MauTroi(ClockTime Tu, string Mau);
+
+/// <param name="Nha">Trước cửa nhà có người ở.</param>
+/// <param name="TuHop">Quán nước, nơi tối cả làng ra ngồi.</param>
+/// <param name="Hoi">Đèn của ngày hội.</param>
+/// <param name="NguoiChoi">Quanh người chơi, để tối vẫn làm việc được.</param>
+public sealed record QuangSang(double Nha, double TuHop, double Hoi, double NguoiChoi);
+
+/// <summary>Một thứ cây cỏ chỉ để nhìn, hình là <c>canh.id.png</c>. Không chặn đường, không lấy được.</summary>
+/// <param name="Nen">Mọc trên những nền này.</param>
+/// <param name="Phan">Phần số ô có nó, từ 0 tới 1, tính trong những đám có mọc.</param>
+/// <param name="Cum">Phần diện tích có đám. 1 là mọc đều khắp nơi.</param>
+/// <param name="GanNuoc">Chỉ mọc sát mép nước.</param>
+public sealed record CanhVat(string Id, IReadOnlyList<string> Nen, double Phan, double Cum = 1, bool GanNuoc = false)
+{
+    /// <summary>Khóa hình, ghép sẵn vì mỗi khung hình hỏi cả nghìn lần.</summary>
+    public string Key { get; } = "canh." + Id;
 }

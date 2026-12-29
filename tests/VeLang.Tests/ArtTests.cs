@@ -12,6 +12,7 @@ public class ArtTests
     private const int TilePx = 16;
 
     private static readonly GameData Data = GameData.Load(RealData.Files());
+    private static readonly DisplayData Display = DisplayData.Load(RealData.Files(), Data);
 
     /// <summary>Việc nào làm bằng tay thì được có hình công cụ.</summary>
     private static readonly HashSet<string> Actions =
@@ -25,6 +26,14 @@ public class ArtTests
     public void Everything_shown_at_a_festival_has_a_picture() =>
         Assert.All(Festive, name => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", $"hoi.{name}.png")), name));
 
+    [Fact]
+    public void Every_mood_has_a_picture() =>
+        Assert.All(Data.CanBang.TamTrang!, mood => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", $"tam_trang.{mood.Id}.png")), mood.Id));
+
+    [Fact]
+    public void Every_region_has_a_sign() =>
+        Assert.All(Data.BanDo.Values, map => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", $"bien_ten.{map.VungId}.png")), map.VungId));
+
     /// <summary>Mọi dáng vẻ người chơi chọn được. Màu tóc, màu áo thì game tự đổi.</summary>
     private static readonly HashSet<string> Looks =
         [.. from hair in Data.DangNguoi.KieuToc from face in Data.DangNguoi.GuongMat from hat in (string[])["", ".non"] select $"nguoi_choi.{hair}.{face}{hat}"];
@@ -34,7 +43,7 @@ public class ArtTests
         Assert.All(Looks, name => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", name + ".png")), name));
 
     [Fact]
-    public void Everyone_has_a_sideways_walk() =>
+    public void Everyone_has_a_walk() =>
         Assert.All(Data.DanLang.Keys.Concat(Looks), name => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", name + ".di.png")), name));
 
     [Fact]
@@ -65,6 +74,9 @@ public class ArtTests
     [InlineData("ao_ca.xong", 64, 48)]
     [InlineData("co", 48, 16)]
     [InlineData("ruong_uot", 16, 16)]
+    [InlineData("ruong_rao", 64, 64)]
+    [InlineData("tam_trang.vui", 16, 16)]
+    [InlineData("dau.con_do", 48, 24)]
     [InlineData("cay_da", 96, 96)]
     [InlineData("luy_tre", 32, 48)]
     [InlineData("co_tranh", 16, 24)]
@@ -79,6 +91,10 @@ public class ArtTests
     [InlineData("can_cau", 24, 192)]
     [InlineData("ghe", 10, 5)]
     [InlineData("khoi_bep", 64, 24)]
+    [InlineData("cay_go.2", 48, 58)]
+    [InlineData("cay_go.2.xuan", 48, 58)]
+    [InlineData("canh.lau", 22, 32)]
+    [InlineData("bien_ten.bai_song", 208, 72)]
     public void Right_picture_passes(string name, int width, int height) => Assert.Null(Problem(name, width, height));
 
     [Theory]
@@ -115,6 +131,12 @@ public class ArtTests
     [InlineData("khoi_bep", 16, 24)]
     [InlineData("gieng.xong", 256, 16)]
     [InlineData("khoi_bep", 64, 32)]
+    [InlineData("cay_go.2", 64, 58)]
+    [InlineData("nha_tranh.2", 80, 64)]
+    [InlineData("canh.thong", 16, 16)]
+    [InlineData("canh.lau", 48, 32)]
+    [InlineData("bien_ten.bai_song", 192, 64)]
+    [InlineData("bien_ten.rung_thong", 208, 72)]
     public void Wrong_picture_is_reported(string name, int width, int height) => Assert.NotNull(Problem(name, width, height));
 
     /// <summary>Null là hình dùng được. Tên phải là khóa mà phần hình có tìm tới.</summary>
@@ -126,13 +148,20 @@ public class ArtTests
 
     private static string? Rule(string name, int width, int height)
     {
-        bool flat = height == TilePx && width % TilePx == 0 && width <= 4 * TilePx;
+        // Hình riêng của một mùa, rồi dáng thứ mấy của một thứ mọc hoang: cùng luật với hình gốc.
+        if (Data.ThoiTiet.CacMua.FirstOrDefault(s => name.EndsWith($".{s}")) is { } season) name = name[..^(season.Length + 1)];
+        if (name.Split('.') is [var wild, [>= '2' and <= '9']] && Data.TaiNguyen.ContainsKey(wild)) name = wild;
+        if (name.StartsWith("canh."))
+            return !Display.CanhVat.Any(c => $"canh.{c.Id}" == name) ? "không có cảnh vật nào tên này" : IsStrip() || width % 2 == 0 && width <= 32 && height <= 32 ? null : "cảnh vật nằm sát đất 16 × 16, hoặc đứng không quá 32 × 32";
+        bool IsStrip() => height == TilePx && width % TilePx == 0 && width <= 4 * TilePx;
+        bool flat = IsStrip();
         if (Data.ODat.TryGetValue(name, out ODat? soil))
         {
             if (flat || (width, height) is (4 * TilePx, 4 * TilePx)) return null;
             if (soil.Di) return "phải là 1 tới 4 ô 16 × 16 xếp hàng ngang, hoặc bộ ghép nền 64 × 64";
             return width % 2 == 0 && width <= 7 * TilePx && height > TilePx && height <= 7 * TilePx ? null : "hình đứng có bề ngang chẵn, không quá 112 × 112";
         }
+        if (name == "ruong_rao") return (width, height) is (4 * TilePx, 4 * TilePx) ? null : "phải là bộ ghép 64 × 64 xếp như ruong_nuoc";
         if (name == "ruong_uot" || name.StartsWith("lop.") && Data.NenHoang.Values.Any(r => r.Lop.Any(l => $"lop.{l.Id}" == name)))
             return flat ? null : "phải là 1 tới 4 ô 16 × 16 xếp hàng ngang";
         if (Data.TaiNguyen.TryGetValue(name, out TaiNguyen? bush) && bush.Di)
@@ -149,13 +178,21 @@ public class ArtTests
         if (name == "bien_go") return (width, height) == (24, 22) ? null : "biển gỗ 24 × 22: mép 4, giữa 16, mép 4";
         if (name == "ke_ky_vat") return (width, height) == (44, 38) ? null : "44 × 38, bốn cột ba tầng như StandingView.DrawShelf";
         if (name == "bang_loi_nho") return (width, height) == (24, 28) ? null : "24 × 28, mặt bảng khớp chỗ dán giấy trong StandingView.AddRequestBoard";
+        if (name == "giay_nhan") return (width, height) == (8, 8) ? null : "8 × 8, cài vừa cánh cửa";
+        if (name.StartsWith("dau."))
+            return !Data.MachChuyen.Values.Any(m => m.Dau != null && $"dau.{m.Id}" == name) ? "không có mạch chuyện nào có dấu lạ tên này"
+                : width % 2 == 0 && width <= 3 * TilePx && height <= 2 * TilePx ? null : "dấu lạ bề ngang chẵn, không quá 48 × 32";
         if (name == "manh_giay") return (width, height) == (6, 7) ? null : "6 × 7";
+        if (name.StartsWith("tam_trang."))
+            return Data.CanBang.TamTrang?.Any(m => $"tam_trang.{m.Id}" == name) != true ? "không có tâm trạng nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
+        if (name.StartsWith("bien_ten."))
+            return Data.BanDo.Values.All(m => $"bien_ten.{m.VungId}" != name) ? "không có vùng nào tên này" : (width, height) == (208, 72) ? null : "208 × 72, mặt chữ như RegionSign.Face";
         if (name.StartsWith("ky_vat.")) return (width, height) == (8, 8) ? null : "8 × 8, vừa một ngăn kệ";
         if (name is "chau_hoa" or "ghe") return width <= 16 && height <= 16 && width % 2 == 0 ? null : "đồ nhỏ, bề ngang chẵn, không quá 16 × 16";
         if (name == "khoi_bep") return width % TilePx == 0 && width >= 2 * TilePx && width <= 8 * TilePx && height == 24 ? null : "khói bếp xếp 2 tới 8 hình 16 × 24";
         if (name == "thuyen") return width == 5 * TilePx && height >= 2 * TilePx && height <= 4 * TilePx ? null : "thuyền rộng 80, cao 32 tới 64";
         if (name.EndsWith(".di") && name[..^".di".Length] is var walker && (Data.DanLang.ContainsKey(walker) || walker == "nguoi_choi" || Looks.Contains(walker)))
-            return (width, height) == (192, 64) ? null : "dáng đi ngang đủ 8 cột, 2 hàng (trái, phải) khung 24 × 32";
+            return (width, height) == (192, 128) ? null : "dáng đi đủ 8 cột, 4 hàng khung 24 × 32";
         if (Data.DanLang.ContainsKey(name) || name == "nguoi_choi")
             return width is 24 or 96 && height is 32 or 128 ? null : "mỗi hình người 24 × 32, xếp 1 hoặc 4 cột, 1 hoặc 4 hàng";
         if (Looks.Contains(name)) return (width, height) == (96, 128) ? null : "dáng người chơi đủ 4 cột, 4 hàng khung 24 × 32";

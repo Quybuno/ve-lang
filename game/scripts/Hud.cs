@@ -13,7 +13,7 @@ namespace VeLang.Game;
 /// </summary>
 public partial class Hud : CanvasLayer
 {
-    private const double MessageSeconds = 2, NewsSeconds = 6;
+    private const double MessageSeconds = 2, SignSeconds = 6, NewsSeconds = 6, SecondsPerLetter = 0.06;
     private const int HelpGap = 12;
 
     /// <summary>Đứng cách kho chừng này ô thì bảng kho mở ra đủ từng món.</summary>
@@ -33,6 +33,8 @@ public partial class Hud : CanvasLayer
     private DisplayData _display = null!;
     private ISimulation? _sim;
     private PlayerView _player = null!;
+    private FishingMotion _fishing = null!;
+    private SoHang? _shownHand;
     private Label _clock = null!, _day = null!, _money = null!, _hand = null!, _actionName = null!, _message = null!, _goal = null!, _news = null!, _question = null!;
     private Control _storage = null!, _action = null!, _ask = null!, _goalPanel = null!, _newsPanel = null!, _storageTitle = null!;
     private GridContainer _storageItems = null!;
@@ -43,10 +45,16 @@ public partial class Hud : CanvasLayer
     private Button _yes = null!, _no = null!;
     private Action? _onYes;
     private double _messageLeft, _newsLeft;
+    private static readonly Color SignColor = new("#FFF8E8");
+    private bool _signShown;
+    private int _signRow;
     private bool _onlyMaterials;
 
     /// <summary>Nhắc thêm sau các phím thường dùng, rỗng nếu không có gì.</summary>
     public string ExtraHelp { get; set; } = "";
+
+    /// <summary>Biển tên vùng treo giữa mép trên. Lúc nó hiện thì dòng nhắc việc nhường chỗ.</summary>
+    public RegionSign? Sign { get; set; }
 
     /// <summary>Đang chờ trả lời. Trong lúc này giờ trong game dừng.</summary>
     public bool Asking => _ask.Visible;
@@ -83,9 +91,9 @@ public partial class Hud : CanvasLayer
         _no.Pressed += _ask.Hide;
     }
 
-    public void Setup(GameData data, DisplayData display, Icons icons, ISimulation sim, PlayerView player)
+    public void Setup(GameData data, DisplayData display, Icons icons, ISimulation sim, PlayerView player, FishingMotion fishing)
     {
-        (_data, _display, _sim, _player) = (data, display, sim, player);
+        (_data, _display, _sim, _player, _fishing) = (data, display, sim, player, fishing);
         _no.Text = display.Chu["nut.thoi"];
         _materials.UnionWith(data.CanBang.DungDuoc.SelectMany(id => data.CongTrinh[id].ChiPhi.Keys));
         AddStorageRows(_storageItems, icons);
@@ -100,9 +108,20 @@ public partial class Hud : CanvasLayer
         _money.Text = _display.Text("hud.xu", ("xu", _sim!.State.Xu));
         ShowStorages([.. Buildings().Where(c => c.Ton != null && _data.CongTrinh[c.Loai].IsFinished(c.DemDaQua))]);
 
-        SoHang? hand = _sim.State.NguoiChoi.Tay;
-        if (hand != null) _hand.Text = $"{_display.Chu[$"mon.{hand.Mon}"]} {hand.So}";
+        RefreshHand();
         _bag.ShowBag(_sim.State.NguoiChoi.Tui, _sim.State.NguoiChoi.DangChon);
+    }
+
+    /// <summary>Cập nhật nhãn hàng trên tay; khi cá còn đang bay thì giữ số cũ cho tới khi cá về tới tay.</summary>
+    private SoHang? RefreshHand()
+    {
+        SoHang? hand = _fishing.ShownHand(StandingView.PlayerKey, _sim!.State.NguoiChoi.Tay);
+        if (hand != _shownHand)
+        {
+            _shownHand = hand;
+            if (hand != null) _hand.Text = $"{_display.Chu[$"mon.{hand.Mon}"]} {hand.So}";
+        }
+        return hand;
     }
 
     /// <summary>Mỗi kho một dòng tên và chỗ đã dùng, bên dưới là lượng từng món cộng của mọi kho.</summary>
@@ -179,9 +198,7 @@ public partial class Hud : CanvasLayer
     private string LevelGoalText()
     {
         if (_sim!.NextLevel is not { } next) return _data.CanBang.DungDuoc.Select(BuildGoalText).FirstOrDefault(text => text != null) ?? "";
-        List<string> missing = [.. next.Buildings.Select(b => (b.Value > 1 ? $"{b.Value} " : "") + _display.Chu[$"cong_trinh.{b.Key}"].ToLowerInvariant())];
-        if (next.Households > 0) missing.Insert(0, _display.Text("muc_tieu.ho", ("so", next.Households)));
-        return _display.Text("muc_tieu.len_cap", ("ten", LevelName(next.LevelId)), ("thieu", string.Join(", ", missing)));
+        return _display.Text("muc_tieu.len_cap", ("ten", LevelName(next.LevelId)), ("thieu", _display.LevelNeeds(next.Households, next.Buildings)));
     }
 
     private string LevelName(string id) => _display.Chu[$"cap_lang.{id}"];
@@ -198,7 +215,7 @@ public partial class Hud : CanvasLayer
         string item = _sim!.State.NguoiChoi.Tay?.Mon ?? "";
         bool wet = result == Result.KHO_KHONG_NHAN && _data.Mon[item].Loai == RuleIds.DoUot;
         if (!_display.Chu.ContainsKey($"loi.{result}")) return false;
-        string what = result is Result.THIEU_THUC_AN or Result.THIEU_NGUYEN_LIEU ? _display.Needs(_data.CongTrinh[_sim.LookingAt()!], _data) : item == "" ? "" : _display.Item(item);
+        string what = result is Result.THIEU_THUC_AN or Result.THIEU_NGUYEN_LIEU ? _display.Needs(_data.CongTrinh[_sim.LookingAt()!], _data) : result == Result.THIEU_COM ? _display.MealNeeds(_data) : item == "" ? "" : _display.Item(item);
         ShowMessage(_display.Text(wet ? "loi.CON_UOT" : $"loi.{result}", ("mon", what)));
         return true;
     }
@@ -206,7 +223,20 @@ public partial class Hud : CanvasLayer
     /// <summary>Phím E không có việc gì thì nói một câu về thứ trước mặt, để không ai tưởng game bị đơ.</summary>
     public void ShowSight(string id) => ShowMessage(_display.Sight(id, _data, _sim!));
 
-    private void ShowMessage(string text) => (_message.Text, _messageLeft) = (text, MessageSeconds);
+    /// <summary>Tới gần một dấu lạ hoặc mảnh giấy nhắn. Câu này không phải bấm phím mới thấy, nên hiện lâu hơn và nằm cạnh tên việc của phím E.</summary>
+    /// <param name="row">Hàng ô của dấu lạ, để khung chữ tránh che chính nó.</param>
+    public void ShowSign(string text, int row)
+    {
+        (_message.Text, _messageLeft, _signShown, _signRow) = (text, SignSeconds, true, row);
+        _message.AddThemeColorOverride("font_color", SignColor);   // không phải lời báo lỗi nên không dùng màu cam
+    }
+
+    private void ShowMessage(string text)
+    {
+        // Câu dài thì để lâu hơn cho kịp đọc.
+        (_message.Text, _messageLeft, _signShown) = (text, Math.Max(MessageSeconds, text.Length * SecondsPerLetter), false);
+        _message.RemoveThemeColorOverride("font_color");
+    }
 
     /// <summary>Hỏi một câu, đồng ý mới làm. Nút Thôi hoặc Esc là không làm gì.</summary>
     /// <param name="careful">Việc không lấy lại được: để sẵn nút Thôi, lỡ tay bấm Enter cũng không sao.</param>
@@ -272,14 +302,15 @@ public partial class Hud : CanvasLayer
         if (_newsLeft <= 0 && _waitingNews.TryDequeue(out string? news)) (_news.Text, _newsLeft) = (news, NewsSeconds);
         _newsPanel.Visible = _newsLeft > 0;
         // Cùng hàng với giờ và ngày để không che cây cối. Tin mới cần chỗ thì nhường.
-        _goalPanel.Visible = _goal.Text != "" && !_build.Visible && !_newsPanel.Visible;
+        _goalPanel.Visible = _goal.Text != "" && !_build.Visible && !_newsPanel.Visible && Sign is not { Showing: true };
 
         // Nhắc phím nằm sát đáy màn hình, hoặc ngay trên thanh công trình khi đang dựng nhà.
         bool building = _build.Visible;
         _help.Text = _display.Chu[building ? "hud.phim_dung" : _sim.Visiting != null ? "hud.phim_tham" : _sim.State.NguoiChoi.Tay != null ? "hud.phim_tay" : "hud.phim"] + (building ? "" : ExtraHelp);
         _help.OffsetTop = _help.OffsetBottom = building ? -_build.CoveredHeight - HelpGap : -HelpGap;
 
-        _hand.Visible = _sim.State.NguoiChoi.Tay != null && !building;
+        SoHang? hand = RefreshHand();
+        _hand.Visible = hand != null && !building;
         if (_hand.Visible) Place(_hand, _player.AboveHand, above: true);
 
         // Lời báo chỉ hiện khi phím E không làm được gì, nên dùng chung một khung với tên việc.
@@ -291,12 +322,18 @@ public partial class Hud : CanvasLayer
         _action.Visible = hint != null || (_messageLeft > 0 && canWork);
         if (!_action.Visible) return;
         _actionName.Visible = hint != null;
-        _message.Visible = hint == null;
+        _message.Visible = hint == null || (_signShown && _messageLeft > 0);
         // Dân sẽ không gánh giúp thì phải nói ngay lúc nhặt, không thì người chơi cứ để đó mà chờ.
-        if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data, _sim.Map)}" + (h.ActionId == RuleIds.Nhat && _sim.IsTooFarToHaul(h.Tile) ? $"\n{_display.Chu["hud.xa_kho"]}" : "");
+        if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data, _sim)}" + (h.ActionId == RuleIds.Nhat && _sim.IsTooFarToHaul(h.Tile) ? $"\n{_display.Chu["hud.xa_kho"]}" : "");
 
         // Ngay dưới ô được tác động, và không bao giờ che người chơi hay công trình phía trên.
         Tile player = new(Mathf.FloorToInt(_sim.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));
+        if (_signShown && _messageLeft > 0 && _signRow > player.Y)
+        {
+            // Dấu lạ nằm phía dưới thì khung chữ lên trên đầu, trên cả món đang ôm.
+            Place(_action, _player.AboveHand - new Vector2(0, _hand.Visible ? _hand.Size.Y : 0), above: true);
+            return;
+        }
         Tile target = hint?.Tile ?? player;
         Vector2 below = new Vector2(target.X + 0.5f, Math.Max(target.Y, player.Y) + 1) * WorldView.TilePx;
         Place(_action, GetViewport().GetCanvasTransform() * below, above: false);

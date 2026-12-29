@@ -205,6 +205,47 @@ public class DataTests
         Assert.Equal(GameData.Load(files).CongTrinh.Keys, GameData.Load(reversed).CongTrinh.Keys);
     }
 
+    [Theory]
+    [InlineData("05:00", "#000000", "#000000", 0)]
+    [InlineData("12:00", "#000000", "#FFFFFF", 0.5)]
+    [InlineData("18:00", "#FFFFFF", "#FFFFFF", 0)]
+    [InlineData("23:00", "#FFFFFF", "#FFFFFF", 0)]
+    public void Sky_color_moves_between_the_hours_around_it(string time, string from, string to, double part)
+    {
+        AnhSang light = new([new(new ClockTime(6 * 60), "#000000"), new(new ClockTime(18 * 60), "#FFFFFF")], "#FFFFFF", new(1, 1, 1, 1));
+        Assert.Equal((from, to, part), light.At(JsonSerializer.Deserialize<ClockTime>($"\"{time}\"").Minutes));
+    }
+
+    /// <summary>Trưa sáng hẳn; 21:30 tối thật nhưng chưa tới mức không thấy đường làm việc.</summary>
+    [Fact]
+    public void Night_is_dark_but_still_playable()
+    {
+        Dictionary<string, string> files = RealData.Files();
+        AnhSang light = DisplayData.Load(files, GameData.Load(files)).AnhSang!;
+        Assert.Equal(1, Brightness(12 * 60));
+        Assert.InRange(Brightness(21 * 60 + 30), 0.3, 0.55);
+
+        double Brightness(int minutes)
+        {
+            (string from, string to, double part) = light.At(minutes);
+            return Of(from) * (1 - part) + Of(to) * part;
+        }
+        static double Of(string color) => Convert.FromHexString(color[1..]).Average(b => b / 255.0);
+    }
+
+    [Theory]
+    [InlineData("\"tu\": \"07:00\"", "\"tu\": \"05:00\"", "mau_theo_gio[1].tu")]
+    [InlineData("\"den\": \"#", "\"den\": \"", "den")]
+    [InlineData("\"nha\": 3.5", "\"nha\": 0", "quang")]
+    public void Bad_light_data_is_reported(string right, string wrong, string key)
+    {
+        Dictionary<string, string> files = RealData.Files();
+        string text = files["data/anh_sang.json"];
+        Assert.Contains(right, text);
+        files["data/anh_sang.json"] = text.Replace(right, wrong);
+        Assert.Contains(Assert.Throws<DataException>(() => LoadAll(files)).Errors, e => e.File == "data/anh_sang.json" && e.Key == key);
+    }
+
     [Fact]
     public void Values_round_trip_through_json()
     {

@@ -57,7 +57,7 @@ public class ChoreTests
         foreach (string person in (string[])["chu_kha", "co_may"])
         {
             string path = $"data/dan_lang/{person}.json";
-            files[path] = System.Text.RegularExpressions.Regex.Replace(files[path], "  \"viec_vat\": .*\n", "");
+            files[path] = System.Text.RegularExpressions.Regex.Replace(files[path], "  \"(thich_viec|viec_vat)\": .*\n", "");
             Assert.DoesNotContain("viec_vat", files[path]);
         }
         Simulation busy = Everyone(Data), idle = Everyone(GameData.Load(files));

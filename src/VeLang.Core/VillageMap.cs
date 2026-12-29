@@ -58,7 +58,7 @@ public sealed class VillageMap
     public TaiNguyen? ResourceAt(Tile t) => _resources[t.X, t.Y];
 
     /// <summary>Tài nguyên có trên bản đồ gốc, dù đã lấy hay chưa.</summary>
-    internal TaiNguyen? OriginalResourceAt(Tile t) => _original[t.X, t.Y];
+    public TaiNguyen? OriginalResourceAt(Tile t) => _original[t.X, t.Y];
 
     /// <summary>Bản đồ này có tài nguyên ấy ở đâu đó.</summary>
     internal bool HasOriginal(TaiNguyen resource) => _original.Cast<TaiNguyen?>().Contains(resource);
@@ -70,7 +70,7 @@ public sealed class VillageMap
     public IReadOnlyList<Ruin> Ruins => _ruins;
 
     /// <summary>Nền nhà hoang chưa dọn xong phủ lên ô này.</summary>
-    public Ruin? RuinOn(Tile t) => _ruins.Find(r => r.Def.FootprintAt(r.O).Contains(t));
+    public Ruin? RuinOn(Tile t) => _ruins.Find(r => t.X >= r.O.X && t.X < r.O.X + r.Def.KichThuoc.Cols && t.Y >= r.O.Y && t.Y < r.O.Y + r.Def.KichThuoc.Rows);
 
     /// <summary>Công trình có nền phủ lên ô này, kể cả khi đang dựng.</summary>
     public TrangThaiCongTrinh? BuildingOn(Tile t) =>

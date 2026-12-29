@@ -20,6 +20,7 @@
     {"tu": "13:00", "lam": "lam_viec"},
     {"tu": "17:00", "lam": "o_nha"}
   ],
+  "thich_viec": "deo_go",
   "viec_vat": [{"dang": "deo_go", "gan": "xuong"}, {"dang": "deo_go", "gan": "kho"}, {"dang": "noi_chuyen", "gan": "nguoi"}, {"dang": "quet_san", "gan": "kho"}],
   "tang": [{"cong_cu": "can_cau", "sau_ngay": 2}],
   "loi": [

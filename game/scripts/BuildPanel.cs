@@ -14,7 +14,11 @@ public partial class BuildPanel : Control
 
     private static readonly Color Good = new("#A6EC66"), Bad = new("#FFA488");
 
+    /// <summary>Nhân vào hình thì chỉ còn dáng, màu gần như màu viền.</summary>
+    public static readonly Color Silhouette = new(0.17f, 0.11f, 0.09f);
+
     private readonly List<Button> _slots = [], _fillers = [];
+    private readonly List<(Control Picture, Control Cost, Control Unlock)> _contents = [];
     private int _page;
     private GameData _data = null!;
     private DisplayData _display = null!;
@@ -93,11 +97,18 @@ public partial class BuildPanel : Control
         return button;
     }
 
-    /// <summary>Công trình của cấp sau vẫn hiện nhưng mờ đi, để biết làng còn lớn tới đâu.</summary>
+    /// <summary>
+    /// Công trình của cấp sau vẫn hiện đủ tới tận đình làng, để biết làng còn lớn tới đâu, nhưng chỉ là bóng đen kèm cấp sẽ mở.
+    /// Nó làm được gì, giá bao nhiêu thì lúc mở mới biết.
+    /// </summary>
     public void ShowLevel(int level)
     {
-        for (int i = 0; i < _slots.Count; i++)
-            _slots[i].Modulate = new Color(1, 1, 1, _data.CongTrinh[_data.CanBang.DungDuoc[i]].CapLang > level ? 0.45f : 1);
+        foreach ((int i, (Control picture, Control cost, Control unlock)) in _contents.Index())
+        {
+            bool locked = _data.CongTrinh[_data.CanBang.DungDuoc[i]].CapLang > level;
+            picture.Modulate = locked ? Silhouette : Colors.White;
+            (cost.Visible, unlock.Visible) = (!locked, locked);
+        }
     }
 
     public void Select(int index)
@@ -107,15 +118,17 @@ public partial class BuildPanel : Control
     }
 
     /// <param name="ground">Nền của công trình trên màn hình; nhãn nằm ngay phía trên nó.</param>
-    public void ShowInfo(CongTrinh def, string status, bool good, Rect2 ground)
+    /// <param name="locked">Chưa tới cấp thì chỉ cho thấy cái bóng và một câu gợi.</param>
+    public void ShowInfo(CongTrinh def, string status, bool good, bool locked, Rect2 ground)
     {
         _picture.Texture = _icons.FinishedPicture(def);
         _picture.Visible = _picture.Texture != null;
+        _picture.Modulate = locked ? Silhouette : Colors.White;
         _swatch.Visible = !_picture.Visible;
         _swatch.Color = new Color(_display.BuildingColor(def.Id, def.Hinh[^1])!);
         _name.Text = _display.Chu[$"cong_trinh.{def.Id}"];
         _size.Text = _display.Text("dung.kich_thuoc", ("cot", def.KichThuoc.Cols), ("hang", def.KichThuoc.Rows));
-        _use.Text = _display.Chu[$"mo_ta.{def.Id}"];
+        _use.Text = locked ? $"“{_display.Chu[$"goi.{def.Id}"]}”" : _display.Chu[$"mo_ta.{def.Id}"];
         _status.Text = status;
         _status.AddThemeColorOverride("font_color", good ? Good : Bad);
         _info.Show();
@@ -135,8 +148,12 @@ public partial class BuildPanel : Control
     {
         VBoxContainer rows = new() { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
         rows.SetAnchorsPreset(LayoutPreset.FullRect);
-        rows.AddChild(_icons.Building(def) ?? Edged(new ColorRect { Color = new Color(_display.BuildingColor(def.Id, def.Hinh[^1])!), CustomMinimumSize = new Vector2(12 * def.KichThuoc.Cols, 12 * def.KichThuoc.Rows) }));
-        rows.AddChild(SlotLabel(_display.Chu[$"cong_trinh.{def.Id}"]));
+        Control picture = _icons.Building(def) ?? Edged(new ColorRect { Color = new Color(_display.BuildingColor(def.Id, def.Hinh[^1])!), CustomMinimumSize = new Vector2(12 * def.KichThuoc.Cols, 12 * def.KichThuoc.Rows) });
+        rows.AddChild(picture);
+        // Tên dài hơn ô thì cắt bằng ba chấm; tên đủ có ở bảng của công trình.
+        Label name = SlotLabel(_display.Chu[$"cong_trinh.{def.Id}"]);
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        rows.AddChild(name);
 
         HBoxContainer cost = new() { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
         foreach ((string item, int amount) in def.ChiPhi)
@@ -146,6 +163,10 @@ public partial class BuildPanel : Control
             cost.AddChild(SlotLabel(amount.ToString()));
         }
         rows.AddChild(cost);
+        Label unlock = SlotLabel(_display.Text("dung.cap", ("cap", def.CapLang)));
+        unlock.Hide();
+        rows.AddChild(unlock);
+        _contents.Add((picture, cost, unlock));
         return rows;
     }
 
