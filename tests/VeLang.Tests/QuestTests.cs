@@ -241,7 +241,7 @@ public class QuestTests
         Assert.Equal(Result.THIEU_XU, sim.Execute(new Contribute(Lamp, RuleIds.Xu)));
     }
 
-    /// <summary>Cả chín món đứng được trong làng thật cùng lúc, không chắn lối ai, và dời được như mọi món đồ khác.</summary>
+    /// <summary>Cả chín món đứng được trong làng thật cùng lúc, không chắn lối ai, không bị cây che, và dời được như mọi món đồ khác.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -258,6 +258,8 @@ public class QuestTests
         sim.Execute(new Sleep());
         Assert.Equal(data.ViecChung.Keys.Order(), sim.State.CongTrinh.Where(c => data.ViecChung.ContainsKey(c.Loai)).Select(c => c.Loai).Order());
         StateCheck.Run(data, sim.State);
+        foreach (TrangThaiCongTrinh thing in sim.State.CongTrinh.Where(c => data.ViecChung.ContainsKey(c.Loai)))
+            Assert.DoesNotContain(data.CongTrinh[thing.Loai].FootprintAt(thing.O), t => sim.Map.ResourceAt(new Tile(t.X, t.Y + 1))?.Di == false || sim.Map.ResourceAt(new Tile(t.X, t.Y + 2))?.Di == false);
         TrangThaiCongTrinh lamp = sim.State.CongTrinh.Single(c => c.Loai == Lamp);
         Tile free = new TileSize(sim.Map.Cols, sim.Map.Rows).TilesFrom(new Tile(0, 0)).First(t => sim.Check(new MoveBuilding(lamp.Id, t)) == Result.OK);
         Assert.Equal(Result.OK, sim.Execute(new MoveBuilding(lamp.Id, free)));
