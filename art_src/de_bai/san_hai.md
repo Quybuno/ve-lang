@@ -53,7 +53,7 @@ Mỗi tệp 16 × 16, nằm sát đất, nhìn khác nhau ngay cả khi thu nh�
 
 Màu chỉ lấy ở mục 4 của `docs/ART_UI_SPEC.md`; viền ngoài 1 px `#2A1A12`; sáng từ trên bên trái; góc nhìn chếch 3/4; nền trong suốt, độ trong chỉ 0 hoặc 255.
 
-Được dùng tối đa 8 lượt PixelLab và 4 lượt SpriteAI, ưu tiên ba con thú và `bay.png`; lượt nào ra không đẹp thì vẽ bằng mã. Mã vẽ để trong `tools/hinh/san_hai.js`. Ghi số lượt đã dùng khi báo xong.
+Vẽ bằng mã trước; chủ dự án cho dùng PixelLab nếu cần thiết (27/12/2026). Mã vẽ để trong `tools/hinh/san_hai.js`. Ghi số lượt đã dùng khi báo xong.
 
 ## Xong khi
 

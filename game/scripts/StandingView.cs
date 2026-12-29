@@ -697,17 +697,22 @@ public partial class StandingView : Node2D
         return new Rect2((int)(walked / StrideTiles * columns) % columns * FrameWidth, RowOf(facing) % (picture.GetHeight() / FrameHeight) * FrameHeight, FrameWidth, FrameHeight);
     }
 
-    /// <param name="seeThrough">Tán cây che mất người chơi thì mờ đi, để vào rừng vẫn thấy mình ở đâu.</param>
+    /// <param name="seeThrough">Tán cây che mất thứ cần thấy thì mờ đi.</param>
     private void AddThing(List<(float, Action)> standing, Vector2 foot, string id, int squarePx, bool seeThrough = false) => standing.Add((foot.Y, () =>
     {
-        if (_pictures.Find(id) is { } picture) Pictures.DrawStanding(this, picture, foot, seeThrough && HidesPlayer(picture, foot) ? new Color(Colors.White, HidingAlpha) : Colors.White);
+        if (_pictures.Find(id) is { } picture) Pictures.DrawStanding(this, picture, foot, seeThrough && Hides(picture, foot) ? new Color(Colors.White, HidingAlpha) : Colors.White);
         else DrawSquare(foot - new Vector2(0, squarePx / 2f), squarePx, Color(id));
     }));
 
-    private bool HidesPlayer(Texture2D picture, Vector2 foot)
+    /// <summary>Che người chơi, con thú đang ra ăn hay cái bẫy đã đặt: ở rừng mấy thứ đó đều phải thấy.</summary>
+    private bool Hides(Texture2D picture, Vector2 foot)
     {
-        Vector2 feet = _player.Position + new Vector2(0, _feetPx);
-        return feet.Y < foot.Y && new Rect2(Pictures.CornerOf(picture, foot), picture.GetSize()).Grow(-HidingEdge).HasPoint(feet - new Vector2(0, FrameBodyPx / 2f));
+        Rect2 area = new Rect2(Pictures.CornerOf(picture, foot), picture.GetSize()).Grow(-HidingEdge);
+        bool Covers(Vector2 feet, float tall) => feet.Y < foot.Y && area.HasPoint(feet - new Vector2(0, tall / 2));
+        return Covers(_player.Position + new Vector2(0, _feetPx), FrameBodyPx)
+            || _sim.Region.ConThu.Any(a => a.IsOut && Covers(FootOf(a.O), WorldView.TilePx))
+            || _sim.Region.Bay.Any(b => Covers(FootOf(b.O), WorldView.TilePx));
+        static Vector2 FootOf(Tile t) => new((t.X + 0.5f) * WorldView.TilePx, (t.Y + 1) * WorldView.TilePx - 1);
     }
 
     private Texture2D? PictureOf(TrangThaiCongTrinh c) => _pictures.Find($"{c.Loai}.{_data.CongTrinh[c.Loai].Hinh[c.DemDaQua]}");
