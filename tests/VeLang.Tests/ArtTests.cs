@@ -175,7 +175,11 @@ public class ArtTests
         if (name.StartsWith("mon.") && Data.Mon.ContainsKey(name["mon.".Length..]))
             return height == TilePx && (width == TilePx || width == Data.CanBang.BacDong.Count * TilePx) ? null : "món hàng 16 × 16, xếp 1 hình, hoặc mỗi mức của đống một hình";
         if (name.StartsWith("khoe."))
-            return !Data.Ca.Any(c => $"khoe.{c.Mon}" == name) ? "không có loài cá nào tên này" : (width, height) == (3 * TilePx, 2 * TilePx) ? null : "hình khoe cá 48 × 32";
+        {
+            if (Data.Ca.FirstOrDefault(c => $"khoe.{c.Mon}" == name) is not { } fish) return "không có loài cá nào tên này";
+            (int w, int h) = fish.Cu != null ? (64, 40) : (3 * TilePx, 2 * TilePx);   // cá bí mật vẽ to hơn
+            return (width, height) == (w, h) ? null : $"hình khoe cá {w} × {h}";
+        }
         if (Data.Cay.TryGetValue(name, out Cay? crop))
             return width % TilePx == 0 && width >= 2 * TilePx && width <= (crop.SoDemChin + 1) * TilePx && height >= TilePx && height <= 2 * TilePx
                 ? null : $"mỗi hình rộng 16, cao tới 32, xếp từ 2 tới {crop.SoDemChin + 1} hình từ mới gieo tới chín";
