@@ -361,8 +361,7 @@ public partial class Main : Node2D
     private bool Work()
     {
         Result result = Execute(new Interact());
-        if (result == Result.KHONG_CO_GI) _signs!.ReadAgain();
-        else if (result == Result.KHONG_CO_GI && _sim!.LookingAt() is { } sight) _hud.ShowSight(sight);
+        if (result == Result.KHONG_CO_GI && !_signs!.ReadAgain() && _sim!.LookingAt() is { } sight) _hud.ShowSight(sight);
         return !_hud.ShowResult(result);
     }
 

@@ -13,7 +13,7 @@ namespace VeLang.Game;
 /// </summary>
 public partial class Hud : CanvasLayer
 {
-    private const double MessageSeconds = 2, SignSeconds = 6, NewsSeconds = 6;
+    private const double MessageSeconds = 2, SignSeconds = 6, NewsSeconds = 6, SecondsPerLetter = 0.06;
     private const int HelpGap = 12;
 
     /// <summary>Đứng cách kho chừng này ô thì bảng kho mở ra đủ từng món.</summary>
@@ -230,7 +230,8 @@ public partial class Hud : CanvasLayer
 
     private void ShowMessage(string text)
     {
-        (_message.Text, _messageLeft, _signShown) = (text, MessageSeconds, false);
+        // Câu dài thì để lâu hơn cho kịp đọc.
+        (_message.Text, _messageLeft, _signShown) = (text, Math.Max(MessageSeconds, text.Length * SecondsPerLetter), false);
         _message.RemoveThemeColorOverride("font_color");
     }
 

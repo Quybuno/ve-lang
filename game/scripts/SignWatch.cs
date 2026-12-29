@@ -20,10 +20,13 @@ public sealed class SignWatch(GameData data, DisplayData display, ISimulation si
     private readonly HashSet<string> _shownToday = [];
     private int _day = -1;
 
-    /// <summary>Đọc lại câu của dấu gần nhất trong tầm. Quanh đây không có gì lạ thì thôi.</summary>
-    public void ReadAgain()
+    /// <summary>Đọc lại câu của dấu gần nhất trong tầm.</summary>
+    /// <returns>Sai nếu quanh đây không có gì lạ.</returns>
+    public bool ReadAgain()
     {
-        if (Near() is var (_, text, row)) hud.ShowSign(text, row);
+        if (Near() is not var (_, text, row)) return false;
+        hud.ShowSign(text, row);
+        return true;
     }
 
     public void OnStepped()
