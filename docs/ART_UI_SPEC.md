@@ -1,6 +1,6 @@
 # Về Làng: ART_UI_SPEC
 
-Bản 25/12/2026. Quy chuẩn hình, màu, kích thước ô, màn hình. Nhãn trạng thái (`[tạm]`, `[đề xuất]`, `[mở]`): xem đầu `GDD.md`. Bản vẽ tham chiếu: canvas "Demo đồ họa Về Làng".
+Bản 29/12/2026. Quy chuẩn hình, màu, kích thước ô, màn hình. Nhãn trạng thái (`[tạm]`, `[đề xuất]`, `[mở]`): xem đầu `GDD.md`. Bản vẽ tham chiếu: canvas "Demo đồ họa Về Làng".
 
 ## 1. Quy chuẩn pixel
 
@@ -279,6 +279,21 @@ Trạng thái của bóng:
 ### 6.6 Màn chưa có bản vẽ `[mở]`
 
 Màn đang chơi, trò chuyện, kho, cài đặt. Trong Mốc 1 chỉ dùng HUD tối thiểu tả ở `MILESTONE_1_PLAN.md`.
+
+### 6.7 Sổ việc `[đề xuất]`
+
+Phím J, đang mở thì giờ dừng. Khung (140, 84) 1640 × 912, theo bộ trong game.
+
+| Phần tử | Nội dung |
+|---|---|
+| Đầu trang | "Sổ việc làng", số xu, nút Đóng |
+| Con đường của làng | Dải cao 108 px, năm ô bằng nhau, hình công trình đứng sát mép dưới. Cấp đã tới: nền `#9CBC50`, hình đủ màu. Cấp chưa tới: nền chiều `#DE9A72`, hình tô đen 80 % |
+| Hai dòng dưới dải | Cấp kế và cấp cuối: một câu gợi, rồi còn cần gì |
+| Trang trái | Việc đầu tiên; xong rồi thì Hôm nay, Nghe đồn, Việc của làng, Lời nhờ |
+| Trang phải | Chín việc chung, hình phóng ×2 trong ô 112 × 88. Chưa nghe hết chuyện thì chỉ là bóng đen trên nền chiều |
+| Mũi tên chỉ chỗ | Vàng `#FFD65A`, nhún trên đầu người hoặc ô cần tới; ngoài màn hình thì nằm ở mép |
+
+Hình của chín món phải nhận ra được khi tô đen cả hình.
 
 ## 7. Điểm lệch đã biết
 

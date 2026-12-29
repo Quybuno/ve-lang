@@ -1,6 +1,6 @@
 # Về Làng: GDD
 
-Bản 28/12/2026. Luật chơi và nội dung. Hình, màu, màn hình: xem `ART_UI_SPEC.md`. Việc làm ngay: xem `MILESTONE_1_PLAN.md`; trong Mốc 1, số của file đó được ưu tiên.
+Bản 29/12/2026. Luật chơi và nội dung. Hình, màu, màn hình: xem `ART_UI_SPEC.md`. Việc làm ngay: xem `MILESTONE_1_PLAN.md`; trong Mốc 1, số của file đó được ưu tiên.
 
 Nhãn dùng chung cho cả ba file:
 
@@ -53,6 +53,16 @@ Tính năng nào trái một trong bốn điều này thì không làm.
 
 **Không phạt, nhưng vẫn phải chọn:** mỗi ngày có khoảng năm việc muốn làm và đủ giờ cho ba, bỏ lại việc nào cũng không mất gì `[đề xuất]`.
 
+**Khoảng trống thông tin (chủ dự án chọn hướng này ngày 29/12/2026, theo video "Triết lý thiết kế game #1" của Ngô Trọng):** người chơi chỉ tò mò khi đã biết một phần. Áp dụng cho mọi màn hình và mọi nội dung mới:
+
+| Cho biết | Giấu đi |
+|---|---|
+| Có cái gì ở đằng xa, ví dụ bóng đen của đình làng | Nó ra sao khi tới nơi |
+| Được gì khi làm xong | Chuyện gì xảy ra trên đường |
+| Muốn mở thì phải làm gì, ghi rõ | Mẹo hay, để dân làng nói úp mở rồi tự thử |
+
+Không bày hết mọi thứ từ phút đầu, cũng không để toàn dấu chấm hỏi. Việc ngay trước mắt thì luôn nói rõ.
+
 **Để sau bản đầu:** kết hôn, sinh con, nhiều người chơi chung một làng cùng lúc, bản điện thoại.
 
 ## 3. Vòng lặp chơi
@@ -75,6 +85,19 @@ Tính năng nào trái một trong bốn điều này thì không làm.
 - Có công cụ là dùng được mãi: không hỏng, không mất, không chiếm ô túi.
 - Công cụ mới do dân làng tặng, không bán bằng xu `[đề xuất]`. Thân hơn thì được đồ đỡ việc hơn, ví dụ gàu đôi, liềm gặt ba ô `[đề xuất]`.
 - Xong mỗi nhát phải thấy đã tay: thanh tiến độ, tiếng, cây rung nhẹ, hàng nảy ra rồi rơi thành đống `[đề xuất]`.
+
+### 3.2 Sổ việc làng
+
+Phím J. Trả lời câu "giờ làm gì", không giao việc: làm đủ thì tự xong, không phải đi nhận hay đi trả. Không hạn chót, không chuỗi ngày, bỏ qua không mất gì. Chi tiết: `MILESTONE_5_PLAN.md` mục 7.
+
+| Phần | Làm gì |
+|---|---|
+| Việc đầu tiên | Mười bước dạy chơi, mỗi lần hiện một bước, có mũi tên chỉ chỗ |
+| Con đường của làng | Năm cấp làng bày ra từ ngày đầu, cấp chưa tới là bóng đen kèm cách lên |
+| Việc của làng | Đích của cấp hiện giờ, lên cấp thì có đích mới |
+| Hôm nay | Mỗi sáng ba gợi ý của ba người làng |
+| Nghe đồn | Câu nói úp mở của dân làng về một mẹo hay |
+| Việc chung | Nghe trọn một chuyện kể buổi tối thì cả làng góp xu và hàng làm một món đồ, sáng hôm sau đứng trong làng |
 
 ## 4. Thế giới
 
@@ -335,7 +358,7 @@ Chưa qua cổng thì không thêm nội dung. Muốn thêm một tính năng th
 | 5 | Làng có hồn: chuyện nối kỳ, chăm lúa, đổi công, bữa cơm mới; sau đó buôn bán có chuyện, rừng già, cồn cát | Người chơi thử nhớ và kể lại được một chuyện trong làng `[đề xuất]` |
 | 6 | Phát hành, sửa theo phản hồi, sau đó mới tính phần mở rộng | - |
 
-Mốc 5 chia bốn đợt, hai đợt đầu làm trước khi có người chơi thử Mốc 4 theo lựa chọn chủ dự án giao ngày 28/12/2026, xem `MILESTONE_5_PLAN.md`. Mốc 4 chia năm đợt, xem `MILESTONE_4_PLAN.md` `[đề xuất]`. Mốc 3 chia hai đợt, xem `MILESTONE_3_PLAN.md`. Để có chỗ cho các phần mới: dời màn Tạo nhân vật sang đợt hai của Mốc 3, hoãn bản tiếng Anh và trang Steam, demo chỉ gửi bạn bè `[đề xuất]`.
+Mốc 5 chia năm đợt, đợt một, hai và năm làm trước khi có người chơi thử Mốc 4 theo lựa chọn chủ dự án giao ngày 28/12/2026, xem `MILESTONE_5_PLAN.md`. Mốc 4 chia năm đợt, xem `MILESTONE_4_PLAN.md` `[đề xuất]`. Mốc 3 chia hai đợt, xem `MILESTONE_3_PLAN.md`. Để có chỗ cho các phần mới: dời màn Tạo nhân vật sang đợt hai của Mốc 3, hoãn bản tiếng Anh và trang Steam, demo chỉ gửi bạn bè `[đề xuất]`.
 
 ## 11. Câu hỏi mở
 
