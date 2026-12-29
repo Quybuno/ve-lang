@@ -70,6 +70,7 @@ internal sealed class TradeSystem(
             case SellGoods c:
                 stock.Take(new Dictionary<string, int> { [c.ItemId] = c.Amount });
                 Pay(shop.ThuMua[c.ItemId] * c.Amount);
+                events.Add(new GoodsSold(c.ItemId, c.Amount, shop.ThuMua[c.ItemId] * c.Amount));
                 break;
             case BuyItem c:
                 Pay(-shop.Ban[c.ItemId] * c.Amount);

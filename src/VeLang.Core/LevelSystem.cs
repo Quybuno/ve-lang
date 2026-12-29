@@ -19,12 +19,15 @@ internal sealed class LevelSystem(GameData data, GameState game)
 
     public LevelGap? Next(string village) => data.CapLang.ElementAtOrDefault(LevelOf(village)) is { } next ? Gap(next, village) : null;
 
+    /// <summary>Số hộ đã dọn về, không tính người ở sẵn từ đầu.</summary>
+    public int HouseholdsOf(string village) =>
+        game.VungList.Where(v => v.LangId == village).Sum(v => v.DanLang.Where(p => data.DanLang[p.Loai].VeKhi != null).DistinctBy(p => p.Nha).Count());
+
     private LevelGap Gap(CapLang level, string village)
     {
         TrangThaiVung[] regions = [.. game.VungList.Where(v => v.LangId == village)];
-        int households = regions.Sum(v => v.DanLang.Where(p => data.DanLang[p.Loai].VeKhi != null).DistinctBy(p => p.Nha).Count());
         IEnumerable<KeyValuePair<string, int>> missing = level.CongTrinh
             .Select(need => KeyValuePair.Create(need.Key, need.Value - regions.Sum(v => v.OfVillage.Count(c => c.Loai == need.Key && data.CongTrinh[c.Loai].IsFinished(c.DemDaQua)))));
-        return new LevelGap(level.Id, Math.Max(0, level.HoMoi - households), new OrderedDictionary<string, int>(missing.Where(m => m.Value > 0)));
+        return new LevelGap(level.Id, Math.Max(0, level.HoMoi - HouseholdsOf(village)), new OrderedDictionary<string, int>(missing.Where(m => m.Value > 0)));
     }
 }

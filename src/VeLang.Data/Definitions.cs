@@ -16,6 +16,7 @@ public interface IDefinition
 /// <param name="DoiCong">Cả làng gặt chung. Null thì ai làm ruộng người nấy.</param>
 /// <param name="KeChuyen">Dân kể chuyện nối kỳ lúc tụ họp. Null thì chỉ nói bâng quơ.</param>
 /// <param name="TamTrang">Lúc nào trên đầu dân làng hiện hình nhỏ gì; điều đúng đầu tiên được chọn.</param>
+/// <param name="SoViec">Sổ việc: việc đầu tiên, việc của làng, việc hôm nay và việc chung. Null thì không có sổ.</param>
 public sealed record CanBang(
     int BuocMoiGiay,
     int BuocMoiPhutGame,
@@ -41,7 +42,8 @@ public sealed record CanBang(
     ChiSoLoiNho? LoiNho = null,
     ChiSoDoiCong? DoiCong = null,
     ChiSoKeChuyen? KeChuyen = null,
-    IReadOnlyList<TamTrang>? TamTrang = null)
+    IReadOnlyList<TamTrang>? TamTrang = null,
+    ChiSoSoViec? SoViec = null)
 {
     /// <summary>Số bước từ <c>gio_day</c> tới <c>gio_dung</c>.</summary>
     public int BuocMoiNgay => (GioDung.Minutes - GioDay.Minutes) * BuocMoiPhutGame;
@@ -99,6 +101,13 @@ public sealed record ChiSoThanThiet(int DiemThich, int DiemKhac, IReadOnlyList<i
 /// <param name="CachNgay">Cứ chừng này ngày thì thêm một mảnh, nếu còn chỗ.</param>
 /// <param name="Diem">Giúp xong một lời nhờ thì thân thêm chừng này điểm.</param>
 public sealed record ChiSoLoiNho(int NhieuNhat, int CachNgay, int Diem);
+
+/// <param name="MoiNgay">Mỗi sáng gợi ý chừng này việc hôm nay.</param>
+/// <param name="TuNgay">Từ ngày này mới có việc hôm nay, và phải xong các việc đầu tiên đã.</param>
+/// <param name="Diem">Làm xong một việc hôm nay thì thân thêm chừng này điểm với người gợi ý.</param>
+/// <param name="LoXu">Mỗi lần bấm góp xu cho việc chung thì góp nhiều nhất chừng này.</param>
+/// <param name="ChuaCho">Món đồ của việc chung không đặt sát chỗ cả làng ngồi: chừa mỗi bên chừng này cột, và nửa số đó hàng.</param>
+public sealed record ChiSoSoViec(int MoiNgay, int TuNgay, int Diem, int LoXu, int ChuaCho);
 
 /// <summary>
 /// Đổi công: sáng nào có đủ lúa chín thì cả làng bỏ việc riêng ra gặt chung. Gặt xong người chơi mời cả làng một bữa cơm mới, hôm nào
@@ -467,6 +476,36 @@ public sealed record GopHoi(string Id, IReadOnlyDictionary<string, int>? Mon = n
 /// <param name="Tra">Món người ấy đưa lại.</param>
 public sealed record LoiNho(string Id, string Nguoi, IReadOnlyDictionary<string, int> Mon, IReadOnlyList<string>? Mua = null, string? Can = null, IReadOnlyDictionary<string, int>? Tra = null) : IDefinition;
 
+/// <summary>Đích của một việc trong sổ. Loại đếm việc thì cộng dồn từ đầu ván, loại còn lại nhìn thẳng vào làng lúc này.</summary>
+/// <param name="Loai">Một trong <see cref="RuleIds.CountedGoals"/> hoặc <see cref="RuleIds.VillageGoals"/>.</param>
+/// <param name="So">Đủ chừng này là xong.</param>
+/// <param name="Ten">Việc nào của phím E, công trình nào, hay người nào, tùy loại. Null là loại không cần.</param>
+/// <param name="Muc">Riêng <c>than_thiet</c>: thân với <c>So</c> người tới mức này.</param>
+public sealed record Dich(string Loai, int So = 1, string? Ten = null, int? Muc = null)
+{
+    /// <summary>Tên của số đếm, với loại đếm việc.</summary>
+    public string Counter() => Ten == null ? Loai : $"{Loai}.{Ten}";
+}
+
+/// <summary>Một việc trong sổ, làm một lần. Không có hạn. Đủ là tự xong, không phải đi nhận hay đi trả.</summary>
+/// <param name="Chuong">0 là việc đầu tiên, làm lần lượt theo thứ tự trong tệp. Từ 1 là việc của làng, hiện khi làng tới cấp ấy.</param>
+/// <param name="Nguoi">Người thân thêm <c>Diem</c> điểm khi xong.</param>
+/// <param name="Thuong">Đồ nhẹ vào túi, thứ khác vào kho, kho hết chỗ thì nằm trước cửa nhà mình.</param>
+public sealed record NhiemVu(string Id, int Chuong, Dich Dich, string? Nguoi = null, int Diem = 0, IReadOnlyDictionary<string, int>? Thuong = null) : IDefinition;
+
+/// <summary>Một gợi ý cho hôm nay. Sang ngày thì đổi gợi ý khác, làm hay không cũng không sao.</summary>
+/// <param name="Nguoi">Người gợi ý, phải đang ở làng.</param>
+/// <param name="Khi">Thêm điều kiện ngoài việc hôm nay làm được.</param>
+public sealed record ViecNgay(string Id, string Nguoi, Dich Dich, KhiNao? Khi = null, IReadOnlyDictionary<string, int>? Thuong = null) : IDefinition;
+
+/// <summary>Một việc cả làng góp chung. Góp đủ thì sáng hôm sau món đồ đứng trong làng, dời đi đâu cũng được.</summary>
+/// <param name="Id">Cũng là id của món đồ trong <c>cong_trinh</c>.</param>
+/// <param name="Mach">Nghe hết mạch chuyện này thì mở. Người kể chuyện là người mừng nhất khi xong.</param>
+/// <param name="Can">Góp những gì, <see cref="RuleIds.Xu"/> là tiền.</param>
+/// <param name="Diem">Mỗi người trong chuyện thân thêm chừng này điểm.</param>
+/// <param name="Gan">Đặt gần công trình này. Null, hoặc làng chưa có, thì gần chỗ cả làng hay tụ.</param>
+public sealed record ViecChung(string Id, string Mach, IReadOnlyDictionary<string, int> Can, int Diem, string? Gan = null) : IDefinition;
+
 /// <param name="Hinh">Tên hình, chỉ phần hình dùng.</param>
 /// <param name="O">Lệch khỏi giữa chỗ hội chừng này ô; vướng thì bày ở ô trống gần đó.</param>
 /// <param name="Tai">Bày trước công trình này thay vì chỗ hội.</param>
@@ -709,6 +748,25 @@ public static class RuleIds
 
     /// <summary>Việc người chơi máy làm được ngoài việc trên tài nguyên.</summary>
     public static IReadOnlyList<string> CompanionWork { get; } = [DungNha, PhuDung, Gieo, Tuoi, Gat, DonNen, ChoAn, MuaBan, Nhat, CauCa];
+
+    /// <summary>Tiền, trong danh sách phải góp của việc chung.</summary>
+    public const string Xu = "xu";
+
+    /// <summary>
+    /// Đích đếm việc người chơi đã tự tay làm: <c>viec</c> là một việc của phím E, <c>noi_chuyen</c> đếm mỗi người mỗi ngày một lần,
+    /// <c>ban_hang</c> đếm số lần bán. Còn <see cref="CauCa"/>, <see cref="VuotVe"/>.
+    /// </summary>
+    public const string Viec = "viec", TangQua = "tang_qua", GiupNho = "giup_nho", BanHang = "ban_hang";
+    public static IReadOnlyList<string> CountedGoals { get; } = [Viec, NoiChuyen, CauCa, VuotVe, TangQua, GiupNho, BanHang];
+
+    /// <summary>
+    /// Đích nhìn vào làng: <c>dat_nha</c> là đã đặt, dù còn dở; <c>dung_xong</c>; <c>ho_moi</c>, <c>cap_lang</c>; <c>than_thiet</c>;
+    /// <c>nghe_het</c> là số mạch chuyện đã nghe trọn; <c>viec_chung</c> là số việc chung đã góp đủ; <c>nen_hoang</c> là số nền đã dọn
+    /// sạch; <c>qua_ngay</c> là đã sang ngày thứ mấy.
+    /// </summary>
+    public const string DatNha = "dat_nha", DungXong = "dung_xong", HoMoi = "ho_moi", CapLang = "cap_lang", ThanThiet = "than_thiet",
+        NgheHet = "nghe_het", GopChung = "viec_chung", DonXongNen = "nen_hoang", QuaNgay = "qua_ngay";
+    public static IReadOnlyList<string> VillageGoals { get; } = [DatNha, DungXong, HoMoi, CapLang, ThanThiet, NgheHet, GopChung, DonXongNen, QuaNgay];
 
     public static IReadOnlyList<string> Seasons { get; } = ["xuan", "ha", "thu", "dong"];
 }

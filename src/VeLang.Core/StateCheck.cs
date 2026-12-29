@@ -34,6 +34,8 @@ public static class StateCheck
         Require(state.GopHoiList.All(g => data.NgayHoi.Values.Any(f => f.Gop.Any(gift => gift.Id == g.Gop))) && state.GopHoiList.Distinct().Count() == state.GopHoiList.Count, "gop_hoi");
         Require(state.LoiNhoList.All(r => data.LoiNho.ContainsKey(r.Id)) && state.LoiNhoList.DistinctBy(r => (r.LangId, r.Id)).Count() == state.LoiNhoList.Count, "loi_nho");
         Require(state.ChuyenDaNgheList.All(h => data.MachChuyen.TryGetValue(h.Mach, out MachChuyen? thread) && h.Ky >= 1 && h.Ky <= thread.Ky.Count && h.Ngay <= state.Ngay) && state.ChuyenDaNgheList.DistinctBy(h => (h.LangId, h.Mach)).Count() == state.ChuyenDaNgheList.Count, "chuyen_da_nghe");
+        Require(state.SoViecList.DistinctBy(b => b.LangId).Count() == state.SoViecList.Count, "so_viec: một làng hai sổ");
+        foreach (SoViec book in state.SoViecList) CheckBook(data, book);
         // Kỳ đang kể dở mà bản mới viết ngắn lại thì thôi, tối nay kể lại.
         if (state.DangKe is { } telling && !(data.CanBang.KeChuyen is { } pace && telling is { Ky: >= 1, Buoc: >= 0 } && data.MachChuyen.TryGetValue(telling.Mach, out MachChuyen? told) && telling.Ky <= told.Ky.Count
             && telling.Buoc < told.Ky[telling.Ky - 1].Noi.Count * pace.GiayMoiCau * data.CanBang.BuocMoiGiay)) state.DangKe = null;
@@ -42,6 +44,18 @@ public static class StateCheck
         CheckPlayer(data, state, state.NguoiChoi, "nguoi_choi", fitToMap);
         foreach (TrangThaiBanChoi companion in state.BanChoiList) CheckCompanion(data, state, companion, fitToMap);
         Require(state.BanChoiList.DistinctBy(b => b.Id).Count() == state.BanChoiList.Count, "ban_choi: một người hai lần");
+    }
+
+    /// <summary>Bản mới bỏ đi việc nào thì sổ bỏ dòng ấy, không vì thế mà mất cả ván.</summary>
+    private static void CheckBook(GameData data, SoViec book)
+    {
+        book.XongList.RemoveAll(id => !data.NhiemVu.ContainsKey(id));
+        book.HomNayList.RemoveAll(task => !data.ViecNgay.ContainsKey(task.Id));
+        book.HoiThamList.RemoveAll(person => !data.DanLang.ContainsKey(person));
+        Require(book.XongList.Distinct().Count() == book.XongList.Count && book.HoiThamList.Distinct().Count() == book.HoiThamList.Count, "so_viec: một dòng ghi hai lần");
+        Require(book.DemList.All(c => c.So > 0) && book.DemList.DistinctBy(c => c.Viec).Count() == book.DemList.Count, "so_viec.dem");
+        Require(book.NgayGoiY >= 0 && book.HomNayList.All(task => task.Goc >= 0) && book.HomNayList.DistinctBy(task => task.Id).Count() == book.HomNayList.Count, "so_viec.hom_nay");
+        Require(book.GopList.All(g => g.So > 0 && (g.Mon == RuleIds.Xu || data.Mon.ContainsKey(g.Mon)) && data.ViecChung.ContainsKey(g.Viec)) && book.GopList.DistinctBy(g => (g.Viec, g.Mon)).Count() == book.GopList.Count, "so_viec.gop");
     }
 
     private static void CheckRegion(GameData data, GameState game, TrangThaiVung state, bool fitToMap)

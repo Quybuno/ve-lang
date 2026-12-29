@@ -77,6 +77,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckNgayHoi();
         CheckLoiNho();
         CheckMachChuyen();
+        CheckSoViec();
         Check(sources.BanDo.Count > 0, GameData.BanDoFolder, "", "Phải có ít nhất một bản đồ.");
         Check(data.BanDo.Values.Any(data.HasBed), GameData.BanDoFolder, "",
             "Phải có một bản đồ đặt sẵn công trình có cho_ngu, để ván mới bắt đầu ở đó.");
@@ -640,6 +641,77 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
     }
 
     /// <summary>Lối đi phải dẫn tới một chỗ đứng được ở vùng khác cùng làng, và ở đó phải có lối quay lại.</summary>
+    private void CheckSoViec()
+    {
+        const string rulesFile = GameData.CanBangFile;
+        if (data.CanBang.SoViec is { } rules)
+        {
+            Positive(rules.MoiNgay, rulesFile, "so_viec.moi_ngay");
+            Positive(rules.TuNgay, rulesFile, "so_viec.tu_ngay");
+            Positive(rules.Diem, rulesFile, "so_viec.diem");
+            Positive(rules.LoXu, rulesFile, "so_viec.lo_xu");
+            Check(rules.ChuaCho >= 0, rulesFile, "so_viec.chua_cho", "Không được âm.");
+        }
+        else Check(sources.NhiemVu.Count + sources.ViecNgay.Count + sources.ViecChung.Count == 0, rulesFile, "so_viec", "Có việc trong sổ thì phải có các số của sổ.");
+
+        foreach (Source<NhiemVu> s in sources.NhiemVu)
+        {
+            NhiemVu q = s.Def;
+            Check(q.Chuong >= 0 && q.Chuong <= data.CapLang.Count, s.File, s.Key("chuong"), $"Phải từ 0 tới {data.CapLang.Count}.");
+            CheckDich(q.Dich, s.File, s.Key("dich"));
+            Check(q.Diem >= 0 && (q.Nguoi == null) == (q.Diem == 0), s.File, s.Key("diem"), "Có nguoi thì diem phải lớn hơn 0, không có thì bỏ cả hai.");
+            if (q.Nguoi is { } friend) Exists(data.DanLang, friend, s.File, s.Key("nguoi"), "dân làng");
+            Amounts(q.Thuong ?? new Dictionary<string, int>(), s.File, s.Key("thuong"));
+        }
+        foreach (Source<ViecNgay> s in sources.ViecNgay)
+        {
+            ViecNgay task = s.Def;
+            CheckDich(task.Dich, s.File, s.Key("dich"));
+            Check(RuleIds.CountedGoals.Contains(task.Dich.Loai), s.File, s.Key("dich.loai"), "Việc hôm nay phải là việc đếm được trong một ngày.");
+            if (Exists(data.DanLang, task.Nguoi, s.File, s.Key("nguoi"), "dân làng") && task.Khi is { } when) CheckKhi(when, data.DanLang[task.Nguoi], s.File, s.Key("khi"));
+            Amounts(task.Thuong ?? new Dictionary<string, int>(), s.File, s.Key("thuong"));
+        }
+        foreach (Source<ViecChung> s in sources.ViecChung)
+        {
+            ViecChung project = s.Def;
+            Exists(data.MachChuyen, project.Mach, s.File, s.Key("mach"), "mạch chuyện");
+            if (Exists(data.CongTrinh, project.Id, s.File, s.Key("id"), "công trình"))
+                Check(data.CongTrinh[project.Id] is { SoDem: 0, ChiPhi.Count: 0 } && !data.CanBang.DungDuoc.Contains(project.Id), s.File, s.Key("id"), "Món đồ phải có so_dem 0, chi_phi rỗng và không nằm trong dung_duoc.");
+            Check(project.Can.Count > 0, s.File, s.Key("can"), "Phải góp ít nhất một thứ.");
+            Amounts(new Dictionary<string, int>(project.Can.Where(c => c.Key != RuleIds.Xu)), s.File, s.Key("can"));
+            Check(project.Can.All(c => c.Value > 0 && (!data.Mon.TryGetValue(c.Key, out Mon? item) || item.Loai != RuleIds.DoNhe)), s.File, s.Key("can"), "Số phải lớn hơn 0, và đồ nhẹ thì không lấy từ kho được.");
+            Positive(project.Diem, s.File, s.Key("diem"));
+            if (project.Gan is { } near) Exists(data.CongTrinh, near, s.File, s.Key("gan"), "công trình");
+        }
+        Check(!data.Mon.ContainsKey(RuleIds.Xu), GameData.MonFile, "", $"Id \"{RuleIds.Xu}\" dành cho tiền.");
+    }
+
+    private void CheckDich(Dich goal, string file, string key)
+    {
+        Positive(goal.So, file, $"{key}.so");
+        OneOf([.. RuleIds.CountedGoals, .. RuleIds.VillageGoals], goal.Loai, file, $"{key}.loai", "loại đích");
+        Check((goal.Loai == RuleIds.ThanThiet) == (goal.Muc != null) && !(goal.Muc < 1) && !(goal.Muc > data.CanBang.ThanThiet.Muc.Count), file, $"{key}.muc", $"Riêng {RuleIds.ThanThiet} phải có muc, từ 1 tới {data.CanBang.ThanThiet.Muc.Count}.");
+        switch (goal.Loai)
+        {
+            case RuleIds.Viec:
+                Check(goal.Ten != null && data.CanBang.GiayLam.ContainsKey(goal.Ten), file, $"{key}.ten", "Phải là một việc trong giay_lam.");
+                break;
+            case RuleIds.DatNha or RuleIds.DungXong:
+                Check(goal.Ten != null && data.CanBang.DungDuoc.Contains(goal.Ten), file, $"{key}.ten", "Phải là một công trình trong dung_duoc.");
+                break;
+            case RuleIds.NoiChuyen:
+                Check(goal.Ten == null || data.DanLang.TryGetValue(goal.Ten, out DanLang? person) && person.Loi != null, file, $"{key}.ten", "Phải là một người bắt chuyện được.");
+                break;
+            default:
+                Check(goal.Ten == null, file, $"{key}.ten", "Loại này không có ten.");
+                break;
+        }
+        if (goal.Loai == RuleIds.CapLang) Check(goal.So <= data.CapLang.Count, file, $"{key}.so", "Làng không có cấp này.");
+        if (goal.Loai == RuleIds.GopChung) Check(goal.So <= data.ViecChung.Count, file, $"{key}.so", "Không có đủ chừng ấy việc chung.");
+        if (goal.Loai == RuleIds.NgheHet) Check(goal.So <= data.MachChuyen.Count, file, $"{key}.so", "Không có đủ chừng ấy mạch chuyện.");
+        if (goal.Loai == RuleIds.DonXongNen) Check(goal.So <= data.BanDo.Values.Sum(m => m.NenHoang.Count), file, $"{key}.so", "Không có đủ chừng ấy nền hoang.");
+    }
+
     private void CheckLoiDi(Source<BanDo> s)
     {
         for (int i = 0; i < s.Def.LoiDi.Count; i++)
