@@ -11,9 +11,11 @@ namespace VeLang.Core;
 /// <param name="NextDay">Ngày thuyền ghé hoặc ngày chợ họp phiên kế tiếp, không tính hôm nay.</param>
 /// <param name="IsMarket">Là chợ của làng, không phải thuyền.</param>
 /// <param name="IsBusyDay">Hôm nay chợ họp phiên, bán được giá hơn.</param>
+/// <param name="Can">Người này đang cần đúng chừng này mỗi món, chỉ có với giỏ hàng.</param>
 public sealed record Shop(
     IReadOnlyDictionary<string, int> ThuMua, IReadOnlyDictionary<string, int> Ban, IReadOnlyDictionary<string, int> BanVatNuoi, int? NextDay, bool IsMarket = false, bool IsBusyDay = false,
-    string? Person = null, IReadOnlyDictionary<string, int>? Con = null);
+    string? Person = null, IReadOnlyDictionary<string, int>? Con = null,
+    IReadOnlyDictionary<string, int>? Can = null);
 
 /// <summary>
 /// Mua bán ở bến đò trong ngày thuyền ghé, và ở cửa chợ trong ngày phiên hoặc khi có người ngồi chợ. Hàng bán trừ thẳng từ kho của cả
@@ -47,7 +49,8 @@ internal sealed class TradeSystem(
         return new Shop(
             new OrderedDictionary<string, int>(basket.Tra.Where(g => living.Lacking(person, g.Key) > 0)),
             new OrderedDictionary<string, int>(held.Select(item => KeyValuePair.Create(item, basket.Ban[item]))),
-            new Dictionary<string, int>(), NextDay: null, Person: person, Con: held.ToDictionary(item => item, item => living.InBasket(person, item)));
+            new Dictionary<string, int>(), NextDay: null, Person: person, Con: held.ToDictionary(item => item, item => living.InBasket(person, item)),
+            Can: basket.Tra.Keys.ToDictionary(item => item, item => living.Lacking(person, item)));
     }
 
     /// <summary>Làng có chợ, và hôm nay họp phiên.</summary>

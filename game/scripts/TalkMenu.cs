@@ -43,6 +43,10 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
         choices.AddRange(talk.Requests.Select(r => new Choice(display.Text("nut.giup", ("mon", display.Goods(r.Mon))), "", () => Help(r))));
         choices.AddRange(talk.FestivalGifts.Select(g => new Choice(display.Text("nut.gop", ("ten", display.Chu[$"gop.{g.Id}"]), ("gia", PriceOf(g))), "", () => GiveToFestival(g))));
         if (talk.Meal) choices.Insert(0, new Choice(display.Chu["nut.nhan_bat"], "", () => AcceptMeal(talk.VillagerId), "bat_com"));
+        string person = talk.VillagerId;
+        if (talk.Shift is { Active: true }) choices.Add(new Choice(display.Chu["buoi.thoi"], "", () => Drop(person)));
+        else if (talk.Shift is { CanAccept: true }) choices.Add(new Choice(display.Chu["buoi.nhan"], display.Chu[$"buoi.{person}"], () => Accept(person)));
+        if (talk.CanSpend) choices.Add(new Choice(display.Text("the.dua", ("so", talk.Tags)), "", () => Spend(person)));
         if (talk.Lines.Count > 1) choices.Add(new Choice(display.Chu["nut.nghe_tiep"], "", () => SayNext(talk)));
         return choices;
     }
@@ -72,6 +76,22 @@ public sealed class TalkMenu(GameData data, DisplayData display, ISimulation sim
                 if (!heard.Contains(id)) return id;
             return null;
         }
+    }
+
+    private void Accept(string person)
+    {
+        if (execute(new AcceptShift()) != Result.OK || sim.TalkHere()?.Shift is not { } shift) return;
+        _text = display.Text("buoi.dang", ("ten", display.Chu[$"dan_lang.{person}"]), ("viec", display.Chu[$"buoi.{person}"]), ("xong", shift.Done), ("can", shift.Needed));
+    }
+
+    private void Drop(string person)
+    {
+        if (execute(new DropShift()) == Result.OK) _text = display.Text("buoi.moi", ("viec", display.Chu[$"buoi.{person}"]));
+    }
+
+    private void Spend(string person)
+    {
+        if (execute(new SpendTag()) == Result.OK) _text = display.Chu[$"the.{person}"];
     }
 
     private void AcceptMeal(string host)

@@ -1326,7 +1326,7 @@
   "chuyen_ngay.ga_lac_me.co_mat": "Sáng nay con đứng đấy lúc gà xổng, bà còn nhờ con chặn hộ một lối.",
   "gio.tieu_de": "Giỏ hàng trước cửa {ten}",
   "gio.con": "còn {so}",
-  "gio.can": "{ten} đang cần",
+  "gio.can": "Đang cần", "gio.thieu": "kho chưa đủ",
   "gio.het": "Giỏ đã hết, sáng mai lại có.",
   "buoi.nhan": "Giúp một buổi",
   "buoi.thoi": "Thôi giúp",

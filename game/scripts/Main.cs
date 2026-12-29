@@ -474,7 +474,9 @@ public partial class Main : Node2D
     {
         _sound.Play(SoundData.MoBang);
         TradeMenu menu = new(_data, _display, _sim!, Execute);
-        _choice.Open(_display.Chu[_sim!.ShopHere()?.IsMarket == true ? "tin.cho_lang" : "hoi.mua_ban"], _display.Chu["nut.thoi"], menu.Choices, stays: true, menu.Note);
+        string title = _sim!.ShopHere() is { Person: { } owner } ? _display.Text("gio.tieu_de", ("ten", _display.Chu[$"dan_lang.{owner}"]))
+            : _display.Chu[_sim.ShopHere()?.IsMarket == true ? "tin.cho_lang" : "hoi.mua_ban"];
+        _choice.Open(title, _display.Chu["nut.thoi"], menu.Choices, stays: true, menu.Note);
     }
 
     /// <summary>Đình làng vừa xong: một lời khép lại cốt truyện chính, đóng bảng là chơi tiếp.</summary>
@@ -553,6 +555,7 @@ public partial class Main : Node2D
             if (_display.MealNews(eating.FoodId, _data) is { } eaten) _hud.ShowNews(eaten);
         if (events.Any(e => e is BecameHungry) && !morning) _hud.ShowNews(_display.Chu["tin.doi"]);
         TellQuests(events);
+        TellVillage(events);
         if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
         if (events.OfType<StoryCompleted>().Any()) TellEnding();
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
@@ -583,6 +586,17 @@ public partial class Main : Node2D
             _miniMap.OnGroundChanged();
         }
         _hud.OnChanged();
+    }
+
+    /// <summary>Tin của làng tự sống: buổi giúp xong, hàng gánh ra kho, tay nghề lên và chuyện trong ngày.</summary>
+    private void TellVillage(IReadOnlyList<IGameEvent> events)
+    {
+        foreach (ShiftDone done in events.OfType<ShiftDone>()) _hud.ShowNews(_display.Text("tin.xong_buoi", ("ten", _display.Chu[$"dan_lang.{done.VillagerId}"])));
+        foreach (GoodsCarried carried in events.OfType<GoodsCarried>()) _hud.ShowNews(_display.Text("tin.ganh_toi", ("ten", _display.Chu[$"dan_lang.{carried.VillagerId}"])));
+        foreach (SkillRaised raised in events.OfType<SkillRaised>())
+            _hud.ShowNews(_display.Text("tin.tay_nghe", ("nghe", _display.Chu[$"tay_nghe.{raised.SkillId}"].ToLowerInvariant()), ("bac", _display.Chu[$"tay_nghe.bac.{raised.Level}"])));
+        foreach (HappeningSeen seen in events.OfType<HappeningSeen>()) _hud.ShowNews(_display.Chu[$"chuyen_ngay.{seen.Id}.canh"]);
+        foreach (HappeningTold told in events.OfType<HappeningTold>()) _hud.ShowNews(_display.Chu[$"chuyen_ngay.{told.Id}.{(told.Present ? "co_mat" : "ke")}"]);
     }
 
     /// <summary>Tin của sổ việc. Xong nhiều việc cùng lúc thì gộp một tin, để không phải chờ đọc cả hàng dài.</summary>

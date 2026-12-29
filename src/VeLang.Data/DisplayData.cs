@@ -31,7 +31,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         "chieu_lai.nhan", "hud.xa_kho", "kho.de_danh", "kho.ghi_chu", "thuyen.de_danh",
     ];
     private static readonly string[] OtherColors =
-        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "xe_day", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao", "chau_hoa", "hoa", "ke_ky_vat", "bang_loi_nho", "manh_giay", "khoi_bep", "day_thung"];
+        ["ruong_uot", "cua", "cua_so_sang", "nguoi_choi", "xe_trau", "xe_day", "thuyen", "cay_non", "bong_duoc", "bong_hong", "tam_kho", "can_cau", "phao", "chau_hoa", "hoa", "ke_ky_vat", "bang_loi_nho", "manh_giay", "khoi_bep", "day_thung",
+            "leu_dam", "vach_leu", "gio_hang", "gio_hang_rong", "the_cong"];
 
     /// <summary>Màu của một công trình: tìm theo <c>id.hinh</c> trước, không có thì theo <c>id</c>.</summary>
     public string? BuildingColor(string id, string stage) =>
@@ -107,7 +108,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.DanLang.Values.Where(d => d.MoiAn != null).SelectMany(d => (string[])[$"moi_an.{d.Id}", $"moi_an.{d.Id}.xong"]),
             .. data.CanBang.LoiNho == null ? [] : (string[])["hoi.loi_nho", "hoi.chua_co_loi_nho", "hoi.loi_nho_cach_giup", "nut.giup", "loi_nho.du", "loi_nho.thieu", "tin.loi_nho"],
             .. data.NgayHoi.Values.SelectMany(f => f.Gop).SelectMany(g => (string[])[$"gop.{g.Id}", $"cam_on.{g.Id}"]),
-            .. data.CanBang.LangSong == null ? [] : (string[])["gio.tieu_de", "gio.con", "gio.can", "gio.het", "buoi.nhan", "buoi.thoi", "buoi.dang", "buoi.moi", "the.dua", "the.treo",
+            .. data.CanBang.LangSong == null ? [] : (string[])["gio.tieu_de", "gio.con", "gio.can", "gio.thieu", "gio.het", "buoi.nhan", "buoi.thoi", "buoi.dang", "buoi.moi", "the.dua", "the.treo",
                 "tin.xong_buoi", "tin.ganh_toi", "tin.tay_nghe", "tay_nghe.bac.0", "tay_nghe.bac.1", "tay_nghe.bac.2", "so.tay_nghe", "so.the",
                 .. data.DanLang.Values.SelectMany(d => (d.LoiLeu ?? []).Select(line => $"noi.{d.Id}.{line}")),
                 .. data.DanLang.Values.Where(d => d.Buoi != null).Select(d => $"buoi.{d.Id}"), .. data.DanLang.Values.Where(d => d.TraThe != null).Select(d => $"the.{d.Id}"),
