@@ -84,19 +84,33 @@ Cá vào tay như cũ, con đầu đàn được hai con. Mỗi con có chiều 
 
 Có cần tốt hơn là tự dùng, không phải chọn.
 
-### 3.7 Mười ba loài
+### 3.7 Mười sáu loài
 
 | Cỡ | Loài |
 |---|---|
 | Nhỏ | cá rô, cá diếc, tôm, cá bống, cá chạch |
 | Vừa | cá trê, cá mè, lươn, cá trôi, cá ngão |
-| To | cá chép, cá quả, cá chiên |
-
-Mùa thu chưa có loài to, nên cá to mùa thu là con đầu đàn của loài vừa.
+| To | cá chép, cá quả, cá chiên, trắm cỏ, trắm đen |
+| Bí mật | cụ trắm (mục 3.9) |
 
 ### 3.8 Người chơi máy
 
 Vẫn câu theo cách cũ: thả, chờ, giật, không kéo nhiều nhịp và không lấy mất bóng cá của người chơi. Sổ cá chỉ có của người chơi.
+
+### 3.9 Trắm cỏ, trắm đen và cụ trắm
+
+Chủ dự án yêu cầu ngày 29/12/2026: thêm trắm cỏ, trắm đen, con trắm đen to nhất chừng 30 kg là cá bí mật. Cách gặp dưới đây là `[đề xuất]`.
+
+- Trắm cỏ: sông, mùa hạ và thu, cỡ to. Trắm đen: sông, mùa thu và đông, từ 16:00, cỡ to.
+- Cụ trắm, 27 tới 32 kg: chỉ ở Bãi sông, ngày mưa, từ 20:00. Bóng to gấp đôi cỡ to, ai cũng nhìn thấy.
+- Chưa có cần của ông Chài mà quăng cạnh nó thì nó lượn tới ngó rồi bỏ đi, game nói rõ là cần chưa đủ khỏe.
+- Kéo như cá to nhưng phải bắt năm lần sủi bọt. Sổng thì giờ sau nó quay lại, một đêm mưa có bốn lần thử. Câu được rồi thì đêm mưa sau mới gặp lại.
+- Sổ cá có sẵn một bóng đen lớn, không tên. Câu gợi rõ dần theo số loài đã câu: chưa đủ 4 loài thì ghi cần 4 loài để ông Chài chịu kể; đủ 4 thì biết ở Bãi sông, đêm mưa, cần cây cần của ông; đủ 9 thì biết cả giờ.
+- Câu được thì dân làng nhắc tới khi trò chuyện.
+
+### 3.10 Cân nặng
+
+Khoe cá và sổ cá ghi cả chiều dài lẫn cân nặng. Cân nặng tính từ chiều dài: `nang` là số gam của con dài nhất loài, con ngắn hơn thì nhẹ theo lập phương chiều dài.
 
 ## 4. Tiền và bữa ăn
 
