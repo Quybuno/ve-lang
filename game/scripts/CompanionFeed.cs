@@ -12,7 +12,7 @@ namespace VeLang.Game;
 /// </summary>
 public partial class CompanionFeed : Node2D
 {
-    private const int FontSize = 24, LineHeight = 34, Left = 28, Top = 124, MostLines = 6, Outline = 8, Pad = 8;
+    private const int FontSize = 24, LineHeight = 34, Left = 28, Top = 188, MostLines = 6, Outline = 8, Pad = 8;   // Top nằm dưới khung bát cơm (BodyBar)
     private const double Seconds = 9, FadeSeconds = 1.5;
 
     private sealed record Line(string Key, string Text, int Amount, bool ForVillage, double Left);
