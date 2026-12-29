@@ -4,21 +4,20 @@ using VeLang.Persistence;
 
 namespace VeLang.Tests;
 
-/// <summary>Người chơi máy của bản cùng chơi thử: luôn có mặt, chơi đúng luật, không làm lệch ván một mình. Năm người ở lại giúp làng, mười lăm người dựng cơ ngơi trên đất của mình.</summary>
+/// <summary>Người chơi máy: luôn có mặt, chơi đúng luật, lo đất của mình, quen dần với người chơi và nhờ thì mới sang giúp.</summary>
 public class CompanionTests
 {
     private static readonly string[] BuildOrder = ["nha_tranh", "san_phoi", "chuong_ga", "gieng", "nha_tranh", "kho_thoc", "kho_chung", "cong_lang"];
 
     private static GameData Real { get; } = GameData.Load(RealData.TogetherFiles());
-    private static HashSet<string> Helpers { get; } = [.. Real.BanChoi.Nguoi.Where(n => n.Dat == null).Select(n => n.Id)];
 
     [Fact]
-    public void Twenty_companions_are_there_in_a_new_game_every_morning_and_after_loading()
+    public void The_neighbours_are_there_in_a_new_game_every_morning_and_after_loading()
     {
         Simulation sim = Simulation.NewGame(Real, withCompanions: true);
         for (int day = 1; day <= 3; day++)
         {
-            Assert.Equal(20, sim.State.BanChoi!.Count);
+            Assert.Equal(8, sim.State.BanChoi!.Count);
             Assert.All(sim.State.BanChoi, b => Assert.Equal(sim.Region.VungId, b.Than.VungId));
             // Ngày đầu cả xóm đứng quanh nhà người chơi, sau đó ai có đất thì ở đất hoặc nhà mình.
             Assert.All(sim.State.BanChoi, b =>
@@ -27,10 +26,10 @@ public class CompanionTests
                     : sim.State.Ngay > 1 && Real.BanChoi.PlotOf(b.Id) is { } plot ? plot.Kho : new Tile((int)sim.State.NguoiChoi.X, (int)sim.State.NguoiChoi.Y);
                 Assert.True(Math.Abs(b.Than.X - door.X) + Math.Abs(b.Than.Y - door.Y) <= 12, b.Id);
             });
-            Assert.Equal(20, sim.State.BanChoi.DistinctBy(b => (b.Than.X, b.Than.Y)).Count());
+            Assert.Equal(8, sim.State.BanChoi.DistinctBy(b => (b.Than.X, b.Than.Y)).Count());
             sim.Wait(5000);
             sim = new Simulation(Real, Reload(Real, sim), withCompanions: true);
-            Assert.Equal(20, sim.State.BanChoi!.Count);
+            Assert.Equal(8, sim.State.BanChoi!.Count);
             sim.Execute(new Sleep());
         }
     }
@@ -41,7 +40,7 @@ public class CompanionTests
         Simulation alone = Simulation.NewGame(Real);
         alone.Wait(1000);
         Assert.Null(alone.State.BanChoi);
-        Assert.Equal(20, new Simulation(Real, Reload(Real, alone), withCompanions: true).State.BanChoi!.Count);
+        Assert.Equal(8, new Simulation(Real, Reload(Real, alone), withCompanions: true).State.BanChoi!.Count);
         Assert.Null(new Simulation(Real, Reload(Real, alone)).State.BanChoi);
     }
 
@@ -66,7 +65,7 @@ public class CompanionTests
             }
         }
         Assert.All(visited, v => Assert.True(v.Value.Count > 20, $"{v.Key} đứng yên gần như cả buổi."));
-        Assert.Superset(new HashSet<string> { "chat_cay", "cat_co", RuleIds.Gieo, RuleIds.Tuoi, RuleIds.Nhat, RuleIds.CatKho }, done);
+        Assert.Superset(new HashSet<string> { "chat_cay", "cat_co", RuleIds.Gieo, RuleIds.Tuoi, RuleIds.Nhat }, done);
     }
 
     [Fact]
@@ -108,6 +107,9 @@ public class CompanionTests
             foreach (Tile t in new TileSize(6, 4).TilesFrom(new Tile(13, 14))) sim.State.RuongList.Add(new TrangThaiRuong(t, "ngo", lon: t.Y < 17 ? 2 : 0, daTuoi: false));
         for (int day = 1; day <= 5; day++)
         {
+            // Một người được nhờ kiếm gỗ, một người chăm ruộng làng cả ngày, người còn lại lo đất mình.
+            foreach (TrangThaiBanChoi b in ((Simulation[])[played, reloaded]).SelectMany(sim => sim.State.BanChoiList).Where(b => b.Id is "an" or "binh"))
+                (b.Nho, b.GiupDen) = (b.Id == "an" ? "go" : "ruong", int.MaxValue);
             for (int step = 0; step < 9000; step++)
             {
                 played.Step(default);
@@ -209,50 +211,172 @@ public class CompanionTests
         Assert.DoesNotContain(events, e => e is CompanionStuck);
     }
 
-    /// <summary>Ngày đầu người chơi đứng yên: ai có đất cũng có nhà, còn làng của người chơi thì chỉ đầy thêm kho chứ không ai xây hộ.</summary>
+    /// <summary>Không nhờ thì cả tuần họ chỉ lo đất mình: kho làng không thêm món nào, làng không tự mọc thêm công trình nào.</summary>
     [Fact]
-    public void Neighbours_build_on_their_own_land_and_leave_the_village_to_the_player()
+    public void Nobody_touches_the_village_unless_asked()
     {
         Simulation sim = Simulation.NewGame(Real, withCompanions: true);
+        Dictionary<string, int> before = Real.Mon.Keys.ToDictionary(item => item, sim.InStock);
         List<CompanionBuilt> built = [];
-        HashSet<string> hammered = [];
-        for (int step = 0; step < 40000; step++)
+        int requests = 0;
+        for (int day = 1; day <= 7; day++)
         {
-            sim.Step(default);
+            sim.Wait(12000);
             foreach (IGameEvent e in sim.DrainEvents())
             {
                 if (e is CompanionBuilt b) built.Add(b);
-                if (e is CompanionFinished f) hammered.UnionWith(f.Helpers);
-                if (e is CompanionStored s) Assert.Equal(Helpers.Contains(s.CompanionId), s.ForVillage);
-                if (e is CompanionTraded t) Assert.Equal(Helpers.Contains(t.CompanionId), t.ForVillage);
+                if (e is CompanionStored s) Assert.False(s.ForVillage, s.CompanionId);
+                if (e is CompanionTraded t) Assert.False(t.ForVillage, t.CompanionId);
             }
+            sim.Execute(new Sleep());
+            int asked = sim.DrainEvents().OfType<CompanionRequested>().Count();
+            Assert.True(asked <= 1);
+            requests += asked;
         }
         StateCheck.Run(Real, sim.State);
-        Assert.DoesNotContain(built, b => Helpers.Contains(b.CompanionId));
-        Assert.True(built.Where(b => Real.CongTrinh[b.DefId].Nguoi != null).DistinctBy(b => b.CompanionId).Count() >= 12, $"Mới có {built.Count} công trình đặt móng.");
-        Assert.True(hammered.Overlaps(Helpers), "Người giúp làng rảnh thì sang đóng nhà giúp hàng xóm.");
-        Assert.True(sim.State.CongTrinh.Count(c => c.Chu != null && Real.CongTrinh[c.Loai] is { Nguoi: not null } def && def.IsFinished(c.DemDaQua)) >= 8);
+        Assert.All(before, b => Assert.Equal(b.Value, sim.InStock(b.Key)));
+        Assert.Equal(Simulation.NewGame(Real).State.CongTrinh.Count, sim.State.CongTrinh.Count(c => c.Chu == null));
+        Assert.True(built.Where(b => Real.CongTrinh[b.DefId].Nguoi != null).DistinctBy(b => b.CompanionId).Count() >= 6, $"Mới có {built.Count} công trình đặt móng.");
+        Assert.True(requests > 0, "Cả tuần phải có lúc họ xin một món.");
         Assert.All(sim.State.CongTrinh.Where(c => c.Chu != null), c =>
             Assert.All(Real.CongTrinh[c.Loai].FootprintAt(c.O), t => Assert.True(Real.BanChoi.PlotOf(c.Chu!)!.Khu.Contains(t))));
-        Assert.Equal(Simulation.NewGame(Real).State.CongTrinh.Count, sim.State.CongTrinh.Count(c => c.Chu == null));
-        Assert.True(sim.InStock("go") >= 60 && sim.InStock("rom") >= 40, $"Nửa ngày thì năm người giúp phải gom đủ hàng cho căn nhà đầu tiên, mới có {sim.InStock("go")} gỗ, {sim.InStock("rom")} rơm.");
-        Assert.All(sim.State.BanChoiList.Where(b => Helpers.Contains(b.Id)), b => Assert.Null(b.Nha));
     }
 
-    /// <summary>Đây là chỗ người chơi thấy rõ nhất có người giúp: đặt móng xong thì nhà lên trong ngày, không phải chờ qua đêm.</summary>
+    /// <summary>Mỗi lý do từ chối một trường hợp, theo đúng thứ tự xét.</summary>
     [Fact]
-    public void Helpers_raise_the_players_house_the_same_day()
+    public void Asking_for_help_can_be_refused_and_says_why()
     {
         Simulation sim = Simulation.NewGame(Real, withCompanions: true);
+        TrangThaiBanChoi an = Meet(sim, "an");
+        Assert.Equal(Result.CHUA_CO_NHA, sim.Check(new AskHelpers("an", "go")));
+
+        Settle(sim, "an", "khoa", "thao", "son");
+        an = Meet(sim, "an");
+        an.QuanHe = null;
+        Assert.Equal(Result.CHUA_QUEN, sim.Check(new AskHelpers("an", "go")));
+        Assert.Equal(Result.OK, sim.Execute(new GreetCompanion("an")));
+        Assert.Equal(Result.OK, sim.Check(new AskHelpers("an", "go")));
+
+        Meet(sim, "thao").QuanHe = new QuanHe(Diem: 1, NgayNoi: 1);
+        Assert.Equal(Result.CHUA_RANH, sim.Check(new AskHelpers("thao", "go")));
+        Meet(sim, "son").QuanHe = new QuanHe(Diem: 1, NgayNoi: 1);
+        Assert.Equal(Result.KHONG_THICH, sim.Check(new AskHelpers("son", "ruong")));
+        Meet(sim, "son").QuanHe = new QuanHe(Diem: 30, NgayNoi: 1);
+        Assert.Equal(Result.OK, sim.Check(new AskHelpers("son", "ruong")));
+        Meet(sim, "khoa").QuanHe = new QuanHe(Diem: 1, NgayNoi: 1, NoCong: 1);
+        Assert.Equal(Result.NO_CONG, sim.Check(new AskHelpers("khoa", "go")));
+
+        Meet(sim, "an");
+        Assert.Equal(Result.OK, sim.Execute(new AskHelpers("an", "go")));
+        Meet(sim, "an");
+        Assert.Equal(Result.DA_GIUP, sim.Check(new AskHelpers("an", "go")));
+    }
+
+    /// <summary>Nhận lời thì gom gỗ về kho làng ba giờ rồi về nhà; lưu rồi nạp giữa chừng vẫn giống hệt.</summary>
+    [Fact]
+    public void A_neighbour_who_agrees_works_for_three_hours_then_goes_home()
+    {
+        Simulation sim = Simulation.NewGame(Real, withCompanions: true);
+        Settle(sim, "an");
+        TrangThaiBanChoi an = Meet(sim, "an");
+        sim.Execute(new GreetCompanion("an"));
+        int wood = sim.InStock("go");
+        Assert.Equal(Result.OK, sim.Execute(new AskHelpers("an", "go")));
+        Simulation reloaded = new(Real, Reload(Real, sim), withCompanions: true);
+        sim.DrainEvents();
+        for (int step = 0; step < 4 * 60 * Real.CanBang.BuocMoiPhutGame; step++)
+        {
+            sim.Step(default);
+            reloaded.Step(default);
+        }
+        Assert.Equal(GameStateJson.ToJson(sim.Snapshot()), GameStateJson.ToJson(reloaded.Snapshot()));
+        an = sim.State.BanChoiList.Find(b => b.Id == "an")!;
+        Assert.Null(an.Nho);
+        Assert.Null(an.DangGiup);
+        Assert.True(sim.InStock("go") > wood, "Ba giờ mà kho làng không thêm gỗ.");
+        Assert.All(sim.DrainEvents().OfType<CompanionStored>().Where(s => s.ForVillage), s => Assert.Equal("an", s.CompanionId));
+    }
+
+    /// <summary>Đây là chỗ người chơi thấy rõ nhất được giúp: nhờ đóng nhà thì nhà lên ngay trong ngày.</summary>
+    [Fact]
+    public void An_asked_neighbour_raises_the_players_house_the_same_day()
+    {
+        Simulation sim = Simulation.NewGame(Real, withCompanions: true);
+        Settle(sim, "an");
         TrangThaiCongTrinh storage = sim.State.CongTrinhList.First(c => c.Ton != null);
         (storage.TonKho!["go"], storage.TonKho["rom"]) = (60, 40);
         Tile spot = new TileSize(sim.Map.Cols, sim.Map.Rows).TilesFrom(new Tile(0, 0)).First(t => Real.BanChoi.DatLang.Contains(t) && sim.Check(new PlaceBuilding("nha_tranh", t)) == Result.OK);
         Assert.Equal(Result.OK, sim.Execute(new PlaceBuilding("nha_tranh", spot)));
+        Meet(sim, "an");
+        sim.Execute(new GreetCompanion("an"));
+        Assert.Equal(Result.OK, sim.Execute(new AskHelpers("an", "dung")));
         sim.DrainEvents();
-        sim.Wait(12000);
-        CompanionFinished finished = Assert.Single(sim.DrainEvents().OfType<CompanionFinished>(), f => f.Owner == null);
-        Assert.Contains(finished.CompanionId, Helpers);
-        Assert.Equal(1, sim.State.Ngay);
+        int day = sim.State.Ngay;
+        sim.Wait(9000);
+        Assert.Single(sim.DrainEvents().OfType<CompanionFinished>(), f => f.Owner == null && f.CompanionId == "an");
+        Assert.Equal(day, sim.State.Ngay);
+    }
+
+    /// <summary>Quen dần nhờ chuyện trò, tưới hộ, tặng quà và giúp đúng món; họ nhớ và nhắc lại.</summary>
+    [Fact]
+    public void They_get_to_know_you_and_remember()
+    {
+        Simulation sim = Simulation.NewGame(Real, withCompanions: true);
+        TrangThaiBanChoi an = Meet(sim, "an");
+        Assert.Equal(0, sim.Familiarity("an"));
+        sim.Execute(new GreetCompanion("an"));
+        sim.Execute(new GreetCompanion("an"));
+        Assert.Equal((1, 1), (sim.Familiarity("an"), an.QuanHe!.Diem));
+
+        sim.State.NguoiChoi.Tay = new SoHang("ngo", 3);
+        int kept = an.Kho?.GetValueOrDefault("ngo") ?? 0;
+        Assert.Equal(Result.OK, sim.Execute(new GiftCompanion("an")));
+        Assert.Equal((2, kept + 1, 5), (sim.State.NguoiChoi.Tay!.So, an.Kho!["ngo"], an.QuanHe.Diem));
+        Assert.Equal(Result.KHONG_CO_GI, sim.Check(new GiftCompanion("an")));
+
+        an.Xin = new SoHang("go", 5);
+        sim.State.CongTrinhList.First(c => c.Ton != null).TonKho!["go"] = 8;
+        Assert.Equal(Result.OK, sim.Execute(new GiveToCompanion("an")));
+        Assert.Equal((3, -1, 10), (sim.InStock("go"), an.QuanHe.NoCong, an.QuanHe.Diem));
+        Assert.Null(an.Xin);
+        Assert.Equal(2, sim.Familiarity("an"));
+
+        sim.DrainEvents();
+        sim.Execute(new GreetCompanion("an"));
+        CompanionGreeted greeted = Assert.Single(sim.DrainEvents().OfType<CompanionGreeted>());
+        Assert.Equal((Memory.Given, "go"), (greeted.Told!.Loai, greeted.Told.Mon));
+
+        // Tưới hộ một ô trên đất họ.
+        Tile young = Real.BanChoi.PlotOf("binh")!.Ruong.O;
+        sim.State.RuongList.Add(new TrangThaiRuong(young, "ngo", lon: 0, daTuoi: false));
+        sim.State.NguoiChoi.Tay = null;
+        sim.PutPlayer(young.X, young.Y + 1, Huong.Len);
+        Assert.Equal(Result.OK, sim.Execute(new Interact()));
+        sim.Wait(300);
+        TrangThaiBanChoi binh = sim.State.BanChoiList.Find(b => b.Id == "binh")!;
+        Assert.Contains(binh.QuanHe!.KyNiem!, m => m.Loai == Memory.Water);
+        Assert.Equal(0, sim.Familiarity("binh"));
+    }
+
+    private static TrangThaiBanChoi Meet(Simulation sim, string id)
+    {
+        TrangThaiBanChoi b = sim.State.BanChoiList.Find(x => x.Id == id)!;
+        sim.PutPlayer(b.Than.LangId, b.Than.VungId, new Tile((int)b.Than.X, (int)b.Than.Y));
+        return b;
+    }
+
+    /// <summary>Chờ tới khi những người này đều có nhà, rồi dừng ở đầu một buổi sáng.</summary>
+    private static void Settle(Simulation sim, params string[] ids)
+    {
+        bool Housed(string id) => sim.State.BanChoiList.Find(b => b.Id == id) is { Nha: { } house }
+            && sim.State.Vung.SelectMany(v => v.CongTrinh).Any(c => c.Id == house && Real.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
+        for (int day = 0; day < 6 && !ids.All(Housed); day++)
+        {
+            sim.Wait(15000);
+            sim.Execute(new Sleep());
+        }
+        Assert.All(ids, id => Assert.True(Housed(id), id));
+        sim.DrainEvents();
     }
 
     /// <summary>Đất hàng xóm thì không dựng lên, không gặt mất ngô, nhưng tưới giúp được.</summary>
@@ -270,23 +394,6 @@ public class CompanionTests
         Assert.Null(sim.PeekInteract());
         sim.PutPlayer(young.X, young.Y + 1, Huong.Len);
         Assert.Equal(RuleIds.Tuoi, sim.PeekInteract()?.ActionId);
-    }
-
-    /// <summary>Nhờ kiếm gỗ thì họ đi kiếm gỗ, thôi nhờ thì họ lại tự chọn. Chỉ nhờ được người giúp làng.</summary>
-    [Fact]
-    public void The_player_can_ask_the_helpers_for_a_kind_of_work()
-    {
-        Simulation sim = Simulation.NewGame(Real, withCompanions: true);
-        Assert.Equal(Result.OK, sim.Execute(new AskHelpers(null, "go")));
-        Assert.All(sim.State.BanChoiList, b => Assert.Equal(Helpers.Contains(b.Id) ? "go" : null, b.Nho));
-        sim.Wait(6000);
-        string[] work = [.. sim.DrainEvents().OfType<CompanionDid>().Where(d => Helpers.Contains(d.CompanionId)).Select(d => d.What).OfType<ActionDone>().Select(d => d.ActionId)];
-        Assert.True(work.Count(a => a == "chat_cay") >= 10, $"Chỉ chặt được {work.Count(a => a == "chat_cay")} cây.");
-        Assert.DoesNotContain("cat_co", work);
-
-        Assert.Equal(Result.OK, sim.Execute(new AskHelpers("an", null)));
-        Assert.Null(sim.State.BanChoiList.Find(b => b.Id == "an")!.Nho);
-        Assert.Equal(4, sim.State.BanChoiList.Count(b => b.Nho == "go"));
     }
 
     /// <summary>Bản đồ rộng sinh ra từ bản đồ chơi một mình, nên sửa làng ở bản kia mà quên chạy <c>tools/ban_do/rong.js</c> thì biết ngay.</summary>
@@ -312,8 +419,10 @@ public class CompanionTests
         StateCheck.Run(Real, player.Sim.State);
         Assert.True(player.Problems.Count == 0, string.Join("\n", player.Problems));
         Assert.True(days.Find(d => d.News.Contains("chu_kha về"))?.Day is 2 or 3, report);
-        Assert.True(days.Find(d => d.News.Contains("làng cấp 2"))?.Day >= 4, report);
-        Assert.True(days.Find(d => d.News.Contains("xong cong_lang"))?.Day >= 6, report);
+        Assert.True(days.Find(d => d.News.Contains("làng cấp 2"))?.Day is >= 4 and <= 8, report);
+        // Cổng làng là đích xa: máy chơi thử không nhờ ai thì mãi ngoài ngày 11, nên tuần đầu còn cái để làm.
+        Assert.DoesNotContain(days.Take(5), d => d.News.Contains("xong cong_lang"));
+        Assert.All(days, d => Assert.NotEmpty(d.News));
         Assert.Contains(RuleIds.Tuoi, player.Did.Keys);
     }
 
@@ -331,7 +440,7 @@ public class CompanionTests
             {
                 sim.Step(default);
                 if (step % 60 != 0) continue;
-                time = (time.Idle + sim.State.BanChoi!.Count(b => b.YDinh == null), time.All + 20);
+                time = (time.Idle + sim.State.BanChoi!.Count(b => b.YDinh == null), time.All + 8);
                 done.UnionWith(sim.DrainEvents().OfType<CompanionDid>().Select(d => d.What).OfType<ActionDone>().Select(d => d.ActionId));
             }
             sim.Execute(new Sleep());
@@ -340,10 +449,10 @@ public class CompanionTests
         }
 
         StateCheck.Run(Real, sim.State);
-        Assert.All(sim.State.BanChoi!.Where(b => !Helpers.Contains(b.Id)), b => Assert.NotNull(b.Nha));
-        Assert.Superset(new HashSet<string> { RuleIds.Gieo, RuleIds.Tuoi, RuleIds.Gat, RuleIds.DonNen, RuleIds.CatKho, "chat_cay", "cat_co" }, done);
+        Assert.All(sim.State.BanChoi!, b => Assert.NotNull(b.Nha));
+        Assert.Superset(new HashSet<string> { RuleIds.Gieo, RuleIds.Tuoi, RuleIds.Gat, "chat_cay", "cat_co" }, done);
         Assert.True(time.Idle < time.All * 0.4, $"Đứng không {time.Idle} trên {time.All}.");
-        Assert.True(buildings[0] < buildings[1] && buildings[^1] >= 60, string.Join(" ", buildings));
+        Assert.True(buildings[0] < buildings[1] && buildings[^1] >= 25, string.Join(" ", buildings));
         Assert.Contains(sim.State.VatNuoi, a => sim.State.CongTrinh.Any(c => c.Id == a.Chuong && c.Chu != null));
         // Dân làng không ở nhờ nhà của người chơi máy.
         Assert.DoesNotContain(sim.State.Vung.SelectMany(v => v.DanLang), v => sim.State.BanChoi!.Any(b => b.Nha == v.Nha));

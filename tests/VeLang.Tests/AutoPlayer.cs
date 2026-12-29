@@ -386,7 +386,9 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private Dictionary<string, int> Shortage(int buildings) => _toBuild.Take(buildings).SelectMany(id => _data.CongTrinh[id].ChiPhi)
         .GroupBy(c => c.Key).Select(g => (g.Key, Left: g.Sum(c => c.Value) - Owned(g.Key))).Where(m => m.Left > 0).ToDictionary(m => m.Key, m => m.Left);
 
-    private int Owned(string item) => _sim.State.Total(item);
+    /// <summary>Hàng của làng và của mình, không tính kho, tay, đất và đống rơi ngoài làng của hàng xóm.</summary>
+    private int Owned(string item) => _sim.State.Total(item) - (_sim.State.BanChoi ?? []).Sum(b => (b.Than.Tay?.Mon == item ? b.Than.Tay.So : 0) + (b.Kho?.GetValueOrDefault(item) ?? 0))
+        - _sim.State.Vung.Sum(v => v.Dong.Where(d => d.Mon == item && (IsNeighbours(v, d.O) || v == Village && _sim.State.BanChoi != null && !_data.BanChoi.DatLang.Contains(d.O))).Sum(d => d.So));
 
     /// <summary>Phần trong kho không cần cho việc dựng nhà, nấu ăn và nuôi gà, làm tròn xuống theo lô bán.</summary>
     private Dictionary<string, int> Spare(IEnumerable<string> items)

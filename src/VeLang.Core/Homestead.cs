@@ -54,6 +54,10 @@ internal sealed class Homestead(GameData data, GameState game, TrangThaiBanChoi 
     /// <summary>Còn thiếu món này cho công trình đang nhắm, nên kiếm nó trước.</summary>
     public bool Lacks(string item) => Next().FirstOrDefault() is { } project && InStock(item) + OnTheWay(item) < data.CongTrinh[project.Loai].ChiPhi.GetValueOrDefault(item);
 
+    /// <summary>Món đầu tiên mà công trình đang nhắm còn thiếu, và thiếu bao nhiêu.</summary>
+    public SoHang? Shortfall() => Next().FirstOrDefault() is not { } project ? null : data.CongTrinh[project.Loai].ChiPhi
+        .Where(c => data.Mon[c.Key].Loai != RuleIds.DoNhe && c.Value > InStock(c.Key)).Select(c => new SoHang(c.Key, c.Value - InStock(c.Key))).FirstOrDefault();
+
     /// <summary>Còn muốn câu thêm không, mọi loài tính chung một mức.</summary>
     public bool WantsFish() => data.Ca.Select(f => f.Mon).Distinct().ToArray() is var fish && fish.Sum(f => InStock(f) + OnTheWay(f)) < fish.Max(ToSell);
 
