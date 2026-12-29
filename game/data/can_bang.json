@@ -46,7 +46,7 @@
     "bac": [{"cong_trinh": "leu", "ngu": 0.8, "ngu_mua": 0.65}, {"cong_trinh": "nha_nguoi_choi", "ngu": 0.9}, {"cong_trinh": "nha_minh_ngoi", "ngu": 1, "can_gian": 3}],
     "gian": [{"id": "bep", "chi_phi": {"go": 30, "rom": 20}, "so_dem": 1},
       {"id": "gian_giua", "chi_phi": {"go": 40, "rom": 20}, "so_dem": 1},
-      {"id": "hien", "chi_phi": {"go": 30, "tre": 10}, "so_dem": 1},
+      {"id": "hien", "chi_phi": {"go": 30, "tre": 10}, "so_dem": 1, "khach": 2},
       {"id": "buong_chua", "chi_phi": {"go": 40, "da": 30}, "so_dem": 1, "sau": "gian_giua"}],
     "trong": "nha_minh",
     "do": ["giuong_go", "bep_dat", "chum_gao", "ban_ghe_trong", "den_dau", "chau_hoa_trong", "chieu_coi"]},

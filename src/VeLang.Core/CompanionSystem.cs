@@ -55,7 +55,24 @@ internal sealed class CompanionSystem(
     private ClockTime Now => new(data.CanBang.GioDay.Minutes + game.BuocTrongNgay / data.CanBang.BuocMoiPhutGame);
 
     /// <summary>Chiều tối người ưa đông ra chỗ nghỉ của làng ngồi, để người chơi gặp được.</summary>
-    private bool Gathering => _def.ThichDong && !me.IsHelping && Now >= data.BanChoi.Quen.GioTuTap;
+    private bool Gathering => Porch != null || _def.ThichDong && !me.IsHelping && Now >= data.BanChoi.Quen.GioTuTap;
+
+    /// <summary>Nhà người chơi, khi tối nay mình là khách qua hiên chơi; không thì null.</summary>
+    private (Region Region, Tile Door)? Porch
+    {
+        get
+        {
+            int seats = data.CanBang.NhaMinh?.Gian.Where(g => game.Nha?.Gian.Contains(g.Id) == true).Sum(g => g.Khach) ?? 0;
+            if (seats == 0 || me.IsHelping || Now < data.BanChoi.Quen.GioTuTap) return null;
+            // Người đã quen mới qua, thân hơn thì được ưu tiên.
+            if (!game.BanChoiList.Where(b => !b.IsHelping && b.QuanHe is { NgayNoi: > 0 })
+                    .OrderByDescending(b => b.QuanHe!.Diem).Take(seats).Contains(me)) return null;
+            foreach (Region region in regions)
+                foreach (TrangThaiCongTrinh c in region.State.CongTrinhList)
+                    if (c.Chu == null && data.CongTrinh[c.Loai] is { ChoNgu: true } def && def.IsFinished(c.DemDaQua)) return (region, def.DoorAt(c.O));
+            return null;
+        }
+    }
 
     private readonly Dictionary<Region, Hands> _hands = [];
     private readonly List<IGameEvent> _mine = [];
@@ -171,6 +188,7 @@ internal sealed class CompanionSystem(
             if (HelpIsOver || !TryAny([.. data.BanChoi.Nho[me.Nho!]])) me.Cho = Seconds(ShortestStay, LongestStay);
             return;
         }
+        if (Porch != null && TryAny([RuleIds.NgoiChoi])) return;
         if (Gathering && Chance(GoOnChance) && TryAny([RuleIds.NgoiChoi])) return;
         string[] work = [.. _def.Thich.Keys.Where(IsWork)], play = [.. _def.Thich.Keys.Except(work)];
         if (Chance(play.Sum(a => _def.Thich[a]) / _def.Thich.Values.Sum()) && TryAny([.. play])) return;
@@ -205,9 +223,9 @@ internal sealed class CompanionSystem(
     private bool IsAskedTo(string activity) => me.IsHelping && me.Nho is { } wish && data.BanChoi.Nho[wish].Contains(activity);
 
     /// <summary>Có nhà thì nghỉ trước cửa nhà mình, chưa có thì ở mảnh đất của mình; người giúp làng thì ra gốc đa.</summary>
-    private Tile RestingPlace() => !Gathering && FinishedHouse is { } house ? data.CongTrinh[house.Loai].DoorAt(house.O) : (Gathering ? null : Camp) ?? data.BanDo[RestingRegion().State.BanDo].DiemNghi;
+    private Tile RestingPlace() => Porch?.Door ?? (!Gathering && FinishedHouse is { } house ? data.CongTrinh[house.Loai].DoorAt(house.O) : (Gathering ? null : Camp) ?? data.BanDo[RestingRegion().State.BanDo].DiemNghi);
 
-    private Region RestingRegion() => (Gathering ? null : Own?.Home) ?? HomeRegion(data, game, regions);
+    private Region RestingRegion() => Porch?.Region ?? (Gathering ? null : Own?.Home) ?? HomeRegion(data, game, regions);
 
     private bool TryAny(List<string> open)
     {

@@ -9,9 +9,9 @@ public class HomeTests
 {
     private static GameData Data { get; } = GameData.Load(RealData.TogetherFiles());
 
-    private static Simulation Stocked()
+    private static Simulation Stocked(bool neighbours = false)
     {
-        Simulation sim = Simulation.NewGame(Data);
+        Simulation sim = Simulation.NewGame(Data, neighbours);
         OrderedDictionary<string, int> stock = sim.State.CongTrinh.First(c => c.Ton != null).TonKho!;
         stock.Clear();
         foreach ((string item, int amount) in new[] { ("go", 200), ("rom", 100), ("da", 30), ("tre", 10) }) stock[item] = amount;
@@ -35,9 +35,9 @@ public class HomeTests
         return map.KichThuoc.TilesFrom(new Tile(0, 0)).Where(t => t.X >= 85).Select(t => new PlaceBuilding("leu", t)).First(c => sim.Check(c) == Result.OK);
     }
 
-    private static Simulation WithTent()
+    private static Simulation WithTent(bool neighbours = false)
     {
-        Simulation sim = Stocked();
+        Simulation sim = Stocked(neighbours);
         Assert.Equal(Result.OK, sim.Execute(Tent(sim)));
         sim.Execute(new Sleep());
         return sim;
@@ -174,5 +174,26 @@ public class HomeTests
         Simulation again = new(Data, GameStateJson.FromJson(GameStateJson.ToJson(sim.Snapshot())));
         Assert.Equal(GameStateJson.ToJson(sim.Snapshot()), GameStateJson.ToJson(again.Snapshot()));
         Assert.Equal(RuleIds.NauAn, again.PeekInteract()?.ActionId);
+    }
+
+    [Fact]
+    public void Neighbours_you_know_drop_by_the_porch_at_dusk()
+    {
+        Simulation sim = WithTent(neighbours: true);
+        Build(sim, "nha_nguoi_choi", 2);
+        Build(sim, "hien", 1);
+        TrangThaiBanChoi friend = sim.State.BanChoiList.First(b => !b.IsHelping);
+        friend.QuanHe = new QuanHe(NgayNoi: sim.State.Ngay, Diem: 50);
+        TrangThaiCongTrinh home = Home(sim)!;
+        Tile door = Data.CongTrinh[home.Loai].DoorAt(home.O);
+        sim.State.BuocTrongNgay = (Data.BanChoi.Quen.GioTuTap.Minutes - Data.CanBang.GioDay.Minutes) * Data.CanBang.BuocMoiPhutGame;
+        double Away() => Math.Max(Math.Abs(friend.Than.X - door.X - 0.5), Math.Abs(friend.Than.Y - door.Y - 0.5));
+        bool came = false;
+        for (int i = 0; i < 60 * 60 * 4 && !came; i++)
+        {
+            sim.Step(default);
+            came = friend.Than.VungId == "lang_cu" && Away() <= 3;
+        }
+        Assert.True(came, $"Còn cách {Away()} ô ở {friend.Than.VungId}.");
     }
 }

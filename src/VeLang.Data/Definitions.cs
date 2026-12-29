@@ -897,4 +897,5 @@ public sealed record NhaMinh(double NguNho, IReadOnlyList<BacNha> Bac, IReadOnly
 public sealed record BacNha(string CongTrinh, double Ngu, double? NguMua = null, int CanGian = 0);
 
 /// <param name="Sau">Gian phải dựng trước gian này.</param>
-public sealed record GianNha(string Id, IReadOnlyDictionary<string, int> ChiPhi, int SoDem, string? Sau = null);
+/// <param name="Khach">Chiều tối có chừng này hàng xóm đã quen qua ngồi chơi trước cửa.</param>
+public sealed record GianNha(string Id, IReadOnlyDictionary<string, int> ChiPhi, int SoDem, string? Sau = null, int Khach = 0);
