@@ -7,7 +7,7 @@ using VeLang.Data;
 namespace VeLang.Game;
 
 /// <summary>
-/// Bảng cả xóm: mỗi người chơi máy đang làm gì, hôm nay góp bao nhiêu, đã có những gì; bên phải là bản đồ nhỏ của vùng đang đứng với chỗ
+/// Bảng cả xóm: mỗi người hàng xóm đang làm gì, chuyện gần nhất với mình, đã có những gì; bên phải là bản đồ nhỏ của vùng đang đứng với chỗ
 /// của từng người. Mở bảng thì giờ trong game vẫn chạy, để thấy họ đi lại.
 /// </summary>
 public partial class CompanionBoard : Node2D
@@ -50,33 +50,41 @@ public partial class CompanionBoard : Node2D
         Write(_display.Chu["bang.tieu_de"], at, Gold, TitleSize);
         Write(_display.Chu["bang.dong"], new Vector2(MapFrame.Position.X, at.Y + 12), Dim);
         at.Y += 66;
-        ILookup<bool, TrangThaiBanChoi> people = (_sim.State.BanChoi ?? []).ToLookup(b => _data.BanChoi.PlotOf(b.Id) == null);
-        at = List("bang.giup_lang", people[true], at);
-        List("bang.tu_lap", people[false], at + new Vector2(0, 10));
+        Write(_display.Chu["bang.hang_xom"], at, Gold);
+        at.Y += RowHeight;
+        foreach (TrangThaiBanChoi b in _sim.State.BanChoi ?? []) at = Row(b, at);
         DrawMap();
     }
 
-    private Vector2 List(string title, IEnumerable<TrangThaiBanChoi> people, Vector2 at)
+    /// <summary>Mỗi người hai dòng: đang làm gì, và chuyện gần nhất với mình. Chưa quen mặt thì chỉ là bóng kèm chỗ hay gặp.</summary>
+    private Vector2 Row(TrangThaiBanChoi b, Vector2 at)
     {
-        Write(_display.Chu[title], at, Gold);
-        at.Y += RowHeight;
-        foreach (TrangThaiBanChoi b in people)
+        bool known = _sim.Familiarity(b.Id) > 0;
+        DrawRect(new Rect2(at + new Vector2(0, 10), new Vector2(Dot + 4, Dot + 4)), known ? new Color(_display.MauTam[CompanionLook.Key(b.Id)]) : Colors.Black);
+        Write(CompanionLook.Name(_display, _sim, b.Id), at + new Vector2(26, 0), known ? Light : Dim);
+        Vector2 second = at + new Vector2(26, RowHeight - 6);
+        if (!known)
         {
-            DrawRect(new Rect2(at + new Vector2(0, 10), new Vector2(Dot + 4, Dot + 4)), new Color(_display.MauTam[CompanionLook.Key(b.Id)]));
-            Write(_display.Chu[CompanionLook.Key(b.Id)], at + new Vector2(26, 0), Light);
+            if (_display.Chu.TryGetValue($"hang_xom.{b.Id}.goi_y", out string? hint)) Write(hint, second, Dim);
+        }
+        else
+        {
             Write(b.YDinh is { } plan ? _display.Chu[$"dang.{plan.Viec}"] : _display.Chu["bang.nghi"], at + new Vector2(26 + NameWidth, 0), b.YDinh == null ? Dim : Light);
             Write(WealthOf(b), at + new Vector2(26 + NameWidth + ActivityWidth, 0), Dim);
-            at.Y += RowHeight;
+            if (b.IsHelping && b.Nho is { } wish) Write(_display.Text("bang.dang_giup", ("viec", _display.Chu[$"nho.{wish}"].ToLowerInvariant())), second, Gold);
+            else if (b.QuanHe?.KyNiem is [.., { } last]) Write(_display.Text("bang.da_nho", ("ngay", NeighbourTalk.DayWord(_display, _sim.State.Ngay - last.Ngay)), ("chuyen", StoryOf(last))), second, Dim);
         }
-        return at;
+        return at + new Vector2(0, 2 * RowHeight + 4);
     }
+
+    private string StoryOf(KyNiem memory) => _display.Text($"bang.chuyen.{memory.Loai}",
+        ("mon", memory.Loai is Memory.Gift or Memory.Given ? _display.Item(memory.Mon!).ToLowerInvariant() : ""),
+        ("viec", memory.Loai == Memory.Helped ? _display.Chu[$"nho.{memory.Mon}"].ToLowerInvariant() : ""));
 
     private string WealthOf(TrangThaiBanChoi b)
     {
-        string today = _display.Text("bang.hom_nay", ("so", _feed.StoredToday(b.Id)));
-        if (_data.BanChoi.PlotOf(b.Id) == null) return b.Nho is { } wish ? $"{today}, {_display.Chu[$"nho.{wish}"].ToLowerInvariant()}" : today;
         int built = _sim.State.Vung.SelectMany(v => v.CongTrinh).Count(c => c.Chu == b.Id && _data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
-        return $"{today}, {_display.Text("bang.gia_tai", ("nha", built), ("xu", b.Xu ?? 0))}";
+        return _display.Text("bang.gia_tai", ("nha", built), ("xu", b.Xu ?? 0));
     }
 
     private void DrawMap()
@@ -89,7 +97,7 @@ public partial class CompanionBoard : Node2D
                 {
                     Vector2 corner = place.Position + new Vector2(plot.Khu.O.X, plot.Khu.O.Y) * scale;
                     DrawRect(new Rect2(corner, new Vector2(plot.Khu.KichThuoc.Cols, plot.Khu.KichThuoc.Rows) * scale), new Color(Light, 0.5f), filled: false, width: 1);
-                    Write(_display.Chu[CompanionLook.Key(b.Id)], corner + new Vector2(plot.Khu.KichThuoc.Cols * scale / 2f - 24, 4.4f * scale), Light, outlined: true);
+                    if (_sim.Familiarity(b.Id) > 0) Write(CompanionLook.Name(_display, _sim, b.Id), corner + new Vector2(plot.Khu.KichThuoc.Cols * scale / 2f - 24, 4.4f * scale), Light, outlined: true);
                 }
         foreach (TrangThaiBanChoi b in _sim.State.BanChoi ?? [])
             if (b.Than.VungId == _sim.Region.VungId) MapPicture.DrawPerson(this, place, scale, b.Than, new Color(_display.MauTam[CompanionLook.Key(b.Id)]), Dot);

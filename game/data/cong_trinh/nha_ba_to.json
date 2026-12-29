@@ -7,5 +7,6 @@
   "so_dem": 0,
   "cap_lang": 1,
   "nguoi": 1,
-  "hinh": ["xong"]
+  "hinh": ["xong"],
+  "ngu_nho": true
 }

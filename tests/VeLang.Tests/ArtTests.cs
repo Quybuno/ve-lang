@@ -151,6 +151,9 @@ public class ArtTests
         // Hình riêng của một mùa, rồi dáng thứ mấy của một thứ mọc hoang: cùng luật với hình gốc.
         if (Data.ThoiTiet.CacMua.FirstOrDefault(s => name.EndsWith($".{s}")) is { } season) name = name[..^(season.Length + 1)];
         if (name.Split('.') is [var wild, [>= '2' and <= '9']] && Data.TaiNguyen.ContainsKey(wild)) name = wild;
+        if (name.StartsWith("thu.")) return !Data.ThuRung.ContainsKey(name["thu.".Length..]) ? "không có loài thú nào tên này" : (width, height) == (3 * TilePx, TilePx) ? null : "ba hình 16 × 16: cúi ăn, ngẩng đầu, chạy";
+        if (name.StartsWith("vet.")) return !Data.ThuRung.ContainsKey(name["vet.".Length..]) ? "không có loài thú nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
+        if (name == "bay") return (width, height) == (2 * TilePx, TilePx) ? null : "hai hình 16 × 16: đang giương và đã sập";
         if (name.StartsWith("canh."))
             return !Display.CanhVat.Any(c => $"canh.{c.Id}" == name) ? "không có cảnh vật nào tên này" : IsStrip() || width % 2 == 0 && width <= 32 && height <= 32 ? null : "cảnh vật nằm sát đất 16 × 16, hoặc đứng không quá 32 × 32";
         bool IsStrip() => height == TilePx && width % TilePx == 0 && width <= 4 * TilePx;
@@ -187,6 +190,8 @@ public class ArtTests
             return Data.CanBang.TamTrang?.Any(m => $"tam_trang.{m.Id}" == name) != true ? "không có tâm trạng nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
         if (name.StartsWith("bien_ten."))
             return Data.BanDo.Values.All(m => $"bien_ten.{m.VungId}" != name) ? "không có vùng nào tên này" : (width, height) == (208, 72) ? null : "208 × 72, mặt chữ như RegionSign.Face";
+        if (name.StartsWith("mon_an.")) return !Data.MonAn.ContainsKey(name["mon_an.".Length..]) ? "không có món ăn nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
+        if (name == "bat_com") return (width, height) == (5 * TilePx, TilePx) ? null : "năm bát 16 × 16 từ hết tới đầy";
         if (name.StartsWith("ky_vat.")) return (width, height) == (8, 8) ? null : "8 × 8, vừa một ngăn kệ";
         if (name is "chau_hoa" or "ghe") return width <= 16 && height <= 16 && width % 2 == 0 ? null : "đồ nhỏ, bề ngang chẵn, không quá 16 × 16";
         if (name == "khoi_bep") return width % TilePx == 0 && width >= 2 * TilePx && width <= 8 * TilePx && height == 24 ? null : "khói bếp xếp 2 tới 8 hình 16 × 24";
@@ -199,6 +204,8 @@ public class ArtTests
         if (name.StartsWith("hoi."))
             return !Festive.Contains(name["hoi.".Length..]) ? "không ngày hội nào bày hay cầm thứ này" : width % 2 == 0 && width <= 3 * TilePx && height <= 5 * TilePx ? null : "đồ ngày hội có bề ngang chẵn, không quá 48 × 80";
         if (width % 2 != 0) return "bề ngang phải chẵn, để gốc hình rơi đúng giữa";
+        if (name.StartsWith("gian."))
+            return Data.CanBang.NhaMinh?.Gian.Any(g => $"gian.{g.Id}" == name) != true ? "không có gian nào tên này" : (width, height) == (80, 64) ? null : "phần thêm của gian vẽ chồng lên nhà, 80 × 64";
         if (name.Split('.') is [var id, var stage] && Data.CongTrinh.TryGetValue(id, out CongTrinh? building) && building.Hinh.Contains(stage))
         {
             int ground = building.KichThuoc.Cols * TilePx, depth = building.KichThuoc.Rows * TilePx;

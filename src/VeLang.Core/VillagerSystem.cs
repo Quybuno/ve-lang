@@ -149,7 +149,7 @@ internal sealed class VillagerSystem(
     /// </summary>
     private Tile? CallingSeat(TrangThaiDanLang v)
     {
-        if (!Calls(v) || state.CongTrinhList.Find(c => data.CongTrinh[c.Loai].ChoNgu) is not { } home) return null;
+        if (!Calls(v) || state.CongTrinhList.Find(c => data.CongTrinh[c.Loai] is { ChoNgu: true } def && def.IsFinished(c.DemDaQua)) is not { } home) return null;
         Tile door = data.CongTrinh[home.Loai].DoorAt(home.O);
         int before = state.DanLangList.TakeWhile(o => o != v).Count(Calls);
         return ((Tile[])[door with { X = door.X + 1 }, door with { X = door.X - 1 }]).Where(map.IsWalkable).Skip(before).Select(t => (Tile?)t).FirstOrDefault();

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using VeLang.Core;
 using VeLang.Data;
 
 namespace VeLang.Game;
@@ -15,6 +16,9 @@ public static class CompanionLook
 
     /// <summary>Khóa màu áo trong <c>mau_tam.json</c>, cũng là tên hình trong <see cref="Pictures"/>.</summary>
     public static string Key(string id) => $"ban_choi.{id}";
+
+    /// <summary>Chưa chào lần nào thì chưa biết tên.</summary>
+    public static string Name(DisplayData display, ISimulation sim, string id) => display.Chu[sim.Familiarity(id) > 0 ? Key(id) : "hang_xom.nguoi_moi"];
 
     public static void AddTo(Pictures pictures, GameData data, DisplayData display)
     {

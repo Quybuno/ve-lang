@@ -9,6 +9,7 @@ namespace VeLang.Core;
 internal sealed class Region
 {
     private readonly Hands _player;
+    private readonly ChoreSystem _chores;
 
     public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, CalendarSystem calendar, LevelSystem levels, HelpSystem help, BagSystem bag, IReadOnlyList<Region> all, List<IGameEvent> events)
     {
@@ -22,6 +23,7 @@ internal sealed class Region
         Stock = new VillageStock(data, game, state, all);
         Workshops = new WorkshopSystem(data, state, Map, Storage, Stock, calendar, events);
         ChoreSystem chores = new(data, game, state, Map, Storage, Animals, Workshops);
+        _chores = chores;
         Festivals = new FestivalSystem(data, game, state, Map, time, Storage, Stock, chores, events);
         FriendshipSystem friends = new(data, game, events);
         Requests = new RequestSystem(data, game, state, Map, calendar, Stock, friends, events);
@@ -32,12 +34,16 @@ internal sealed class Region
         SharedHarvest = new SharedHarvestSystem(data, game, state, time, calendar, fields, farm, chores, Stock, Festivals, friends, events);
         Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Workshops, Hauls, farm, SharedHarvest, chores, Festivals, friends, events);
         Stories = new StorySystem(data, game, state, chores, Villagers, Festivals, Conditions, events);
+        Wild = new WildSystem(data, game, game.NguoiChoi, state, Map, Storage, bag, events);
+        Crafting = new CraftSystem(data, game, Stock, bag, events);
         _player = new Hands(data, game, this, game.NguoiChoi, calendar, help, all, events);
         Buildings = new BuildingSystem(data, game, state, Map, Access, Movement, Stock, levels, help, Villagers, events);
     }
 
     public TrangThaiVung State { get; }
     public VillageMap Map { get; }
+    public WildSystem Wild { get; }
+    public CraftSystem Crafting { get; }
     public StorageSystem Storage { get; }
     public AccessSystem Access { get; }
     public WaySystem Ways { get; }
@@ -54,10 +60,17 @@ internal sealed class Region
 
     public SignSystem Signs { get; }
 
-    // Ba hệ thống dưới đây làm theo lệnh của người chơi, nên chỉ dùng ở vùng người chơi đang đứng.
+    // Các hệ thống dưới đây làm theo lệnh của người chơi, nên chỉ dùng ở vùng người chơi đang đứng.
     public MovementSystem Movement => _player.Movement;
     public ActionSystem Actions => _player.Actions;
+    public SurvivalSystem Survival => _player.Survival;
     public BuildingSystem Buildings { get; }
+
+    /// <summary>Ruộng của vùng, nhìn từ tay người chơi: gieo được hay không là tùy hạt trong túi họ.</summary>
+    public FieldSystem Fields => _player.Fields;
+
+    /// <summary>Chỗ cả làng hay tụ.</summary>
+    public Tile GatheringPlace => _chores.GatheringPlace;
 
     public Tile? GrowOldest(Func<Tile, bool> isBusy) => _player.Resources.GrowOldest(isBusy);
 
@@ -71,6 +84,7 @@ internal sealed class Region
     /// <summary>Các việc 2 tới 5 của một đêm, mục 2.5 của MILESTONE_1_PLAN.md, rồi cây cỏ mọc lại ở chỗ còn trống.</summary>
     public void Night()
     {
+        Wild.Night();
         Villagers.Night();
         _player.Drying.Night();   // trước khi công trình cao thêm: sân vừa xong đêm nay thì ngày qua chưa phơi được gì
         Buildings.Night();

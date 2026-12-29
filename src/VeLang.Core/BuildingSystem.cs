@@ -10,20 +10,47 @@ internal sealed class BuildingSystem(
     {
         CongTrinh def = Buildable(defId);
         if (def.CapLang > levels.LevelOf(state.LangId)) return Result.CHUA_DU_CAP;
+        if (def.ChoNgu && game.VungList.Any(v => v.CongTrinhList.Any(c => c.Chu == null && data.CongTrinh[c.Loai].ChoNgu))) return Result.DA_CO_NHA;
         if (IsOnPlot(def, origin)) return Result.VUONG;
         Result result = CheckGround(def, origin, moving: null);
-        return result == Result.OK && !stock.Has(def.ChiPhi) ? Result.THIEU_VAT_LIEU : result;
+        return result == Result.OK && !stock.Has(CostOf(def)) ? Result.THIEU_VAT_LIEU : result;
     }
 
     public void Place(string defId, Tile origin)
     {
         CongTrinh def = Buildable(defId);
-        stock.Take(def.ChiPhi);
+        stock.Take(CostOf(def));
         IReadOnlyDictionary<string, int>? goods = def.Kho == null ? null : new Dictionary<string, int>();
         TrangThaiCongTrinh building = new(game.IdKe++, defId, origin, demDaQua: 0, goods);
         state.CongTrinhList.Add(building);
         OnChanged(building);
     }
+
+    /// <summary>Đặt một món đồ dựng xong ngay ở chỗ hợp lệ gần nhất. Ưu tiên chỗ nhìn thấy rõ, rồi tới chỗ chừa lối quanh nhà cửa.</summary>
+    /// <param name="keepClear">Những ô không đặt lên.</param>
+    /// <returns>Null khi cả vùng không còn chỗ nào.</returns>
+    public TrangThaiCongTrinh? PlaceNear(string defId, Tile anchor, Func<Tile, bool> keepClear)
+    {
+        CongTrinh def = data.CongTrinh[defId];
+        HashSet<Tile> beside = [.. state.CongTrinhList.SelectMany(c => data.CongTrinh[c.Loai].FootprintAt(c.O)).SelectMany(t => ChoreSystem.Around(t, 1))];
+        Tile[] spots = [.. new TileSize(map.Cols, map.Rows).TilesFrom(new Tile(0, 0))
+            .Where(t => !IsOnPlot(def, t) && !def.FootprintAt(t).Any(keepClear))
+            .OrderBy(t => Math.Pow(t.X + def.KichThuoc.Cols / 2.0 - anchor.X - 0.5, 2) + Math.Pow(t.Y + def.KichThuoc.Rows / 2.0 - anchor.Y - 0.5, 2)).ThenBy(t => t.Y).ThenBy(t => t.X)];
+        foreach ((bool seen, bool roomy) in ((bool, bool)[])[(true, true), (true, false), (false, true), (false, false)])
+            foreach (Tile origin in spots)
+            {
+                if (seen && def.FootprintAt(origin).Any(IsHidden) || roomy && def.FootprintAt(origin).Any(beside.Contains) || CheckGround(def, origin, moving: null) != Result.OK) continue;
+                TrangThaiCongTrinh building = new(game.IdKe++, defId, origin, demDaQua: def.SoDem);
+                state.CongTrinhList.Add(building);
+                OnChanged(building);
+                return building;
+            }
+        return null;
+    }
+
+    /// <summary>Món đồ thấp đứng ở ô này bị che: nhà hay vách ngay hàng dưới, hoặc tán cây cao ba ô ở hai hàng dưới.</summary>
+    private bool IsHidden(Tile t) => !map.IsWalkable(new Tile(t.X, t.Y + 1))
+        || new TileSize(3, 2).TilesFrom(new Tile(t.X - 1, t.Y + 1)).Any(below => map.Contains(below) && map.ResourceAt(below)?.Di == false);
 
     /// <summary>Người chơi máy đặt móng trên đất riêng. Vật liệu do họ tự trả, và không xét cấp làng.</summary>
     public bool FitsFor(string defId, Tile origin) => CheckGround(Buildable(defId), origin, moving: null) == Result.OK;
@@ -103,6 +130,9 @@ internal sealed class BuildingSystem(
         if (!data.BanDo[state.BanDo].DungNha) return Result.VUNG_KHONG_DUNG_NHA;
         Tile[] ground = [.. def.FootprintAt(origin)];
         if (!ground.All(map.Contains)) return Result.NGOAI_BAN_DO;
+        if (def.TrongNha != map.IsIndoors) return Result.O_KHONG_XAY_DUOC;
+        if (ground.Any(map.IsSealed)) return Result.CHUA_CO_GIAN;
+        if (def.Gian != null && ground.Any(t => map.GroundAt(t).Gian != def.Gian)) return Result.SAI_GIAN;
         if (!ground.All(t => def.FitsOn(map.GroundAt(t)))) return Result.O_KHONG_XAY_DUOC;
         if (def.BacCau && !(data.BridgeSpot(state.BanDo, def.Id) == origin)) return Result.SAI_CHO_CAU;
 
@@ -116,8 +146,12 @@ internal sealed class BuildingSystem(
 
     private bool IsInside(TrangThaiDanLang v, TrangThaiCongTrinh? house) => v.Nha == house?.Id && villagers.IsHome(v);
 
+    /// <summary>Giá dựng: thiếu giá chính mà có đủ giá thay thế thì trả bằng giá thay thế.</summary>
+    private IReadOnlyDictionary<string, int> CostOf(CongTrinh def) =>
+        def.ChiPhiKhac is { } other && !stock.Has(def.ChiPhi) && stock.Has(other) ? other : def.ChiPhi;
+
     private CongTrinh Buildable(string defId) =>
-        data.CanBang.DungDuoc.Contains(defId)
+        data.CanBang.DungDuoc.Contains(defId) || data.CanBang.NhaMinh?.Do?.Contains(defId) == true
             ? data.CongTrinh[defId]
             : throw new ArgumentException($"\"{defId}\" không có trong dung_duoc.", nameof(defId));
 
@@ -125,7 +159,6 @@ internal sealed class BuildingSystem(
     {
         TrangThaiCongTrinh building = state.CongTrinhList.Find(c => c.Id == buildingId && c.Chu == null)
             ?? throw new ArgumentException($"Không có công trình {buildingId}.", nameof(buildingId));
-        Buildable(building.Loai);
-        return building;
+        return data.CanMove(building.Loai) ? building : throw new ArgumentException($"\"{building.Loai}\" không dời được.", nameof(buildingId));
     }
 }

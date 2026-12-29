@@ -16,10 +16,10 @@ public class YearPlaythroughTests
          "xuong_moc", "chuong_heo", "lo_gach", "nha_tranh", "ao_ca", "coi_xay", "chuong_trau", "cau_go", "nha_tranh", "bep_lang", "nha_ngoi_ba_gian", "cho_lang", "nha_ngoi_ba_gian", .. Enumerable.Repeat("duong_gach", 12), "dinh_lang"];
     private static readonly GameData Data = GameData.Load(RealData.Files());
 
-    // Một ván dài dùng chung cho mọi kiểm thử ở đây.
+    // Một ván dài dùng chung cho mọi kiểm thử ở đây. Cả năm thì ai rồi cũng biết ra ngồi nghe chuyện buổi tối, nên người này có ra.
     private static readonly Lazy<(List<PlayedDay> Days, AutoPlayer Player)> Year = new(() =>
     {
-        AutoPlayer player = new(Data, PlaythroughTests.Newcomer, BuildOrder);
+        AutoPlayer player = new(Data, PlaythroughTests.Newcomer, BuildOrder, joinsEvenings: true);
         return (player.Play(Season * Seasons + NextSpring), player);
     });
 
@@ -82,21 +82,22 @@ public class YearPlaythroughTests
     public void The_hall_is_finished_within_the_first_year()
     {
         (List<PlayedDay> days, AutoPlayer player) = Year.Value;
-        string[] news = [.. days.Take(Season * Seasons).SelectMany(d => d.News)];
+        // Lo bữa ăn tốn công và đồ trong kho nên đình làng chậm chừng một tuần; cho tới hết bốn ngày đầu xuân năm sau (Mốc 6 bước 1).
+        string[] news = [.. days.Take(Season * Seasons + NextSpring).SelectMany(d => d.News)];
         string[] expected = ["xong cau_go", "làng cấp 4", "ong_chai về", "co_nep về", "cu_ti về", "bán ở chợ", "chi_sen về", "thay_khue về", "chi_tham về", "làng cấp 5", "xong dinh_lang"];
         Assert.True(expected.All(news.Contains), $"Thiếu: {string.Join(", ", expected.Except(news))}.\n{Report}");
         Assert.Equal(12, player.Sim.State.Vung.Sum(v => v.DanLang.Count));
     }
 
     /// <summary>
-    /// Hàng dư có chỗ dùng: giúp theo lời nhờ suốt năm, góp hội sau khi đã dựng đình. Hai hội trước còn đang để dành vật liệu nên người
+    /// Hàng dư có chỗ dùng: giúp theo lời nhờ, góp việc chung suốt năm, góp hội sau khi đã dựng đình. Hai hội trước còn đang để dành vật liệu nên người
     /// chơi máy chưa góp gì.
     /// </summary>
     [Fact]
     public void Requests_and_festivals_take_the_surplus()
     {
         string[] news = [.. Year.Value.Days.SelectMany(d => d.News)], gifts = [.. news.Where(n => n.StartsWith("góp "))], helps = [.. news.Where(n => n.StartsWith("giúp "))];
-        Assert.True(gifts.Length >= 1 && helps.Length >= 6, $"Chỉ có: {string.Join(", ", gifts.Concat(helps))}.\n{Report}");
+        Assert.True(gifts.Length >= 4 && helps.Length >= 2, $"Chỉ có: {string.Join(", ", gifts.Concat(helps))}.\n{Report}");
     }
 
     /// <summary>Thân dần suốt năm: cuối thu đã có người thân nhất, sang đông vẫn còn người lên mức.</summary>

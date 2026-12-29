@@ -31,6 +31,14 @@ public partial class BuildPanel : Control
     /// <summary>Người chơi bấm chọn ô thứ mấy trên thanh, đếm từ 0.</summary>
     public event Action<int>? Picked;
 
+    /// <summary>Người chơi muốn xem bảng Nhà mình.</summary>
+    public event Action? HomeAsked;
+
+    public void AskHome() => HomeAsked?.Invoke();
+
+    /// <summary>Những thứ đang bày trên thanh: công trình ngoài làng, hoặc đồ trong nhà.</summary>
+    public IReadOnlyList<string> List { get; private set; } = [];
+
     /// <summary>Phần màn hình phía dưới mà thanh công trình che mất, tính bằng px của khung thiết kế.</summary>
     public float CoveredHeight => Size.Y - GetNode<Control>("Bar").Position.Y;
 
@@ -45,8 +53,29 @@ public partial class BuildPanel : Control
         _use = GetNode<Label>("Info/Rows/Use");
         _status = GetNode<Label>("Info/Rows/Status");
 
+        Use(data.CanBang.DungDuoc);
+    }
+
+    public void Use(IReadOnlyList<string> buildable)
+    {
+        if (List == buildable) return;
+        List = buildable;
         var bar = GetNode<Control>("Bar/Slots");
-        IReadOnlyList<string> buildable = data.CanBang.DungDuoc;
+        foreach (Node old in bar.GetChildren())
+        {
+            bar.RemoveChild(old);
+            old.QueueFree();
+        }
+        _page = 0;
+        _slots.Clear();
+        _fillers.Clear();
+        _contents.Clear();
+        if (_data.CanBang.NhaMinh != null)
+        {
+            Button home = new() { Text = _display.Chu["nha.nut"], ThemeTypeVariation = "Slot", FocusMode = FocusModeEnum.None };
+            home.Pressed += AskHome;
+            bar.AddChild(home);
+        }
         int pages = (buildable.Count + Slots - 1) / Slots;
         if (pages > 1) bar.AddChild(PageButton("‹ Q", -1));
         for (int i = 0; i < pages * Slots; i++)
@@ -62,7 +91,7 @@ public partial class BuildPanel : Control
             }
             int index = i;
             slot.Pressed += () => Picked?.Invoke(index);
-            slot.AddChild(SlotContent(data.CongTrinh[buildable[i]]));
+            slot.AddChild(SlotContent(_data.CongTrinh[buildable[i]]));
             // Phím số để chọn, ở góc trên trái của ô, đếm lại từ 1 mỗi trang.
             Label number = SlotLabel($"{i % Slots + 1}");
             number.Position = new Vector2(12, 4);
@@ -105,7 +134,7 @@ public partial class BuildPanel : Control
     {
         foreach ((int i, (Control picture, Control cost, Control unlock)) in _contents.Index())
         {
-            bool locked = _data.CongTrinh[_data.CanBang.DungDuoc[i]].CapLang > level;
+            bool locked = _data.CongTrinh[List[i]].CapLang > level;
             picture.Modulate = locked ? Silhouette : Colors.White;
             (cost.Visible, unlock.Visible) = (!locked, locked);
         }

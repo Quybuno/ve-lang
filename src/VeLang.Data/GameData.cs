@@ -24,23 +24,38 @@ public sealed record GameData(
     DangNguoi DangNguoi,
     IReadOnlyDictionary<string, NgayHoi> NgayHoi,
     IReadOnlyDictionary<string, LoiNho> LoiNho,
-    IReadOnlyDictionary<string, MachChuyen> MachChuyen)
+    IReadOnlyDictionary<string, MachChuyen> MachChuyen,
+    IReadOnlyDictionary<string, NhiemVu> NhiemVu,
+    IReadOnlyDictionary<string, ViecNgay> ViecNgay,
+    IReadOnlyDictionary<string, ViecChung> ViecChung,
+    IReadOnlyDictionary<string, MonAn> MonAn,
+    IReadOnlyDictionary<string, ThuRung> ThuRung,
+    IReadOnlyDictionary<string, DoNghe> DoNghe)
 {
     internal const string CanBangFile = "data/can_bang.json", MonFile = "data/mon.json",
         ODatFile = "data/o_dat.json", TaiNguyenFile = "data/tai_nguyen.json", ThoiTietFile = "data/thoi_tiet.json", ThuyenFile = "data/thuyen.json",
-        CapLangFile = "data/cap_lang.json", BanChoiFile = "data/ban_choi.json", CongCuFile = "data/cong_cu.json", CaFile = "data/ca.json", DangNguoiFile = "data/dang_nguoi.json", NgayHoiFile = "data/ngay_hoi.json", LoiNhoFile = "data/loi_nho.json", MachChuyenFile = "data/mach_chuyen.json";
+        CapLangFile = "data/cap_lang.json", BanChoiFile = "data/ban_choi.json", CongCuFile = "data/cong_cu.json", CaFile = "data/ca.json", DangNguoiFile = "data/dang_nguoi.json", NgayHoiFile = "data/ngay_hoi.json", LoiNhoFile = "data/loi_nho.json", MachChuyenFile = "data/mach_chuyen.json",
+        NhiemVuFile = "data/nhiem_vu.json", ViecNgayFile = "data/viec_ngay.json", ViecChungFile = "data/viec_chung.json", MonAnFile = "data/mon_an.json", ThuRungFile = "data/thu_rung.json", DoNgheFile = "data/do_nghe.json";
     internal const string CongTrinhFolder = "data/cong_trinh/", CayFolder = "data/cay/", NenHoangFolder = "data/nen_hoang/", VatNuoiFolder = "data/vat_nuoi/",
         DanLangFolder = "data/dan_lang/", BanDoFolder = "data/ban_do/";
 
     private static readonly string[] KnownFiles =
-        [CanBangFile, ThoiTietFile, ThuyenFile, CapLangFile, BanChoiFile, DangNguoiFile, NgayHoiFile, LoiNhoFile, MachChuyenFile, DisplayData.CanhVatFile, DisplayData.AnhSangFile, MonFile, CongCuFile, CaFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile, SoundData.File];
+        [CanBangFile, ThoiTietFile, ThuyenFile, CapLangFile, BanChoiFile, DangNguoiFile, NgayHoiFile, LoiNhoFile, MachChuyenFile, NhiemVuFile, ViecNgayFile, ViecChungFile, MonAnFile, ThuRungFile, DoNgheFile, DisplayData.CanhVatFile, DisplayData.AnhSangFile, MonFile, CongCuFile, CaFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile, SoundData.File];
     private static readonly string[] KnownFolders = [CongTrinhFolder, CayFolder, NenHoangFolder, VatNuoiFolder, DanLangFolder, BanDoFolder];
 
     /// <summary>Bản đồ có sẵn chỗ ngủ cho người chơi hay không.</summary>
-    public bool HasBed(BanDo map) => map.CongTrinh.Any(c => CongTrinh.TryGetValue(c.Loai, out CongTrinh? def) && def.ChoNgu);
+    public bool HasBed(BanDo map) => map.CongTrinh.Any(c => CongTrinh.TryGetValue(c.Loai, out CongTrinh? def) && (def.ChoNgu || def.NguNho));
 
     /// <summary>Mọi việc chăm cây, xem <see cref="Data.Cay.Cham"/>.</summary>
     public IEnumerable<ChamCay> AllCare => Cay.Values.SelectMany(c => c.Cham ?? []);
+
+    /// <summary>Người chơi dời loại công trình này được: thứ dựng được, và món đồ của việc chung.</summary>
+    /// <summary>Bên trong nhà mà công trình này mở cửa vào được, null nếu chỉ ngủ được ngoài cửa.</summary>
+    public BanDo? Interior(string village, string building) =>
+        CanBang.NhaMinh is { Trong: { } region } home && home.Bac.Skip(1).Any(b => b.CongTrinh == building)
+            ? MapsOf(village).FirstOrDefault(m => m.VungId == region) : null;
+
+    public bool CanMove(string building) => CongTrinh.GetValueOrDefault(building)?.TrongNha == true || CanBang.DungDuoc.Contains(building) || ViecChung.ContainsKey(building) || CanBang.NhaMinh?.Bac.Any(b => b.CongTrinh == building) == true;
 
     /// <summary>Cây mọc từ hạt này, null nếu món này không phải hạt giống.</summary>
     public Cay? CropFrom(string seed) => Cay.Values.FirstOrDefault(c => c.Hat == seed);
@@ -98,7 +113,13 @@ public sealed record GameData(
             json.Read<DangNguoi>(DangNguoiFile)!,
             json.ReadList<NgayHoi>(NgayHoiFile),
             json.ReadList<LoiNho>(LoiNhoFile),
-            files.ContainsKey(MachChuyenFile) ? json.ReadList<MachChuyen>(MachChuyenFile) : []);
+            files.ContainsKey(MachChuyenFile) ? json.ReadList<MachChuyen>(MachChuyenFile) : [],
+            files.ContainsKey(NhiemVuFile) ? json.ReadList<NhiemVu>(NhiemVuFile) : [],
+            files.ContainsKey(ViecNgayFile) ? json.ReadList<ViecNgay>(ViecNgayFile) : [],
+            files.ContainsKey(ViecChungFile) ? json.ReadList<ViecChung>(ViecChungFile) : [],
+            files.ContainsKey(MonAnFile) ? json.ReadList<MonAn>(MonAnFile) : [],
+            files.ContainsKey(ThuRungFile) ? json.ReadList<ThuRung>(ThuRungFile) : [],
+            files.ContainsKey(DoNgheFile) ? json.ReadList<DoNghe>(DoNgheFile) : []);
         // Thiếu một tệp thì kiểm chéo chỉ sinh ra lỗi giả, nên dừng ở đây.
         if (errors.Count > 0) throw new DataException(errors);
 
@@ -108,7 +129,9 @@ public sealed record GameData(
             Index(sources.ODat, errors), Index(sources.TaiNguyen, errors),
             Index(sources.CongTrinh, errors), Index(sources.Cay, errors), Index(sources.NenHoang, errors), Index(sources.VatNuoi, errors),
             Index(sources.DanLang, errors), Index(sources.BanDo, errors), sources.BanChoi, sources.DangNguoi,
-            Index(sources.NgayHoi, errors), Index(sources.LoiNho, errors), Index(sources.MachChuyen, errors));
+            Index(sources.NgayHoi, errors), Index(sources.LoiNho, errors), Index(sources.MachChuyen, errors),
+            Index(sources.NhiemVu, errors), Index(sources.ViecNgay, errors), Index(sources.ViecChung, errors), Index(sources.MonAn, errors),
+            Index(sources.ThuRung, errors), Index(sources.DoNghe, errors));
         new GameDataValidator(data, sources, errors).Run();
         if (errors.Count > 0) throw new DataException(errors);
         return data;
@@ -149,4 +172,10 @@ internal sealed record DataSources(
     DangNguoi DangNguoi,
     List<Source<NgayHoi>> NgayHoi,
     List<Source<LoiNho>> LoiNho,
-    List<Source<MachChuyen>> MachChuyen);
+    List<Source<MachChuyen>> MachChuyen,
+    List<Source<NhiemVu>> NhiemVu,
+    List<Source<ViecNgay>> ViecNgay,
+    List<Source<ViecChung>> ViecChung,
+    List<Source<MonAn>> MonAn,
+    List<Source<ThuRung>> ThuRung,
+    List<Source<DoNghe>> DoNghe);

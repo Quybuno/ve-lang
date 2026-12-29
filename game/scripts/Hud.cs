@@ -177,6 +177,18 @@ public partial class Hud : CanvasLayer
     private string GoalText()
     {
         if (_sim!.Visiting is { } visit) return _display.Text("tham.dang_tham", ("ten", visit.Host.Ten));
+        if (_sim.Quests is { Next: { } step })
+            return $"{_display.Progress($"nhiem_vu.{step.Def.Id}", step.Count, step.Def.Dich.Steps())}\n{_display.Chu[$"nhiem_vu.{step.Def.Id}.cach"]}";
+        string goal = BigGoalText();
+        if (_sim.Quests is not { } book) return goal;
+        int left = book.Today.Count(t => !t.IsDone);
+        string reminder = left > 0 ? _display.Text("so.con_viec", ("so", left)) : _display.Chu["so.mo"];
+        return goal == "" ? reminder : $"{goal}\n{reminder}";
+    }
+
+    /// <summary>Căn nhà đầu tiên, rồi tới cấp kế tiếp của làng.</summary>
+    private string BigGoalText()
+    {
         string? house = _data.CanBang.DungDuoc.FirstOrDefault(id => _data.CongTrinh[id].Nguoi != null);
         return house == null ? "" : BuildGoalText(house) ?? LevelGoalText();
     }
@@ -298,15 +310,17 @@ public partial class Hud : CanvasLayer
         int year = _data.ThoiTiet.YearOf(_sim.State.Ngay);
         _day.Text = year > 1 ? _display.Text("hud.nam", ("nam", year), ("ngay", date)) : date;
 
-        _newsLeft -= delta;
-        if (_newsLeft <= 0 && _waitingNews.TryDequeue(out string? news)) (_news.Text, _newsLeft) = (news, NewsSeconds);
-        _newsPanel.Visible = _newsLeft > 0;
+        // Biển tên vùng treo cùng chỗ, nên tin chờ biển kéo lên rồi mới hiện, không mất giây nào.
+        bool signing = Sign is { Showing: true };
+        if (!signing) _newsLeft -= delta;
+        if (!signing && _newsLeft <= 0 && _waitingNews.TryDequeue(out string? news)) (_news.Text, _newsLeft) = (news, NewsSeconds);
+        _newsPanel.Visible = !signing && _newsLeft > 0;
         // Cùng hàng với giờ và ngày để không che cây cối. Tin mới cần chỗ thì nhường.
-        _goalPanel.Visible = _goal.Text != "" && !_build.Visible && !_newsPanel.Visible && Sign is not { Showing: true };
+        _goalPanel.Visible = _goal.Text != "" && !_build.Visible && !_newsPanel.Visible && !signing;
 
         // Nhắc phím nằm sát đáy màn hình, hoặc ngay trên thanh công trình khi đang dựng nhà.
         bool building = _build.Visible;
-        _help.Text = _display.Chu[building ? "hud.phim_dung" : _sim.Visiting != null ? "hud.phim_tham" : _sim.State.NguoiChoi.Tay != null ? "hud.phim_tay" : "hud.phim"] + (building ? "" : ExtraHelp);
+        _help.Text = _display.Chu[building ? "hud.phim_dung" : _sim.Visiting != null ? "hud.phim_tham" : _sim.State.NguoiChoi.Tay != null ? "hud.phim_tay" : "hud.phim"] + (building ? "" : (_sim.Check(new EatHeld()) == Result.KHONG_CO_GI ? "" : $"    {_display.Chu["hud.phim_an"]}") + ExtraHelp);
         _help.OffsetTop = _help.OffsetBottom = building ? -_build.CoveredHeight - HelpGap : -HelpGap;
 
         SoHang? hand = RefreshHand();

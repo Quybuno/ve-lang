@@ -71,6 +71,10 @@ public partial class FriendFiles : Node
             GD.PrintErr(e.InnerException?.Message);
             _tell(_display.Chu["tin.tep_hong"]);
         }
+        catch (OldVillageException)
+        {
+            _tell(_display.Chu["tin.tep_cu"]);
+        }
         catch (NewerSaveException)
         {
             _tell(_display.Chu["tin.tep_moi_hon"]);

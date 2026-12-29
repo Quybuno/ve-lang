@@ -11,6 +11,9 @@ internal sealed class HelpSystem(GameData data, GameState game)
     /// <summary>Người chơi mang được tối đa chừng này mỗi chuyến.</summary>
     public int CarryLimit => data.CanBang.NguoiChoi.SucGanh + People(game.NguoiChoi.LangId).Sum(p => p.ThemSucGanh);
 
+    /// <summary>Riêng người chơi: thêm phần của gùi, người chơi máy không được ké.</summary>
+    public int PlayerCarryLimit => CarryLimit + (game.CongCuList.Max(tool => data.CongCu[tool].SucGanh - data.CanBang.NguoiChoi.SucGanh) ?? 0);
+
     /// <summary>Số đêm để dựng xong một công trình mới đặt ở làng này.</summary>
     public int NightsToBuild(CongTrinh def, string village) => Math.Min(def.SoDem, Math.Max(1, def.SoDem - People(village).Sum(p => p.BotDem)));
 

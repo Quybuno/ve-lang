@@ -3,5 +3,8 @@
   {"id": "cuoc", "co_san": true},
   {"id": "gau", "co_san": true},
   {"id": "can_cau", "co_san": false},
-  {"id": "gio", "co_san": false}
+  {"id": "gio", "co_san": false},
+  {"id": "cung", "co_san": false},
+  {"id": "gui", "co_san": false, "suc_ganh": 20},
+  {"id": "ao_da", "co_san": false, "am": true}
 ]

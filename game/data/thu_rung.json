@@ -1,0 +1,6 @@
+[
+  {"id": "tho_rung", "so_con": 4, "ra": {"thit_rung": 2, "da_thu": 1}, "cung": true, "bay": true, "tam_mat": 6, "tam_tai": 5, "gio": [["06:00", "10:00"], ["16:00", "20:00"]], "vet": 3},
+  {"id": "dui", "so_con": 3, "ra": {"thit_rung": 2, "da_thu": 1}, "bay": true, "vet": 2, "gan": "bui_tre"},
+  {"id": "ga_rung", "so_con": 4, "ra": {"thit_rung": 2}, "cung": true, "tam_mat": 6, "tam_tai": 6, "gio": [["06:00", "11:00"], ["15:00", "18:00"]]},
+  {"id": "chim_cu", "so_con": 5, "ra": {"thit_rung": 1}, "cung": true, "tam_mat": 7, "tam_tai": 6, "gio": [["08:00", "17:00"]]}
+]

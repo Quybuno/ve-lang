@@ -83,14 +83,16 @@ public partial class MiniMap : Node2D
         _map.Draw(this, place, scale);
         DrawHome(place, scale);
         foreach (TrangThaiBanChoi b in _sim.State.BanChoi ?? [])
-            if (_data.BanChoi.PlotOf(b.Id) == null && (b.Than.LangId, b.Than.VungId) == (_sim.Region.LangId, _sim.Region.VungId))
+            if (b.IsHelping && (b.Than.LangId, b.Than.VungId) == (_sim.Region.LangId, _sim.Region.VungId))
                 MapPicture.DrawPerson(this, place, scale, b.Than, new Color(_display.MauTam[CompanionLook.Key(b.Id)]), HelperDot);
         DrawPlayer(MapPicture.PointOf(place, scale, _sim.State.NguoiChoi), _sim.State.NguoiChoi.Huong);
     }
 
     private void DrawHome(Rect2 place, int scale)
     {
-        if (_sim.Region.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai].ChoNgu) is not { } home) return;
+        TrangThaiCongTrinh? home = _sim.Region.CongTrinh.FirstOrDefault(c => c.Chu == null && _data.CongTrinh[c.Loai].ChoNgu)
+            ?? _sim.Region.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai].NguNho);
+        if (home == null) return;
         TileSize size = _data.CongTrinh[home.Loai].KichThuoc;
         Vector2 center = (place.Position + new Vector2(home.O.X + size.Cols / 2f, home.O.Y + size.Rows / 2f) * scale).Round();
         DrawShape(center, Light, new(0, -8), new(8, -1), new(5, -1), new(5, 6), new(-5, 6), new(-5, -1), new(-8, -1));

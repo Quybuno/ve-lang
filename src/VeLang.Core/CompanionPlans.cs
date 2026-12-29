@@ -55,7 +55,7 @@ internal sealed class CompanionPlans(GameData data, GameState game, LevelSystem 
     /// <summary>Còn thiếu món này cho công trình đứng đầu, nên kiếm nó trước.</summary>
     public bool Lacks(string item) => Next().FirstOrDefault() is { } project && Owned(item) < project.ChiPhi.GetValueOrDefault(item);
 
-    private int Owned(string item) => Stock.InStock(item) + game.BanChoiList.Where(b => data.BanChoi.PlotOf(b.Id) == null).Sum(b => b.Than.Tay is { } hand && hand.Mon == item ? hand.So : 0)
+    private int Owned(string item) => Stock.InStock(item) + game.BanChoiList.Where(b => b.IsHelping).Sum(b => b.Than.Tay is { } hand && hand.Mon == item ? hand.So : 0)
         + Regions.SelectMany(r => r.State.DongList.Where(d => d.Mon == item && !game.IsOnPlot(data, r.State, d.O))).Sum(d => d.So);
 
     /// <summary>Còn muốn câu thêm không. Mọi loài tính chung một mức, để kho không đầy cá.</summary>

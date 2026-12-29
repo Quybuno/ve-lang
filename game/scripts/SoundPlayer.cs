@@ -123,11 +123,15 @@ public partial class SoundPlayer : Node
             return;
         }
         foreach (ActionDone done in events.OfType<ActionDone>()) Play(SoundData.Xong + done.ActionId);
+        if (events.Any(e => e is MealEaten)) Play(SoundData.An);
         if (events.Any(e => e is FishCaught)) Play(SoundData.CauDuoc);
+        if (events.Any(e => e is BowDrawn)) Play(SoundData.Xong + RuleIds.GiuongCung);
+        foreach (ArrowShot shot in events.OfType<ArrowShot>()) Play(shot.Hit ? SoundData.CauDuoc : SoundData.ThaCau);
+        if (events.Any(e => e is GearMade)) Play(SoundData.DatNha);
         if (events.Any(e => e is LineCast)) Play(SoundData.ThaCau);
         if (events.Any(e => e is FishBit)) Play(SoundData.CaCan);
         if (events.OfType<AnimalPetted>().Any(e => _sim.Region.VatNuoi.Any(a => a.Id == e.Id && a.Loai == PoultryWithVoice))) Play(SoundData.VuotVe);
-        if (events.Any(e => e is FriendshipRaised or RequestDone)) Play(SoundData.ThanHon);
+        if (events.Any(e => e is FriendshipRaised or RequestDone or QuestDone or DailyTaskDone or ProjectFunded)) Play(SoundData.ThanHon);
         if (events.Any(e => e is ToolGiven)) Play(SoundData.DuocTang);
         if (events.Any(e => e is RuinLayerCleared { Relic: not null })) Play(SoundData.DoCu);
         if (events.Any(e => e is BuildingChanged)) Play(SoundData.DatNha);

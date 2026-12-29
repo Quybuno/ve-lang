@@ -5,6 +5,8 @@ namespace VeLang.Core;
 /// <summary>Cửa vào duy nhất của lõi, mục 2.4 của MILESTONE_1_PLAN.md và mục 5 của MILESTONE_2_PLAN.md.</summary>
 public interface ISimulation
 {
+    string? CompanionHere();
+    int Familiarity(string companionId);
     /// <summary>Presentation chỉ đọc.</summary>
     GameState State { get; }
 
@@ -13,6 +15,9 @@ public interface ISimulation
 
     /// <summary>Nền, tài nguyên và chỗ đi được của vùng người chơi đang đứng.</summary>
     VillageMap Map { get; }
+
+    /// <summary>Những ô bước vào là sang vùng khác, kèm vùng sẽ tới. Lối còn khóa không kể.</summary>
+    IEnumerable<(Tile Tile, string RegionId)> Exits { get; }
 
     /// <summary>Đang là mùa nào.</summary>
     string Season { get; }
@@ -65,6 +70,12 @@ public interface ISimulation
     /// <summary>Hàng trong kho mà phím E đang mở để lấy; null nếu không đứng ở cửa kho hoặc tay đang bận.</summary>
     IReadOnlyDictionary<string, int>? StockHere();
 
+    /// <summary>Những món nấu được ở bếp mà phím E đang mở, kể cả món còn thiếu đồ; null nếu trước mặt không có bếp.</summary>
+    IReadOnlyList<DishNow>? DishesHere();
+
+    /// <summary>Bụng và sức của người chơi. Null khi ván này không có đói, hoặc đang làm khách.</summary>
+    BodyNow? Body { get; }
+
     /// <summary>Chỗ mua bán mà phím E đang mở, null nếu không có.</summary>
     Shop? ShopHere();
 
@@ -107,6 +118,12 @@ public interface ISimulation
     /// <summary>Những lời nhờ đang dán trong làng mà chưa ai giúp.</summary>
     IReadOnlyList<LoiNho> Requests { get; }
 
+    /// <summary>Sổ việc của làng mình. Null khi đang ở làng bạn, hoặc bản game này không có sổ.</summary>
+    QuestBook? Quests { get; }
+
+    /// <summary>Ô người mới cần tới để làm việc đang chỉ dẫn, ở vùng đang đứng. Null khi không có gì để chỉ.</summary>
+    Tile? GuideTile { get; }
+
     /// <summary>Người này đang dự hội.</summary>
     bool IsCelebrating(TrangThaiDanLang villager);
 
@@ -136,6 +153,15 @@ public interface ISimulation
 
     /// <summary>Người chơi mang được tối đa chừng này mỗi chuyến.</summary>
     int CarryLimit { get; }
+
+    /// <summary>Các món làm được ở bàn trước mặt, rỗng nếu không đứng trước bàn.</summary>
+    IReadOnlyList<CraftChoice> Crafts();
+
+    /// <summary>Dấu chân hôm nay ở vùng đang đứng.</summary>
+    IReadOnlyList<VetChan> Tracks();
+
+    /// <summary>Vòng ngắm lúc này, null khi không giương cung.</summary>
+    NgamNow? Aim { get; }
 
     /// <summary>Kho của làng đang ở bậc mấy, 0 là như lúc mới dựng.</summary>
     int StoreLevel { get; }
@@ -173,8 +199,11 @@ public sealed class Simulation : ISimulation
     private readonly HelpSystem _help;
     private readonly FriendshipSystem _friends;
     private readonly CompanionPlans _plans;
+    private readonly QuestSystem _quests;
     private readonly List<Region> _regions = [];
     private readonly List<CompanionSystem> _companions = [];
+    private readonly NeighbourSystem _neighbours;
+    private readonly HomeSystem _home;
     private readonly List<IGameEvent> _events = [];
     private Region _here;
 
@@ -187,6 +216,7 @@ public sealed class Simulation : ISimulation
         foreach (TrangThaiCongTrinh c in state.VungList.SelectMany(v => v.CongTrinhList)) c.DemDaQua = Math.Min(c.DemDaQua, data.CongTrinh[c.Loai].SoDem);
         _data = data;
         State = state;
+        FeedNewcomer();
         _time = new TimeSystem(data, state);
         _bag = new BagSystem(data, state.NguoiChoi, _events);
         _calendar = new CalendarSystem(data, state);
@@ -194,9 +224,13 @@ public sealed class Simulation : ISimulation
         _help = new HelpSystem(data, state);
         _friends = new FriendshipSystem(data, state, _events);
         _plans = new CompanionPlans(data, state, _levels, _calendar, _regions);
+        _neighbours = new NeighbourSystem(data, state, _events);
+        _home = new HomeSystem(data, state, _regions, _events);
         AddNewRegions();
         foreach (TrangThaiVung region in state.VungList) _regions.Add(new Region(data, state, region, _time, _calendar, _levels, _help, _bag, _regions, _events));
         _here = PlayerRegion();
+        _quests = new QuestSystem(data, state, _calendar, _levels, _friends, _regions, () => FindHome() is var (yard, house) ? (_regions.First(r => r.State == yard), _data.CongTrinh[house.Loai].DoorAt(house.O)) : default, _events);
+        _quests.Open();
         AddCompanions(withCompanions);
         _announcedLevel = Level;
     }
@@ -205,6 +239,14 @@ public sealed class Simulation : ISimulation
     public Visit? Visiting { get; private set; }
     public TrangThaiVung Region => _here.State;
     public VillageMap Map => _here.Map;
+    public IEnumerable<(Tile Tile, string RegionId)> Exits
+    {
+        get
+        {
+            foreach (LoiDi way in _here.Ways.Open) yield return (way.O, way.Vung);
+            if (_data.BanDo[Region.BanDo].CuaRa is { } door) yield return (door, FindHome().Region.VungId);
+        }
+    }
     public bool IsRaining => _calendar.IsRaining;
     public bool BoatIsHere => _calendar.BoatIsHere;
     public string Season => _calendar.Season;
@@ -213,7 +255,7 @@ public sealed class Simulation : ISimulation
     public int? NextMarketDay(string defId) => _data.CongTrinh[defId].PhienCho is { } market ? _calendar.NextMarketDay(market) : null;
     public int Level => _levels.LevelOf(Region.LangId);
     public LevelGap? NextLevel => _levels.Next(Region.LangId);
-    public int CarryLimit => _help.CarryLimit;
+    public int CarryLimit => _help.PlayerCarryLimit;
     public int StoreLevel => _help.StoreLevel(Region.LangId);
     public Kho Upgraded(Kho storage) => _help.Upgraded(storage, Region.LangId);
 
@@ -244,6 +286,7 @@ public sealed class Simulation : ISimulation
         (TrangThaiVung region, TrangThaiCongTrinh home) = sim.FindHome();
         Visit visit = new(village.NhanVat, village.MaLang ?? throw new ArgumentException("Làng chưa có mã.", nameof(village)), region.VungId, data.CongTrinh[home.Loai].DoorAt(home.O));
         sim.Visiting = visit;
+        (player.Bung, player.Suc, player.Bua) = (null, null, null);   // khách thì được chủ nhà lo, không đói không mệt
         foreach (Region r in sim._regions) r.Actions.TreatAsGuest(r.State == region ? visit.Door : null);
         // Khách tới bằng đò, làng không có bến thì vào từ cửa nhà chủ.
         if (state.VungList.Find(v => data.BanDo[v.BanDo].BenDo != null) is { } river) sim.PutPlayer(river.LangId, river.VungId, data.BanDo[river.BanDo].BenDo!.Value);
@@ -253,21 +296,44 @@ public sealed class Simulation : ISimulation
 
     public void Step(MoveInput move)
     {
+        bool timePasses = !_time.DayIsOver;
+        int before = _events.Count;
+        State.NguoiChoi.DiKhe = move.Khe;
         StepVillage(move);
+        // Đang làm dở việc khác thì không đi được, nên không gây tiếng.
+        if (Visiting == null) _here.Wild.Step(_here.Actions.IsBusy ? default : move);
+        // Việc của người chơi báo thẳng, việc của người chơi máy thì gói trong CompanionDid.
+        foreach (ActionDone done in _events.Skip(before).OfType<ActionDone>().Where(d => d.ActionId == RuleIds.Tuoi && _data.HasBed(_data.BanDo[Region.BanDo])).ToArray())
+            _neighbours.Watered(done.Tile);
+        _here.Survival.Step(resting: move.IsStill && !_here.Actions.IsBusy, timePasses);
         if (Visiting == null) _here.Stories.Step();
         foreach (CompanionSystem companion in _companions) companion.Step();
         // Bình thường làng chỉ lên cấp qua đêm, nhưng người giúp đóng xong nhà ngay trong ngày thì phải mừng ngay lúc ấy.
         if (_events.Any(e => e is CompanionFinished { Owner: null })) AnnounceLevelUp();
+        if (Visiting == null) _quests.Observe();
         if (_companions.Count > 0 && !_time.DayIsOver && State.BuocTrongNgay % (int)(_data.BanChoi.GiayMocLai * _data.CanBang.BuocMoiGiay) == 0) GrowBack();
     }
 
-    /// <summary>Có người chơi máy thì cây cỏ mọc lại cả trong ngày, mỗi vùng một chỗ, tránh chỗ có người đứng.</summary>
+    /// <summary>Ván mới, và bản lưu từ trước khi có đói, thì bắt đầu với bụng khá no và đủ sức. Số trong dữ liệu vừa hạ xuống thì hạ theo.</summary>
+    private void FeedNewcomer()
+    {
+        TrangThaiNguoiChoi player = State.NguoiChoi;
+        if (_data.CanBang.SinhTon is not { } rules) (player.Bung, player.Suc, player.Bua) = (null, null, null);
+        else (player.Bung, player.Suc) = (Math.Min(player.Bung ?? rules.BungDau, rules.BungDay), Math.Min(player.Suc ?? rules.SucDay, rules.SucDay));
+        if (player.Bua is { } meal && _data.MonAn.GetValueOrDefault(meal.Mon)?.LoiThe == null) player.Bua = null;
+    }
+
+    /// <summary>
+    /// Có người chơi máy thì cây cỏ mọc lại cả trong ngày, mỗi vùng một chỗ, tránh chỗ có người đứng. Đất làng thì không,
+    /// để nhịp dựng làng vẫn theo cây cỏ của một người.
+    /// </summary>
     private void GrowBack()
     {
         foreach (Region region in _regions)
         {
             TrangThaiNguoiChoi[] people = [.. State.BanChoiList.Select(b => b.Than).Append(State.NguoiChoi).Where(p => (p.LangId, p.VungId) == (region.State.LangId, region.State.VungId))];
-            if (region.GrowOldest(t => people.Any(p => Math.Abs(p.X - t.X - 0.5) < 1.5 && Math.Abs(p.Y - t.Y - 0.5) < 1.5)
+            bool home = _data.HasBed(_data.BanDo[region.State.BanDo]);
+            if (region.GrowOldest(t => home && _data.BanChoi.DatLang.Contains(t) || people.Any(p => Math.Abs(p.X - t.X - 0.5) < 1.5 && Math.Abs(p.Y - t.Y - 0.5) < 1.5)
                 || region.State.DanLangList.Exists(v => v.O == t || v.OToi == t)) is { } grown) _events.Add(new ResourceGrown(region.State.VungId, grown));
         }
     }
@@ -296,13 +362,23 @@ public sealed class Simulation : ISimulation
         GiveRelic c => _here.Actions.CheckGive(c.ItemId),
         GiveGift c => _here.Actions.CheckGift(c.ItemId),
         HelpRequest c => _here.Actions.CheckHelp(c.RequestId),
+        GreetVillager => TalkHere() != null ? Result.OK : Result.KHONG_CO_GI,
+        Contribute c => _quests.CheckContribute(c.ProjectId, c.ItemId),
         GiveToFestival c => _here.Actions.IsBusy ? Result.DANG_BAN : OfferedGift(c.GiftId) is { } gift ? _here.Festivals.CheckGift(gift) : Result.KHONG_CO_GI,
         NameAnimal c => _here.Animals.CheckName(c.AnimalId, c.Name),
         TakeTool c => _here.Actions.CheckTakeTool(c.ToolId),
         PutDown => _here.Actions.CheckPutDown(),
+        Cook c => _here.Actions.CheckCook(c.DishId),
+        EatHeld => _here.Actions.CheckEatHeld(),
+        AcceptMeal => _here.Actions.CheckAcceptMeal(),
+        Craft c => _here.Actions.IsBusy ? Result.DANG_BAN : Bench() is { } bench ? _here.Crafting.Check(c.Id, bench) : Result.KHONG_CO_GI,
         ChangeLook c => c.Look.FitsIn(_data.DangNguoi) ? Result.OK : Result.KHONG_CO_GI,
         SetVillageCode c => State.MaLang == null && QuaTham.IsCode(c.Code) ? Result.OK : Result.KHONG_CO_GI,
-        AskHelpers c => Helpers(c.CompanionId).Any() && (c.Wish == null || _data.BanChoi.Nho.ContainsKey(c.Wish)) ? Result.OK : Result.KHONG_CO_GI,
+        AskHelpers c => CheckAsk(c),
+        ExtendHome c => _home.Check(c.Id),
+        GreetCompanion c => _neighbours.Find(c.CompanionId) is { } b && _neighbours.IsNear(b) ? Result.OK : Result.KHONG_CO_GI,
+        GiftCompanion c => _neighbours.Find(c.CompanionId) is { } b && !_here.Actions.IsBusy && _neighbours.CanGift(b) ? Result.OK : Result.KHONG_CO_GI,
+        GiveToCompanion c => _neighbours.Find(c.CompanionId) is { } b && !_here.Actions.IsBusy && _neighbours.Offer(b, _here.Stock) > 0 ? Result.OK : Result.KHONG_CO_GI,
         PackGift c => c.Amount > 0 && c.Amount <= _data.CanBang.SangTham.QuaNhieuNhat && InStock(c.ItemId) >= c.Amount ? Result.OK : Result.KHONG_CO_GI,
         OpenGift { Gift: var gift } => !gift.FitsIn(_data) ? Result.KHONG_CO_GI
             : gift.Cho != State.MaLang ? Result.QUA_LANG_KHAC
@@ -329,10 +405,16 @@ public sealed class Simulation : ISimulation
             case GiveRelic c: _here.Actions.Give(c.ItemId); break;
             case GiveGift c: _here.Actions.Gift(c.ItemId); break;
             case HelpRequest c: _here.Actions.Help(c.RequestId); break;
+            case GreetVillager: _quests.Greet(TalkHere()!.VillagerId); break;
+            case Contribute c: _quests.Contribute(c.ProjectId, c.ItemId); break;
             case GiveToFestival c: _here.Festivals.Give(OfferedGift(c.GiftId)!); break;
             case NameAnimal c: _here.Animals.Name(c.AnimalId, c.Name); break;
             case TakeTool c: _here.Actions.TakeTool(c.ToolId); break;
             case PutDown: _here.Actions.PutDown(); break;
+            case Cook c: _here.Actions.Cook(c.DishId); break;
+            case EatHeld: _here.Survival.EatHeld(); break;
+            case Craft c: _here.Crafting.Make(c.Id); break;
+            case AcceptMeal: _here.Survival.Accept(TalkHere()!.VillagerId); break;
             case ChangeLook c: State.NhanVat = c.Look; break;
             case SetVillageCode c: State.MaLang = c.Code; break;
             case PackGift c: _here.Stock.Take(new Dictionary<string, int> { [c.ItemId] = c.Amount }); break;
@@ -342,22 +424,58 @@ public sealed class Simulation : ISimulation
                 _regions.First(r => r.State == yard).Storage.Drop(new Dictionary<string, int> { [gift.Mon] = gift.So }, _data.CongTrinh[house.Loai].DoorAt(house.O));
                 break;
             case AskHelpers c:
-                foreach (CompanionSystem helper in Helpers(c.CompanionId)) helper.Ask(c.Wish);
+                TrangThaiBanChoi asked = _neighbours.Find(c.CompanionId)!;
+                if (c.Wish != null) _neighbours.Accept(asked, c.Wish);
+                else asked.GiupDen = State.BuocTrongNgay;   // cất nốt hàng của làng rồi về
+                Companion(c.CompanionId).Heed();
                 break;
+            case GreetCompanion c: _neighbours.Greet(_neighbours.Find(c.CompanionId)!); break;
+            case GiftCompanion c: _neighbours.Gift(_neighbours.Find(c.CompanionId)!); break;
+            case GiveToCompanion c: _neighbours.Give(_neighbours.Find(c.CompanionId)!, _here.Stock); break;
             case SelectItem c: _bag.Select(c.ItemId); break;
+            case ExtendHome c: _home.Start(c.Id); break;
             // Ngủ bằng lệnh Sleep hoặc bằng phím E ở cửa nhà mình đều như nhau.
+            case Interact when PeekInteract() is { ActionId: RuleIds.VaoNha }: EnterHome(); break;
+            case Interact when PeekInteract() is { ActionId: RuleIds.GiuongCung }:
+                _here.Survival.Spend(RuleIds.GiuongCung);
+                _here.Wild.Draw(_here.Wild.Target()!);
+                break;
+            case Interact when PeekInteract() is { ActionId: RuleIds.BanTen }: _here.Wild.Shoot(); break;
             case Interact when PeekInteract() is { ActionId: not RuleIds.Ngu } work: _here.Actions.Start(work); break;
             default: SleepUntilMorning(); break;
         }
         if (command is PlaceBuilding or MoveBuilding) MakeWayIn(_here);
+        _quests.Observe();
         return result;
     }
+
+    private CongTrinh? Bench() => PeekInteract() is { ActionId: RuleIds.LamDo } hint ? _here.Actions.BenchAt(hint.Tile) : null;
+
+    public IReadOnlyList<CraftChoice> Crafts() => Bench() is { } bench ? _here.Crafting.Choices(bench) : [];
+
+    public IReadOnlyList<VetChan> Tracks() =>
+        _data.BanDo[Region.BanDo].Thu.Count == 0 ? [] : WildSystem.Trails(_data, _data.BanDo[Region.BanDo], State.Ngay);
+
+    public NgamNow? Aim => _here.Wild.Aim;
 
     /// <summary>Thứ góp cho hội này, nếu người trước mặt đang nhận.</summary>
     private GopHoi? OfferedGift(string id) => TalkHere()?.FestivalGifts.FirstOrDefault(g => g.Id == id);
 
-    /// <summary>Những người chơi máy ở lại giúp làng, hoặc riêng một người trong số đó.</summary>
-    private IEnumerable<CompanionSystem> Helpers(string? id) => _companions.Where(c => c.Camp == null && (id == null || c.Id == id));
+    private CompanionSystem Companion(string id) => _companions.First(c => c.Id == id);
+
+    /// <summary>Nhờ thì đứng cạnh mà nói; thôi nhờ cũng vậy.</summary>
+    private Result CheckAsk(AskHelpers c)
+    {
+        if (_neighbours.Find(c.CompanionId) is not { } b || !_neighbours.IsNear(b)) return Result.KHONG_CO_GI;
+        if (c.Wish == null) return b.Nho == null ? Result.KHONG_CO_GI : Result.OK;
+        return !_data.BanChoi.Nho.ContainsKey(c.Wish) ? Result.KHONG_CO_GI : _neighbours.CheckAsk(b, c.Wish, Companion(c.CompanionId).FinishedHouse != null);
+    }
+
+    /// <summary>Người chơi máy đứng đủ gần để nói chuyện, null nếu không có ai.</summary>
+    public string? CompanionHere() => _neighbours.Here();
+
+    /// <summary>0 là chưa biết tên, rồi biết tên, quen, thân.</summary>
+    public int Familiarity(string companionId) => _neighbours.Find(companionId) is { } b ? _neighbours.LevelOf(b) : 0;
 
     /// <summary>Vừa có công trình đặt xuống ở vùng này: người chơi máy đang đứng chỗ đó thì tránh ra.</summary>
     private void MakeWayIn(Region region)
@@ -376,6 +494,10 @@ public sealed class Simulation : ISimulation
 
     public IReadOnlyDictionary<string, int>? StockHere() =>
         PeekInteract() is { ActionId: RuleIds.LayHang, Tile: var door } ? Map.BuildingAtDoor(door)!.Ton : null;
+
+    public IReadOnlyList<DishNow>? DishesHere() => _here.Actions.Dishes();
+
+    public BodyNow? Body => _here.Survival.Now;
 
     public Shop? ShopHere() => _here.Actions.Shop();
 
@@ -405,6 +527,10 @@ public sealed class Simulation : ISimulation
 
     public IReadOnlyList<LoiNho> Requests => _here.Requests.Open;
 
+    public QuestBook? Quests => Visiting == null ? _quests.View : null;
+
+    public Tile? GuideTile => Visiting == null ? _quests.Guide(_here) : null;
+
     public bool IsCelebrating(TrangThaiDanLang villager) => _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.IsCelebrating(villager);
 
     public Tile RestingSeat(TrangThaiDanLang villager) => _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.RestingSeat(villager);
@@ -432,6 +558,7 @@ public sealed class Simulation : ISimulation
     {
         IGameEvent[] events = [.. _events];
         _events.Clear();
+        _quests.Forget();
         return events;
     }
 
@@ -479,7 +606,7 @@ public sealed class Simulation : ISimulation
         if (addMissing)
         {
             TrangThaiNguoiChoi player = State.NguoiChoi;
-            foreach ((int i, NguoiBanChoi def) in _data.BanChoi.Nguoi.Index())
+            foreach ((int i, NguoiBanChoi def) in _data.BanChoi.Nguoi.Take(_data.BanChoi.SoNguoi).Index())
             {
                 if (State.BanChoiList.Exists(b => b.Id == def.Id)) continue;
                 TrangThaiNguoiChoi body = new(player.LangId, player.VungId, player.X, player.Y, Huong.Xuong, tay: null, dangLam: null,
@@ -526,8 +653,28 @@ public sealed class Simulation : ISimulation
     {
         _here.Movement.Step(move);
         Tile feet = _here.Movement.StandingTile();
+        if (_data.BanDo[Region.BanDo].CuaRa == feet)
+        {
+            LeaveHome();
+            return;
+        }
         if (_here.Ways.OpenAt(feet) is not { } exit) return;
         PutPlayer(Region.LangId, exit.Vung, exit.Toi);
+        _events.Add(new RegionEntered(Region.LangId, Region.VungId));
+    }
+
+    private void EnterHome()
+    {
+        BanDo inside = _data.Interior(Region.LangId, FindHome().Home.Loai)!;
+        PutPlayer(inside.LangId, inside.VungId, inside.LoiVao);
+        State.NguoiChoi.Huong = Huong.Len;
+        _events.Add(new RegionEntered(Region.LangId, Region.VungId));
+    }
+
+    private void LeaveHome()
+    {
+        PutPlayerAtHome();
+        State.NguoiChoi.Huong = Huong.Xuong;
         _events.Add(new RegionEntered(Region.LangId, Region.VungId));
     }
 
@@ -537,9 +684,13 @@ public sealed class Simulation : ISimulation
         // Chạy nốt ngày, người chơi đứng yên, để ngủ sớm không mất việc của dân làng.
         _here.Actions.StopFishing();
         State.DangKe = null;
+        State.NguoiChoi.Ngam = null;
+        State.NguoiChoi.DiKhe = false;
         while (!_time.DayIsOver) StepVillage(default);
         TrangThaiCongTrinh[] unfinished = [.. State.VungList.SelectMany(v => v.CongTrinhList).Where(c => c.Chu != null && !IsFinished(c))];
+        _here.Survival.Night(_home.SleepShare(rained: _calendar.IsRaining));
         foreach (Region region in _regions) region.Night();
+        _home.Night();
         foreach (CompanionSystem companion in _companions) companion.Night();
         State.NguoiChoi.SoLanCau = 0;
         _time.StartNextDay();
@@ -562,7 +713,9 @@ public sealed class Simulation : ISimulation
             region.Requests.Morning();
             region.SharedHarvest.Morning();
         }
+        _quests.Morning();
         GatherCompanions();
+        _neighbours.Morning(b => Companion(b.Id).Shortfall());
         foreach (TrangThaiCongTrinh c in unfinished.Where(IsFinished)) _events.Add(new CompanionFinished(c.Chu!, c.Id, c.Loai, c.Chu, Helpers: [c.Chu!]));
         AnnounceLevelUp();
         _events.Add(new DayStarted(State.Ngay));
@@ -595,12 +748,16 @@ public sealed class Simulation : ISimulation
         PutPlayer(region.LangId, region.VungId, _data.CongTrinh[home.Loai].DoorAt(home.O));
     }
 
-    private (TrangThaiVung Region, TrangThaiCongTrinh Home) FindHome() => State.VungList
-        .SelectMany(v => v.CongTrinhList, (v, c) => (v, c))
-        .First(p => _data.CongTrinh[p.c.Loai].ChoNgu);
+    /// <summary>Nhà của mình đã dựng xong; chưa có thì là nhà đang cho ngủ nhờ.</summary>
+    private (TrangThaiVung Region, TrangThaiCongTrinh Home) FindHome()
+    {
+        (TrangThaiVung v, TrangThaiCongTrinh c)[] all = [.. State.VungList.SelectMany(v => v.CongTrinhList, (v, c) => (v, c))];
+        return all.FirstOrDefault(p => _data.CongTrinh[p.c.Loai] is { ChoNgu: true } def && def.IsFinished(p.c.DemDaQua)) is { c: not null } own ? own
+            : all.First(p => _data.CongTrinh[p.c.Loai] is { NguNho: true } or { ChoNgu: true });
+    }
 
     /// <summary>Đặt người chơi vào tâm một ô của một vùng.</summary>
-    private void PutPlayer(string village, string region, Tile t)
+    internal void PutPlayer(string village, string region, Tile t)
     {
         TrangThaiNguoiChoi player = State.NguoiChoi;
         (player.LangId, player.VungId, player.X, player.Y) = (village, region, t.X + 0.5, t.Y + 0.5);

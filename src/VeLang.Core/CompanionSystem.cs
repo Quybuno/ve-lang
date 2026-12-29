@@ -5,9 +5,8 @@ namespace VeLang.Core;
 /// <summary>
 /// Một người chơi máy trong bản cùng chơi thử. Đi bằng <see cref="MovementSystem"/> và làm việc bằng <see cref="ActionSystem"/>
 /// như người chơi, nên chỗ nào người chơi kẹt thì họ cũng kẹt, và lúc đó báo bằng <see cref="CompanionStuck"/>.
-/// Ai có đất thì lo cho <see cref="Homestead"/> của mình trước: gom vật liệu, dựng nhà, làm ruộng, nuôi gà, đem hàng ra bến bán. Ai
-/// không có đất thì giúp làng theo <see cref="CompanionPlans"/>: gom hàng về kho chung, đóng nhà người chơi vừa đặt, chăm ruộng, và
-/// làm trước điều người chơi nhờ. Lớp cuối của nền hoang, chỗ có món đồ cũ, và chọn dựng gì là phần của người chơi.
+/// Bình thường ai cũng lo cho <see cref="Homestead"/> của mình: gom vật liệu, dựng nhà, làm ruộng, nuôi gà, đem hàng ra bến bán. Nhận
+/// lời người chơi nhờ thì sang giúp làng một lúc rồi về. Lớp cuối của nền hoang, chỗ có món đồ cũ, và chọn dựng gì là phần của người chơi.
 /// </summary>
 internal sealed class CompanionSystem(
     GameData data, GameState game, TrangThaiBanChoi me, CalendarSystem calendar, HelpSystem help, CompanionPlans plans,
@@ -48,6 +47,33 @@ internal sealed class CompanionSystem(
     /// <summary>Null với người ở lại giúp làng.</summary>
     private readonly Homestead? _own = data.BanChoi.PlotOf(me.Id) is { } plot ? new Homestead(data, game, me, plot, calendar, HomeRegion(data, game, regions), events) : null;
 
+    /// <summary>Đất của mình, null khi đang giúp làng: lúc đó kho, ruộng, hàng đều là của làng.</summary>
+    private Homestead? Own => me.IsHelping ? null : _own;
+
+    private bool HelpIsOver => me.IsHelping && game.BuocTrongNgay >= me.GiupDen;
+
+    private ClockTime Now => new(data.CanBang.GioDay.Minutes + game.BuocTrongNgay / data.CanBang.BuocMoiPhutGame);
+
+    /// <summary>Chiều tối người ưa đông ra chỗ nghỉ của làng ngồi, để người chơi gặp được.</summary>
+    private bool Gathering => Porch != null || _def.ThichDong && !me.IsHelping && Now >= data.BanChoi.Quen.GioTuTap;
+
+    /// <summary>Nhà người chơi, khi tối nay mình là khách qua hiên chơi; không thì null.</summary>
+    private (Region Region, Tile Door)? Porch
+    {
+        get
+        {
+            int seats = data.CanBang.NhaMinh?.Gian.Where(g => game.Nha?.Gian.Contains(g.Id) == true).Sum(g => g.Khach) ?? 0;
+            if (seats == 0 || me.IsHelping || Now < data.BanChoi.Quen.GioTuTap) return null;
+            // Người đã quen mới qua, thân hơn thì được ưu tiên.
+            if (!game.BanChoiList.Where(b => !b.IsHelping && b.QuanHe is { NgayNoi: > 0 })
+                    .OrderByDescending(b => b.QuanHe!.Diem).Take(seats).Contains(me)) return null;
+            foreach (Region region in regions)
+                foreach (TrangThaiCongTrinh c in region.State.CongTrinhList)
+                    if (c.Chu == null && data.CongTrinh[c.Loai] is { ChoNgu: true } def && def.IsFinished(c.DemDaQua)) return (region, def.DoorAt(c.O));
+            return null;
+        }
+    }
+
     private readonly Dictionary<Region, Hands> _hands = [];
     private readonly List<IGameEvent> _mine = [];
 
@@ -77,6 +103,7 @@ internal sealed class CompanionSystem(
 
     public void Step()
     {
+        TurnToHelp();
         if (Hands.Actions.IsBusy)
         {
             SoHang? before = Body.Tay;
@@ -100,12 +127,31 @@ internal sealed class CompanionSystem(
         _mine.Clear();
     }
 
+    /// <summary>
+    /// Chuyển giữa việc nhà và việc làng chỉ khi tay trống và không dở việc, nên không món nào đổi chủ giữa đường: hàng của mình thì
+    /// cất về nhà rồi mới sang giúp, hàng của làng thì cất vào kho làng rồi mới về.
+    /// </summary>
+    private void TurnToHelp()
+    {
+        if (me.Nho == null || Body.Tay != null || Body.CauCa != null || me.DangLamThem || Hands.Actions.IsBusy) return;
+        if (!me.IsHelping) me.DangGiup = true;
+        else if (HelpIsOver) (me.Nho, me.GiupDen, me.DangGiup) = (null, null, null);
+        else return;
+        (me.YDinh, me.OToi) = (null, null);
+    }
+
+    /// <summary>Món mà căn nhà kế tiếp của mình còn thiếu, để xin người chơi.</summary>
+    public SoHang? Shortfall() => _own?.Shortfall();
+
     /// <summary>Hết ngày thì bỏ việc đang dở. Hàng trên tay giữ qua đêm như người chơi.</summary>
     public void Night()
     {
         Body.DangLam = null;
         (Body.CauCa, Body.SoLanCau) = (null, 0);
         (me.YDinh, me.OToi, me.SoViec) = (null, null, 0);
+        // Còn ôm hàng của làng thì sáng mai mang vào kho rồi mới thôi giúp.
+        if (me.IsHelping && Body.Tay != null) me.GiupDen = 0;
+        else (me.Nho, me.GiupDen, me.DangGiup) = (null, null, null);
     }
 
     /// <summary>Sáng ra đứng quanh nhà người chơi, rồi tản đi dần chứ không đi cùng một lúc.</summary>
@@ -136,14 +182,21 @@ internal sealed class CompanionSystem(
             CarryOn(hand);
             return;
         }
-        if (me.Nho is { } wish && TryAny([.. data.BanChoi.Nho[wish]])) return;
+        if (me.IsHelping)
+        {
+            // Đã nhận giúp thì chỉ làm đúng việc được nhờ.
+            if (HelpIsOver || !TryAny([.. data.BanChoi.Nho[me.Nho!]])) me.Cho = Seconds(ShortestStay, LongestStay);
+            return;
+        }
+        if (Porch != null && TryAny([RuleIds.NgoiChoi])) return;
+        if (Gathering && Chance(GoOnChance) && TryAny([RuleIds.NgoiChoi])) return;
         string[] work = [.. _def.Thich.Keys.Where(IsWork)], play = [.. _def.Thich.Keys.Except(work)];
         if (Chance(play.Sum(a => _def.Thich[a]) / _def.Thich.Values.Sum()) && TryAny([.. play])) return;
         // Việc gấp trước, đôi khi vẫn đi làm thứ mình thích; rồi việc nào còn làm được. Hết hẳn việc thì về nhà nghỉ, không đi loanh quanh.
         if (Chance(OwnWayChance) && TryAny([.. work])) return;
         foreach (string urgent in UrgentWork)
             if (TryAny([urgent])) return;
-        if (TryAny([.. data.TaiNguyen.Values.Where(r => r.Ra.Keys.Any(i => _own?.Lacks(i) ?? plans.Lacks(i))).Select(r => r.Viec).Distinct()])) return;
+        if (TryAny([.. data.TaiNguyen.Values.Where(r => r.Ra.Keys.Any(i => Own?.Lacks(i) ?? plans.Lacks(i))).Select(r => r.Viec).Distinct()])) return;
         if (TryAny([.. work]) || TryAny([.. _allWork.Except(work)]) || HelpANeighbour()) return;
         if (Distance(Standing, RestingPlace()) <= CompanyDistance && Here == RestingRegion() || !TryAny([RuleIds.NgoiChoi])) me.Cho = Seconds(ShortestStay, LongestStay);
     }
@@ -153,27 +206,26 @@ internal sealed class CompanionSystem(
     {
         Region home = HomeRegion(data, game, regions);
         if (Here != home) return false;
-        Tile[] sites = [.. Around(home, home.State.CongTrinhList.Where(c => !data.CongTrinh[c.Loai].IsFinished(c.DemDaQua))).Where(t => !IsTaken(RuleIds.PhuDung, home, t))];
+        Tile[] sites = [.. Around(home, home.State.CongTrinhList.Where(c => c.Chu != null && !data.CongTrinh[c.Loai].IsFinished(c.DemDaQua))).Where(t => !IsTaken(RuleIds.PhuDung, home, t))];
         if (sites.Length == 0) return false;
         Plan(RuleIds.PhuDung, home, sites.MinBy(t => (Distance(t, Standing), t.Y, t.X)));
         return true;
     }
 
-    /// <summary>Người chơi vừa nhờ, hoặc thôi nhờ: bỏ ý định cũ để làm ngay, việc đang dở tay thì làm nốt.</summary>
-    public void Ask(string? wish)
+    /// <summary>Người chơi vừa nhờ được, hoặc thôi nhờ: bỏ ý định cũ để làm ngay, việc đang dở tay thì làm nốt.</summary>
+    public void Heed()
     {
-        me.Nho = wish;
         if (Hands.Actions.IsBusy || Body.CauCa != null || me.DangLamThem) return;
         (me.YDinh, me.OToi) = (null, null);
         me.Cho = Seconds(0.1, 1);
     }
 
-    private bool IsAskedTo(string activity) => me.Nho is { } wish && data.BanChoi.Nho[wish].Contains(activity);
+    private bool IsAskedTo(string activity) => me.IsHelping && me.Nho is { } wish && data.BanChoi.Nho[wish].Contains(activity);
 
     /// <summary>Có nhà thì nghỉ trước cửa nhà mình, chưa có thì ở mảnh đất của mình; người giúp làng thì ra gốc đa.</summary>
-    private Tile RestingPlace() => FinishedHouse is { } house ? data.CongTrinh[house.Loai].DoorAt(house.O) : Camp ?? data.BanDo[RestingRegion().State.BanDo].DiemNghi;
+    private Tile RestingPlace() => Porch?.Door ?? (!Gathering && FinishedHouse is { } house ? data.CongTrinh[house.Loai].DoorAt(house.O) : (Gathering ? null : Camp) ?? data.BanDo[RestingRegion().State.BanDo].DiemNghi);
 
-    private Region RestingRegion() => _own?.Home ?? HomeRegion(data, game, regions);
+    private Region RestingRegion() => Porch?.Region ?? (Gathering ? null : Own?.Home) ?? HomeRegion(data, game, regions);
 
     private bool TryAny(List<string> open)
     {
@@ -194,7 +246,7 @@ internal sealed class CompanionSystem(
     private void CarryOn(SoHang hand)
     {
         if (hand.So < help.CarryLimit && LoosePile(hand.Mon, Standing, CloseBy) is { } pile) Plan(RuleIds.Nhat, Here, pile.O);
-        else if (_own == null && data.Mon[hand.Mon].Loai == RuleIds.DoUot && YardSpot(hand.Mon) is { } yard) Plan(RuleIds.Phoi, yard.Region, yard.Tile);
+        else if (Own == null && data.Mon[hand.Mon].Loai == RuleIds.DoUot && YardSpot(hand.Mon) is { } yard) Plan(RuleIds.Phoi, yard.Region, yard.Tile);
         else if (StorageFor(hand.Mon) is { } storage) Plan(RuleIds.CatKho, storage.Region, storage.Tile);
         else
         {
@@ -213,7 +265,12 @@ internal sealed class CompanionSystem(
     {
         YDinh done = me.YDinh!;
         me.YDinh = null;
-        if (done.Viec == RuleIds.CatKho && Body.Tay == null && _own == null && Chance(BackForMoreChance)) PickUpNear(Standing, within: int.MaxValue);
+        if (HelpIsOver)
+        {
+            Think();
+            return;
+        }
+        if (done.Viec == RuleIds.CatKho && Body.Tay == null && Own == null && Chance(BackForMoreChance)) PickUpNear(Standing, within: int.MaxValue);
         else if (done.Viec is RuleIds.Gieo or RuleIds.Tuoi or RuleIds.ChoAn or RuleIds.PhuDung)
         {
             // Đang tưới, đang gieo thì đi tiếp hết luống, đang đóng thì đóng tới lúc xong nấc.
@@ -292,34 +349,34 @@ internal sealed class CompanionSystem(
             RuleIds.Tuoi => calendar.IsRaining ? [] : Crops().Where(c => !IsRipe(c) && !c.DaTuoi && !data.Cay[c.Cay].Ngap && !region.Map.IsIrrigated(c.O)).Select(c => c.O),
             RuleIds.Gat => Crops().Where(IsRipe).GroupBy(c => c.Cay).Where(g => data.Cay[g.Key].Ra.Keys.All(CanKeep)).SelectMany(g => g).Select(c => c.O),
             RuleIds.Gieo => FieldsToSow(region),
-            RuleIds.ChoAn => _own == null ? region.Animals.CoopDoors().Where(region.Animals.CanFeed) : region == _own.Home ? _own.CoopsToFeed() : [],
-            RuleIds.DonNen => _own != null ? [] : region.Map.Ruins.Where(r => !CompanionPlans.IsLastLayer(r) && !RuinSystem.IsResting(r, game, region.State) && r.Layer.Ra.Keys.All(i => !IsStorable(i) || CanKeep(i)))
+            RuleIds.ChoAn => Own == null ? region.Animals.CoopDoors().Where(region.Animals.CanFeed) : region == Own.Home ? Own.CoopsToFeed() : [],
+            RuleIds.DonNen => Own != null ? [] : region.Map.Ruins.Where(r => !CompanionPlans.IsLastLayer(r) && !RuinSystem.IsResting(r, game, region.State) && r.Layer.Ra.Keys.All(i => !IsStorable(i) || CanKeep(i)))
                 .SelectMany(r => r.Def.FootprintAt(r.O)).Where(t => Paths.Neighbors(t).Any(region.Map.IsWalkable)),
             // Tay đang ôm dở thì chỉ nhặt thêm được cùng món: đống ấy bị người khác lấy trước là chuyện thường, dù ô đó còn món khác.
-            RuleIds.Nhat => region.State.DongList.Where(d => IsStorable(d.Mon) && (Body.Tay == null || Body.Tay.Mon == d.Mon) && IsLoose(region, d) && (_own == null || IsMyLand(region, d.O))).Select(d => d.O),
+            RuleIds.Nhat => region.State.DongList.Where(d => IsStorable(d.Mon) && (Body.Tay == null || Body.Tay.Mon == d.Mon) && IsLoose(region, d) && (Own == null || IsMyLand(region, d.O))).Select(d => d.O),
             RuleIds.CauCa => FishingSpots(region),
             RuleIds.PhuDung => SitesToHammer(region),
-            RuleIds.DungNha => region == _own?.Home && _own.ReadyToBuild() is { } project ? [data.CongTrinh[project.Loai].AccessAt(project.O)] : [],
-            RuleIds.MuaBan => calendar.BoatIsHere && data.BanDo[region.State.BanDo].BenDo is { } pier && (_own?.HasBusinessWithTheBoat() ?? TradesToMake().Any()) ? [pier] : [],
+            RuleIds.DungNha => region == Own?.Home && Own.ReadyToBuild() is { } project ? [data.CongTrinh[project.Loai].AccessAt(project.O)] : [],
+            RuleIds.MuaBan => calendar.BoatIsHere && data.BanDo[region.State.BanDo].BenDo is { } pier && (Own?.HasBusinessWithTheBoat() ?? TradesToMake().Any()) ? [pier] : [],
             _ => ResourcesToGather(activity, region),
         };
         // Người chơi nhờ thì làm ngay cạnh họ cũng được, và đóng nhà thì đông tay mới vui.
-        bool mayBeClose = activity is RuleIds.PhuDung or RuleIds.MuaBan || IsAskedTo(activity) || _own != null;
-        return [.. all.Where(t => !IsTaken(activity, region, t) && (mayBeClose && (_own == null || IsMyLand(region, t) || activity == RuleIds.MuaBan) || !IsNearPlayer(region, t)))];
+        bool mayBeClose = activity is RuleIds.PhuDung or RuleIds.MuaBan || IsAskedTo(activity) || Own != null;
+        return [.. all.Where(t => !IsTaken(activity, region, t) && (mayBeClose && (Own == null || IsMyLand(region, t) || activity == RuleIds.MuaBan) || !IsNearPlayer(region, t)))];
     }
 
     /// <summary>Ô này nằm trên đất của mình.</summary>
-    private bool IsMyLand(Region region, Tile t) => region == _own?.Home && _own.Plot.Khu.Contains(t);
+    private bool IsMyLand(Region region, Tile t) => region == Own?.Home && Own.Plot.Khu.Contains(t);
 
     /// <summary>Ruộng mình chăm: ruộng riêng, hoặc ruộng của làng với người ở lại giúp. Ruộng hoang ngoài làng thì xa, để người chơi tự tính.</summary>
-    private bool IsMyField(Region region, Tile t) => _own != null ? IsMyLand(region, t) && _own.Plot.Ruong.Contains(t) : region != HomeRegion(data, game, regions) || IsVillageLand(region, t);
+    private bool IsMyField(Region region, Tile t) => Own != null ? IsMyLand(region, t) && Own.Plot.Ruong.Contains(t) : region != HomeRegion(data, game, regions) || IsVillageLand(region, t);
 
     /// <summary>Đất làng, chỉ có trên bản đồ có nhà người chơi. Người tự lập không lấy cây cỏ, không nhặt hàng ở đây.</summary>
     private bool IsVillageLand(Region region, Tile t) => region == HomeRegion(data, game, regions) && data.BanChoi.DatLang.Contains(t);
 
     /// <summary>Công trình còn dở: mỗi cái vài người cùng đóng, mỗi người một chỗ quanh nền.</summary>
     private IEnumerable<Tile> SitesToHammer(Region region) =>
-        Around(region, _own == null ? region.State.OfVillage.Where(c => !data.CongTrinh[c.Loai].IsFinished(c.DemDaQua)) : region == _own.Home ? _own.Unfinished() : []);
+        Around(region, Own == null ? region.State.OfVillage.Where(c => !data.CongTrinh[c.Loai].IsFinished(c.DemDaQua)) : region == Own.Home ? Own.Unfinished() : []);
 
     /// <summary>Những ô đứng cạnh được quanh các công trình này, trừ công trình đã đủ người đóng.</summary>
     private IEnumerable<Tile> Around(Region region, IEnumerable<TrangThaiCongTrinh> unfinished) =>
@@ -331,7 +388,7 @@ internal sealed class CompanionSystem(
         !WantsFish() || !data.Ca.All(f => CanKeep(f.Mon)) || game.BanChoiList.Count(b => b != me && b.YDinh?.Viec == RuleIds.CauCa) >= MostFishing ? []
         : Tiles(region).Where(t => region.Map.GroundAt(t).Cau && Paths.Neighbors(t).Any(region.Map.IsWalkable));
 
-    private bool WantsFish() => IsAskedTo(RuleIds.CauCa) || (_own?.WantsFish() ?? plans.WantsFish());
+    private bool WantsFish() => IsAskedTo(RuleIds.CauCa) || (Own?.WantsFish() ?? plans.WantsFish());
 
     /// <summary>Đang câu: chờ phao, giật cần, còn muốn câu thì thả tiếp, không thì mang cá về.</summary>
     private void Fish()
@@ -349,7 +406,7 @@ internal sealed class CompanionSystem(
     {
         // Hỏi cần gì một lần cho mỗi loại, vì hỏi lại ở từng ô thì chậm.
         bool asked = IsAskedTo(activity);
-        TaiNguyen[] wanted = [.. data.TaiNguyen.Values.Where(r => r.Viec == activity && r.Ra.Keys.All(i => (asked || (_own?.Wants(i) ?? plans.Wants(i))) && StorageFor(i) != null))];
+        TaiNguyen[] wanted = [.. data.TaiNguyen.Values.Where(r => r.Viec == activity && r.Ra.Keys.All(i => (asked || (Own?.Wants(i) ?? plans.Wants(i))) && StorageFor(i) != null))];
         if (wanted.Length == 0) return [];
         // Chỗ hôm nay không có cua ốc thì không tính, kẻo phần chừa lại lớn hơn cả phần đang có.
         Tile[] spots = [.. Tiles(region).Where(t => region.Map.OriginalResourceAt(t) is { } r && wanted.Contains(r) && (r.MocLai?.Phan == null || region.Map.ResourceAt(t) != null))];
@@ -358,7 +415,7 @@ internal sealed class CompanionSystem(
         if (region != HomeRegion(data, game, regions)) return Leftover(spots, IsFree);
         // Chỉ phải chừa phần cây cỏ trong làng. Rừng ngoài rìa thì ai lấy cũng được.
         ILookup<bool, Tile> byLand = spots.ToLookup(t => data.BanChoi.DatLang.Contains(t));
-        return [.. byLand[false].Where(IsFree), .. _own == null ? Leftover([.. byLand[true]], IsFree) : []];
+        return [.. byLand[false].Where(IsFree), .. Own == null ? Leftover([.. byLand[true]], IsFree) : []];
     }
 
     private IEnumerable<Tile> FieldsToSow(Region region)
@@ -366,7 +423,7 @@ internal sealed class CompanionSystem(
         bool[] kinds = [.. Body.TuiList.Select(s => data.CropFrom(s.Mon)).OfType<Cay>().Where(calendar.IsInSeason).Select(c => c.Ngap).Distinct()];
         bool IsFree(Tile t) => !region.State.RuongList.Exists(c => c.O == t) && !region.State.DongList.Exists(d => d.O == t);
         Tile[] fields = [.. Tiles(region).Where(t => region.Map.GroundAt(t) is { Gieo: true } g && kinds.Contains(g.Ngap) && IsMyField(region, t))];
-        return _own != null || IsAskedTo(RuleIds.Gieo) ? fields.Where(IsFree) : kinds.SelectMany(flooded => Leftover([.. fields.Where(t => region.Map.GroundAt(t).Ngap == flooded)], IsFree));
+        return Own != null || IsAskedTo(RuleIds.Gieo) ? fields.Where(IsFree) : kinds.SelectMany(flooded => Leftover([.. fields.Where(t => region.Map.GroundAt(t).Ngap == flooded)], IsFree));
     }
 
     /// <summary>Phần còn dùng được, rỗng khi chỉ còn lại phần của người chơi.</summary>
@@ -378,7 +435,7 @@ internal sealed class CompanionSystem(
         && Distance(t, PlayerTile()) <= data.BanChoi.TranhNguoiChoi;
 
     /// <summary>Có chỗ để mang tới: kho còn chỗ, hoặc sân phơi cho món còn ướt.</summary>
-    private bool CanKeep(string item) => _own != null || (data.Mon[item].Loai == RuleIds.DoUot ? YardSpot(item) != null : StorageFor(item) != null);
+    private bool CanKeep(string item) => Own != null || (data.Mon[item].Loai == RuleIds.DoUot ? YardSpot(item) != null : StorageFor(item) != null);
 
     /// <summary>Ôm trên tay được. Đồ nhẹ như hạt giống, đồ cũ rơi ra là của người chơi.</summary>
     private bool IsStorable(string item) => data.Mon[item].Loai != RuleIds.DoNhe;
@@ -391,7 +448,7 @@ internal sealed class CompanionSystem(
         && !IsNearPlayer(region, pile.O) && !IsTaken(RuleIds.Nhat, region, pile.O) && CanKeep(pile.Mon);
 
     private bool BelongsToMe(Region region, Tile t) => IsMyLand(region, t) || !game.IsOnPlot(data, region.State, t)
-        && (region != HomeRegion(data, game, regions) || IsVillageLand(region, t) == (_own == null));
+        && (me.IsHelping || region != HomeRegion(data, game, regions) || !IsVillageLand(region, t));
 
     /// <summary>Một ô sân phơi hợp với món này, ô chưa có gì trước.</summary>
     private (Region Region, Tile Tile)? YardSpot(string item)
@@ -430,7 +487,7 @@ internal sealed class CompanionSystem(
     /// <summary>Đứng ở bến: làm từng việc mua bán cho tới khi không còn gì cần.</summary>
     private bool TradeHere()
     {
-        if (_own != null) return calendar.BoatIsHere && _own.Trade(Hands.Bag);
+        if (Own != null) return calendar.BoatIsHere && Own.Trade(Hands.Bag);
         bool traded = false;
         int earned = 0, spent = 0;
         while (TradesToMake().FirstOrDefault(c => Hands.Actions.CheckTrade(c) == Result.OK) is { } command)
@@ -450,7 +507,7 @@ internal sealed class CompanionSystem(
 
     private (Region Region, Tile Tile)? StorageFor(string item)
     {
-        if (_own != null) return (_own.Home, _own.Plot.Kho);
+        if (Own != null) return (Own.Home, Own.Plot.Kho);
         foreach (Region region in VillageRegions())
             if (region.Storage.Accepting(item).Where(s => region.Storage.RoomToPromise(s) > 0).Select(s => region.Storage.UnloadingSpot(s.Id)).ToArray() is { Length: > 0 } doors)
                 return (region, doors.MinBy(t => (Distance(t, region == Here ? Standing : ArrivalIn(region)), t.Y, t.X)));
@@ -559,7 +616,7 @@ internal sealed class CompanionSystem(
             me.Cho = Seconds(1, 2);
             return;
         }
-        if (plan.Viec == RuleIds.PhuDung || _own != null && plan.Viec is RuleIds.CatKho or RuleIds.ChoAn && IsMyLand(Here, plan.O))
+        if (plan.Viec == RuleIds.PhuDung || Own != null && plan.Viec is RuleIds.CatKho or RuleIds.ChoAn && IsMyLand(Here, plan.O))
         {
             // Giữ ý định trong lúc làm, để phần hình biết là đang làm chứ không phải đứng nghỉ.
             me.Cho = Seconds(data.BanChoi.GiayLam[plan.Viec], data.BanChoi.GiayLam[plan.Viec]);
@@ -578,8 +635,8 @@ internal sealed class CompanionSystem(
 
     private bool BuildAt(Tile access)
     {
-        if (_own!.ReadyToBuild() is not { } project || data.CongTrinh[project.Loai].AccessAt(project.O) != access) return false;
-        _own.Build(project);
+        if (Own!.ReadyToBuild() is not { } project || data.CongTrinh[project.Loai].AccessAt(project.O) != access) return false;
+        Own.Build(project);
         makeWay(Here);
         return true;
     }
@@ -591,10 +648,10 @@ internal sealed class CompanionSystem(
         {
             case RuleIds.CatKho when Body.Tay is { } hand:
                 Body.Tay = null;
-                _own!.Store(hand);
+                Own!.Store(hand);
                 break;
             case RuleIds.ChoAn:
-                _own!.Feed(done.O);
+                Own!.Feed(done.O);
                 break;
             case RuleIds.PhuDung when Here.Map.BuildingOn(done.O) is { } site && !data.CongTrinh[site.Loai].IsFinished(site.DemDaQua):
                 Here.Buildings.Hammer(site);

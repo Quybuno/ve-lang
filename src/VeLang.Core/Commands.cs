@@ -3,7 +3,11 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Mỗi trục là -1, 0 hoặc 1.</summary>
-public readonly record struct MoveInput(int Dx, int Dy);
+public readonly record struct MoveInput(int Dx, int Dy, bool Khe = false)
+{
+    /// <summary>Không bấm hướng nào, dù có giữ phím đi khẽ.</summary>
+    public bool IsStill => Dx == 0 && Dy == 0;
+}
 
 /// <summary>Việc phím E sẽ làm và ô nó tác động.</summary>
 /// <param name="ItemId">Món trong túi sẽ dùng cho việc này, null nếu không dùng gì.</param>
@@ -47,6 +51,16 @@ public sealed record GiveGift(string ItemId) : ICommand;
 /// <param name="GiftId">Id trong <c>gop</c> của hội đó.</param>
 public sealed record GiveToFestival(string GiftId) : ICommand;
 
+/// <summary>Đang đứng trước một người: hỏi thăm. Khung trò chuyện mở ra là đã hỏi thăm.</summary>
+public sealed record GreetVillager : ICommand;
+
+/// <summary>Góp một thứ cho việc chung, đứng ở đâu cũng góp được. Góp hết phần dư mà việc còn cần, riêng xu thì góp từng lô.</summary>
+/// <param name="ItemId">Món hàng, hoặc <see cref="RuleIds.Xu"/>.</param>
+public sealed record Contribute(string ProjectId, string ItemId) : ICommand;
+
+/// <summary>Dựng thêm một gian, hoặc đưa nhà mình lên bậc kế, bằng hàng trong kho làng.</summary>
+public sealed record ExtendHome(string Id) : ICommand;
+
 /// <summary>Đặt tên cho một con vật ở vùng này.</summary>
 public sealed record NameAnimal(int AnimalId, string Name) : ICommand;
 
@@ -56,10 +70,31 @@ public sealed record TakeTool(string ToolId) : ICommand;
 /// <summary>Đặt hết hàng trên tay xuống ô đang đứng, để tay không bao giờ kẹt khi kho đầy.</summary>
 public sealed record PutDown : ICommand;
 
+/// <summary>Đang đứng trước bếp lửa: nấu một món trong <c>mon_an.json</c> bằng đồ trong kho làng rồi ăn luôn.</summary>
+public sealed record Cook(string DishId) : ICommand;
+
+/// <summary>Ăn ngay một miếng món đang ôm trên tay, đứng ở đâu cũng được.</summary>
+public sealed record EatHeld : ICommand;
+
+/// <summary>Đang đứng trước bàn làm đồ: làm một món trong <c>do_nghe.json</c> bằng hàng trong kho làng, xong liền.</summary>
+public sealed record Craft(string Id) : ICommand;
+
+/// <summary>Đang đứng trước một người đang mời ăn: nhận bát của họ.</summary>
+public sealed record AcceptMeal : ICommand;
+
 /// <summary>Nhờ người chơi máy ở lại giúp làng làm một loại việc trước mọi việc khác, tới khi nhờ việc khác hoặc thôi.</summary>
-/// <param name="CompanionId">Null là nhờ tất cả.</param>
+
 /// <param name="Wish">Một khóa của <c>nho</c> trong <c>ban_choi.json</c>. Null là để họ tự chọn việc.</param>
-public sealed record AskHelpers(string? CompanionId, string? Wish) : ICommand;
+public sealed record AskHelpers(string CompanionId, string? Wish) : ICommand;
+
+/// <summary>Chào và hỏi chuyện một người chơi máy đứng gần.</summary>
+public sealed record GreetCompanion(string CompanionId) : ICommand;
+
+/// <summary>Tặng họ một phần hàng đang ôm.</summary>
+public sealed record GiftCompanion(string CompanionId) : ICommand;
+
+/// <summary>Đưa món họ đang xin.</summary>
+public sealed record GiveToCompanion(string CompanionId) : ICommand;
 
 /// <summary>Đổi tên và dáng vẻ của người chơi, lúc nào cũng được.</summary>
 public sealed record ChangeLook(NhanVat Look) : ICommand;
@@ -76,7 +111,7 @@ public sealed record OpenGift(QuaTham Gift) : ICommand;
 /// <param name="Origin">Ô trên trái của nền.</param>
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;
 
-/// <summary>Chỉ dời được công trình có trong <c>dung_duoc</c>.</summary>
+/// <summary>Chỉ dời được công trình có trong <c>dung_duoc</c> và món đồ của việc chung.</summary>
 public sealed record MoveBuilding(int BuildingId, Tile Origin) : ICommand;
 
 public enum Result
@@ -99,6 +134,12 @@ public enum Result
     /// <summary>Muốn mời cả làng ăn cơm mới mà kho chưa đủ để nấu.</summary>
     THIEU_COM,
 
+    /// <summary>Mệt quá, việc nặng này phải nghỉ hoặc ăn đã.</summary>
+    HET_SUC,
+
+    /// <summary>Còn no, ăn bây giờ thì phí.</summary>
+    CHUA_DOI,
+
     /// <summary>Tay đang ôm hàng nên chưa câu được.</summary>
     TAY_BAN,
 
@@ -115,7 +156,7 @@ public enum Result
     QUA_LANG_KHAC, QUA_DA_MO,
     THIEU_XU, HET_CHO_NUOI, HET_CHO_KHO,
     CHUA_DU_CAP, VUNG_KHONG_DUNG_NHA,
-    NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU,
+    NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU, DA_CO_NHA, CHUA_CO_LEU, NHA_NHO, DANG_DUNG_DO, CHUA_DU_GIAN, SAI_GIAN, CHUA_CO_GIAN, DA_GIUP, CHUA_CO_NHA, CHUA_QUEN, CHUA_RANH, KHONG_THICH, NO_CONG,
 }
 
 public interface IGameEvent;
@@ -130,6 +171,13 @@ public sealed record RegionEntered(string VillageId, string RegionId) : IGameEve
 
 /// <summary>Một việc của phím E vừa làm xong và có kết quả.</summary>
 public sealed record ActionDone(string ActionId, Tile Tile) : IGameEvent;
+
+/// <summary>Người chơi vừa ăn.</summary>
+/// <param name="FoodId">Id món trong <c>mon_an.json</c>, id món hàng ăn ngay, hoặc id người vừa mời.</param>
+public sealed record MealEaten(string FoodId) : IGameEvent;
+
+/// <summary>Bụng vừa bắt đầu đói.</summary>
+public sealed record BecameHungry : IGameEvent;
 
 /// <summary>Vừa thả câu xuống ô này, kể cả khi thả lại.</summary>
 public sealed record LineCast(Tile Tile) : IGameEvent;
@@ -184,6 +232,33 @@ public sealed record NeighborWillCall(string VillagerId) : IGameEvent;
 /// <param name="Level">Mức mới, đếm từ 1.</param>
 public sealed record FriendshipRaised(string VillagerId, int Level) : IGameEvent;
 
+/// <summary>Vừa hỏi thăm một người, lần đầu trong ngày.</summary>
+public sealed record VillagerGreeted(string VillagerId) : IGameEvent;
+
+/// <summary>Người chơi vừa bán một lô hàng.</summary>
+public sealed record GoodsSold(string ItemId, int Amount, int Earned) : IGameEvent;
+
+/// <summary>Vừa xong một việc trong sổ, việc đầu tiên hoặc việc của làng.</summary>
+public sealed record QuestDone(string QuestId) : IGameEvent;
+
+/// <summary>Xong hết các việc đầu tiên, từ đây sổ có đủ mọi phần.</summary>
+public sealed record FirstStepsDone : IGameEvent;
+
+/// <summary>Vừa xong một việc hôm nay.</summary>
+public sealed record DailyTaskDone(string TaskId) : IGameEvent;
+
+/// <summary>Nghe trọn mạch chuyện, làng có thêm một việc chung.</summary>
+public sealed record ProjectOpened(string ProjectId) : IGameEvent;
+
+/// <summary>Người chơi vừa góp một thứ cho việc chung.</summary>
+public sealed record ProjectHelped(string ProjectId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Việc chung vừa góp đủ, sáng mai món đồ có mặt trong làng.</summary>
+public sealed record ProjectFunded(string ProjectId) : IGameEvent;
+
+/// <summary>Sáng nay món đồ của việc chung đã đứng trong làng.</summary>
+public sealed record ProjectBuilt(string ProjectId, int BuildingId) : IGameEvent;
+
 /// <summary>Vừa vuốt ve một con vật.</summary>
 public sealed record AnimalPetted(int Id) : IGameEvent;
 
@@ -221,11 +296,28 @@ public sealed record CompanionTraded(string CompanionId, int Earned, int Spent, 
 /// <summary>Một thứ bị lấy đi vừa mọc lại giữa ngày.</summary>
 public sealed record ResourceGrown(string RegionId, Tile Tile) : IGameEvent;
 
+/// <summary>Người chơi vừa làm xong một món ở bàn.</summary>
+public sealed record GearMade(string Id) : IGameEvent;
+
+/// <summary>Vừa giương cung.</summary>
+public sealed record BowDrawn(Tile Tile) : IGameEvent;
+
+/// <summary>Vừa thả tên.</summary>
+public sealed record ArrowShot(string Animal, Tile Tile, bool Hit) : IGameEvent;
+
+/// <summary>Một con thú vừa bỏ chạy.</summary>
+public sealed record AnimalFled(string Animal, Tile Tile) : IGameEvent;
+
 /// <summary>Một người chơi máy gặp chỗ không ổn, để người làm game xem lại.</summary>
 /// <param name="Activity">Việc đang định làm.</param>
 /// <param name="Standing">Ô đang đứng.</param>
 /// <param name="Goal">Ô muốn tới.</param>
 public sealed record CompanionStuck(string CompanionId, CompanionProblem Problem, string Activity, string RegionId, Tile Standing, Tile Goal) : IGameEvent;
+
+public sealed record CompanionGreeted(string CompanionId, KyNiem? Told) : IGameEvent;
+public sealed record CompanionGifted(string CompanionId, string ItemId, bool Liked) : IGameEvent;
+public sealed record CompanionGiven(string CompanionId, string ItemId, int Amount) : IGameEvent;
+public sealed record CompanionRequested(string CompanionId, string ItemId, int Amount) : IGameEvent;
 
 public enum CompanionProblem
 {
@@ -267,6 +359,9 @@ public sealed record AnimalArrived(string AnimalId, int CoopId) : IGameEvent;
 /// <summary>Công trình vừa đặt, cao thêm, xong hoặc dời chỗ.</summary>
 /// <param name="Stage">Tên hình đang hiện, một phần tử của <c>hinh</c>.</param>
 public sealed record BuildingChanged(int BuildingId, string Stage) : IGameEvent;
+
+public sealed record HomeStarted(string Id) : IGameEvent;
+public sealed record HomeExtended(string Id) : IGameEvent;
 
 /// <summary>Sáng nay làng vừa lên cấp.</summary>
 /// <param name="Level">Cấp mới, đếm từ 1.</param>

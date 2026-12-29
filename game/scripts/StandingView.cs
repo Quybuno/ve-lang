@@ -256,7 +256,7 @@ public partial class StandingView : Node2D
         // Cùng chân thì giữ thứ tự đã thêm.
         foreach ((_, Action draw) in standing.OrderBy(s => s.Foot)) draw();
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh)
-            if (_smoke.RisesFrom(c, HasPeople(c))) _smoke.Draw(this, _pictures.Find("khoi_bep"), c.Id, WithRoof(c), Color("khoi_bep"));
+            if (_smoke.RisesFrom(c, HasPeople(c)) || _data.CongTrinh[c.Loai] is { NauAn: true } hearth && hearth.IsFinished(c.DemDaQua)) _smoke.Draw(this, _pictures.Find("khoi_bep"), c.Id, WithRoof(c), Color("khoi_bep"));
         foreach (TrangThaiCongTrinh c in _sim.Region.CongTrinh) DrawProgress(c);
         // Hàng đang nảy ở trên không nên không ai che.
         foreach ((TrangThaiDong pile, Vector2 offset) in _motion.Flying(_part)) DrawLoad(pile.Mon, _pileFeet[pile.Id] + offset);
@@ -555,6 +555,7 @@ public partial class StandingView : Node2D
             Rect2 ground = GroundOf(c);
             if (!seen.Intersects(ground)) continue;
             if (def.TuHop && def.IsFinished(c.DemDaQua)) yield return (FootOf(ground), sizes.TuHop, 1);
+            else if (def.Sang) yield return (ground.GetCenter(), sizes.Hoi, 1);
             else if (def.Cua != null && IsLivedIn(c, def)) yield return (DoorwayRect(def, c.O).GetCenter(), sizes.Nha, 1);
         }
         foreach (Sign sign in _sim.Signs)
@@ -696,17 +697,22 @@ public partial class StandingView : Node2D
         return new Rect2((int)(walked / StrideTiles * columns) % columns * FrameWidth, RowOf(facing) % (picture.GetHeight() / FrameHeight) * FrameHeight, FrameWidth, FrameHeight);
     }
 
-    /// <param name="seeThrough">Tán cây che mất người chơi thì mờ đi, để vào rừng vẫn thấy mình ở đâu.</param>
+    /// <param name="seeThrough">Tán cây che mất thứ cần thấy thì mờ đi.</param>
     private void AddThing(List<(float, Action)> standing, Vector2 foot, string id, int squarePx, bool seeThrough = false) => standing.Add((foot.Y, () =>
     {
-        if (_pictures.Find(id) is { } picture) Pictures.DrawStanding(this, picture, foot, seeThrough && HidesPlayer(picture, foot) ? new Color(Colors.White, HidingAlpha) : Colors.White);
+        if (_pictures.Find(id) is { } picture) Pictures.DrawStanding(this, picture, foot, seeThrough && Hides(picture, foot) ? new Color(Colors.White, HidingAlpha) : Colors.White);
         else DrawSquare(foot - new Vector2(0, squarePx / 2f), squarePx, Color(id));
     }));
 
-    private bool HidesPlayer(Texture2D picture, Vector2 foot)
+    /// <summary>Che người chơi, con thú đang ra ăn hay cái bẫy đã đặt: ở rừng mấy thứ đó đều phải thấy.</summary>
+    private bool Hides(Texture2D picture, Vector2 foot)
     {
-        Vector2 feet = _player.Position + new Vector2(0, _feetPx);
-        return feet.Y < foot.Y && new Rect2(Pictures.CornerOf(picture, foot), picture.GetSize()).Grow(-HidingEdge).HasPoint(feet - new Vector2(0, FrameBodyPx / 2f));
+        Rect2 area = new Rect2(Pictures.CornerOf(picture, foot), picture.GetSize()).Grow(-HidingEdge);
+        bool Covers(Vector2 feet, float tall) => feet.Y < foot.Y && area.HasPoint(feet - new Vector2(0, tall / 2));
+        return Covers(_player.Position + new Vector2(0, _feetPx), FrameBodyPx)
+            || _sim.Region.ConThu.Any(a => a.IsOut && Covers(FootOf(a.O), WorldView.TilePx))
+            || _sim.Region.Bay.Any(b => Covers(FootOf(b.O), WorldView.TilePx));
+        static Vector2 FootOf(Tile t) => new((t.X + 0.5f) * WorldView.TilePx, (t.Y + 1) * WorldView.TilePx - 1);
     }
 
     private Texture2D? PictureOf(TrangThaiCongTrinh c) => _pictures.Find($"{c.Loai}.{_data.CongTrinh[c.Loai].Hinh[c.DemDaQua]}");
@@ -721,6 +727,7 @@ public partial class StandingView : Node2D
         {
             if (Pictures.IsJoined(picture)) Pictures.DrawColumn(this, picture, JoinsOf(c, def), FootOf(ground));
             else Pictures.DrawStanding(this, picture, FootOf(ground), new Color(1, 1, 1, alpha));
+            if (def.ChoNgu && c.Chu == null) DrawRooms(c, def, FootOf(ground), alpha);
             if (lit) DrawRect(DoorwayRect(def, c.O), new Color(Color("cua_so_sang"), alpha));
         }
         else
@@ -738,6 +745,14 @@ public partial class StandingView : Node2D
         else if (_pictures.IsFilled(front, new Rect2(frame.Position - Pictures.CornerOf(front, FootOf(ground)), frame.Size), FrameColor)) DrawStock(frame, def.Kho!, c.Ton);
         else DrawStockInside(ground, c.Ton);
         if (def.IsFinished(c.DemDaQua) && c == _sim.Region.CongTrinh.First(b => b.Ton != null)) DrawWantedBoard(ground);
+    }
+
+    /// <summary>Gian nào đã dựng thì thêm vào dáng nhà. Vẽ theo thứ tự trong dữ liệu, ngược lại, để hiên nằm trên cùng.</summary>
+    private void DrawRooms(TrangThaiCongTrinh c, CongTrinh def, Vector2 foot, float alpha)
+    {
+        if (_data.CanBang.NhaMinh is not { } home || _sim!.State.Nha is not { } nha || !def.IsFinished(c.DemDaQua)) return;
+        foreach (GianNha room in home.Gian.Reverse().OrderBy(g => g.Khach))
+            if (nha.Gian.Contains(room.Id) && _pictures.Find($"gian.{room.Id}") is { } extra) Pictures.DrawStanding(this, extra, foot, new Color(1, 1, 1, alpha));
     }
 
     /// <summary>Biển gỗ treo ngang mái kho đầu tiên, để đứng xa cũng biết cần gom gì. Đủ hàng rồi thì cất biển đi.</summary>

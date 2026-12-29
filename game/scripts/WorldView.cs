@@ -124,6 +124,8 @@ public partial class WorldView : Node2D
         {
             if (_pictures.Find(_shown[t.X, t.Y]) == null) DrawTile(this, t, _shown[t.X, t.Y]);
             if (map.GroundAt(t).Tren != null) DrawOver(map, t);
+            // Gian chưa dựng thì tối om sau vách.
+            if (map.GroundAt(t).Gian != null && !map.IsWalkable(t) && map.BuildingOn(t) == null) DrawRect(TileRect(t), new Color(0.11f, 0.07f, 0.05f, 0.72f));
         }
     }
 

@@ -12,7 +12,7 @@ namespace VeLang.Game;
 /// </summary>
 public partial class CompanionFeed : Node2D
 {
-    private const int FontSize = 24, LineHeight = 34, Left = 28, Top = 124, MostLines = 6, Outline = 8, Pad = 8;
+    private const int FontSize = 24, LineHeight = 34, Left = 28, Top = 188, MostLines = 6, Outline = 8, Pad = 8;   // Top nằm dưới khung bát cơm (BodyBar)
     private const double Seconds = 9, FadeSeconds = 1.5;
 
     private sealed record Line(string Key, string Text, int Amount, bool ForVillage, double Left);
@@ -20,9 +20,10 @@ public partial class CompanionFeed : Node2D
     private readonly List<Line> _lines = [];
     private readonly Dictionary<string, int> _today = [];
     private DisplayData _display = null!;
+    private ISimulation _sim = null!;
     private Font _font = null!;
 
-    public void Setup(DisplayData display) => (_display, _font) = (display, ThemeDB.GetProjectTheme().DefaultFont ?? ThemeDB.FallbackFont);
+    public void Setup(DisplayData display, ISimulation sim) => (_display, _sim, _font) = (display, sim, ThemeDB.GetProjectTheme().DefaultFont ?? ThemeDB.FallbackFont);
 
     /// <summary>Số món người này đã cất hôm nay.</summary>
     public int StoredToday(string id) => _today.GetValueOrDefault(id);
@@ -55,7 +56,7 @@ public partial class CompanionFeed : Node2D
             amount += _lines[old].Amount;
             _lines.RemoveAt(old);
         }
-        _lines.Add(new Line(key, _display.Text(text, [("ten", _display.Chu[CompanionLook.Key(who)]), ("so", amount), .. more]), amount, forVillage, Seconds));
+        _lines.Add(new Line(key, _display.Text(text, [("ten", CompanionLook.Name(_display, _sim, who)), ("so", amount), .. more]), amount, forVillage, Seconds));
         // Chật thì bỏ tin nhà người ta trước, tin của làng sau.
         if (_lines.Count > MostLines) _lines.Remove(_lines.Find(l => !l.ForVillage) ?? _lines[0]);
     }

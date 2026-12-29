@@ -35,6 +35,7 @@
     {"id": "than_dung_do", "khi": {"than_thiet": 4}},
     {"id": "than_vay_ca", "khi": {"than_thiet": 5}},
     {"id": "co_dinh", "khi": {"co_cong_trinh": "dinh_lang"}},
+    {"id": "do_cu", "khi": {"co_cong_trinh": "do_cu"}},
     {"id": "ca_sang"},
     {"id": "ca_song"},
     {"id": "ben_kia_song"},

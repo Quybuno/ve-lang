@@ -32,7 +32,7 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
     protected IEnumerable<TrangThaiCongTrinh> Finished(TrangThaiVung region) => region.CongTrinh.Where(c => c.Chu == null && _data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
 
     /// <summary>Đất của người chơi máy tự lập, không phải việc của người chơi.</summary>
-    private bool IsNeighbours(TrangThaiVung region, Tile t) => region == Village && _sim.State.BanChoi != null && _data.BanChoi.Dat.Any(d => d.Khu.Contains(t));
+    protected bool IsNeighbours(TrangThaiVung region, Tile t) => region == Village && _sim.State.BanChoi != null && _data.BanChoi.Dat.Any(d => d.Khu.Contains(t));
 
     protected IEnumerable<TrangThaiCongTrinh> Yards() => Finished(Village).Where(c => _data.CongTrinh[c.Loai].Phoi != null);
     protected IEnumerable<TrangThaiCongTrinh> Storages(string item) => Finished(Village).Where(c => c.Ton is { } stock
@@ -45,8 +45,12 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
         _ => Storages(item).Any(),
     };
 
+    /// <summary>Có hàng xóm thì đống ngoài đất làng thường là của họ: chỉ nhặt đống ngay cạnh, là gỗ mình vừa đốn.</summary>
+    private bool IsWithinReach(TrangThaiVung region, Tile t) => _sim.State.BanChoi == null
+        || region == Village && _data.BanChoi.DatLang.Contains(t) || region.VungId == Here.VungId && Distance(t) <= 8;
+
     /// <summary>Các đống nhặt được: hàng đang phơi thì để yên.</summary>
-    protected IEnumerable<TrangThaiDong> Piles(TrangThaiVung region) => region.Dong.Where(d => !IsNeighbours(region, d.O)).Where(d =>
+    protected IEnumerable<TrangThaiDong> Piles(TrangThaiVung region) => region.Dong.Where(d => !IsNeighbours(region, d.O) && IsWithinReach(region, d.O)).Where(d =>
         _data.Mon[d.Mon].Loai != RuleIds.DoUot || !Yards().Any(c => region == Village && _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(d.O)));
 
     protected TrangThaiRuong[] Crops() => [.. Village.Ruong.Where(c => !IsNeighbours(Village, c.O)).OrderBy(c => c.O.Y).ThenBy(c => c.O.Y % 2 == 0 ? c.O.X : -c.O.X)];
@@ -70,17 +74,36 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
             && !region.CongTrinh.Any(c => _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(t))).OrderBy(Distance);
     }
 
-    protected Tile HomeDoor() => Village.CongTrinh.First(c => _data.CongTrinh[c.Loai].ChoNgu) is var home ? _data.CongTrinh[home.Loai].DoorAt(home.O) : default;
+    /// <summary>Cửa nhà mình, chưa dựng xong nhà thì cửa nhà đang cho ngủ nhờ.</summary>
+    protected Tile HomeDoor() => (Finished(Village).FirstOrDefault(c => _data.CongTrinh[c.Loai].ChoNgu) ?? Finished(Village).First(c => _data.CongTrinh[c.Loai].NguNho)) is var home
+        ? _data.CongTrinh[home.Loai].DoorAt(home.O) : default;
 
     // ---- Tay chân ----
 
     /// <summary>Đi tới đứng cạnh một ô, quay mặt vào và bấm E, nếu phím E đúng là làm việc này ở ô này.</summary>
     protected bool Do(string action, string region, Tile t)
     {
-        if (!FaceTile(region, t) || _sim.PeekInteract() is not { } hint || hint.ActionId != action || hint.Tile != t || Execute(new Interact()) != Result.OK) return false;
+        if (!FaceTile(region, t)) return false;
+        while (_sim.Check(new Interact()) == Result.HET_SUC) Wait(1);   // hết sức thì đứng thở một lát rồi làm tiếp
+        if (_sim.PeekInteract() is not { } hint || hint.ActionId != action || hint.Tile != t || Execute(new Interact()) != Result.OK) return false;
         while (_sim.State.NguoiChoi.DangLam != null) Step(default);
         return true;
     }
+
+    /// <summary>Đói thì về bếp nấu món rẻ nhất kho làm được; không có gì để nấu thì xin bà Tơ một bát.</summary>
+    protected bool EatWhenHungry()
+    {
+        if (_sim.Body is not { Hungry: true } || Hand != null) return false;
+        TrangThaiCongTrinh? hearth = Finished(Village).FirstOrDefault(c => _data.CongTrinh[c.Loai].NauAn);
+        bool canCook = _data.MonAn.Values.Any(d => d.Vao.All(g => _sim.InStock(g.Key) >= g.Value) && _data.Ca.Select(f => f.Mon).Distinct().Sum(_sim.InStock) >= d.Ca);
+        if (canCook && hearth != null && FaceTile(Main, _data.CongTrinh[hearth.Loai].DoorAt(hearth.O))
+            && _sim.DishesHere()?.Where(d => d.IsReady).OrderBy(Cost).ThenByDescending(d => d.Dish.No).FirstOrDefault() is { } dish) return Execute(new Cook(dish.Dish.Id)) == Result.OK;
+        return _sim.State.NguoiChoi.NgayMoiAn != _sim.State.Ngay && _data.DanLang.Values.FirstOrDefault(d => d.MoiAn != null) is { } host
+            && MeetPerson(host.Id) && Execute(new AcceptMeal()) == Result.OK;
+    }
+
+    /// <summary>Nấu bằng thứ rẻ nhất, vì cá, trứng, khoai là hàng đem bán lấy tiền mua ngói.</summary>
+    private int Cost(DishNow d) => d.Dish.Vao.Sum(g => g.Value * _data.Thuyen.ThuMua.GetValueOrDefault(g.Key)) + d.Dish.Ca * 4;
 
     protected bool FaceTile(string region, Tile t)
     {
@@ -133,6 +156,8 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
         {
             // Trong lúc đi có người vừa đặt móng, hoặc cây vừa mọc lại: tìm đường khác.
             if (version != _sim.Map.Version) (left, version) = (Paths.DistancesFrom(goal, t => t == goal || IsPassable(t)), _sim.Map.Version);
+            // Người khác vừa dựng nhà đè lên ô đích thì thôi, không đứng bước mãi vào tường.
+            if (!_sim.Map.IsWalkable(goal) && !_data.BanDo[Here.BanDo].LoiDi.Any(way => way.O == goal)) return false;
             if (!left.TryGetValue(Standing, out int distance)) return false;
             WalkTo(Paths.Neighbors(Standing).First(n => left.TryGetValue(n, out int d) && d < distance));
             for (int i = 0; i < (detour - 1) * _data.CanBang.BuocMoiGiay / _data.CanBang.NguoiChoi.TocDo; i++) Step(default);

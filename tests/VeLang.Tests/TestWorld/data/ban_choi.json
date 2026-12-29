@@ -14,14 +14,18 @@
   "kho_dau": {},
   "cong_cu": ["can_cau"],
   "du_dinh": ["nha_tranh", "nha_tranh"],
-  "nho": {"go": ["chat_cay", "nhat"], "dung": ["phu_dung"]},
+  "nho": {"go": ["chat_cay", "nhat"], "ruong": ["gat", "tuoi", "gieo"], "dung": ["phu_dung"]},
+  "so_nguoi": 3,
+  "quen": {"muc": [8, 24], "diem_noi": 1, "diem_tuoi": 1, "diem_tang": 2, "diem_thich": 4, "diem_giup": 5, "gio_giup": 3, "gio_tu_tap": "17:00", "xin_nhieu_nhat": 10},
   "dat_lang": {"o": [12, 0], "kich_thuoc": [14, 24]},
   "dat": [
-    {"khu": {"o": [1, 13], "kich_thuoc": [10, 9]}, "ruong": {"o": [1, 18], "kich_thuoc": [4, 3]}, "kho": [6, 17], "dung": [{"loai": "nha_tranh", "o": [1, 14]}, {"loai": "nha_tranh", "o": [6, 13]}]}
+    {"khu": {"o": [1, 13], "kich_thuoc": [10, 9]}, "ruong": {"o": [1, 18], "kich_thuoc": [4, 3]}, "kho": [6, 17], "dung": [{"loai": "nha_tranh", "o": [1, 14]}, {"loai": "nha_tranh", "o": [6, 13]}]},
+    {"khu": {"o": [1, 2], "kich_thuoc": [10, 9]}, "ruong": {"o": [1, 7], "kich_thuoc": [4, 3]}, "kho": [6, 6], "dung": [{"loai": "nha_tranh", "o": [1, 3]}]},
+    {"khu": {"o": [28, 2], "kich_thuoc": [8, 9]}, "ruong": {"o": [28, 7], "kich_thuoc": [4, 3]}, "kho": [33, 6], "dung": [{"loai": "nha_tranh", "o": [29, 3]}]}
   ],
   "nguoi": [
-    {"id": "an", "giay_nghi": [0.5, 2], "thich": {"chat_cay": 4, "cat_co": 1, "di_dao": 1}},
-    {"id": "binh", "giay_nghi": [0.5, 1.5], "thich": {"tuoi": 4, "gieo": 3, "gat": 3, "ngoi_choi": 1}},
-    {"id": "cuc", "dat": 1, "giay_nghi": [2, 4], "thich": {"cat_co": 1, "tim_ban": 2, "di_dao": 1}}
+    {"id": "cuc", "dat": 1, "giay_nghi": [2, 4], "thich": {"cat_co": 1, "tim_ban": 2, "di_dao": 1}},
+    {"id": "an", "dat": 2, "giay_nghi": [0.5, 2], "thich": {"chat_cay": 4, "cat_co": 1, "di_dao": 1}},
+    {"id": "binh", "dat": 3, "giay_nghi": [0.5, 1.5], "thich": {"tuoi": 4, "gieo": 3, "gat": 3, "ngoi_choi": 1}}
   ]
 }

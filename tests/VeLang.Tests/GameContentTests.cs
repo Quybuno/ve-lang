@@ -9,6 +9,22 @@ public class GameContentTests
     private static readonly GameData Data = GameData.Load(RealData.Files());
     private static readonly BanDo Village = Data.BanDo["lang_cu"], Riverside = Data.BanDo["bai_song"];
 
+    /// <summary>Tám người hàng xóm nói bằng lời của mình, nhất là khi từ chối: ai có thể từ chối vì lẽ gì thì phải có câu cho lẽ ấy.</summary>
+    [Fact]
+    public void Every_neighbour_speaks_for_themselves()
+    {
+        DisplayData display = DisplayData.Load(RealData.TogetherFiles(), GameData.Load(RealData.TogetherFiles()));
+        BanChoi crowd = GameData.Load(RealData.TogetherFiles()).BanChoi;
+        foreach (NguoiBanChoi who in crowd.Nguoi.Take(crowd.SoNguoi))
+        {
+            List<string> needed = ["lan_dau", "chao", "nhan", "qua_thich", "qua", "xin", "cam_on", "goi_y", "nho.tuoi", "nho.tang", "nho.giup", "nho.sang_giup", "loi.DA_GIUP", "loi.CHUA_CO_NHA", "loi.NO_CONG"];
+            if (who.CanQuen > 1) needed.Add("loi.CHUA_QUEN");
+            if (who.Ranh != null) needed.Add("loi.CHUA_RANH");
+            if (who.KhongNhan != null) needed.Add("loi.KHONG_THICH");
+            Assert.All(needed, key => Assert.True(display.Chu.ContainsKey($"hang_xom.{who.Id}.{key}"), $"hang_xom.{who.Id}.{key}"));
+        }
+    }
+
     [Fact]
     public void Every_file_loads_and_every_word_is_there()
     {
@@ -100,7 +116,7 @@ public class GameContentTests
         Assert.Equal(("xom_co_khoi_bep", 2), (Data.CapLang[1].Id, Data.CapLang[1].HoMoi));
         Assert.Equal((1, 10, 20, 5), (Data.Thuyen.LotOf(Data.Mon["cay_giong_buoi"]), Data.Thuyen.LotOf(Data.Mon["tre"]), Data.Thuyen.LotOf(Data.Mon["gach"]), Data.Thuyen.LotOf(Data.Mon["ma_lua"])));
         Assert.Equal(("lang_nho", 4), (Data.CapLang[2].Id, Data.CapLang[2].HoMoi));
-        Assert.Equal(["kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
+        Assert.Equal(["kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc", "ban_che_tre"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
         Assert.Equal(["lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cau_go"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 3));
         Assert.Equal([("lang_nghe", 6), ("lang_co_hoi", 8)], Data.CapLang.Skip(3).Select(level => (level.Id, level.HoMoi)));
         Assert.Equal(["bep_lang", "nha_ngoi_ba_gian", "cho_lang"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 4));

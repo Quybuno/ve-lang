@@ -6,6 +6,7 @@
   "thich": ["che", "hoa_sen", "banh_chung", "oc", "cua", "lac"],
   "bieu": {"che": 1},
   "thich_gan": "cay_buoi",
+  "moi_an": {"no": 300, "suc": 20},
   "lich": [
     {"tu": "06:00", "lam": "nghi"},
     {"tu": "17:00", "lam": "tu_hop"},
@@ -83,6 +84,7 @@
     {"id": "ha_rau_muong", "khi": {"trong_mua": "ha"}},
     {"id": "thu_lac", "khi": {"trong_mua": "thu"}},
     {"id": "dong_nuoc_che", "khi": {"trong_mua": "dong"}},
+    {"id": "den_con_co", "khi": {"co_cong_trinh": "den_con_co"}},
     {"id": "thich_oc"},
     {"id": "nuoc_che"},
     {"id": "cay_da"}

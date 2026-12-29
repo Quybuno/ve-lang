@@ -1,0 +1,12 @@
+{
+  "id": "bep_dat",
+  "nhom": "doi_song",
+  "kich_thuoc": [1, 1],
+  "cua": 0,
+  "chi_phi": {"dat_set": 20, "da": 10},
+  "so_dem": 0,
+  "cap_lang": 1,
+  "trong_nha": true,
+  "nau_an": true, "sang": true, "gian": "bep", "nau_no": 1.25,
+  "hinh": ["xong"]
+}

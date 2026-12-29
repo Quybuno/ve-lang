@@ -30,6 +30,24 @@ public static class Texts
             ? display.Text(crop.MocLaiSau != null ? "viec.gieo_moc_lai" : $"viec.{hint.ActionId}", ("mon", display.Item(seed)), ("dem", crop.SoDemChin), ("ra", display.Goods(crop.Ra)))
             : display.Chu[$"viec.{hint.ActionId}"];
 
+    /// <summary>Món này no tới đâu và cho lợi gì, hoặc kho còn thiếu gì.</summary>
+    public static string DishDetail(this DisplayData display, DishNow dish, GameData data)
+    {
+        if (!dish.IsReady)
+        {
+            string[] missing = [.. dish.Missing.Count > 0 ? [display.Goods(dish.Missing)] : (string[])[], .. dish.MissingFish > 0 ? [display.Text("bua.ca", ("so", dish.MissingFish))] : (string[])[]];
+            return display.Text("bua.con_thieu", ("mon", string.Join(", ", missing)));
+        }
+        string full = display.Chu[dish.Dish.No >= data.CanBang.SinhTon!.BungDay * 0.45 ? "bua.no_lau" : "bua.no_vua"];
+        return dish.Dish.LoiThe is { } gain ? $"{full}, {display.Chu[$"bua.{gain.Loai}"]}" : full;
+    }
+
+    /// <summary>Ăn xong món gì thì báo một câu. Null khi được người ta mời, vì họ đã nói rồi.</summary>
+    public static string? MealNews(this DisplayData display, string foodId, GameData data) =>
+        !data.MonAn.TryGetValue(foodId, out MonAn? dish) ? data.Mon.ContainsKey(foodId) ? display.Text("tin.an_xong", ("mon", display.Item(foodId))) : null
+        : dish.LoiThe is { } gain ? display.Text("tin.an_xong_loi", ("mon", display.Chu[$"mon_an.{foodId}"].ToLowerInvariant()), ("loi", display.Chu[$"bua.{gain.Loai}"]))
+        : display.Text("tin.an_xong", ("mon", display.Chu[$"mon_an.{foodId}"].ToLowerInvariant()));
+
     /// <summary>Nấu được bữa cơm mới bằng những cách nào.</summary>
     public static string MealNeeds(this DisplayData display, GameData data) => string.Join(" hoặc ", data.CanBang.DoiCong!.Com.Select(display.Goods));
 
@@ -70,6 +88,17 @@ public static class Texts
     public static string DayName(this DisplayData display, GameData data, ISimulation sim, int day) =>
         data.ThoiTiet.DayOfSeason(day) is var date && data.ThoiTiet.SeasonOf(day) is var season && season == sim.Season ? $"{date}"
         : display.Text("ngay.mua_sau", ("ngay", date), ("mua", display.Chu[$"mua.{season}"].ToLowerInvariant()));
+
+    /// <summary>Như <see cref="Goods"/>, và có thể có cả tiền, ví dụ "50 xu, 20 gỗ".</summary>
+    public static string GoodsOrMoney(this DisplayData display, IReadOnlyDictionary<string, int> goods) =>
+        string.Join(", ", goods.Select(g => g.Key == RuleIds.Xu ? display.Text("so.xu", ("xu", g.Value)) : $"{g.Value} {display.Item(g.Key)}"));
+
+    /// <summary>Đếm tới mấy thì xong, để hiện "4/6". Ngủ qua đêm thì số ngày không phải thứ để đếm.</summary>
+    public static int Steps(this Dich goal) => goal.Loai == RuleIds.QuaNgay ? 1 : goal.So;
+
+    /// <summary>Tên một việc và đã được mấy phần, ví dụ "Gieo ngô, 4 trên 6". Việc chỉ làm một lần thì chỉ có tên.</summary>
+    public static string Progress(this DisplayData display, string key, int count, int all) =>
+        all == 1 ? display.Chu[key] : display.Text("so.duoc_may", ("viec", display.Chu[key]), ("so", count), ("tong", all));
 
     /// <summary>Ví dụ "60 gỗ, 40 rơm".</summary>
     public static string Goods(this DisplayData display, IReadOnlyDictionary<string, int> goods) =>

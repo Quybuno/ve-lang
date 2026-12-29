@@ -1,0 +1,12 @@
+{
+  "id": "ban_ghe_trong",
+  "nhom": "doi_song",
+  "kich_thuoc": [2, 1],
+  "cua": 0,
+  "chi_phi": {"ban_ghe": 1},
+  "so_dem": 0,
+  "cap_lang": 1,
+  "trong_nha": true,
+  "chi_phi_khac": {"go": 30},
+  "hinh": ["xong"]
+}

@@ -89,7 +89,17 @@ public sealed class VillageMap
     /// <summary>Đi được nếu không tính công trình.</summary>
     internal bool IsOpen(Tile t) => Contains(t) && IsClear(t);
 
-    private bool IsClear(Tile t) => (GroundAt(t).Di || IsBridge(t)) && ResourceAt(t)?.Di != false && !_ruined[t.X, t.Y];
+    /// <summary>Bản đồ này là bên trong nhà.</summary>
+    public bool IsIndoors => _data.BanDo[_state.BanDo].TrongNha;
+
+    /// <summary>Ô thuộc một gian chưa dựng, nên còn bị vách ngăn.</summary>
+    internal bool IsSealed(Tile t) => GroundAt(t).Gian is { } room && _game.Nha?.Gian.Contains(room) != true;
+
+    /// <summary>Công trình dùng được từ ô này: đứng ở ô cửa, hoặc quay mặt vào món đồ trong nhà.</summary>
+    internal TrangThaiCongTrinh? UsableAt(Tile t) =>
+        BuildingAtDoor(t) ?? (BuildingOn(t) is { } c && _data.CongTrinh[c.Loai].TrongNha ? c : null);
+
+    private bool IsClear(Tile t) => !IsSealed(t) && (GroundAt(t).Di || IsBridge(t)) && ResourceAt(t)?.Di != false && !_ruined[t.X, t.Y];
 
     /// <summary>Công trình đã xong có ô cửa ở đây. Không bao giờ có hai, vì ô ngay trên cửa thuộc nền của chính công trình đó.</summary>
     public TrangThaiCongTrinh? BuildingAtDoor(Tile t) =>
@@ -115,7 +125,7 @@ public sealed class VillageMap
             for (int x = 0; x < Cols; x++)
             {
                 _ground[x, y] = _data.GroundOf(symbols[y][x], season);
-                _resources[x, y] = _original[x, y] is { } resource && resource.Nen == _ground[x, y].Id ? resource : null;
+                _resources[x, y] = _original[x, y] is { } resource && resource.Nen == _ground[x, y].Id && (resource.Mua == null || resource.Mua.Contains(season)) ? resource : null;
             }
         foreach (TaiNguyenDaLay taken in _state.DaLay) _resources[taken.O.X, taken.O.Y] = null;
         Array.Clear(_buildings);
