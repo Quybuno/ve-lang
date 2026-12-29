@@ -14,8 +14,9 @@ Chủ dự án chọn "Làm bước 1 tới 4" lúc 10:30 ngày 29/12/2026. Mỗ
 | 2. Một làng chung | Gộp bản một mình và bản cùng bot; 8 bot lúc đầu, có tính nết, nhớ chuyện, biết từ chối | Nhớ được tên ba bot không? | Bỏ |
 | 3. Nhà mình | Đêm đầu ngủ hiên nhà bà Tơ, chọn mảnh đất, dựng lều rồi thêm từng gian, vào trong nhà, bày đồ | Có muốn dựng thêm gian nữa không? | Bỏ |
 | 4. Săn và hái ở Đồi tre | Bẫy tre, cung tre, dấu chân, măng, nấm, da, gùi | Lúc giương cung có hồi hộp không? | Mở được |
+| 5. Làng tự sống | Ba hộ ở ngoài đầm từ đầu, giỏ hàng trước cửa, buổi giúp và thẻ công, tay nghề, chuyện trong ngày | Có thấy làng vẫn sống khi mình không làm gì không? | Mở được |
 
-Bước 5 tới 8 (làng tự sống, Phố chợ, Rừng già, vùng xa) chưa được chọn.
+Lúc 23:16 cùng ngày chủ dự án bảo làm tiếp, hiểu là làm bước 5. Bước 6 tới 8 (Phố chợ, Rừng già, vùng xa) chưa được chọn.
 
 **Vẫn cấm:** thanh máu, mana, ngất, chết, mất đồ, giết mổ vật nuôi, hạn chót cho lời nhờ, dùng lại nội dung game khác.
 
@@ -296,7 +297,103 @@ Thuyền mua thịt 4 xu, da 6 xu, măng 2, nấm 3, lá thuốc 2.
 
 **Chưa làm ở bước này `[đề xuất]`:** mật ong và đuốc, hàng xóm đi săn cùng, phơi thịt, hươu và lợn rừng (rừng già, bước 7).
 
-## 6. Đầu việc
+## 6. Bước 5: Làng tự sống
+
+Bước này trả lời: **có thấy làng vẫn sống khi mình không làm gì không**. Mọi con số là `[tạm]`, lời thoại, tên chuyện và danh sách nghề là `[đề xuất]`. Bản lưu 19 mở được.
+
+Ba luật chung:
+
+1. Dân làm nghề của mình, làm cho nhau trước, có người chơi hay không cũng vậy.
+2. Dân không làm hộ phần của người chơi: công trình mới, vùng mới, cấp làng vẫn phải có người chơi.
+3. Thứ gì dân làm ra cũng thấy được trên bản đồ: có người đi, có chỗ đứng, có giỏ hàng. Không mở bảng số để biết.
+
+### 6.1 Ba hộ ở ngoài đầm
+
+- Từ ngày đầu đã có bốn hộ: bà Tơ trong làng; ông Chài, cô Nếp với cu Tí, chị Sen với thầy Khuê ở ba túp lều quanh đầm lớn.
+- Họ chưa phải người trong làng. Muốn họ dọn vào thì vẫn cần đúng công trình và một căn nhà trống như bảng ở `GDD.md` mục 9, và chính họ nói ra điều đó khi trò chuyện. Vì vậy cấp làng, thứ tự người về, nhịp chơi đều giữ nguyên.
+- Dọn vào làng thì túp lều được dỡ đi, độ thân với người chơi giữ nguyên.
+- Khi còn ở lều: làm nghề ở gần lều, tối vào gốc đa ngồi với cả làng, khuya về lều. Chưa gánh hàng cho làng, chưa đỡ việc, chưa dán lời nhờ, chưa kể chuyện nối kỳ. Có bộ lời thoại riêng.
+
+### 6.2 Giỏ hàng trước cửa
+
+- Mỗi người có nghề có một giỏ hàng cạnh cửa. Mỗi sáng giỏ thêm một ít hàng thật, đầy thì thôi.
+- Mỗi người cần một món của người khác. Giờ nghỉ trưa họ sang tận nơi lấy, hai người đứng nói với nhau một câu. Hôm nào có món mình cần thì sáng sau làm được nhiều hơn.
+
+| Người | Mỗi sáng | Cần | Có thì thêm |
+|---|---|---|---|
+| Bà Tơ | 1 nước chè | 1 cá rô | 1 nước chè |
+| Ông Chài | 2 cá rô | 1 cơm trắng | 2 cá rô |
+| Cô Nếp | 1 cơm trắng | 1 cá rô | 2 cơm trắng |
+| Chị Sen | 3 gạch | 1 nước chè | 3 gạch |
+| Chú Kha | 3 tre | 1 cơm trắng | 3 tre |
+| Cô Mây | 1 trứng | 2 ngô | 2 trứng |
+| Bác Điền | 1 gạo | 1 nước chè | 1 gạo |
+| Anh Đoàn | 4 gỗ | 1 cơm trắng | 4 gỗ |
+| Ông Gốm | 3 gạch | 1 nước chè | 2 ngói |
+
+- Người chơi bấm E ở giỏ thì mua được, trả xu vào ống tre, chủ đi vắng cũng mua được. Giá cao hơn giá thuyền trả, nên không mua đi bán lại kiếm lời được.
+- Món họ đang cần thì bán lại cho họ ngay ở giỏ, giá hơn thuyền. Bán đủ thì coi như họ đã có món đó cho sáng mai.
+- Vậy thứ gì cũng có hai cách: tự làm, hoặc mua, đổi với người làm nghề đó.
+- Giỏ chỉ lấy từ công của chủ nó, không đụng kho làng.
+
+### 6.3 Buổi giúp và thẻ công
+
+- Trò chuyện với người có nghề thì có thêm mục "Giúp một buổi", ghi rõ việc gì, mấy lần, ví dụ "Câu hộ hai con cá". Nhận hay không tùy, không hạn chót, bỏ giữa chừng không sao. Mỗi lúc một buổi, mỗi người mỗi ngày một buổi.
+- Hàng làm ra trong buổi vẫn là của người chơi. Xong buổi thì sáng sau giỏ của người ấy được phần thêm, và mình có một **thẻ công** của họ: thẻ tre ghi tên, treo ở hiên nhà mình.
+- Đưa thẻ lại thì họ giúp mình một buổi:
+
+| Ai | Trả thẻ thì |
+|---|---|
+| Chú Kha, ông Gốm, anh Đoàn | Đêm nay mọi công trình và gian nhà đang dựng cao thêm một đêm |
+| Bác Điền, cô Mây | Sáng mai cả ruộng được tưới sẵn |
+| Ông Chài, cô Nếp, chị Sen, bà Tơ | Sáng mai gánh tới kho một gánh hàng của nghề mình |
+
+- Hàng xóm người chơi máy đã có nợ công từ bước 2, luật giữ nguyên: đáp lời xin của họ thì được một công, nhờ họ thì mất một công. Công còn dư hiện chung thành thẻ treo ở hiên.
+- Không đếm nợ của người chơi với dân làng: chưa có thẻ thì chưa nhờ được, không ai đòi.
+
+### 6.4 Tay nghề
+
+- Không có màn chọn nghề. Làm việc nào nhiều thì tay nghề ấy lên, không bao giờ tụt.
+
+| Nghề | Tính khi |
+|---|---|
+| Ruộng | Gieo, tưới, gặt |
+| Chài | Câu được cá, bắt cua ốc |
+| Rừng | Hái, đào măng, gỡ bẫy có thú, bắn trúng |
+| Mộc | Chặt cây, chặt tre, làm đồ ở bàn |
+| Đất | Đập đá, đào đất sét, dọn nền hoang |
+| Bếp | Nấu ăn |
+
+- Ba bậc: mới làm, quen tay, thạo. Lên một bậc thì việc của nghề đó tốn ít sức hơn và nhanh hơn một phần sáu.
+- Làm đúng nghề trong buổi giúp người có nghề ấy thì tính gấp đôi, vì vừa làm vừa học.
+- Sổ việc có một dải sáu nghề: hình, bậc, một vạch đầy dần, và câu nói rõ làm gì thì lên. Không hiện số.
+
+### 6.5 Chuyện trong ngày
+
+- Từ ngày 2, mỗi ngày có tối đa một chuyện nhỏ, ở một chỗ, trong khoảng hai giờ. Người trong chuyện tới đó đứng, nói với nhau. Ví dụ: ông Chài kéo được mẻ cá lớn, cu Tí làm đứt dây diều, chú Kha đóng xong cái bàn cho thầy Khuê.
+- Người chơi ở gần đó lúc ấy thì coi như có mặt: được thân thêm một chút với những người đó.
+- Vắng mặt thì tối ngồi gốc đa có người kể lại. Có mặt thì lời kể có nhắc mình. Không ra gốc đa cũng không mất gì.
+- Chuyện nào cần người nào, công trình nào thì ghi trong dữ liệu; chưa đủ thì chưa tới lượt. Kể lại một vòng sau khi hết chuyện mới.
+- Không báo trước trên màn hình. Chỉ thấy người tụ lại ở đằng xa, theo luật khoảng trống thông tin.
+
+### 6.6 Mã và dữ liệu
+
+| Lớp | Tệp |
+|---|---|
+| data | Khóa mới của dân làng: `nha_tam` (lều, chỗ, lịch), `gio_hang`, `buoi`, `tra_the`; công trình `leu_dam` có khóa `tam`; `tay_nghe.json`; `chuyen_ngay.json` |
+| core | `TradeCraftSystem` (giỏ hàng, sang nhà nhau, buổi giúp, thẻ), `SkillSystem`, `HappeningSystem`; mua bán ở giỏ dùng lại `TradeSystem`; lệnh `AcceptShift`, `DropShift`, `SpendTag` |
+| persistence | Bản lưu 20: giỏ, thẻ, buổi đang giúp, tay nghề, chuyện hôm nay. Bản 19 nâng lên được, lều tự dựng nếu chỗ còn trống |
+| presentation | Lều, giỏ hàng cạnh cửa, thẻ ở hiên, hai mục mới trong bảng trò chuyện, dải tay nghề trong sổ |
+
+### 6.7 Xong khi
+
+- Kiểm thử: người chơi đứng yên mười ngày thì giỏ vẫn đầy vơi, người vẫn sang nhà nhau, ngày nào cũng có việc xảy ra; người ở lều không tính vào hộ mới và dọn vào làng đúng lúc như trước; mua, bán ở giỏ đúng tiền đúng hàng và không có vòng mua đi bán lại sinh lời; buổi giúp đếm đúng việc, thẻ chỉ dùng một lần; tay nghề không tụt và đúng mức bớt sức; có mặt với vắng mặt cho hai lời kể khác nhau; bảo toàn hàng, tất định, lưu rồi nạp; bản lưu 19 mở được.
+- Máy chơi mười bốn ngày và một năm không lệch nhịp quá một phần mười so với bước 4.
+- Mở game thật: đứng yên một ngày trong game và ghi lại những gì thấy được.
+
+**Chưa làm ở bước này `[đề xuất]`:** tay nghề mở món khó hơn, hàng xóm người chơi máy mua bán ở giỏ, vườn riêng của từng hộ.
+
+## 7. Đầu việc
 
 - [x] **M6-T1.** Bụng, sức, bữa ăn trong lõi, bản lưu 16, kiểm thử.
 - [x] **M6-T2.** Bếp lửa, sáu món, bà Tơ mời, rau dại ở Bãi sông, việc đầu tiên "nấu một bữa".
@@ -311,3 +408,7 @@ Thuyền mua thịt 4 xu, da 6 xu, măng 2, nấm 3, lá thuốc 2.
 - [x] **M6-T6c.** Màn hình: bảng Nhà mình, cảnh trong nhà, hình ghép theo gian, việc đầu tiên trong sổ.
 - [x] **M6-T6d.** Đo nhịp, đóng bản chơi bước 3.
 - [x] **M6-T7.** Bước 4: săn và hái ở Đồi tre. T7a: luật trong lõi. T7b: màn hình, hình thú và bẫy, việc trong sổ. T7c: đo nhịp, mở game, gửi bản chơi.
+- [ ] **M6-T8a.** Lõi: lều ngoài đầm, giỏ hàng, sang nhà nhau, mua bán ở giỏ, bản lưu 20, kiểm thử.
+- [ ] **M6-T8b.** Lõi: buổi giúp, thẻ công, tay nghề, chuyện trong ngày, kiểm thử.
+- [ ] **M6-T8c.** Màn hình, hình, tiếng, chữ, lời thoại.
+- [ ] **M6-T8d.** Đo nhịp, mở game, gửi bản chơi bước 5.
