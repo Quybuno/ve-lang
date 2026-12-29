@@ -386,7 +386,7 @@ public sealed class Simulation : ISimulation
             : Result.OK,
         SelectItem c => _bag.Has(c.ItemId) ? Result.OK : Result.KHONG_CO_GI,
         PlaceBuilding c => _here.Buildings.CheckPlace(c.DefId, c.Origin),
-        MoveBuilding c => _here.Buildings.CheckMove(c.BuildingId, c.Origin),
+        MoveBuilding c => _here.Buildings.CheckMove(c.BuildingId, c.Origin, c.Turned),
         _ => throw new ArgumentException($"Lệnh lạ: {command}.", nameof(command)),
     };
 
@@ -398,7 +398,7 @@ public sealed class Simulation : ISimulation
         switch (command)
         {
             case PlaceBuilding c: _here.Buildings.Place(c.DefId, c.Origin); break;
-            case MoveBuilding c: _here.Buildings.Move(c.BuildingId, c.Origin); break;
+            case MoveBuilding c: _here.Buildings.Move(c.BuildingId, c.Origin, c.Turned); break;
             case TakeGoods c: _here.Actions.Take(c.ItemId); break;
             case SetKeep c: _here.Stock.SetKeep(c.ItemId, c.Amount); break;
             case SellGoods or BuyItem or BuyAnimal: _here.Actions.Trade(command); break;

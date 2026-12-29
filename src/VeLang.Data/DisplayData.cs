@@ -58,8 +58,8 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
         IEnumerable<string> textKeys =
         [
             .. data.CongTrinh.Keys.Select(id => $"cong_trinh.{id}"),
-            .. data.CanBang.DungDuoc.Select(id => $"mo_ta.{id}"),
-            .. data.CongTrinh.Keys.Except(data.CanBang.DungDuoc).Concat(data.ODat.Values.Where(o => !o.Di).Select(o => o.Id)).Concat(RuleIds.Sights).Select(id => $"xem.{id}"),
+            .. data.CongTrinh.Keys.Where(id => data.CanBang.DungDuoc.Contains(data.ListedAs(id))).Select(id => $"mo_ta.{id}"),
+            .. data.CongTrinh.Keys.Where(id => !data.CanBang.DungDuoc.Contains(data.ListedAs(id))).Concat(data.ODat.Values.Where(o => !o.Di).Select(o => o.Id)).Concat(RuleIds.Sights).Select(id => $"xem.{id}"),
             .. data.CanBang.DungDuoc.SelectMany(id => data.CongTrinh[id].ChiPhi.Keys).Distinct().Select(item => $"nguon.{item}"),
             .. data.Mon.Keys.Select(id => $"mon.{id}"),
             .. data.DanLang.Keys.Select(id => $"dan_lang.{id}"),

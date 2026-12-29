@@ -112,7 +112,8 @@ public sealed record OpenGift(QuaTham Gift) : ICommand;
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;
 
 /// <summary>Chỉ dời được công trình có trong <c>dung_duoc</c> và món đồ của việc chung.</summary>
-public sealed record MoveBuilding(int BuildingId, Tile Origin) : ICommand;
+/// <param name="Turned">Đặt xuống theo hướng kia, chỉ với công trình có <c>xoay</c>.</param>
+public sealed record MoveBuilding(int BuildingId, Tile Origin, bool Turned = false) : ICommand;
 
 public enum Result
 {

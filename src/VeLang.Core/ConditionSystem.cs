@@ -34,7 +34,7 @@ internal sealed class ConditionSystem(GameData data, GameState game, TrangThaiVu
     {
         TrangThaiCongTrinh house = state.CongTrinhList.Find(c => c.Id == person.Nha)!;
         Tile door = data.CongTrinh[house.Loai].DoorAt(house.O);
-        return state.CongTrinhList.Exists(c => c.Loai == building && data.CongTrinh[building].IsFinished(c.DemDaQua) && data.CongTrinh[building].AccessAt(c.O) is var other
+        return state.CongTrinhList.Exists(c => data.ListedAs(c.Loai) == building && data.CongTrinh[c.Loai].IsFinished(c.DemDaQua) && data.CongTrinh[c.Loai].AccessAt(c.O) is var other
             && Math.Max(Math.Abs(other.X - door.X), Math.Abs(other.Y - door.Y)) <= data.CanBang.ThanThiet.TamThichGan);
     }
 }
