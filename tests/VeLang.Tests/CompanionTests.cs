@@ -426,6 +426,20 @@ public class CompanionTests
         Assert.Contains(RuleIds.Tuoi, player.Did.Keys);
     }
 
+    [Fact]
+    public void Sitting_under_the_banyan_on_the_first_day_you_meet_at_least_three_neighbours()
+    {
+        Simulation sim = Simulation.NewGame(Real, withCompanions: true);
+        sim.PutPlayer(sim.State.NguoiChoi.LangId, sim.State.NguoiChoi.VungId, Real.BanDo["lang_cu"].DiemNghi);
+        HashSet<string> met = [];
+        for (int step = 0; step < 54000; step++)
+        {
+            sim.Step(default);
+            if (step % 60 == 0 && sim.CompanionHere() is { } id) met.Add(id);
+        }
+        Assert.True(met.Count >= 3, $"Chỉ gặp: {string.Join(", ", met)}");
+    }
+
     /// <summary>Để mặc họ mấy ngày: cơ ngơi lớn dần, nuôi được gà, gặt được ngô, và chẳng mấy khi đứng không.</summary>
     [Fact]
     public void Left_alone_they_farm_build_and_raise_hens()
