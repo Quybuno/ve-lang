@@ -5,17 +5,20 @@ internal static class RealData
 {
     public static readonly string RepoFolder = FindRepoFolder();
 
-    /// <summary>Dữ liệu người chơi sẽ gặp. Kiểm thử luật thì dùng <see cref="TestWorld"/>.</summary>
-    public static Dictionary<string, string> Files() => ReadFolder(Path.Combine(RepoFolder, "game"));
-
-    /// <summary>Như <see cref="Files"/>, thêm các tệp thay thế của bản cùng chơi thử.</summary>
-    public static Dictionary<string, string> TogetherFiles()
+    /// <summary>
+    /// Dữ liệu game, nhưng với bản đồ làng gốc 40 × 38 ở <c>tools/ban_do/lang_goc</c> thay cho bản đồ rộng: kiểm thử luật
+    /// đi lại ít hơn nên chạy nhanh và đo được từng việc. Kiểm thử luật cơ bản thì dùng <see cref="TestWorld"/>.
+    /// </summary>
+    public static Dictionary<string, string> Files()
     {
-        Dictionary<string, string> files = Files();
-        string root = Path.Combine(RepoFolder, "game", "data_cung_choi");
-        foreach (string f in Directory.EnumerateFiles(root, "*.json", SearchOption.AllDirectories)) files[$"data/{Path.GetRelativePath(root, f).Replace('\\', '/')}"] = File.ReadAllText(f);
+        Dictionary<string, string> files = TogetherFiles();
+        foreach (string f in Directory.EnumerateFiles(Path.Combine(RepoFolder, "tools", "ban_do", "lang_goc"), "*.json"))
+            files[$"data/ban_do/{Path.GetFileName(f)}"] = File.ReadAllText(f);
         return files;
     }
+
+    /// <summary>Đúng dữ liệu người chơi gặp: bản đồ rộng, có người chơi máy.</summary>
+    public static Dictionary<string, string> TogetherFiles() => ReadFolder(Path.Combine(RepoFolder, "game"));
 
     /// <summary>Mọi tệp JSON trong thư mục <c>data</c> nằm dưới một thư mục.</summary>
     public static Dictionary<string, string> ReadFolder(string root) =>

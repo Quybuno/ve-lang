@@ -192,6 +192,8 @@
   "thuyen.ghi_chu": "Làng đang có {xu} xu.", "thuyen.ngay_toi": "Thuyền ghé lại ngày {ngay}.",
   "tin.mua": "Hôm nay mưa, khỏi tưới ruộng",
   "tin.luu_hong": "Bản lưu không dùng được với bản game này, đã cất riêng và mở ván mới",
+  "tin.ban_luu_cu": "Làng đã rộng ra nên bắt đầu ván mới, ván cũ vẫn còn trên máy",
+  "tin.tep_cu": "Tệp làng này của bản game cũ, nhờ bạn gửi lại tệp mới",
   "tin.luu_moi_hon": "Bản lưu thuộc bản game mới hơn, hãy cập nhật game",
   "tin.luu_loi": "Không đọc hoặc ghi được bản lưu, hãy xem lại ổ đĩa",
   "nho.go": "Kiếm gỗ", "nho.rom": "Cắt rơm", "nho.ruong": "Chăm ruộng", "nho.dat_da": "Kiếm đất đá, dọn nền hoang", "nho.cau": "Câu cá, bắt cua ốc", "nho.dung": "Đóng nhà",

@@ -290,13 +290,17 @@ public sealed class Simulation : ISimulation
         if (player.Bua is { } meal && _data.MonAn.GetValueOrDefault(meal.Mon)?.LoiThe == null) player.Bua = null;
     }
 
-    /// <summary>Có người chơi máy thì cây cỏ mọc lại cả trong ngày, mỗi vùng một chỗ, tránh chỗ có người đứng.</summary>
+    /// <summary>
+    /// Có người chơi máy thì cây cỏ mọc lại cả trong ngày, mỗi vùng một chỗ, tránh chỗ có người đứng. Đất làng thì không,
+    /// để nhịp dựng làng vẫn theo cây cỏ của một người.
+    /// </summary>
     private void GrowBack()
     {
         foreach (Region region in _regions)
         {
             TrangThaiNguoiChoi[] people = [.. State.BanChoiList.Select(b => b.Than).Append(State.NguoiChoi).Where(p => (p.LangId, p.VungId) == (region.State.LangId, region.State.VungId))];
-            if (region.GrowOldest(t => people.Any(p => Math.Abs(p.X - t.X - 0.5) < 1.5 && Math.Abs(p.Y - t.Y - 0.5) < 1.5)
+            bool home = _data.HasBed(_data.BanDo[region.State.BanDo]);
+            if (region.GrowOldest(t => home && _data.BanChoi.DatLang.Contains(t) || people.Any(p => Math.Abs(p.X - t.X - 0.5) < 1.5 && Math.Abs(p.Y - t.Y - 0.5) < 1.5)
                 || region.State.DanLangList.Exists(v => v.O == t || v.OToi == t)) is { } grown) _events.Add(new ResourceGrown(region.State.VungId, grown));
         }
     }

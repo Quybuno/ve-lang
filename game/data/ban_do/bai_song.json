@@ -7,15 +7,13 @@
   "dung_nha": false,
   "ben_do": [20, 17],
   "loi_di": [
-    {"o": [20, 0], "vung": "lang_cu", "toi": [31, 22]}
+    {"o": [20, 0], "vung": "lang_cu", "toi": [111, 22]}
   ],
   "diem_nghi": [18, 12],
   "dau": [
     {"mach": "con_do", "o": [15, 16]}
   ],
-  "cong_trinh": [
-
-  ],
+  "cong_trinh": [],
   "nen": [
     ".ffff...............,.....u.........fff.",
     "ffffff.ffff.........,.....u........fffff",

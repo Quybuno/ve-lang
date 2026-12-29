@@ -7,11 +7,10 @@ using VeLang.Persistence;
 
 namespace VeLang.Game;
 
-/// <summary>Ô lưu của ván một mình, hoặc của bản cùng chơi thử. Hai ván nằm ở hai tệp nên không đụng tới nhau.</summary>
-/// <param name="together">Đang ở bản cùng chơi thử, có người chơi máy trong làng.</param>
-public sealed class SaveSlot(GameData data, bool together)
+/// <summary>Ô lưu của ván chơi. Ván của hai bản cũ nằm ở tệp khác, để nguyên trên máy chứ không đọc.</summary>
+public sealed class SaveSlot(GameData data)
 {
-    private readonly string _path = ProjectSettings.GlobalizePath(together ? "user://luu/cung_choi.json" : "user://luu/o_1.json");
+    private readonly string _path = ProjectSettings.GlobalizePath("user://luu/lang.json");
 
     /// <summary>
     /// Chơi tiếp bản lưu, không có thì mở ván mới. <c>Game</c> là null khi không được chơi, vì chơi là sẽ ghi đè mất bản lưu.
@@ -22,12 +21,14 @@ public sealed class SaveSlot(GameData data, bool together)
         try
         {
             GameState? saved = SaveFile.Load(_path, state => StateCheck.Run(data, state, fitToMap: true));
-            return (saved == null ? Simulation.NewGame(data, together) : new Simulation(data, saved, together), null);
+            if (saved != null) return (new Simulation(data, saved, withCompanions: true), null);
+            bool hadOldGame = File.Exists(ProjectSettings.GlobalizePath("user://luu/o_1.json")) || File.Exists(ProjectSettings.GlobalizePath("user://luu/cung_choi.json"));
+            return (New(), hadOldGame ? "tin.ban_luu_cu" : null);
         }
         catch (DamagedSaveException e)
         {
             GD.PrintErr(e.InnerException?.Message);
-            return (Simulation.NewGame(data, together), "tin.luu_hong");
+            return (New(), "tin.luu_hong");
         }
         catch (NewerSaveException)
         {
@@ -56,6 +57,8 @@ public sealed class SaveSlot(GameData data, bool together)
     }
 
     public void Delete() => SaveFile.Delete(_path);
+
+    private Simulation New() => Simulation.NewGame(data, withCompanions: true);
 
     private static bool IsDiskProblem(Exception e) => e is IOException or UnauthorizedAccessException;
 }

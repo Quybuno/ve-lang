@@ -1,13 +1,14 @@
-// Bản đồ rộng của bản cùng chơi: giữ nguyên làng của bản chơi một mình ở góc trên phải, thêm phía tây và phía nam các xóm nhỏ quanh ao,
+// Bản đồ rộng của game: giữ nguyên làng gốc ở góc trên phải, thêm phía tây và phía nam các xóm nhỏ quanh ao,
 // ruộng nước, suối và rừng cho mười lăm người chơi máy tự lập.
-// Sửa game/data/ban_do/*.json thì chạy lại: node tools/ban_do/rong.js. Tệp này ghi đè bốn bản đồ trong game/data_cung_choi/ban_do và hai
+// Sửa tools/ban_do/lang_goc/*.json (làng gốc) thì chạy lại: node tools/ban_do/rong.js. Tệp này ghi đè bốn bản đồ trong game/data/ban_do và hai
 // khóa dat_lang, dat của game/data/ban_choi.json. Hình của làng nằm trong quy_hoach.js; thêm "--ra=thư mục" thì chỉ ghi nháp ra đó.
 const fs = require('fs'), path = require('path');
 const option = name => process.argv.find(a => a.startsWith(`--${name}=`))?.split('=')[1];
 const plan = require('./quy_hoach.js'), draft = option('ra');
 const root = path.join(__dirname, '../../game'), read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
+const origin = id => JSON.parse(fs.readFileSync(path.join(__dirname, 'lang_goc', `${id}.json`), 'utf8'));
 
-const village = read('data/ban_do/lang_cu.json'), [VW, VH] = village.kich_thuoc, [W, H] = plan.co, OX = W - VW;   // làng ở sát góc trên phải
+const village = origin('lang_cu'), [VW, VH] = village.kich_thuoc, [W, H] = plan.co, OX = W - VW;   // làng ở sát góc trên phải
 const SOLID = 'BTtmD~uCGL';
 
 // Bừa nhưng lần nào chạy cũng ra một kết quả.
@@ -135,7 +136,7 @@ const write = (file, d) => {
     : Array.isArray(v) && typeof v[0] === 'object' ? `  "${k}": [\n${v.map(e => '    ' + compact(e)).join(',\n')}\n  ]` : `  "${k}": ${compact(v)}`);
   fs.writeFileSync(file, `{\n${body.join(',\n')}\n}\n`);
 };
-const target = draft ?? path.join(root, 'data_cung_choi/ban_do');
+const target = draft ?? path.join(root, 'data/ban_do');
 const wide = {
   ...village, kich_thuoc: [W, H], loi_vao: plan.loi_vao,
   loi_di: village.loi_di.map(way => ({ ...way, o: shift(way.o) })), diem_nghi: shift(village.diem_nghi),
@@ -148,7 +149,7 @@ write(path.join(target, 'lang_cu.json'), wide);
 if (draft) fs.writeFileSync(path.join(draft, 'dat.json'), JSON.stringify(plots.map(p => p.dat)));
 else {
   for (const id of ['bai_song', 'doi_tre', 'dong_ben_song']) {
-    const region = read(`data/ban_do/${id}.json`);
+    const region = origin(id);
     write(path.join(target, `${id}.json`), { ...region, loi_di: region.loi_di.map(way => way.vung === village.vung_id ? { ...way, toi: shift(way.toi) } : way) });
   }
   const settings = path.join(root, 'data/ban_choi.json'), text = fs.readFileSync(settings, 'utf8');

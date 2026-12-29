@@ -4,16 +4,19 @@ using Godot;
 namespace VeLang.Game;
 
 /// <summary>
-/// Đọc mọi tệp JSON trong <c>res://data</c>. Khóa là đường dẫn như <c>data/cay/ngo.json</c>. Bản cùng chơi có thêm
-/// <c>res://data_cung_choi</c>: tệp nào có ở đó thì thay cho tệp cùng tên, ví dụ bản đồ rộng hơn cho hai mươi mốt người.
+/// Đọc mọi tệp JSON trong <c>res://data</c>. Khóa là đường dẫn như <c>data/cay/ngo.json</c>.
 /// </summary>
 public static class DataFiles
 {
-    public static Dictionary<string, string> ReadAll(bool together)
+    /// <param name="replaying">Đang chiếu lại ván máy chơi, vốn ghi trên bản đồ làng gốc. Chỉ dùng khi chạy từ kho mã.</param>
+    public static Dictionary<string, string> ReadAll(bool replaying)
     {
         Dictionary<string, string> files = [];
         ReadFolder("data", "data", files);
-        if (together) ReadFolder("data_cung_choi", "data", files);
+        string small = ProjectSettings.GlobalizePath("res://") + "../tools/ban_do/lang_goc";
+        if (replaying && System.IO.Directory.Exists(small))
+            foreach (string file in System.IO.Directory.GetFiles(small, "*.json"))
+                files[$"data/ban_do/{System.IO.Path.GetFileName(file)}"] = System.IO.File.ReadAllText(file);
         return files;
     }
 
