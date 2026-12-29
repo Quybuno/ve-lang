@@ -76,6 +76,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.CongTrinh.Values.Where(c => c.CheBien != null).Select(c => $"{RuleIds.LamXuong}.{c.Id}"),
             .. (data.CanBang.NangKho ?? []).Select(step => $"nang_kho.{step.Id}"),
             .. data.CapLang.Select(level => $"cap_lang.{level.Id}"),
+            .. data.BanDo.Values.Select(m => $"vung.{m.VungId}").Distinct(),
             .. data.BanDo.Values.SelectMany(m => m.LoiDi).Where(way => way.MoKhi != null).Select(way => $"xem.{RuleIds.LoiDong}{way.Vung}").Distinct(),
             .. data.CanBang.GiayLam.Keys.Concat(RuleIds.AskingActions).Concat(RuleIds.FishingActions).Append(RuleIds.VuotVe).Select(id => $"viec.{id}"),
             .. data.CongCu.Keys.Select(id => $"cong_cu.{id}"),

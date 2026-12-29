@@ -30,6 +30,10 @@ public class ArtTests
     public void Every_mood_has_a_picture() =>
         Assert.All(Data.CanBang.TamTrang!, mood => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", $"tam_trang.{mood.Id}.png")), mood.Id));
 
+    [Fact]
+    public void Every_region_has_a_sign() =>
+        Assert.All(Data.BanDo.Values, map => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", $"bien_ten.{map.VungId}.png")), map.VungId));
+
     /// <summary>Mọi dáng vẻ người chơi chọn được. Màu tóc, màu áo thì game tự đổi.</summary>
     private static readonly HashSet<string> Looks =
         [.. from hair in Data.DangNguoi.KieuToc from face in Data.DangNguoi.GuongMat from hat in (string[])["", ".non"] select $"nguoi_choi.{hair}.{face}{hat}"];
@@ -90,6 +94,7 @@ public class ArtTests
     [InlineData("cay_go.2", 48, 58)]
     [InlineData("cay_go.2.xuan", 48, 58)]
     [InlineData("canh.lau", 22, 32)]
+    [InlineData("bien_ten.bai_song", 208, 72)]
     public void Right_picture_passes(string name, int width, int height) => Assert.Null(Problem(name, width, height));
 
     [Theory]
@@ -130,6 +135,8 @@ public class ArtTests
     [InlineData("nha_tranh.2", 80, 64)]
     [InlineData("canh.thong", 16, 16)]
     [InlineData("canh.lau", 48, 32)]
+    [InlineData("bien_ten.bai_song", 192, 64)]
+    [InlineData("bien_ten.rung_thong", 208, 72)]
     public void Wrong_picture_is_reported(string name, int width, int height) => Assert.NotNull(Problem(name, width, height));
 
     /// <summary>Null là hình dùng được. Tên phải là khóa mà phần hình có tìm tới.</summary>
@@ -178,6 +185,8 @@ public class ArtTests
         if (name == "manh_giay") return (width, height) == (6, 7) ? null : "6 × 7";
         if (name.StartsWith("tam_trang."))
             return Data.CanBang.TamTrang?.Any(m => $"tam_trang.{m.Id}" == name) != true ? "không có tâm trạng nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
+        if (name.StartsWith("bien_ten."))
+            return Data.BanDo.Values.All(m => $"bien_ten.{m.VungId}" != name) ? "không có vùng nào tên này" : (width, height) == (208, 72) ? null : "208 × 72, mặt chữ như RegionSign.Face";
         if (name.StartsWith("ky_vat.")) return (width, height) == (8, 8) ? null : "8 × 8, vừa một ngăn kệ";
         if (name is "chau_hoa" or "ghe") return width <= 16 && height <= 16 && width % 2 == 0 ? null : "đồ nhỏ, bề ngang chẵn, không quá 16 × 16";
         if (name == "khoi_bep") return width % TilePx == 0 && width >= 2 * TilePx && width <= 8 * TilePx && height == 24 ? null : "khói bếp xếp 2 tới 8 hình 16 × 24";
