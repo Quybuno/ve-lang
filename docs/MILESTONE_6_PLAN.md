@@ -132,11 +132,84 @@ Bước này trả lời: **có nhớ được tên ba người bot không**. M�
 
 **Chưa làm ở bước này `[đề xuất]`:** bot biết đói, rủ đi câu, tay nghề lên dần, thẻ công, người thứ chín trở đi dọn tới.
 
-## 4. Bước 3 và 4
+## 4. Bước 3: Nhà mình
 
-Luật chi tiết viết vào đây ngay trước khi làm từng bước.
+Bước này trả lời: **có muốn dựng thêm gian nữa không**. Mọi con số là `[tạm]`, lời thoại là `[đề xuất]`.
 
-## 5. Đầu việc
+### 4.1 Đêm đầu ngủ nhờ
+
+- Ván mới không có nhà sẵn. Người chơi bắt đầu ở cửa nhà bà Tơ, bếp lửa dời về gần gốc đa. Bấm E ở cửa nhà bà Tơ thì ngủ nhờ hiên. Ngủ nhờ bao lâu cũng được, chỉ là sáng dậy sức không đầy.
+- Kho có sẵn đủ gỗ và rơm cho một cái lều, nên dựng được ngay từ phút đầu mà không làm chậm nhà của hộ đầu tiên.
+
+### 4.2 Lều, nhà tranh, nhà ngói
+
+- Chọn chỗ bằng màn dựng nhà (B), đặt ở bất cứ đâu trên đất làng. Nền luôn 5 × 3 ô từ lúc còn là lều, nên về sau thêm gian không bao giờ vướng. Mỗi người một nhà; dời miễn phí, đồ trong nhà đi theo.
+- Không dùng 15 mảnh đất chia sẵn: mảnh còn trống đều ở phía tây nam, cách kho làng hơn 60 ô.
+- Có cái mới thì tốt hơn chứ không bắt buộc, không nợ, không hạn chót.
+
+| Bậc | Cần | Đêm | Sáng dậy đầy sức tới | Được gì |
+|---|---|---|---|---|
+| Ngủ nhờ | - | - | 70 % | |
+| Lều | 10 gỗ, 6 rơm | 1 | 80 %, đêm mưa 65 % vì dột | Chỗ ngủ của mình, ngủ ngay ở cửa |
+| Nhà tranh | 50 gỗ, 40 rơm | 2 | 90 % | Vào được trong nhà, thêm được gian |
+| Nhà ngói | 80 gạch, 60 ngói, 60 gỗ; đã có ba gian | 3 | 100 % | Mùa đông ngủ dậy không kém |
+
+Giường gỗ cho thêm 10 %, tối đa 100 %. Đói mà ngủ thì vẫn theo `ngu_doi`. Đêm không bao giờ làm mất sức đang có.
+
+### 4.3 Thêm gian
+
+Nhà tranh có sẵn buồng ngủ ở giữa. Mỗi lần dựng một gian, qua đêm thì xong; đang dựng gian này thì chưa đặt gian khác. Trong nhà thấy ngay vách ngăn của gian chưa dựng, ngoài đường thấy nhà dài ra.
+
+| Gian | Dựng khi | Cần | Đêm | Lo việc gì |
+|---|---|---|---|---|
+| Bếp | Có nhà tranh | 30 gỗ, 20 rơm | 1 | Đặt được bếp trong nhà: món nấu ở đây no lâu hơn một phần tư |
+| Gian giữa | Có nhà tranh | 40 gỗ, 20 rơm | 1 | Bày kỷ vật dân làng tặng và bộ bàn ghế |
+| Hiên | Có nhà tranh | 30 gỗ, 10 tre | 1 | Chiều tối hàng xóm từ bậc quen trở lên qua ngồi chơi |
+| Buồng chứa | Có gian giữa | 40 gỗ, 30 đá | 1 | Đặt được chum gạo, thêm chỗ cho kho làng |
+| Xưởng | Có bếp | để ở bước 4 | - | Làm bẫy, cung. Bước 3 chỉ hiện bóng đen và câu "để dành cho nghề đi rừng" |
+
+- Theo luật khoảng trống thông tin: bảng Nhà mình bày đủ bậc và gian từ ngày đầu, ghi rõ giá và cách mở, phần chưa mở là bóng đen.
+- Mở bảng bằng ô đầu tiên của màn dựng nhà, hoặc bấm E vào vách ngăn trong nhà.
+
+### 4.4 Trong nhà
+
+- Từ nhà tranh, bấm E ở cửa thì vào nhà; đi ra mép cửa thì về lại đúng cửa ngoài, kể cả khi vừa dời nhà. Ngủ thì bấm E ở giường. Sáng dậy đứng ngoài cửa như trước, để nhìn làng ngay.
+- Trong nhà là một vùng riêng (`nha_minh`), bản đồ cố định gồm bốn gian một hàng. Gian chưa dựng thì không đi vào, không đặt đồ được. Dân làng và bot không vào.
+- Giờ vẫn chạy. Trong nhà không mưa, không rét.
+- Đồ đặt bằng màn dựng nhà, chỉ hiện đồ trong nhà khi đứng trong nhà. Dời miễn phí. Chõng tre có sẵn khi nhà tranh xong và không bỏ đi được, nên không bao giờ mất chỗ ngủ.
+
+| Đồ | Đặt ở | Cần | Việc |
+|---|---|---|---|
+| Chõng tre | Đâu cũng được | có sẵn | Ngủ |
+| Giường gỗ | Đâu cũng được | 40 gỗ | Ngủ, thêm 10 % sức |
+| Bếp đất | Gian bếp | 20 đất sét, 10 đá | Nấu ăn, ấm |
+| Chum gạo | Buồng chứa | 20 đất sét | Chứa 60, tính chung với kho làng |
+| Bàn ghế | Đâu cũng được | 1 bộ bàn ghế, hoặc 30 gỗ | Ngồi chơi |
+| Đèn dầu, chậu hoa, chiếu cói | Đâu cũng được | 5 tới 10 gỗ hoặc rơm | Để đẹp, đèn thì sáng |
+
+### 4.5 Mã và dữ liệu
+
+| Lớp | Tệp |
+|---|---|
+| data | `nha_minh.json` (bậc, gian, giá, đêm, phần sức); khóa `nha_minh`, `ngu_nho`, `trong_nha`, `gian` của công trình; khóa `gian` của ô đất; khóa `trong_nha` của bản đồ |
+| core | `HomeSystem`: bậc, gian đang dựng, chỗ ngủ, vào ra; lệnh `ExtendHome(id)`; mọi chỗ đang tìm "công trình đầu tiên có `cho_ngu`" chuyển về hỏi một hàm duy nhất |
+| persistence | Bản lưu 18, thêm `nha_minh`. Bản lưu 17 không mở tiếp được, được cất riêng |
+| presentation | Bảng Nhà mình, cảnh trong nhà; hình vẽ bằng mã trong `tools/hinh/nha_minh.js`, ghép từ từng gian nên mọi tổ hợp đều có hình |
+
+### 4.6 Xong khi
+
+- Kiểm thử: ngủ nhờ được từ đêm đầu; mỗi bậc cho đúng phần sức, đêm mưa và mùa đông đúng luật; không đặt được nhà thứ hai; thiếu hàng hoặc chưa đủ điều kiện thì nói rõ; gian chưa dựng thì không vào, không đặt đồ được; dời nhà rồi ra vào vẫn đúng cửa; không bao giờ mất chỗ ngủ; bảo toàn hàng, tất định, lưu rồi nạp vẫn đúng, kể cả khi lưu lúc đang ở trong nhà.
+- Hộ đầu tiên vẫn về ngày 2 hoặc 3.
+- Máy chơi mười bốn ngày: có nhà tranh trong tuần đầu, và luôn còn một gian hoặc một món đồ đáng dựng.
+- Mở game thật: ngủ nhờ, đặt lều, lên nhà tranh, vào nhà, thêm gian, bày đồ, hàng xóm qua ngồi hiên.
+
+**Chưa làm ở bước này `[đề xuất]`:** nhờ hàng xóm dựng nhà mình, chum nước cho ngày nắng, tay nghề, xưởng.
+
+## 5. Bước 4
+
+Luật chi tiết viết vào đây ngay trước khi làm.
+
+## 6. Đầu việc
 
 - [x] **M6-T1.** Bụng, sức, bữa ăn trong lõi, bản lưu 16, kiểm thử.
 - [x] **M6-T2.** Bếp lửa, sáu món, bà Tơ mời, rau dại ở Bãi sông, việc đầu tiên "nấu một bữa".
@@ -146,5 +219,8 @@ Luật chi tiết viết vào đây ngay trước khi làm từng bước.
 - [x] **M6-T5b.** Lõi: tám người có đất, độ quen, trí nhớ, nhờ và từ chối, xin; bản lưu 17; kiểm thử.
 - [x] **M6-T5c.** Màn hình: phím T, lời thoại riêng, bảng cả xóm, tên ẩn khi chưa quen.
 - [x] **M6-T5d.** Đo nhịp, đóng bản chơi bước 2.
-- [ ] **M6-T6.** Bước 3: nhà mình.
+- [ ] **M6-T6a.** Lõi: ngủ nhờ, ba bậc nhà, thêm gian, phần sức khi ngủ, bản lưu 18, kiểm thử.
+- [ ] **M6-T6b.** Trong nhà: vùng riêng, ra vào, đồ đạc và việc của từng món, hàng xóm qua hiên.
+- [ ] **M6-T6c.** Màn hình: bảng Nhà mình, cảnh trong nhà, hình ghép theo gian, việc đầu tiên trong sổ.
+- [ ] **M6-T6d.** Đo nhịp, đóng bản chơi bước 3.
 - [ ] **M6-T7.** Bước 4: săn và hái ở Đồi tre.
