@@ -47,6 +47,7 @@ public partial class Hud : CanvasLayer
     private double _messageLeft, _newsLeft;
     private static readonly Color SignColor = new("#FFF8E8");
     private bool _signShown;
+    private int _signRow;
     private bool _onlyMaterials;
 
     /// <summary>Nhắc thêm sau các phím thường dùng, rỗng nếu không có gì.</summary>
@@ -220,9 +221,10 @@ public partial class Hud : CanvasLayer
     public void ShowSight(string id) => ShowMessage(_display.Sight(id, _data, _sim!));
 
     /// <summary>Tới gần một dấu lạ hoặc mảnh giấy nhắn. Câu này không phải bấm phím mới thấy, nên hiện lâu hơn và nằm cạnh tên việc của phím E.</summary>
-    public void ShowSign(string text)
+    /// <param name="row">Hàng ô của dấu lạ, để khung chữ tránh che chính nó.</param>
+    public void ShowSign(string text, int row)
     {
-        (_message.Text, _messageLeft, _signShown) = (text, SignSeconds, true);
+        (_message.Text, _messageLeft, _signShown, _signRow) = (text, SignSeconds, true, row);
         _message.AddThemeColorOverride("font_color", SignColor);   // không phải lời báo lỗi nên không dùng màu cam
     }
 
@@ -322,6 +324,12 @@ public partial class Hud : CanvasLayer
 
         // Ngay dưới ô được tác động, và không bao giờ che người chơi hay công trình phía trên.
         Tile player = new(Mathf.FloorToInt(_sim.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));
+        if (_signShown && _messageLeft > 0 && _signRow > player.Y)
+        {
+            // Dấu lạ nằm phía dưới thì khung chữ lên trên đầu, trên cả món đang ôm.
+            Place(_action, _player.AboveHand - new Vector2(0, _hand.Visible ? _hand.Size.Y : 0), above: true);
+            return;
+        }
         Tile target = hint?.Tile ?? player;
         Vector2 below = new Vector2(target.X + 0.5f, Math.Max(target.Y, player.Y) + 1) * WorldView.TilePx;
         Place(_action, GetViewport().GetCanvasTransform() * below, above: false);

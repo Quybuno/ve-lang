@@ -20,8 +20,11 @@ public sealed class SignWatch(GameData data, DisplayData display, ISimulation si
     private readonly HashSet<string> _shownToday = [];
     private int _day = -1;
 
-    /// <summary>Câu của dấu gần nhất trong tầm, null nếu quanh đây không có gì lạ.</summary>
-    public string? TextHere => Near() is var (_, text) ? text : null;
+    /// <summary>Đọc lại câu của dấu gần nhất trong tầm. Quanh đây không có gì lạ thì thôi.</summary>
+    public void ReadAgain()
+    {
+        if (Near() is var (_, text, row)) hud.ShowSign(text, row);
+    }
 
     public void OnStepped()
     {
@@ -31,18 +34,19 @@ public sealed class SignWatch(GameData data, DisplayData display, ISimulation si
             _day = sim.State.Ngay;
             _shownToday.Clear();
         }
-        if (Near() is var (key, text) && _shownToday.Add(key)) hud.ShowSign(text);
+        if (Near() is var (key, text, row) && _shownToday.Add(key)) hud.ShowSign(text, row);
     }
 
-    private (string Key, string Text)? Near()
+    /// <summary>Hàng là hàng ô của hình; giấy cài trên cánh cửa, tức ngay trên ô cửa.</summary>
+    private (string Key, string Text, int Row)? Near()
     {
         Vector2 feet = new((float)sim.State.NguoiChoi.X, (float)sim.State.NguoiChoi.Y);
         float Away(Tile t) => feet.DistanceTo(new Vector2(t.X + 0.5f, t.Y + 0.5f));
 
         foreach (TrangThaiCongTrinh house in sim.Region.CongTrinh)
             if (data.CongTrinh[house.Loai] is { Nguoi: not null, Cua: not null } def && Away(def.DoorAt(house.O)) <= LetterTiles && sim.LetterAt(house.Id) is { } letter)
-                return ($"nha.{house.Id}", display.LetterText(letter));
+                return ($"nha.{house.Id}", display.LetterText(letter), def.DoorAt(house.O).Y - 1);
         return sim.Signs.Where(s => s.Active && !s.Explained && Away(s.Tile) <= SignTiles).OrderBy(s => Away(s.Tile)).FirstOrDefault() is { } sign
-            ? (sign.ThreadId, display.Chu[$"dau.{sign.ThreadId}"]) : null;
+            ? (sign.ThreadId, display.Chu[$"dau.{sign.ThreadId}"], sign.Tile.Y) : null;
     }
 }
