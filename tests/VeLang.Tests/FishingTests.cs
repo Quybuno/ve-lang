@@ -176,6 +176,56 @@ public class FishingTests
         Assert.Equal(sim.State.NguoiChoi.CauCa, loaded.State.NguoiChoi.CauCa);
     }
 
+    /// <summary>Đứng ở Bãi sông một đêm mưa mùa xuân, quay mặt ra bóng to nhất.</summary>
+    private static Simulation NightWithTheOldCarp(bool withBestRod)
+    {
+        for (int day = 1; day <= Data.ThoiTiet.SoNgayMotMua; day++)
+        {
+            Simulation sim = AtTheRiver();
+            if (withBestRod) sim.State.CongCuList.Add("can_ong_chai");
+            sim.State.Ngay = day;
+            sim.State.BuocTrongNgay = (20 * 60 - Data.CanBang.GioDay.Minutes) * Data.CanBang.BuocMoiPhutGame;
+            if (!sim.IsRaining) continue;
+            TrangThaiVung river = sim.State.VungList.Single(v => v.VungId == "bai_song");
+            sim.PutPlayer(river.LangId, river.VungId, Data.BanDo[river.BanDo].BenDo!.Value);
+            FishShadow legend = sim.Shadows.Single(s => s.Size == 3);
+            foreach (Tile bank in Enumerable.Range(1, 4).SelectMany(d => new[] { (new Tile(legend.Tile.X - d, legend.Tile.Y), Huong.Phai), (new Tile(legend.Tile.X + d, legend.Tile.Y), Huong.Trai),
+                         (new Tile(legend.Tile.X, legend.Tile.Y - d), Huong.Xuong), (new Tile(legend.Tile.X, legend.Tile.Y + d), Huong.Len) })
+                         .Where(b => sim.Map.IsWalkable(b.Item1)).Select(b => b).Select(b => (b.Item1, b.Item2)).Select(b => { sim.PutPlayer(b.Item1.X, b.Item1.Y, b.Item2); return b.Item1; }))
+                if (sim.PeekInteract() is { ActionId: RuleIds.CauCa } hint && hint.Tile == legend.Tile) return sim;
+        }
+        throw new InvalidOperationException("Không đứng được chỗ nào để quăng tới cụ trắm.");
+    }
+
+    [Fact]
+    public void The_old_carp_ignores_a_weak_rod()
+    {
+        Simulation sim = NightWithTheOldCarp(withBestRod: false);
+        sim.DrainEvents();
+        Press(sim);
+        Assert.Null(sim.State.NguoiChoi.CauCa);
+        Assert.Contains(sim.DrainEvents(), e => e is FishTooStrong);
+    }
+
+    [Fact]
+    public void The_old_carp_takes_five_bubbles_and_weighs_about_thirty_kilos()
+    {
+        Simulation sim = NightWithTheOldCarp(withBestRod: true);
+        Press(sim);
+        Assert.Equal("cu_tram", sim.State.NguoiChoi.CauCa!.Mon);
+        WaitForBite(sim);
+        Press(sim);
+        for (int i = 0; i < 5; i++)
+        {
+            Assert.Equal(5, sim.Fight!.Value.Needed);
+            WaitForBubble(sim);
+            Press(sim);
+        }
+        DaCau caught = Assert.Single(sim.State.SoCa!);
+        Assert.InRange(Data.Ca.Single(f => f.Mon == "cu_tram").Grams(caught.DaiNhat), 27000, 32000);
+        Assert.DoesNotContain(sim.Shadows, s => s.Size == 3);
+    }
+
     [Fact]
     public void Mr_Chai_gives_the_longer_rod_only_after_four_species() =>
         Assert.Equal([4, 9], Data.DanLang["ong_chai"].Tang!.Select(g => g.SoLoai));
@@ -244,7 +294,7 @@ public class FishingTests
     [InlineData(24, false, "ca_ro", "ca_chep")]
     [InlineData(7, true, "ca_ro", "ca_diec", "ca_tre")]
     public void Each_hour_and_weather_has_its_own_fish(int hour, bool rain, params string[] expected) =>
-        Assert.Equal(expected, Data.Ca.Where(f => f.Bites("song", "xuan", new ClockTime(hour * 60), rain)).Select(f => f.Mon).Order(StringComparer.Ordinal).OrderBy(m => Array.IndexOf(expected, m)));
+        Assert.Equal(expected, Data.Ca.Where(f => f.Cu == null && f.Bites("song", "xuan", new ClockTime(hour * 60), rain)).Select(f => f.Mon).Order(StringComparer.Ordinal).OrderBy(m => Array.IndexOf(expected, m)));
 
     [Fact]
     public void A_rainy_day_really_gives_the_rain_fish()

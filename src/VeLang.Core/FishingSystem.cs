@@ -3,7 +3,7 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Một bóng cá trong nước. Nhìn chỉ biết cỡ; loài nào thì câu lên mới biết.</summary>
-/// <param name="Size">0 nhỏ, 1 vừa, 2 to; con đầu đàn đã tính to hơn một cỡ.</param>
+/// <param name="Size">0 nhỏ, 1 vừa, 2 to, 3 là cá bí mật; con đầu đàn đã tính to hơn một cỡ.</param>
 public sealed record FishShadow(Tile Tile, int Size, bool Leader, string ItemId, int Key);
 
 /// <summary>Cuộc giằng co đang diễn ra, cho phần hình.</summary>
@@ -23,6 +23,9 @@ internal sealed class FishingSystem(
     private string? _reachableSeason;
     private IReadOnlyList<FishShadow> _shadows = [];
     private (int Day, int Minute, int Taken, string Rod, bool Rain) _shadowsAt;
+
+    /// <summary>Khóa bóng cá: bóng thường là lượt × 100 + thứ tự, cá bí mật là mốc này cộng giờ.</summary>
+    private const int LegendKey = 1_000_000, LegendCaught = 2_000_000;
 
     private ChiSoBongCa? ShadowRules => keepsBook ? data.CanBang.CauCa.Bong : null;
 
@@ -47,6 +50,8 @@ internal sealed class FishingSystem(
         Tile at = movement.StandingTile(), faced = movement.FacedTile();
         (int dx, int dy) = (faced.X - at.X, faced.Y - at.Y);
         IReadOnlyList<FishShadow> shadows = Shadows();
+        foreach (FishShadow legend in shadows)
+            if (legend.Key >= LegendKey && InCast(legend.Tile, at, dx, dy, rules)) return legend;
         for (int ahead = 1; ahead <= Rod.Tam; ahead++)
             for (int side = 0; side <= rules.TamNgang * 2; side++)
             {
@@ -56,6 +61,12 @@ internal sealed class FishingSystem(
                     if (s.Tile == t) return s;
             }
         return null;
+    }
+
+    private bool InCast(Tile t, Tile at, int dx, int dy, ChiSoBongCa rules)
+    {
+        int ahead = (t.X - at.X) * dx + (t.Y - at.Y) * dy, aside = (t.Y - at.Y) * dx - (t.X - at.X) * dy;
+        return ahead >= 1 && ahead <= Rod.Tam && Math.Abs(aside) <= rules.TamNgang;
     }
 
     /// <summary>Những bóng cá đang có ở vùng này. Suy từ ngày, giờ, vùng nên không phải lưu.</summary>
@@ -86,11 +97,21 @@ internal sealed class FishingSystem(
             bool leader = Roll(3) < Rod.DauDan;
             found.Add(new FishShadow(t, Math.Min(2, species.Size() + (leader ? 1 : 0)), leader, species.Mon, id));
         }
+        int hour = minute / 60;
+        if (water.Count > 0 && !state.BongMatList.Contains(LegendCaught) && !state.BongMatList.Contains(LegendKey + hour))
+            foreach (Ca legend in data.Ca.Where(f => f.Cu is { } cu && cu.Vung == state.VungId))
+            {
+                Tile t = water[(int)(Dice.Roll(game.Ngay, region, hour, Dice.NumberOf(legend.Mon)) * water.Count)];
+                if (!legend.Bites(map.GroundAt(t).Id, calendar.Season, data.CanBang.TimeAt(game.BuocTrongNgay), calendar.IsRaining)) continue;
+                found.RemoveAll(s => s.Tile == t);
+                found.Add(new FishShadow(t, 3, false, legend.Mon, LegendKey + hour));
+                break;
+            }
         return _shadows = found;
     }
 
     public FishFight? Fight => player.CauCa is { Keo: true } line && data.CanBang.CauCa.Keo is { } rules
-        ? new FishFight(line.O, line.Co, line.Nhip, line.Co >= 2 ? rules.NhipTo : rules.NhipVua, line.Co >= 2 && line.Buoc >= Thrash(line, rules), line.Do > 0)
+        ? new FishFight(line.O, Legend(line.Mon) == null ? line.Co : 3, line.Nhip, Needed(line, rules), line.Co >= 2 && line.Buoc >= Thrash(line, rules), line.Do > 0)
         : null;
 
     /// <summary>
@@ -105,8 +126,15 @@ internal sealed class FishingSystem(
         if (Target() is { } shadow)
         {
             Ca species = data.Ca.First(f => f.Mon == shadow.ItemId);
+            if (species.Cu is { } legend && !game.CongCuList.Contains(legend.Can))
+            {
+                state.BongMatList.Add(shadow.Key);
+                player.CauCa = null;
+                events.Add(new FishTooStrong(shadow.Tile));
+                return;
+            }
             player.CauCa = new CauCa(shadow.Tile, shadow.ItemId, Steps(Between(ShadowRules!.GiayCan, Roll(2))),
-                Co: data.CanBang.CauCa.Keo == null ? 0 : shadow.Size, DauDan: shadow.Leader, Dai: Length(species, shadow.Leader, Roll(3)), Bong: shadow.Key);
+                Co: data.CanBang.CauCa.Keo == null ? 0 : Math.Min(2, shadow.Size), DauDan: shadow.Leader, Dai: Length(species, shadow.Leader, Roll(3)), Bong: shadow.Key);
             events.Add(new LineCast(shadow.Tile));
             return;
         }
@@ -170,13 +198,13 @@ internal sealed class FishingSystem(
         ChiSoKeoCa rules = data.CanBang.CauCa.Keo!;
         if (line.Co == 1)
         {
-            if (line.Nhip + 1 >= rules.NhipVua) Land(line);
+            if (line.Nhip + 1 >= Needed(line, rules)) Land(line);
             else player.CauCa = line with { Nhip = line.Nhip + 1, Buoc = 0 };
             return;
         }
         if (line.Do > 0) Escape(line);
         else if (line.Buoc < Thrash(line, rules)) player.CauCa = line with { Do = Steps(rules.GiayDo) };
-        else if (line.Nhip + 1 >= rules.NhipTo) Land(line);
+        else if (line.Nhip + 1 >= Needed(line, rules)) Land(line);
         else player.CauCa = line with { Nhip = line.Nhip + 1, Buoc = 0, Vong = line.Vong + 1, Lo = 0 };
     }
 
@@ -196,6 +224,10 @@ internal sealed class FishingSystem(
         else player.CauCa = line with { Buoc = 0, Vong = line.Vong + 1, Lo = line.Lo + 1 };
     }
 
+    private CaCu? Legend(string item) => data.Ca.FirstOrDefault(f => f.Mon == item)?.Cu;
+
+    private int Needed(CauCa line, ChiSoKeoCa rules) => Legend(line.Mon)?.Nhip ?? (line.Co >= 2 ? rules.NhipTo : rules.NhipVua);
+
     /// <summary>Lượt này cá vùng mấy bước rồi mới sủi bọt.</summary>
     private int Thrash(CauCa line, ChiSoKeoCa rules) =>
         Steps(Between(rules.GiayVung, Dice.Roll(game.Ngay, Dice.NumberOf(state.VungId), line.O.X, line.O.Y, player.SoLanCau, line.Vong)));
@@ -210,6 +242,7 @@ internal sealed class FishingSystem(
     private void Land(CauCa line)
     {
         Forget(line);
+        if (Legend(line.Mon) != null) state.BongMatList.Add(LegendCaught);
         player.CauCa = null;
         for (int i = 0; i < (line.DauDan ? 2 : 1); i++) storage.TakeInHand(line.Mon, movement.StandingTile());
         if (!keepsBook)
@@ -232,7 +265,7 @@ internal sealed class FishingSystem(
 
     /// <summary>Con đầu đàn dài nhất loài: nửa trên của khoảng.</summary>
     private static int Length(Ca fish, bool leader, double roll) =>
-        fish.Dai is not { } range ? 0 : (int)Math.Round(Between([range[0], range[1]], leader ? 0.5 + roll / 2 : roll * 0.8));
+        fish.Dai is not { } range ? 0 : (int)Math.Round(Between([range[0], range[1]], fish.Cu != null ? roll : leader ? 0.5 + roll / 2 : roll * 0.8));
 
     private static double Between(IReadOnlyList<double> range, double roll) => range[0] + roll * (range[1] - range[0]);
 
@@ -263,7 +296,7 @@ internal sealed class FishingSystem(
     /// <summary>Các loài đang ăn mồi lúc này ở ô nước này.</summary>
     private IEnumerable<Ca> Biting(Tile t) => Biting(t, game.BuocTrongNgay);
 
-    private IEnumerable<Ca> Biting(Tile t, int step) => data.Ca.Where(f => f.Bites(map.GroundAt(t).Id, calendar.Season, data.CanBang.TimeAt(step), calendar.IsRaining));
+    private IEnumerable<Ca> Biting(Tile t, int step) => data.Ca.Where(f => f.Cu == null && f.Bites(map.GroundAt(t).Id, calendar.Season, data.CanBang.TimeAt(step), calendar.IsRaining));
 
     private int Steps(double seconds) => Math.Max(1, (int)Math.Round(seconds * data.CanBang.BuocMoiGiay));
 }

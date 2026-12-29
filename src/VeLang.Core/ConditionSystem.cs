@@ -25,6 +25,9 @@ internal sealed class ConditionSystem(GameData data, GameState game, TrangThaiVu
             && (when.ChuaCoNguoi is not { } absent || !LivesHere(absent))
             && (when.DaTrao is not { } given || game.DoCuDaTraoList.Contains(given))
             && (person == null || !(friends.LevelOf(person.Loai) < when.ThanThiet))
+            && !((game.SoCa?.Count ?? 0) < when.SoLoai)
+            && (when.DaCau is not { } caught || game.SoCaList.Exists(f => f.Mon == caught))
+            && (when.ChuaCau is not { } uncaught || game.SoCaList.TrueForAll(f => f.Mon != uncaught))
             && (when.Hoi is not { } today || festivals.IsToday(today))
             && (when.TruocHoi is not { } tomorrow || festivals.IsTomorrow(tomorrow))
             && (!when.GanThuThich || person != null && LivesNear(person, data.DanLang[person.Loai].ThichGan!));

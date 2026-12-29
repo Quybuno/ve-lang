@@ -271,6 +271,11 @@ public sealed record ChiSoSan(
     int TamBan, IReadOnlyList<int> TamKhit, IReadOnlyList<double> GiayKhit, double GiayMo, double GiayNgoKhiNgam,
     int BayNhieuNhat, double TrungTrenVet, double TrungChoKhac, int VeLaiDem);
 
+/// <summary>Cá bí mật: không nằm trong các bóng thường, chỉ hiện ở một vùng, đúng giờ đúng trời.</summary>
+/// <param name="Can">Phải có cần này nó mới chịu cắn.</param>
+/// <param name="Nhip">Số lần sủi bọt phải bắt đúng.</param>
+public sealed record CaCu(string Vung, string Can, int Nhip);
+
 /// <summary>Một loài cá câu được. Mỗi điều không ghi thì lúc nào cũng cắn.</summary>
 /// <param name="Nuoc">Những ô đất có nước mà loài này sống.</param>
 /// <param name="Gio">Chỉ cắn từ giờ này tới trước giờ kia, riêng 24:00 thì tính cả đúng giờ đó vì đồng hồ dừng ở đó.</param>
@@ -278,8 +283,11 @@ public sealed record ChiSoSan(
 /// <param name="HeSo">Lớn thì hay gặp.</param>
 public sealed record Ca(
     string Mon, IReadOnlyList<string> Nuoc, IReadOnlyList<string> Mua, int HeSo, IReadOnlyList<ClockTime>? Gio = null, bool MuaRoi = false,
-    string Co = "nho", IReadOnlyList<int>? Dai = null)
+    string Co = "nho", IReadOnlyList<int>? Dai = null, int Nang = 0, CaCu? Cu = null)
 {
+    /// <summary>Số gam của con dài chừng này xăng-ti-mét: nặng theo lập phương chiều dài.</summary>
+    public int Grams(int length) => Dai is not { } range || length <= 0 ? 0 : (int)Math.Round(Nang * Math.Pow(length / (double)range[1], 3));
+
     /// <summary>Cỡ bóng: 0 nhỏ, 1 vừa, 2 to.</summary>
     public int Size() => Math.Max(0, Array.IndexOf(RuleIds.FishSizes, Co));
 
@@ -689,6 +697,9 @@ public sealed record KhiNao(
     string? ChuaCoNguoi = null,
     string? DaTrao = null,
     int? ThanThiet = null,
+    int? SoLoai = null,
+    string? DaCau = null,
+    string? ChuaCau = null,
     bool GanThuThich = false,
     string? TrongMua = null,
     string? Hoi = null,

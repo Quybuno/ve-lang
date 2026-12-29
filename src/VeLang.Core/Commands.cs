@@ -202,6 +202,9 @@ public sealed record FishCaught(string ItemId, Tile Tile) : IGameEvent
 /// <summary>Giật trúng con vừa hoặc to, bắt đầu kéo.</summary>
 public sealed record FishHooked(Tile Tile, int Size) : IGameEvent;
 
+/// <summary>Cá bí mật ngó mồi rồi bỏ đi vì cần chưa đủ khỏe.</summary>
+public sealed record FishTooStrong(Tile Tile) : IGameEvent;
+
 /// <summary>Cá sổng lúc đang kéo.</summary>
 public sealed record FishEscaped(Tile Tile, int Size) : IGameEvent;
 

@@ -400,6 +400,12 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         foreach (Source<Ca> s in sources.Ca)
         {
             OneOf(RuleIds.FishSizes, s.Def.Co, s.File, $"{s.Def.Mon}.co", "cỡ cá");
+            Check(s.Def.Nang >= 0, s.File, $"{s.Def.Mon}.nang", "Không được âm.");
+            if (s.Def.Cu is { } legend)
+            {
+                Check(legend.Nhip > 0, s.File, $"{s.Def.Mon}.cu.nhip", "Phải lớn hơn 0.");
+                Exists(data.CongCu, legend.Can, s.File, $"{s.Def.Mon}.cu.can", "công cụ");
+            }
             if (s.Def.Dai is { } length) Check(length is [> 0, _] && length[0] <= length[1], s.File, $"{s.Def.Mon}.dai", "Phải là hai độ dài lớn hơn 0, số nhỏ trước.");
             Exists(data.Mon, s.Def.Mon, s.File, s.Key("mon"), "món");
             Check(data.CongTrinh.Values.Any(c => c.Kho?.Loai.Contains(data.Mon.GetValueOrDefault(s.Def.Mon)?.Loai ?? "") == true), s.File, s.Key("mon"), "Cá thì ôm tay, nên phải có kho nhận.");
