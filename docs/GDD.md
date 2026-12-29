@@ -1,6 +1,6 @@
 # Về Làng: GDD
 
-Bản 29/12/2026. Luật chơi và nội dung. Hình, màu, màn hình: xem `ART_UI_SPEC.md`. Việc làm ngay: xem `MILESTONE_1_PLAN.md`; trong Mốc 1, số của file đó được ưu tiên.
+Bản 29/12/2026, sửa theo hướng thế giới mở. Luật chơi và nội dung. Hình, màu, màn hình: xem `ART_UI_SPEC.md`. Việc làm ngay: xem `MILESTONE_1_PLAN.md`; trong Mốc 1, số của file đó được ưu tiên.
 
 Nhãn dùng chung cho cả ba file:
 
@@ -13,7 +13,9 @@ Nhãn dùng chung cho cả ba file:
 
 ## 1. Ý tưởng cốt lõi
 
-- **Định hướng (chốt 26/12/2026):** giữ nhịp chơi của Stardew Valley, nhưng thứ lớn lên là cả ngôi làng, và việc nhẹ đi nhờ người dọn về chứ không nhờ máy. Lý do và số liệu: `STARDEW_RESEARCH.md`.
+- **Định hướng mới (chủ dự án chốt 29/12/2026):** thế giới mở, người chơi là một người trong làng, sống tự do: làm ruộng, lo bữa ăn, săn bắn hái lượm, dựng nhà mình, đi khám phá. Dân làng giữ nghề cố định, người chơi thì không bị buộc vào nghề nào. Chơi một mình cùng những người chơi máy cư xử như người thật. Thiết kế và các bước làm: `MILESTONE_6_PLAN.md`. Phần cũ dưới đây trái với mục này thì theo mục này.
+- Vòng chơi chính: cần ăn, cần ấm nên phải đi; săn bắn hái lượm cho thịt, da, lá thuốc; ruộng và nhà biến những thứ đó thành cuộc sống tốt hơn; đồ nghề mới mở ra nơi mới.
+- **Định hướng nền (chốt 26/12/2026):** giữ nhịp chơi của Stardew Valley, nhưng thứ lớn lên là cả ngôi làng, và việc nhẹ đi nhờ người dọn về chứ không nhờ máy. Lý do và số liệu: `STARDEW_RESEARCH.md`.
 - Game nông trại và dựng làng, 2D pixel, chơi đơn, nhịp chậm, bối cảnh làng quê đồng bằng Bắc Bộ. "Về Làng" là tên tạm.
 - Người chơi về một ngôi làng gần như bỏ hoang, trồng trọt, chăn nuôi và tự dựng lại nhà cửa, kho bãi để dân quay về.
 - Ngôi làng là thứ người chơi chăm, nông trại là nguồn nuôi nó. Mỗi căn nhà dựng xong có một hộ dọn về, mang theo nghề mới, món hàng mới, chuyện mới.
@@ -25,15 +27,16 @@ Tính năng nào trái một trong bốn điều này thì không làm.
 | # | Trụ cột | Luật bắt buộc |
 |---|---|---|
 | 1 | Xây là để có người dùng | Công trình phải làm cuộc sống trong làng thay đổi thấy được |
-| 2 | Chill thật sự | Không thua, không mất đồ, không đếm ngược. Làm chậm chỉ khiến làng lớn chậm |
-| 3 | Nhỏ mà sống | Ít vùng, ít dân, nhưng ai cũng có nhà, có việc, có lịch riêng |
+| 2 | Tự do mà có cái để lo (đổi 29/12/2026) | Có đói, mệt, mưa rét, và chúng chỉ làm chậm lại. Không thua, không chết, không mất đồ, không đếm ngược |
+| 3 | Rộng dần mà sống (đổi 29/12/2026) | Mở từng vùng một, vùng nào mở ra cũng phải có người, có việc, có lịch riêng |
 | 4 | Kho bãi tạo nhịp, không tạo việc sổ sách | Nhìn sân kho là biết thiếu gì, không cần mở bảng số |
 
 **Cấm:**
 
-- Chiến đấu, hầm mỏ, quái vật.
-- Ngất hoặc mất đồ khi mệt, khi thức khuya. Mệt chỉ làm việc chậm lại.
-- Giết mổ vật nuôi. Quên cho ăn thì con vật chỉ ngừng cho sản phẩm.
+- Đánh nhau với người, hầm mỏ, quái vật. Săn thú rừng bằng đồ tự làm thì được (đổi 29/12/2026), không vẽ máu.
+- Thanh máu, mana.
+- Ngất, chết hoặc mất đồ khi đói, mệt, rét, thức khuya. Đói, mệt, rét chỉ làm chậm lại; hết sức thì còn việc nhẹ để làm.
+- Giết mổ vật nuôi trong làng. Quên cho ăn thì con vật chỉ ngừng cho sản phẩm.
 - Hàng hỏng mất. Đồ tươi để lâu chỉ giảm về hạng thường.
 - Băng chuyền, bộ lọc nhiều lớp, bảng thống kê bắt buộc phải xem.
 - Hạn chót cho lời nhờ của dân làng.
@@ -267,7 +270,7 @@ Hàng làm ra (đồ mộc, bánh, tương) vào `kho_chung`. Loại của từn
 | `trau` | Trâu | `chuong_trau`, tối đa 2 | Sức kéo | Cày ruộng, kéo xe hàng |
 | `ca` | Cá | `ao_ca` | Cá tươi | Nguyên liệu cho bếp làng |
 
-- Con vật vẽ trên hình chỉ gồm trâu đen, gà, vịt, heo. Cấm bò sữa, cừu và mọi loài khác. Cá không vẽ thành con riêng, chỉ có gợn nước trong ao `[đề xuất]`.
+- Vật nuôi trong làng vẽ trên hình chỉ gồm trâu đen, gà, vịt, heo; thú rừng thì xem mục 8.2. Cấm bò sữa, cừu và mọi loài khác. Cá không vẽ thành con riêng, chỉ có gợn nước trong ao `[đề xuất]`.
 - Vuốt ve, đặt tên, thả rông trong sân phải có ngay từ bản đầu.
 - Chuồng ở gần kho thì có người mang thức ăn tới.
 
@@ -298,8 +301,19 @@ Việc mới để lấp tuần hai, làm trước thân thiết và đồi tre.
 - Mỗi vùng nước, mùa, giờ, trời có loài riêng. Ngày mưa có cá riêng, để cơn mưa thành tin vui `[đề xuất]`.
 - Cua, ốc nằm ở ruộng nước và bãi sông, sáng nào cũng có chỗ mới `[đề xuất]`.
 - Cá, cua, ốc là `do_tuoi`: ôm tay, cất kho, bán, đem tặng, sau này nấu ở bếp làng.
-- Không săn thú. Chỉ câu cá và bắt cua ốc.
+- Săn thú rừng làm ở bước 4 của `MILESTONE_6_PLAN.md`: thỏ, dúi, gà rừng, chim trước; hươu, lợn rừng về sau.
 - `[mở]` Tên loài và giá của các mùa sau xuân.
+
+### 8.3 Đói, sức và bữa ăn
+
+Chủ dự án chốt mức vừa ngày 29/12/2026. Số nằm trong `sinh_ton` của `can_bang.json` và `mon_an.json`.
+
+- Bụng vơi dần theo giờ. Đói thì đi chậm, làm chậm, không ngất, không mất gì.
+- Việc nặng như chặt cây, cuốc nền, đào đất tốn sức. Hết sức thì chỉ còn làm việc nhẹ; đứng nghỉ, ăn, ngủ thì hồi lại.
+- Mưa và mùa đông làm hồi sức chậm, trừ khi đội nón hoặc đứng gần bếp lửa.
+- Nấu ở bếp lửa bằng đồ trong kho thì no lâu hơn ăn sống. Món ngon cho thêm một lợi thế trong vài giờ.
+- Màn hình chỉ có một bát cơm vơi dần và một thanh sức, không có số.
+- Không bao giờ kẹt: đang đói thì bà Tơ mời một bát mỗi ngày, không lấy tiền `[đề xuất]`.
 
 ## 9. Dân làng
 
@@ -356,7 +370,8 @@ Chưa qua cổng thì không thêm nội dung. Muốn thêm một tính năng th
 | 3 | Câu cá, cua ốc, dân làng có việc vặt và tối tụ họp, thân thiết mức đầu; sau đó demo công khai: làng cấp 1 và 2, hai mùa, trang Steam; hộ làm ruộng; bạn bè sang thăm làng nhau | Phần lớn người chơi demo đi hết nội dung và hỏi khi nào có bản đầy đủ |
 | 4 | Bản đầu: 20 công trình, 12 nhân vật, bốn mùa, năm cấp làng; không thêm tính năng mới | Chơi trọn một năm trong game mà không lỗi chặn, không kẹt vật liệu |
 | 5 | Làng có hồn: chuyện nối kỳ, chăm lúa, đổi công, bữa cơm mới; sau đó buôn bán có chuyện, rừng già, cồn cát | Người chơi thử nhớ và kể lại được một chuyện trong làng `[đề xuất]` |
-| 6 | Phát hành, sửa theo phản hồi, sau đó mới tính phần mở rộng | - |
+| 6 | Thế giới mở: bữa ăn và sức, một làng chung với người chơi máy, nhà mình, săn hái; bốn bước đầu chủ dự án đã chọn làm, bước 5 tới 8 chưa chọn | Mỗi bước một bản chơi và một câu hỏi, xem `MILESTONE_6_PLAN.md` |
+| 7 | Phát hành, sửa theo phản hồi, sau đó mới tính phần mở rộng | - |
 
 Mốc 5 chia năm đợt, đợt một, hai và năm làm trước khi có người chơi thử Mốc 4 theo lựa chọn chủ dự án giao ngày 28/12/2026, xem `MILESTONE_5_PLAN.md`. Mốc 4 chia năm đợt, xem `MILESTONE_4_PLAN.md` `[đề xuất]`. Mốc 3 chia hai đợt, xem `MILESTONE_3_PLAN.md`. Để có chỗ cho các phần mới: dời màn Tạo nhân vật sang đợt hai của Mốc 3, hoãn bản tiếng Anh và trang Steam, demo chỉ gửi bạn bè `[đề xuất]`.
 

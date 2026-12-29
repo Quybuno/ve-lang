@@ -50,6 +50,8 @@ Nhân vật và vật nuôi ở 16 px một ô `[đề xuất]`:
 
 **Vật nuôi được phép:** trâu đen, gà, vịt (ở ao, ruộng), heo.
 
+**Thú rừng được phép (thêm 29/12/2026):** thỏ, dúi, gà rừng, chim; hươu, lợn rừng ở vùng sâu. Không vẽ máu, không vẽ xác. Hổ chỉ có dấu chân và lời kể.
+
 **Cấm tuyệt đối:** nhà châu Âu, tháp đồng hồ, cối xay gió, đài phun nước, nhà mái xanh dương, xanh lá hoặc hồng, cây thông, hoa anh đào hồng, đồng oải hương, cầu đá, đường đá cuội kiểu Tây, sạp chợ bạt sọc, bò sữa, cừu.
 
 ## 3. Bố cục
