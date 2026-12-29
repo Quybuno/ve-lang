@@ -297,7 +297,7 @@ Chỗ để khám phá, thay cho hầm mỏ. Có từ Mốc 2.
 
 Việc mới để lấp tuần hai, làm trước thân thiết và đồi tre. Có từ Mốc 3.
 
-- Câu cá: đứng ở bờ nước, bấm E để thả câu, phao chìm thì bấm E lần nữa. Bấm trượt chỉ mất con cá đó, thả câu lại ngay, không mất gì khác `[đề xuất]`.
+- Câu cá (chủ dự án chốt 29/12/2026, theo cách câu của Play Together): nhìn bóng cá mà quăng, chờ cắn thì giật, cá vừa và to phải kéo và có thể sổng, câu được thì ghi vào sổ cá. Sổng chỉ mất con cá đó. Luật và số: `CAU_CA.md`.
 - Mỗi vùng nước, mùa, giờ, trời có loài riêng. Ngày mưa có cá riêng, để cơn mưa thành tin vui `[đề xuất]`.
 - Cua, ốc nằm ở ruộng nước và bãi sông, sáng nào cũng có chỗ mới `[đề xuất]`.
 - Cá, cua, ốc là `do_tuoi`: ôm tay, cất kho, bán, đem tặng, sau này nấu ở bếp làng.
