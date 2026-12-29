@@ -1497,27 +1497,6 @@ function drawBambooShoot(obj, cfg) {
   }
 }
 
-// Dán một lá tre vẽ tay từng điểm ảnh, tách lớp lá chồng bằng LA[0] (KHÔNG dùng viền đen giữa các lá).
-function stampBambooLeafArt(dst, ox, oy, rows, pal, flipX = false) {
-  const tmp = layer();
-  putArt(tmp, ox, oy, rows, pal, flipX, true);
-  // Chỉ tạo đường phân lớp mảnh LA[0] tại pixel lá cũ nằm ngay dưới/sát lá mới.
-  for (let y = 1; y < H - 1; y++) {
-    for (let x = 1; x < W - 1; x++) {
-      if (tmp.get(x, y) || !dst.get(x, y) || inFace(x, y)) continue;
-      if (tmp.get(x, y - 1) || tmp.get(x - 1, y) || tmp.get(x + 1, y) || tmp.get(x, y + 1)) {
-        dst.set(x, y, LA[0]);
-      }
-    }
-  }
-  for (let y = 2; y < H - 1; y++) {
-    for (let x = 1; x < W - 1; x++) {
-      const c = tmp.get(x, y);
-      if (c && !inFace(x, y)) dst.set(x, y, c);
-    }
-  }
-}
-
 // Vẽ một đầu nan phẳng chéo 45° cùng hướng nan đan, dày đúng 2 px (cạnh trên TK[3], cạnh dưới TK[2]).
 function drawFrayedSlat(p, x0, y0, dx, dy, len) {
   for (let i = 0; i < len; i++) {
@@ -1626,123 +1605,15 @@ function drawDoiTreA() {
   drawLatBinding(ties, 146, botPoleY(146), botPoleH(146), 5);
   stampWithShadow(p, ties, 1, 1, TRE[0], true, true);
 
-  // --- C5. Hai chùm lá tre (7 lá vẽ tay từng điểm ảnh): bụng 3..4 px, dài 12..15 px, xòe thoáng như bàn tay rủ ---
+  // --- C5. Hai chùm lá tre: mỗi chùm vài lá thẳng, thuôn nhọn, xòe từ một mấu. Lá cong rủ thì nhìn ra lá cọ. ---
   const branch = layer();
-
-  // Hai mấu nhánh ngắn gọn từ đốt ngọn cần tre: mấu 1 tại (175, 10), mấu 2 tại đầu ngọn (191, 19).
-  line(branch, 170, Math.round(topPoleY(170)) + 1, 175, 10, TRE[3], 0, true);
-  line(branch, 188, Math.round(topPoleY(188)) + 1, 191, 19, TRE[3], 0, true);
-
-  // Bảng màu rõ nửa trên sáng / nửa dưới tối ngăn bởi gân giữa ('3'); lá sau tối hơn lá trước!
-  const LEAF_FRONT = { '5': LA[5], '4': LA[4], '3': LA[3], '2': LA[2] };
-  const LEAF_BACK  = { '5': LA[4], '4': LA[3], '3': LA[2], '2': LA[1] };
-
-  // Chùm 1 (mấu trên tại 175,10): 3 lá xòe thoáng (2 lá sau + 1 lá trước), có khe hở thấy nền cỏ!
-  // Lá 1 (sau, dài 12 px, bụng 3..4 px): vươn nhẹ sang trái-trên rồi rủ, chừa thoáng dây treo phải (x=160).
-  const LEAF_1 = [
-    '....4554....',
-    '..4554444...',
-    '.443333444..',
-    '43322223344.',
-    '322....22344',
-    '2.........23'
-  ];
-  // Lá 2 (sau, dài 15 px, bụng 4 px): vồng cao sang phải-trên rồi rủ mũi.
-  const LEAF_2 = [
-    '....55544......',
-    '..554444444....',
-    '.44433333444...',
-    '3332222223344..',
-    '22........2234.',
-    '............234',
-    '..............2'
-  ];
-  // Lá 3 (trước, sáng, dài 14 px, bụng 4 px): vồng sang phải rồi rủ xuống, tách khe rõ với Lá 2!
-  const LEAF_3 = [
-    '..5554........',
-    '45544444......',
-    '343333444.....',
-    '2222223344....',
-    '......22344...',
-    '........2344..',
-    '.........234..',
-    '..........23..',
-    '...........2..'
-  ];
-
-  // Chùm 2 (mấu dưới tại đầu ngọn 191,19): 4 lá xòe như bàn tay rủ (2 lá sau + 2 lá trước), có khe hở thoáng!
-  // Lá 4 (sau, dài 15 px, bụng 4 px): vươn ngang-phải cao hơn để mở khe cỏ rộng rõ với Lá 5, không hở lỗ kim!
-  const LEAF_4 = [
-    '....55544......',
-    '..554444444....',
-    '.44433333444...',
-    '3332222223344..',
-    '222.......2234.',
-    '............234',
-    '.............23',
-    '..............2'
-  ];
-  // Lá 5 (trước, sáng chủ đạo, dài 15 px, bụng 4 px): rủ chéo phải-dưới, tách khe rộng với Lá 4!
-  const LEAF_5 = [
-    '.54.........',
-    '4544........',
-    '34444.......',
-    '234444......',
-    '2233444.....',
-    '.223344.....',
-    '..223344....',
-    '...22344....',
-    '....22344...',
-    '.....2234...',
-    '......234...',
-    '.......234..',
-    '........23..',
-    '.........23.',
-    '..........2.'
-  ];
-  // Lá 6 (sau, tối hơn, dài 14 px, bụng 3..4 px): rủ giữa chùm, lộ khe hở nền ở hai bên mũi lá!
-  const LEAF_6 = [
-    '.45.....',
-    '3454....',
-    '23444...',
-    '23344...',
-    '22344...',
-    '.23344..',
-    '.22344..',
-    '..2334..',
-    '..2234..',
-    '...234..',
-    '...234..',
-    '....234.',
-    '....23..',
-    '.....2..'
-  ];
-  // Lá 7 (trước, sáng, dài 13 px, bụng 4 px): rủ trong cùng (x >= 184, ngoài mặt chữ), tách khe thoáng với Lá 6!
-  const LEAF_7 = [
-    '....54',
-    '...543',
-    '..5432',
-    '.54322',
-    '.54322',
-    '54322.',
-    '54322.',
-    '4432..',
-    '4322..',
-    '432...',
-    '322...',
-    '32....',
-    '2.....'
-  ];
-
-  // Vẽ lá sau trước (tối hơn), sau đó vẽ lá trước đè lên và CHỈ tách bằng LA[0] (tuyệt đối không viền đen giữa lá!).
-  stampBambooLeafArt(branch, 165, 4,  LEAF_1, LEAF_BACK);
-  stampBambooLeafArt(branch, 175, 3,  LEAF_2, LEAF_BACK);
-  stampBambooLeafArt(branch, 191, 15, LEAF_4, LEAF_BACK);
-  stampBambooLeafArt(branch, 189, 20, LEAF_6, LEAF_BACK);
-
-  stampBambooLeafArt(branch, 176, 9,  LEAF_3, LEAF_FRONT);
-  stampBambooLeafArt(branch, 191, 20, LEAF_5, LEAF_FRONT);
-  stampBambooLeafArt(branch, 184, 21, LEAF_7, LEAF_FRONT);
+  line(branch, 170, Math.round(topPoleY(170)) + 1, 175, 9, TRE[3], 0, true);
+  line(branch, 188, Math.round(topPoleY(188)) + 1, 192, 20, TRE[3], 0, true);
+  // [gốc x, gốc y, dài, góc (độ, 0 là sang phải, dương là xuống), lớp]. Lá sau vẽ trước.
+  for (const [x, y, len, degrees, tone] of [
+    [175, 9, 14, -166, 'back'], [175, 9, 18, -8, 'back'], [175, 9, 15, -36, 'front'],
+    [191, 20, 15, -34, 'back'], [192, 21, 19, 72, 'back'], [192, 21, 15, 4, 'mid'], [192, 21, 19, 40, 'front'], [190, 21, 17, 106, 'front'],
+  ]) drawBambooLeaf(branch, x, y, len, degrees * Math.PI / 180, 2.3, { droop: 0.05, tone, sepColor: LA[0] });
 
   // Ghép chùm lá lên nền (chỉ có bóng đổ nhẹ và viền tách ở chỗ chồng lên thân tre/phên, không làm đen trong lá).
   stampWithShadow(p, branch, 1, 2, TRE[0], true, true);

@@ -30,6 +30,10 @@ public class ArtTests
     public void Every_mood_has_a_picture() =>
         Assert.All(Data.CanBang.TamTrang!, mood => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", $"tam_trang.{mood.Id}.png")), mood.Id));
 
+    [Fact]
+    public void Every_region_has_a_sign() =>
+        Assert.All(Data.BanDo.Values, map => Assert.True(File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", $"bien_ten.{map.VungId}.png")), map.VungId));
+
     /// <summary>Mọi dáng vẻ người chơi chọn được. Màu tóc, màu áo thì game tự đổi.</summary>
     private static readonly HashSet<string> Looks =
         [.. from hair in Data.DangNguoi.KieuToc from face in Data.DangNguoi.GuongMat from hat in (string[])["", ".non"] select $"nguoi_choi.{hair}.{face}{hat}"];
