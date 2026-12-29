@@ -191,9 +191,9 @@ Nhà tranh có sẵn buồng ngủ ở giữa. Mỗi lần dựng một gian, qu
 
 | Lớp | Tệp |
 |---|---|
-| data | `nha_minh.json` (bậc, gian, giá, đêm, phần sức); khóa `nha_minh`, `ngu_nho`, `trong_nha`, `gian` của công trình; khóa `gian` của ô đất; khóa `trong_nha` của bản đồ |
+| data | `nha_minh` trong `can_bang.json` (bậc, gian, giá, đêm, phần sức, đồ trong nhà); bản đồ `ban_do/nha_minh.json`; khóa `ngu_nho`, `trong_nha`, `gian`, `giuong`, `nau_no` của công trình; khóa `gian` của ô đất; khóa `trong_nha`, `cua_ra` của bản đồ |
 | core | `HomeSystem`: bậc, gian đang dựng, chỗ ngủ, vào ra; lệnh `ExtendHome(id)`; mọi chỗ đang tìm "công trình đầu tiên có `cho_ngu`" chuyển về hỏi một hàm duy nhất |
-| persistence | Bản lưu 18, thêm `nha_minh`. Bản lưu 17 không mở tiếp được, được cất riêng |
+| persistence | Bản lưu 18, thêm `nha` (gian đã có và đang dựng), tệp `user://luu/nha.json`. Bản lưu 17 không mở tiếp được, được cất riêng |
 | presentation | Bảng Nhà mình, cảnh trong nhà; hình vẽ bằng mã trong `tools/hinh/nha_minh.js`, ghép từ từng gian nên mọi tổ hợp đều có hình |
 
 ### 4.6 Xong khi
