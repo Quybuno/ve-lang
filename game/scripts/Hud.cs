@@ -310,11 +310,13 @@ public partial class Hud : CanvasLayer
         int year = _data.ThoiTiet.YearOf(_sim.State.Ngay);
         _day.Text = year > 1 ? _display.Text("hud.nam", ("nam", year), ("ngay", date)) : date;
 
-        _newsLeft -= delta;
-        if (_newsLeft <= 0 && _waitingNews.TryDequeue(out string? news)) (_news.Text, _newsLeft) = (news, NewsSeconds);
-        _newsPanel.Visible = _newsLeft > 0;
+        // Biển tên vùng treo cùng chỗ, nên tin chờ biển kéo lên rồi mới hiện, không mất giây nào.
+        bool signing = Sign is { Showing: true };
+        if (!signing) _newsLeft -= delta;
+        if (!signing && _newsLeft <= 0 && _waitingNews.TryDequeue(out string? news)) (_news.Text, _newsLeft) = (news, NewsSeconds);
+        _newsPanel.Visible = !signing && _newsLeft > 0;
         // Cùng hàng với giờ và ngày để không che cây cối. Tin mới cần chỗ thì nhường.
-        _goalPanel.Visible = _goal.Text != "" && !_build.Visible && !_newsPanel.Visible && Sign is not { Showing: true };
+        _goalPanel.Visible = _goal.Text != "" && !_build.Visible && !_newsPanel.Visible && !signing;
 
         // Nhắc phím nằm sát đáy màn hình, hoặc ngay trên thanh công trình khi đang dựng nhà.
         bool building = _build.Visible;

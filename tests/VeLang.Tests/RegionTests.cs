@@ -81,6 +81,15 @@ public class RegionTests
     }
 
     [Fact]
+    public void Exits_name_the_region_on_the_other_side()
+    {
+        Simulation sim = RichVillage();
+        Assert.Contains(sim.Exits, exit => exit.RegionId == "bai_song");
+        CrossTo(sim, VillageArrival, new MoveInput(0, 1));
+        Assert.All(sim.Exits, exit => Assert.Equal("lang_cu", exit.RegionId));
+    }
+
+    [Fact]
     public void Exits_and_arrivals_stay_open()
     {
         Simulation sim = RichVillage();
