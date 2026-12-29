@@ -21,6 +21,7 @@
   {"id": "kho_chung", "chuong": 2, "dich": {"loai": "dung_xong", "ten": "kho_chung"}},
   {"id": "quan_nuoc", "chuong": 2, "dich": {"loai": "dung_xong", "ten": "quan_nuoc"}, "nguoi": "ba_to", "diem": 2},
   {"id": "cong_lang", "chuong": 2, "dich": {"loai": "dung_xong", "ten": "cong_lang"}},
+  {"id": "che_tre", "chuong": 2, "dich": {"loai": "dung_xong", "ten": "ban_che_tre"}},
   {"id": "giup_ba_lan", "chuong": 2, "dich": {"loai": "giup_nho", "so": 3}, "thuong": {"phan_bon": 12}},
   {"id": "cau_hai_muoi", "chuong": 2, "dich": {"loai": "cau_ca", "so": 20}},
   {"id": "ban_dau", "chuong": 2, "dich": {"loai": "than_thiet", "muc": 2}},

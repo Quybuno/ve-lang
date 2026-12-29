@@ -1252,5 +1252,13 @@
   "dang.hai_nam": "hái nấm",
   "dang.hai_la": "hái lá thuốc",
   "goi.ban_che_tre": "Có bàn chẻ tre thì làm được bẫy, được cung",
-  "goi.ban_moc": "Da thú ở bàn mộc làm được nhiều thứ"
+  "goi.ban_moc": "Da thú ở bàn mộc làm được nhiều thứ",
+  "hoi.lam_do": "Làm gì đây?",
+  "lam_do.da_co": "Đã có",
+  "tin.lam_xong": "Làm xong {ten}",
+  "mo_ta.bay_tre": "Đặt lên vệt chân",
+  "mo_ta.cung": "Shift đi khẽ, E giương",
+  "mo_ta.gui": "Ôm được gấp đôi",
+  "mo_ta.ao_da": "Che mưa rét",
+  "nhiem_vu.che_tre": "Dựng bàn chẻ tre để đi săn"
 }

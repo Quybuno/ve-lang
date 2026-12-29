@@ -151,6 +151,9 @@ public class ArtTests
         // Hình riêng của một mùa, rồi dáng thứ mấy của một thứ mọc hoang: cùng luật với hình gốc.
         if (Data.ThoiTiet.CacMua.FirstOrDefault(s => name.EndsWith($".{s}")) is { } season) name = name[..^(season.Length + 1)];
         if (name.Split('.') is [var wild, [>= '2' and <= '9']] && Data.TaiNguyen.ContainsKey(wild)) name = wild;
+        if (name.StartsWith("thu.")) return !Data.ThuRung.ContainsKey(name["thu.".Length..]) ? "không có loài thú nào tên này" : (width, height) == (3 * TilePx, TilePx) ? null : "ba hình 16 × 16: cúi ăn, ngẩng đầu, chạy";
+        if (name.StartsWith("vet.")) return !Data.ThuRung.ContainsKey(name["vet.".Length..]) ? "không có loài thú nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
+        if (name == "bay") return (width, height) == (2 * TilePx, TilePx) ? null : "hai hình 16 × 16: đang giương và đã sập";
         if (name.StartsWith("canh."))
             return !Display.CanhVat.Any(c => $"canh.{c.Id}" == name) ? "không có cảnh vật nào tên này" : IsStrip() || width % 2 == 0 && width <= 32 && height <= 32 ? null : "cảnh vật nằm sát đất 16 × 16, hoặc đứng không quá 32 × 32";
         bool IsStrip() => height == TilePx && width % TilePx == 0 && width <= 4 * TilePx;

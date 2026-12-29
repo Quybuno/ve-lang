@@ -31,6 +31,7 @@ public partial class Main : Node2D
     private DisplayData _display = null!;
     private SaveSlot _save = null!;
     private WorldView _world = null!;
+    private WildView _traces = null!, _wild = null!;
     private PlayerView _player = null!;
     private StandingView _standing = null!;
     private WorkMotion _motion = null!;
@@ -108,6 +109,13 @@ public partial class Main : Node2D
         _motion = new WorkMotion(data, sounds, _sim);
         _fishing = new FishingMotion(data, _sim);
         _standing.Setup(data, _display, _pictures, _sim, _player, _motion, _fishing);
+        // Dấu chân và bẫy nằm trên nền, dưới mọi thứ đứng; thú và cung vẽ trên cùng.
+        _traces = new WildView(data, _display, _pictures, _sim, ground: true);
+        AddChild(_traces);
+        MoveChild(_traces, _world.GetIndex() + 1);
+        _wild = new WildView(data, _display, _pictures, _sim, ground: false);
+        AddChild(_wild);
+        MoveChild(_wild, _player.GetIndex() + 1);
         GetNode<SpeechView>("Sky/Speech").Setup(data, _display, _sim, _standing);
         _choice = GetNode<ChoicePanel>("Hud/Choice");
         _choice.Setup(icons);
@@ -321,8 +329,8 @@ public partial class Main : Node2D
             return;
         }
         // Giữ E thì làm tiếp việc kế, trừ việc phải hỏi trước, vuốt ve, và câu cá vì phải bấm đúng lúc. Bấm một cái ngắn hơn mọi việc nên vẫn chỉ làm một việc.
-        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { } hint && !RuleIds.AskingActions.Contains(hint.ActionId) && !RuleIds.FishingActions.Contains(hint.ActionId) && hint.ActionId != RuleIds.VuotVe) Work();
-        Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down)));
+        if (Input.IsPhysicalKeyPressed(Key.E) && _sim.PeekInteract() is { } hint && !RuleIds.AskingActions.Contains(hint.ActionId) && !RuleIds.FishingActions.Contains(hint.ActionId) && hint.ActionId is not (RuleIds.VuotVe or RuleIds.GiuongCung or RuleIds.BanTen or RuleIds.DatBay)) Work();
+        Step(new MoveInput(Axis(Key.A, Key.Left, Key.D, Key.Right), Axis(Key.W, Key.Up, Key.S, Key.Down), Khe: Input.IsPhysicalKeyPressed(Key.Shift)));
     }
 
     private void Step(MoveInput move)
@@ -330,6 +338,7 @@ public partial class Main : Node2D
         _sim!.Step(move);
         _player.OnStepped();
         _standing.OnStepped();
+        _wild.OnStepped();
         _motion.OnStepped();
         _fishing.OnStepped();
         _sound.OnStepped();
@@ -356,6 +365,7 @@ public partial class Main : Node2D
             case Key.E when _sim.Map.IsIndoors && _sim.PeekInteract() == null && _sim.LookingAt() is { } sight && (sight == RuleIds.GianChua || _data.ODat.ContainsKey(sight)): ChooseHome(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.MuaBan: Trade(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.NauAn: ChooseDish(); break;
+            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.LamDo: ChooseGear(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.XemLoiNho: ReadRequests(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.VeLang: GoHome(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.GuiQua: LeaveGift(_sim.Visiting!); break;
@@ -432,6 +442,19 @@ public partial class Main : Node2D
             note: () => _display.Chu["hoi.nau_an_cach"]);
     }
 
+    /// <summary>Bàn làm đồ: mỗi dòng một món, chọn là làm xong liền.</summary>
+    private void ChooseGear()
+    {
+        _sound.Play(SoundData.MoBang);
+        _choice.Open(_display.Chu["hoi.lam_do"], _display.Chu["nut.thoi"], () => [.. _sim!.Crafts().Select(c =>
+        {
+            bool isTool = c.Made.CongCu != null;
+            string name = _display.Chu[isTool ? $"cong_cu.{c.Made.CongCu}" : $"mon.{c.Made.Mon}"];
+            string detail = c.IsOwned ? _display.Chu["lam_do.da_co"] : $"{_display.Goods(c.Made.Vao)}. {_display.Chu[$"mo_ta.{c.Made.Id}"]}";
+            return new Choice(name, detail, () => _hud.ShowResult(Execute(new Craft(c.Made.Id))), isTool ? null : $"mon.{c.Made.Mon}", c.IsReady && !c.IsOwned);
+        })], stays: true);
+    }
+
     /// <summary>Bảng ở quán: mỗi dòng một lời nhờ, chọn thì đọc cả mảnh giấy. Muốn giúp thì tìm gặp người đó.</summary>
     private void ReadRequests()
     {
@@ -497,6 +520,9 @@ public partial class Main : Node2D
         if (events.Count == 0) return;
         bool morning = events.Any(e => e is DayStarted);
         if (morning) _hud.ForgetNews();
+        foreach (ArrowShot shot in events.OfType<ArrowShot>()) _wild.Shoot(shot.Tile, shot.Hit);
+        foreach (GearMade made in events.OfType<GearMade>())
+            _hud.ShowNews(_display.Text("tin.lam_xong", ("ten", _display.Chu[_data.DoNghe[made.Id] is { CongCu: { } tool } ? $"cong_cu.{tool}" : $"mon.{_data.DoNghe[made.Id].Mon}"])));
         // Tin vui lớn nhất hiện trước, cùng lúc với nhạc mừng của nó.
         foreach (VillageLevelUp up in events.OfType<VillageLevelUp>()) _hud.ShowLevelUp(up.Level);
         foreach (VillagerArrived arrived in events.OfType<VillagerArrived>()) _hud.ShowArrival(arrived.VillagerId);
