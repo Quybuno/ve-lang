@@ -59,7 +59,7 @@ Chi tiết đợt hai ở mục 7, viết ngày 26/12/2026 sau khi chủ dự á
 - Chú Kha tặng cần câu, cô Mây tặng giỏ. Người chơi không nói chuyện thì quà vẫn chờ đó.
 - Khi nạp dữ liệu phải báo lỗi nếu `can_cong_cu` không tồn tại, hoặc công cụ không có sẵn mà cũng không ai tặng.
 
-**Câu cá.**
+**Câu cá.** Luật này đã thay bằng `CAU_CA.md` từ ngày 29/12/2026, giữ lại đây để biết bản đầu.
 
 1. Đứng ở ô đi được, trước mặt là ô nền có `"cau"`, tay trống hoặc đang cầm đúng một loại cá chưa đầy, bấm E để thả câu. Lõi giữ trạng thái `cau_ca`; đi khỏi chỗ thì thu câu.
 2. Chờ 3 tới 8 giây thật thì phao chìm trong 1 giây. Bấm E lúc đó là được cá. Khác loại với món đang cầm thì cá rơi thành đống dưới chân.
