@@ -215,48 +215,64 @@ const BETEL_SMALL = [
 // ---- Một cặp ngói âm dương chuẩn Bắc Bộ: máng âm trũng + ống ngói dương tròn vòm + mũi ngói tròn ở mép dưới ----
 // Bề rộng một nhịp = 12 px (5 px máng âm + 7 px ống ngói dương nổi cong).
 function drawYinYangUnit(p, x0, yTop, h, ramp, opts = {}) {
-  const { chipped = false, tilt = 0, panOnly = false } = opts;
+  const {
+    chipped = false,
+    tilt = 0,
+    panOnly = false,
+    capOnly = false,
+    maxIdx = 5,
+    shadeShift = 0,
+    capDrop = 0
+  } = opts;
+  const pick = idx => ramp[clamp(idx + shadeShift, 0, maxIdx)];
+
   // 1. Máng âm (ngói âm lõm ở bên trái: col 0..4), hơi lùi sâu hơn ống dương 1 px ở chân mái!
-  const panH = h - 1;
-  for (let r = 0; r < panH; r++) {
-    const y = yTop + r;
-    const dx = Math.round((r / panH) * tilt);
-    for (let c = 0; c < 5; c++) {
-      const x = x0 + c + dx;
-      if (chipped && r >= Math.floor(panH * 0.45) && c >= 2) continue;
-      // Máng lõm: mép trái chịu bóng ống trước (0-1), đáy máng sẫm (1-2), mép phải bắt sáng nhẹ (2-3).
-      let idx;
-      if (r === panH - 1) idx = 0; // gờ dưới máng âm
-      else if (c === 0) idx = 0;
-      else if (c === 1) idx = r < 2 ? 2 : 1;
-      else if (c === 2) idx = r < 2 ? 3 : 2;
-      else if (c === 3) idx = r < 3 ? 3 : 2;
-      else idx = 1; // sát chân ống dương bên phải (bóng hắt nhẹ)
-      p.set(x, y, ramp[clamp(idx, 0, 5)]);
+  if (!capOnly) {
+    const panH = h - 1;
+    for (let r = 0; r < panH; r++) {
+      const y = yTop + r;
+      const dx = Math.round((r / panH) * tilt);
+      for (let c = 0; c < 5; c++) {
+        const x = x0 + c + dx;
+        if (chipped && r >= panH - 3 && c >= 3) continue;
+        // Máng lõm: mép trái chịu bóng ống trước (0-1), đáy máng sẫm (1-2), mép phải bắt sáng nhẹ (2-3).
+        let idx;
+        if (r === panH - 1) idx = 0; // gờ dưới máng âm
+        else if (c === 0) idx = 0;
+        else if (c === 1) idx = r < 2 ? 2 : 1;
+        else if (c === 2) idx = r < 2 ? 3 : 2;
+        else if (c === 3) idx = r < 3 ? 3 : 2;
+        else idx = 1; // sát chân ống dương bên phải (bóng hắt nhẹ)
+        p.set(x, y, pick(idx));
+      }
     }
   }
   if (panOnly) return;
 
   // 2. Ống ngói dương (lồi bán trụ, col 5..11 = 7 px), nhô cong xuống sâu hơn máng âm 2 px thành mũi ngói tròn!
-  const capH = h + 1;
+  const capH = h + 1 + capDrop;
   for (let r = 0; r < capH; r++) {
     const y = yTop + r;
     const dx = Math.round((r / capH) * tilt);
     for (let c = 0; c < 7; c++) {
       const x = x0 + 5 + c + dx;
-      // Viên sứt: mẻ mất nửa dưới-phải ống ngói dương theo đường gãy chéo sắc!
-      if (chipped && r >= 4 && c >= 2 && (r - 4) + (c - 2) >= 2) continue;
+      // Viên sứt: giữ nguyên 60% thân trên ống ngói dương, mẻ vát sắc mất góc dưới-phải & nửa miệng ngói!
+      const chipLine = (r - 5) * 1.1 + (c - 1) * 0.95;
+      if (chipped && r >= 5 && chipLine >= 3.6) continue;
       // Mũi ngói tròn (hình bán nguyệt ở 3 hàng dưới cùng).
       if (r === capH - 1 && (c === 0 || c === 6)) continue;
-      if (r === capH - 1 && (c === 1 || c === 5)) { p.set(x, y, ramp[0]); continue; }
+      if (r === capH - 1 && (c === 1 || c === 5)) { p.set(x, y, pick(0)); continue; }
 
       let idx;
-      if (r >= capH - 3) {
+      if (chipped && r >= 5 && chipLine >= 2.2) {
+        // Mép đất nung mới gãy lộ cạnh sáng sắc nét dọc vết mẻ!
+        idx = c <= 3 ? 5 : 4;
+      } else if (r >= capH - 3) {
         // Mặt miệng ống ngói tròn (mặt trước của viên ngói âm dương).
         const rimRow = r - (capH - 3); // 0 đỉnh vòm, 1 tâm miệng, 2 đáy vòm
         if (rimRow === 0) idx = c === 0 ? 1 : c <= 2 ? 5 : c <= 4 ? 4 : c === 5 ? 2 : 0;
         else if (rimRow === 1) idx = c === 0 ? 0 : c === 1 ? 4 : c === 2 ? 2 : c <= 4 ? 1 : 0;
-        else idx = c >= 2 && c <= 4 ? 0 : 0;
+        else idx = 0;
       } else {
         // Thân ống trụ tròn bắt nắng trên-trái: col 1-2 sáng bậc 5-4, col 3-4 bậc 3, col 5-6 sẫm bậc 1-0!
         if (c === 0) idx = r < 2 ? 2 : 1;
@@ -267,15 +283,8 @@ function drawYinYangUnit(p, x0, yTop, h, ramp, opts = {}) {
         else if (c === 5) idx = 1;
         else idx = 0;
       }
-      p.set(x, y, ramp[clamp(idx, 0, 5)]);
+      p.set(x, y, pick(idx));
     }
-  }
-  // Cạnh đất nung gãy sáng ở chỗ viên ngói sứt!
-  if (chipped) {
-    p.set(x0 + 6, yTop + 5, ramp[5]);
-    p.set(x0 + 6, yTop + 6, ramp[4]);
-    p.set(x0 + 5, yTop + 7, ramp[5]);
-    p.set(x0 + 5, yTop + 8, ramp[4]);
   }
 }
 
@@ -283,24 +292,106 @@ function drawYinYangUnit(p, x0, yTop, h, ramp, opts = {}) {
 // 1. LÀNG CŨ (lang_cu)
 // ============================================================================
 
+// Đường võng nhẹ của bờ nóc & hàng ngói cổng làng cũ: võng sâu nhất 3 px về phía viên ngói sứt (x ≈ 126),
+// được dây song mây phải (x = 158) níu lên nhẹ 1 px rồi xệ xuống ở đầu sập bên phải.
+function langCuSag(x) {
+  if (x <= 22) return 0;
+  if (x <= 126) {
+    const t = (x - 22) / (126 - 22);
+    return 3.0 * (t * t * (3 - 2 * t));
+  }
+  if (x <= 158) {
+    const t = (x - 126) / (158 - 126);
+    return 3.0 - 1.0 * (t * t * (3 - 2 * t));
+  }
+  return 2.0 + Math.min(2.0, (x - 158) * 0.22);
+}
+
+// Dây song mây vặn chạm hàng 0, ngồi lên bờ nóc có vòng buộc nhiều lượt và bóng đổ xuống bờ nóc + ngói.
+function drawLangCuRattanHanger(p, hx, ridgeY, tilt = 1) {
+  const rope = layer();
+
+  // 1. Đoạn dây song mây vặn 2 tao dày (rộng 5 px: hx-2..hx+2) từ hàng 0 xuống tới mặt trên bờ nóc.
+  const shaftBot = ridgeY - 1;
+  for (let y = 0; y <= shaftBot; y++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const x = hx + dx;
+      const phase = (((y + dx * tilt) % 4) + 4) % 4;
+      let idx;
+      if (phase === 0) idx = dx <= -1 ? 1 : 0; // khe vặn sâu giữa hai tao mây
+      else if (phase === 1) idx = dx === -2 ? 4 : dx === -1 ? 5 : dx === 0 ? 4 : dx === 1 ? 2 : 1;
+      else if (phase === 2) idx = dx === -2 ? 3 : dx === -1 ? 4 : dx === 0 ? 3 : dx === 1 ? 2 : 0;
+      else idx = dx <= 0 ? 2 : 1;
+      rope.set(x, y, TK[clamp(idx, 0, 5)]);
+    }
+  }
+
+  // 2. Vòng buộc song mây dày ngồi vắt qua bờ nóc (rộng 9 px ôm bờ nóc, thắt gọn xuống khe máng âm).
+  // Gồm 3 vòng dây mây quấn chặt quanh bờ nóc với rãnh thắt rõ khối và nút buộc gài gọn bên hông.
+  for (let dy = -1; dy <= 7; dy++) {
+    const y = ridgeY + dy;
+    const hw = dy <= 3 ? 4 : dy <= 5 ? 3 : 2;
+    for (let dx = -hw; dx <= hw; dx++) {
+      const x = hx + dx;
+      if (dy === -1 && Math.abs(dx) === 4) continue;
+      if (dy === 7 && Math.abs(dx) === 2) continue;
+
+      let idx;
+      if (dy === 1 || dy === 4) {
+        idx = dx <= -1 ? 1 : 0; // rãnh giữa các lượt dây quấn
+      } else if (dy === 7) {
+        idx = dx <= 0 ? 1 : 0;
+      } else {
+        const topBand = dy === -1 || dy === 0 || dy === 2;
+        if (dx === -hw) idx = topBand ? 2 : 1;
+        else if (dx <= -1) idx = topBand ? 5 : 4;
+        else if (dx === 0) idx = topBand ? 4 : 3;
+        else if (dx === 1) idx = topBand ? 3 : 2;
+        else if (dx === 2) idx = topBand ? 2 : 1;
+        else idx = 0;
+      }
+      rope.set(x, y, TK[clamp(idx, 0, 5)]);
+    }
+  }
+
+  // Nút thắt tròn gọn ghẽ ép sát bên hông vòng buộc (không chĩa gai lơ lửng).
+  const knotSide = hx < 104 ? -1 : 1;
+  const kx = hx + knotSide * 4;
+  rope.set(kx, ridgeY + 4, TK[knotSide < 0 ? 4 : 2]);
+  rope.set(kx, ridgeY + 5, TK[knotSide < 0 ? 2 : 0]);
+  rope.set(kx + knotSide, ridgeY + 4, TK[knotSide < 0 ? 3 : 1]);
+  rope.set(kx + knotSide, ridgeY + 5, TK[0]);
+
+  // 3. Bóng đổ từ dây song mây và vòng buộc hắt rõ xuống bờ nóc (VUA) và hàng ngói (NGOI) phía dưới-phải!
+  const vuaSet = new Set(VUA);
+  const ngoiSet = new Set(NGOI);
+  const stoneSet = new Set(STONE);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (!rope.get(x, y)) continue;
+      for (const [sdx, sdy] of [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [1, 3]]) {
+        const sx = x + sdx, sy = y + sdy;
+        if (sx < 0 || sx >= W || sy < 0 || sy >= H || inFace(sx, sy)) continue;
+        if (rope.get(sx, sy)) continue;
+        const under = p.get(sx, sy);
+        if (!under) continue;
+        const deep = sdx <= 2 && sdy <= 2;
+        if (vuaSet.has(under)) p.set(sx, sy, deep ? VUA[0] : VUA[1]);
+        else if (ngoiSet.has(under)) p.set(sx, sy, deep ? NGOI[0] : NGOI[1]);
+        else if (stoneSet.has(under)) p.set(sx, sy, STONE[0]);
+        else if (under !== O) p.set(sx, sy, GT[0]);
+      }
+    }
+  }
+
+  // 4. Dán lớp dây song mây lên trên bờ nóc với viền tách lớp 1 px ở phần chồng lên nền.
+  stampWithShadow(p, rope, 0, 0, null, true, true);
+}
+
 function drawLangCuA() {
   const p = layer();
 
-  // --- A1. Hai thanh ngõng gỗ treo cổng cân quanh cột 104 (x = 50 và x = 158), chạm hàng 0 ---
-  for (const hx of [50, 158]) {
-    for (let y = 0; y <= 11; y++) {
-      p.set(hx - 2, y, O);
-      p.set(hx - 1, y, GT[4]);
-      p.set(hx, y, GT[3]);
-      p.set(hx + 1, y, GT[1]);
-      p.set(hx + 2, y, O);
-    }
-    p.rect(hx - 3, 4, 7, 1, GT[5]);
-    p.rect(hx - 3, 5, 7, 1, GT[2]);
-    p.set(hx - 3, 6, GT[0]); p.set(hx + 3, 6, GT[0]);
-  }
-
-  // --- A2. Thân ván cửa cũ gãy bậc thang bên phải (dáng sập không cân xứng) ---
+  // --- A1. Thân ván cửa cũ gãy bậc thang bên phải (dáng sập không cân xứng) ---
   const plankRightEdge = y => {
     if (y < 28) return 182;
     if (y < 36) return 188 - ((y - 28) >> 2);
@@ -311,7 +402,7 @@ function drawLangCuA() {
     return 174 - Math.floor((y - 54) * 1.6);
   };
 
-  // Vẽ ván gỗ: vân gỗ ngang tự nhiên, không lặp chu kỳ máy móc.
+  // Vân gỗ ngang mảnh, tự nhiên cho mặt chữ (không lặp chu kỳ máy móc).
   const grainSegments = [
     [31, 34, 48], [31, 72, 90], [31, 122, 138], [31, 156, 170],
     [33, 52, 63], [33, 102, 114], [33, 142, 150],
@@ -322,9 +413,9 @@ function drawLangCuA() {
   ];
   const isGrain = (x, y) => grainSegments.some(([gy, a, b]) => y === gy && x >= a && x <= b);
 
-  for (let y = 23; y <= 62; y++) {
+  for (let y = 21; y <= 62; y++) {
     const rx = plankRightEdge(y);
-    const lx = y >= 55 ? 20 : 22;
+    const lx = 26;
     for (let x = lx; x <= rx; x++) {
       if (inFace(x, y)) {
         // Mặt chữ yên tĩnh: đúng 3 bậc kề nhau của GO (0, 1, 2).
@@ -335,17 +426,17 @@ function drawLangCuA() {
         p.set(x, y, c);
       } else {
         let idx = 2;
-        if (y <= 26) {
-          // Bóng đổ lượn sóng theo từng mũi ngói âm dương phía trên!
-          const tilePhase = ((x - 16) % 12 + 12) % 12;
-          const deep = tilePhase >= 5 && tilePhase <= 10;
-          idx = (y <= 25 || (y === 26 && deep)) ? 0 : 1;
-        } else if (y === 27) {
-          idx = 1;
+        if (y <= 27) {
+          // Bóng đổ dưới hàng ngói võng theo từng mũi ngói âm dương phía trên.
+          const sagPx = Math.round(langCuSag(x));
+          const tilePhase = ((x - 12) % 12 + 12) % 12;
+          const deep = tilePhase >= 5 && tilePhase <= 11;
+          const shadowBottom = 23 + sagPx + (deep ? 1 : 0);
+          idx = y <= shadowBottom ? 0 : 1;
         } else if (y === 54) {
-          idx = x < 160 ? 4 : 3;
+          idx = x < 116 ? 4 : 3;
         } else if (y === 55) {
-          idx = x < 150 ? 5 : 4;
+          idx = x < 102 ? 5 : x < 148 ? 4 : 3;
         } else if (y >= 56 && y <= 59) {
           idx = y === 56 ? 3 : 2;
           if (y === 57 && ((x >= 44 && x <= 68) || (x >= 108 && x <= 134))) idx = 3;
@@ -365,139 +456,214 @@ function drawLangCuA() {
     }
   }
 
-  // --- A3. Đố dọc mộng gỗ bên trái + đầu mộng nhô ra + chốt gỗ vuông + rãnh nứt đố dưới ---
-  for (let y = 21; y <= 64; y++) {
-    for (let x = 16; x <= 26; x++) {
-      let idx = x === 16 ? 4 : x === 17 ? 5 : x <= 21 ? 3 : x <= 24 ? 2 : x === 25 ? 1 : 0;
-      if (y <= 25) idx = Math.max(0, idx - 2);
-      if (y >= 62) idx = Math.max(0, idx - 2);
-      p.set(x, y, GO[clamp(idx, 0, 5)]);
-    }
-  }
-  // Hai đầu mộng gỗ thò ra trái (rõ khối 3D, không bị lá che mất đầu trên!).
-  for (const ty of [27, 56]) {
-    for (let y = ty; y <= ty + 5; y++) {
-      for (let x = 9; x <= 15; x++) {
-        let idx = y === ty ? 5 : y === ty + 1 ? 4 : y <= ty + 3 ? 3 : y === ty + 4 ? 1 : 0;
-        if (x === 9) idx = Math.max(0, idx - 1);
-        p.set(x, y, GO[clamp(idx, 0, 5)]);
-      }
-    }
-    p.rect(19, ty + 1, 3, 3, GT[0]);
-    p.set(19, ty + 1, GO[5]); p.set(20, ty + 1, GO[4]);
-    p.set(19, ty + 2, GO[3]); p.set(20, ty + 2, GO[2]);
-  }
-  // Lỗ mộng vuông vỡ lộ ở góc dưới phải (x = 153..159, y = 55..60).
+  // Lỗ mộng vuông vỡ lộ ở góc dưới phải (x = 153..159, y = 55..60) & vết nứt cổ giữa đố dưới.
   p.rect(154, 56, 4, 4, GT[0]);
   p.set(154, 56, GO[1]);
   p.set(153, 56, GO[5]); p.set(153, 57, GO[4]); p.set(153, 58, GO[3]);
-  // Vết nứt cổ ở giữa đố dưới.
   line(p, 92, 54, 90, 62, GT[0]);
   line(p, 93, 54, 91, 61, GO[5]);
 
-  // --- A4. Xà mái và các thanh rui gãy lộ ra bên phải (chỗ mái cổng đã sập mất 2 viên ngói!) ---
-  for (let x = 16; x <= 186; x++) {
-    for (let dy = 0; dy < 5; dy++) {
-      p.set(x, 18 + dy, GT[4 - dy]);
+  // --- A2. MỘT thanh đố đứng rõ khối bên trái (x = 16..25) + đầu mộng gỗ + chốt mộng sạch, không lẫn rác gỗ ---
+  for (let y = 21; y <= 63; y++) {
+    for (let x = 16; x <= 25; x++) {
+      let idx = x === 16 ? 4 : x === 17 ? 5 : x <= 21 ? 3 : x <= 23 ? 2 : x === 24 ? 1 : 0;
+      if (x === 19 && (y >= 36 && y <= 41)) idx = 2;
+      if (x === 21 && (y >= 46 && y <= 50)) idx = 2;
+      if (y <= 24) idx = Math.max(0, idx - 2);
+      if (y === 62) idx = Math.max(0, idx - 1);
+      if (y === 63) idx = Math.max(0, idx - 2);
+      p.set(x, y, GO[clamp(idx, 0, 5)]);
+    }
+    // Khe hèm mộng sắc nét tách hẳn thanh đố đứng khỏi mảng ván ngang (tại x = 26, ngoài FACE!).
+    p.set(26, y, y <= 27 ? O : GT[0]);
+  }
+  // Rãnh ghép đố ngang dưới vào đố đứng tại x = 25..26, y = 54..61.
+  for (let y = 54; y <= 61; y++) p.set(25, y, GT[0]);
+
+  // MỘT đầu mộng gỗ thò ra trái rõ ràng, hoàn toàn thoáng sạch (x = 8..15, y = 28..33) + chốt gỗ vuông trên thân đố!
+  for (let y = 28; y <= 33; y++) {
+    for (let x = 8; x <= 15; x++) {
+      let idx = y === 28 ? 5 : y === 29 ? 4 : y <= 31 ? 3 : y === 32 ? 1 : 0;
+      if (x === 8) idx = Math.max(0, idx - 1);
+      if (x === 15 && y >= 29) idx = Math.max(0, idx - 1);
+      p.set(x, y, GO[clamp(idx, 0, 5)]);
     }
   }
-  // Ba đầu rui / mè gỗ gãy chĩa lệch ở bên phải (x = 166..199, y = 12..23) -> phá thẳng dáng chữ nhật!
-  for (let i = 0; i < 20; i++) {
-    const rx = 178 + i, ry = 14 + Math.floor(i * 0.18);
+  p.set(15, 33, GT[0]);
+  p.rect(19, 29, 4, 4, GT[0]);
+  p.set(19, 29, GO[5]); p.set(20, 29, GO[4]); p.set(21, 29, GO[3]);
+  p.set(19, 30, GO[4]); p.set(20, 30, GO[3]); p.set(21, 30, GO[2]);
+  p.set(19, 31, GO[2]); p.set(20, 31, GO[1]); p.set(21, 31, GO[0]);
+
+  // --- A3. Xà mái võng nhẹ theo mái & các thanh rui gãy lộ ra bên phải (chỗ mái cổng đã sập!) ---
+  for (let x = 14; x <= 186; x++) {
+    const sy = 17 + Math.round(langCuSag(x));
+    for (let dy = 0; dy < 5; dy++) {
+      if (!inFace(x, sy + dy)) p.set(x, sy + dy, GT[4 - dy]);
+    }
+  }
+  // Lộ nhẹ thanh mè gỗ trầm sau góc sứt của viên ngói i = 9 (x = 127..132, y = 20..21) để thấy chiều sâu mái sập.
+  p.rect(128, 20, 4, 1, GO[2]);
+  p.rect(128, 21, 4, 1, GO[1]);
+  // Ba đầu rui / mè gỗ gãy chĩa chúc nhẹ liền mạch từ dưới mái sập bên phải (x = 166..199, y = 14..26).
+  for (let i = 0; i < 16; i++) {
+    const rx = 166 + i, ry = 15 + Math.floor(i * 0.22);
+    p.set(rx, ry, GO[4]); p.set(rx, ry + 1, GO[2]); p.set(rx, ry + 2, GO[0]);
+  }
+  for (let i = 0; i < 22; i++) {
+    const rx = 176 + i, ry = 17 + Math.floor(i * 0.2);
     p.set(rx, ry, GO[4]); p.set(rx, ry + 1, GO[2]); p.set(rx, ry + 2, GO[0]);
   }
   for (let i = 0; i < 14; i++) {
-    const rx = 175 + i, ry = 19 + Math.floor(i * 0.22);
+    const rx = 175 + i, ry = 21 + Math.floor(i * 0.22);
     p.set(rx, ry, GO[3]); p.set(rx, ry + 1, GO[1]); p.set(rx, ry + 2, GO[0]);
   }
-  for (let i = 0; i < 10; i++) {
-    const rx = 168 + i, ry = 11 + Math.floor(i * 0.15);
-    p.set(rx, ry, GO[4]); p.set(rx, ry + 1, GO[1]);
-  }
 
-  // --- A5. Bờ nóc vôi vữa + đầu đao cong vểnh gọn đẹp bên trái (y >= 3 để viền KHÔNG chạm hàng 0!) ---
-  for (let x = 15; x <= 162; x++) {
-    const ridgeY = x < 26 ? 9 - Math.floor((26 - x) * 0.25) : 9;
-    const hR = x > 156 ? 3 : 4;
-    for (let dy = 0; dy < hR; dy++) {
-      p.set(x, ridgeY + dy, VUA[dy === 0 ? 5 : dy === 1 ? 4 : dy === 2 ? 2 : 1]);
-    }
-  }
-  // Đầu đao vểnh liền khối bên trái (vẽ pixel thủ công sắc nét, cao nhất tại y = 3!).
-  const daoRows = [
-    '..55.........',
-    '.5445........',
-    '.5425........',
-    '.443.........',
-    '..4544.......',
-    '...35544.....',
-    '....2455444..',
-    '.....13444444',
-    '.......122222'
-  ];
-  const dao = layer();
-  putArt(dao, 4, 3, daoRows, { '5': VUA[5], '4': VUA[4], '3': VUA[3], '2': VUA[2], '1': VUA[1] }, false, true);
-  stampWithShadow(p, dao, 1, 1, NGOI[0], true, true);
-
-  // --- A6. Hàng ngói âm dương cong rõ từng máng âm + ống dương tròn, 1 viên thay đá xám, 1 viên sứt, bên phải sập dở ---
+  // --- A4. Hàng ngói âm dương võng 1..3 px về phía viên sứt, từng viên so le 1 px & nghiêng nhẹ ---
   const roof = layer();
-  // 12 nhịp ngói nguyên vẹn từ x = 16 đến x = 160; nhịp thứ 13 (x = 160) hơi xệ sập, rồi trống lộ rui gãy bên phải!
-  // Nhịp i = 4 (x = 64): viên ngói THAY KHÁC MÀU (STONE - ngói âm dương xám cổ vá vào mái đỏ!).
-  // Nhịp i = 9 (x = 124): viên ngói SỨT mẻ rõ góc dưới phải, lộ xà gỗ tối bên dưới!
-  // Nhịp i = 12 (x = 160): ngói sập nghiêng nhẹ, rơi rụng về mép gãy.
+  // Mũi ngói rìa trái dưới đầu đao (chỉ ống dương gọn gàng tại x = 6..12).
+  drawYinYangUnit(roof, 1, 10, 11, NGOI, { capOnly: true, tilt: -1, shadeShift: -1 });
+
+  // 13 nhịp ngói từ x = 12 tới x = 167:
+  // - i = 3 (x = 48..59): máng âm 48..52 trùng tâm dây song mây trái x = 50!
+  // - i = 4 (x = 60..71): viên ngói THAY KHÁC MÀU (STONE cổ xám, hạ độ chói cho già dặn).
+  // - i = 9 (x = 120..131): viên ngói SỨT mẻ sắc góc dưới-phải ngay đáy độ võng!
+  // - i = 12 (x = 156..167): máng âm 156..160 trùng tâm dây song mây phải x = 158, ống dương xệ nghiêng vào chỗ sập!
+  const tileStagger = [-1, 0, -1, 0, 1, 0, -1, 0, 1, 0, -1, 0, 1];
+  const tileTilt    = [-1, 0,  0, 0, 0, 0,  1, 1, 1, 1, -1, 0, 2];
+  const tileCapDrop = [ 0, 0,  1, 0, 0, 1,  0, 0, 0, 1,  0, 1, 0];
+  const tileShade   = [ 0, 0, -1, 0, 0, 0,  0,-1, 0, 0,  0,-1, 0];
+
   for (let i = 0; i < 13; i++) {
-    const tx = 16 + i * 12;
+    const tx = 12 + i * 12;
+    const cx = tx + 6;
+    const sagPx = Math.round(langCuSag(cx));
     const isReplaced = i === 4;
     const isChipped = i === 9;
-    const yDrop = i === 12 ? 2 : i === 11 ? 1 : (i === 0 ? -1 : 0);
-    drawYinYangUnit(roof, tx, 11 + yDrop, 12, isReplaced ? STONE : NGOI, {
+    const yTop = 10 + sagPx + tileStagger[i];
+    drawYinYangUnit(roof, tx, yTop, 11, isReplaced ? STONE : NGOI, {
       chipped: isChipped,
-      tilt: i === 12 ? 2 : 0
+      tilt: tileTilt[i],
+      maxIdx: isReplaced ? 4 : 5,
+      shadeShift: isReplaced ? -1 : tileShade[i],
+      capDrop: tileCapDrop[i]
     });
   }
-  // Mũi ngói rìa trái nối vào dưới đầu đao.
-  drawYinYangUnit(roof, 8, 12, 11, NGOI, { tilt: -1 });
   stampWithShadow(p, roof, 0, 2, GT[0], true, true);
 
-  // --- A7. Rêu ở kẽ ngói, quanh viên ngói thay màu, cạnh vết sứt và kẽ mộng gỗ ---
-  const mossClusters = [
-    // [x, y, rows] — cụm rêu thủ công, có bóng sáng trên-trái (LA[4,3,2,1])
-    [29, 12, ['.43.', '4321', '.21.']],
-    [62, 11, ['.43.', '322.', '21..']], // kẽ bên trái viên ngói đá thay màu
-    [76, 17, ['43.', '321', '.1.']],    // rêu bò dưới kẽ viên ngói thay màu
-    [119, 13, ['.43', '432', '21.']],   // rêu mọc sát bên trái viên ngói sứt (không che vết sứt!)
-    [158, 12, ['443.', '3221', '.21.']],// rêu ở mép mái sập
-    [25, 25, ['43.', '21.']],           // kẽ mộng trên
-    [90, 58, ['.43.', '321.']],         // rêu trong khe nứt đố dưới
-    [146, 56, ['.433.', '3221.']]       // rêu sát lỗ mộng dưới phải
+  // --- A5. Bờ nóc vữa già (bậc 2, 3 làm chính, bậc 4 vài điểm bắt sáng, bậc 0, 1 chỗ nứt) võng theo mái + đầu đao trái ---
+  const ridge = layer();
+  const crackXs = new Set([38, 86, 124, 146]);
+  const glintXs = new Set([25, 26, 27, 67, 68, 69, 102, 103, 141, 142]);
+  // Kéo đầu bờ nóc gãy qua x = 167 (5 px bên phải vòng buộc x = 158) để lộ rõ mẩu bờ nóc vỡ & lõi gạch sau bóng dây!
+  for (let x = 14; x <= 167; x++) {
+    let ry = 8 + Math.round(langCuSag(x));
+    if (x < 22) ry = 8 - Math.floor((22 - x) * 0.25);
+    const chippedTop = (x >= 123 && x <= 126) || x === 86 || x >= 165;
+    const startDy = chippedTop ? 1 : 0;
+    const hR = x >= 166 ? 3 : 4;
+    for (let dy = startDy; dy < hR; dy++) {
+      let idx;
+      if (crackXs.has(x) || (x === 125 && dy <= 2)) {
+        idx = dy <= 1 ? 0 : 1; // vết nứt vữa tối bậc 0, 1
+      } else if (x >= 164) {
+        // Đầu bờ nóc gãy vỡ lộ vữa xám già & lõi gạch đỏ trầm bên trong!
+        if (x === 166 && dy === 1) { ridge.set(x, ry + dy, GACH[3]); continue; }
+        if (x === 166 && dy === 2) { ridge.set(x, ry + dy, GACH[2]); continue; }
+        if (x === 167 && dy === 2) { ridge.set(x, ry + dy, GACH[1]); continue; }
+        idx = dy === 0 ? 3 : dy === 1 ? 2 : dy === 2 ? 1 : 0;
+      } else if (dy === 0) {
+        idx = glintXs.has(x) ? 4 : (x % 9 === 0 ? 2 : 3);
+      } else if (dy === 1) {
+        idx = (x % 11 === 3 || x === 39 || x === 87 || x === 122) ? 2 : 3;
+      } else if (dy === 2) {
+        idx = (x % 7 === 0 || x === 37 || x === 127) ? 1 : 2;
+      } else {
+        idx = (x % 5 === 0) ? 0 : 1;
+      }
+      ridge.set(x, ry + dy, VUA[clamp(idx, 0, 5)]);
+    }
+  }
+
+  // Đầu đao cong vừa phải kiểu cổng làng Bắc Bộ bên trái (cao nhất tại y = 2 -> viền tại y = 1, KHÔNG chạm hàng 0!).
+  const daoRows = [
+    '..43.........',
+    '.4332........',
+    '.3212........',
+    '.221.........',
+    '..3322.......',
+    '...24332.....',
+    '....1333222..',
+    '.....02222222',
+    '......0111111'
   ];
-  for (const [mx, my, rows] of mossClusters) {
+  putArt(ridge, 4, 2, daoRows, {
+    '4': VUA[4], '3': VUA[3], '2': VUA[2], '1': VUA[1], '0': VUA[0]
+  }, false, true);
+
+  // Dán bờ nóc đè lên chân trên hàng ngói với bóng đổ 1 px xuống ngói (NGOI[0]).
+  stampWithShadow(p, ridge, 0, 1, NGOI[0], true, true);
+
+  // --- A6. Rêu bám từng mảng tự nhiên, không đều tăm tắp: hốc đầu đao, kẽ ngói đá, chỗ võng sứt & đố dưới ---
+  const mossPatches = [
+    // Mảng rêu lớn bám hốc cong gốc đầu đao & tràn xuống bờ nóc trái
+    [12, 7, ['.43..', '4321.', '32210', '.21..']],
+    // Mảng rêu nhỏ bám khe nứt x = 38
+    [37, 9, ['.43', '321', '.1.']],
+    // Mảng rêu kẽ bên trái & dưới phải viên ngói đá thay màu
+    [57, 9, ['.433.', '43221', '3221.', '.21..']],
+    [70, 15, ['43.', '321', '.21']],
+    // Mảng rêu dày ẩm ở chỗ bờ nóc võng & nứt gần viên ngói sứt (không che vết mẻ sáng của viên sứt!)
+    [112, 10, ['..433..', '.43221.', '322110.', '.211...']],
+    // Rêu trong khe nứt đố dưới & sát lỗ mộng vỡ dưới phải
+    [89, 57, ['.43.', '321.']],
+    [146, 56, ['.433.', '3221.']]
+  ];
+  for (const [mx, my, rows] of mossPatches) {
     putArt(p, mx, my, rows, BETEL_PAL, false, true);
   }
 
-  // --- A8. Một nhánh trầu leo từ góc dưới trái lên mép mái — lá trầu hình tim thủ công có gân rõ nét! ---
-  const vine = layer();
-  // Thân dây trầu mảnh uốn lượn mềm mại dọc đố trái và vươn nhẹ sang đố dưới.
-  const stemPts = [
-    [22, 68], [19, 63], [16, 57], [17, 50], [20, 43], [17, 36], [19, 29], [23, 24]
-  ];
-  for (let i = 0; i < stemPts.length - 1; i++) {
-    const [x0, y0] = stemPts[i], [x1, y1] = stemPts[i + 1];
-    line(vine, x0, y0, x1, y1, LA[2], 0, true);
-    line(vine, x0 - 1, y0, x1 - 1, y1, LA[4], 0, true);
-  }
-  line(vine, 18, 60, 31, 62, LA[2], 0, true);
-  line(vine, 18, 59, 30, 61, LA[4], 0, true);
+  // --- A7. Hai dây song mây vặn chạm hàng 0, cân quanh cột 104 (x = 50 và x = 158), ngồi lên bờ nóc có vòng buộc & bóng đổ ---
+  drawLangCuRattanHanger(p, 50, 8 + Math.round(langCuSag(50)), 1);
+  drawLangCuRattanHanger(p, 158, 8 + Math.round(langCuSag(158)), -1);
+  // Chút rêu bám đầu vỡ bờ nóc ngoài bóng dây song mây phải
+  putArt(p, 165, 13, ['43.', '321'], BETEL_PAL, false, true);
 
-  // Sáu lá trầu hình tim sắc nét (tuyệt đối ngoài mặt chữ x 28..179, y 28..53!).
-  putArt(vine, 7, 41, BETEL_LARGE, BETEL_PAL, false, true);   // lá lớn hình tim nhô ra trái
-  putArt(vine, 15, 54, BETEL_LARGE, BETEL_PAL, true, true);   // lá lớn góc dưới đố gỗ
-  putArt(vine, 7, 31, BETEL_MED, BETEL_PAL, false, true);     // lá vừa phía trên (để lộ đầu mộng gỗ y=27..32 ở bên!)
-  putArt(vine, 28, 57, BETEL_SIDE, BETEL_PAL, false, true);   // lá nằm ngang vươn dọc thanh đố dưới (y >= 57!)
-  putArt(vine, 16, 20, BETEL_SMALL, BETEL_PAL, false, true);  // lá non bò lên sát mép mái ngói
-  putArt(vine, 5, 55, BETEL_SMALL, BETEL_PAL, false, true);   // lá nhỏ rủ góc dưới cùng
+  // --- A8. Dây trầu quấn vòng quanh thanh đố đứng (2 vòng vắt trước + luồn sau) + lá trầu nổi hẳn phía trước với bóng đổ ---
+  // 8a. Các đoạn thân trầu ló ra khe mép sau (x = 25..26, ngoài FACE!) ở chỗ dây quấn vòng ra lưng đố đứng.
+  p.set(25, 50, LA[0]); p.set(26, 50, LA[1]); p.set(26, 49, LA[0]);
+  p.set(25, 37, LA[0]); p.set(26, 37, LA[1]); p.set(26, 36, LA[0]);
 
-  stampWithShadow(p, vine, 2, 2, GT[0], true, true);
+  // 8b. Hai vòng thân trầu vắt chéo PHÍA TRƯỚC thanh đố đứng (đều thấy rõ!) & cành bò dọc đố dưới.
+  const vineFront = layer();
+  // Gốc trầu uốn mềm gọn gàng ôm chân đố đứng (không thò que thẳng xuống quá đáy đố!)
+  line(vineFront, 12, 63, 15, 58, LA[2], 0, true);
+  line(vineFront, 11, 62, 14, 57, LA[4], 0, true);
+  // Vòng quấn 1 (vắt chéo rõ trên mặt đố đứng từ trái (15,57) lên phải (25,51), ngay trên lá góc dưới!)
+  line(vineFront, 15, 56, 25, 50, LA[4], 0, true);
+  line(vineFront, 15, 57, 25, 51, LA[2], 0, true);
+  line(vineFront, 16, 58, 25, 52, LA[0], 0, true);
+  // Cành nhánh bò từ vòng quấn 1 dọc theo đố dưới sang lá ngang bên phải
+  line(vineFront, 23, 55, 31, 59, LA[4], 0, true);
+  line(vineFront, 23, 56, 31, 60, LA[2], 0, true);
+  // Vòng quấn 2 (ló lại bên trái ở y=44 rồi vắt chéo trước đố đứng từ (15,44) lên (25,37))
+  line(vineFront, 15, 43, 25, 36, LA[4], 0, true);
+  line(vineFront, 15, 44, 25, 37, LA[2], 0, true);
+  line(vineFront, 16, 45, 25, 38, LA[0], 0, true);
+  // Đọt ngọn trầu ló trên đầu mộng (chừa trống hoàn toàn đầu mộng y=28..33!) rồi bò lên mép mái ngói
+  line(vineFront, 15, 26, 20, 22, LA[4], 0, true);
+  line(vineFront, 16, 26, 21, 22, LA[2], 0, true);
+  stampWithShadow(p, vineFront, 1, 2, GT[0], true, true);
+
+  // 8c. Năm lá trầu hình tim ở lớp tiền cảnh riêng, nổi hẳn phía trước với bóng đổ 2 px sắc nét lên thân gỗ!
+  const leaves = layer();
+  putArt(leaves, 6, 40, BETEL_LARGE, BETEL_PAL, false, true);   // lá lớn rủ bên trái, mép phải đổ bóng sắc lên đố đứng!
+  putArt(leaves, 15, 56, BETEL_MED, BETEL_PAL, true, true);     // lá vừa nổi bật góc dưới đố đứng (chừa thấy rõ vòng quấn 1!)
+  putArt(leaves, 29, 56, BETEL_SIDE, BETEL_PAL, false, true);   // lá nằm ngang vươn dọc thanh đố dưới (y >= 56, ngoài FACE!)
+  putArt(leaves, 5, 55, BETEL_SMALL, BETEL_PAL, false, true);   // lá nhỏ rủ góc dưới cùng gọn gàng
+  putArt(leaves, 16, 18, BETEL_SMALL, BETEL_PAL, false, true);  // lá non đậu trên mép mái ngói (chừa thoáng trên đầu mộng!)
+  stampWithShadow(p, leaves, 2, 2, GT[0], true, true);
+
   return outline(p);
 }
 
