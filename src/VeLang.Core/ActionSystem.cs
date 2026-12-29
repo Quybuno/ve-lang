@@ -233,7 +233,12 @@ internal sealed class ActionSystem(
         if (workshops.CanStart(t)) yield return RuleIds.LamXuong;
         if (survival.IsHearth(t)) yield return RuleIds.NauAn;
         // Có nhà của mình rồi thì không ngủ nhờ nữa.
-        if (map.BuildingAtDoor(t) is { } building && data.CongTrinh[building.Loai] is var bed && (bed.ChoNgu || bed.NguNho && !hasHome())) yield return RuleIds.Ngu;
+        if (map.UsableAt(t) is { } building && data.CongTrinh[building.Loai] is var bed)
+        {
+            // Nhà của mình vào được trong thì ngủ ở giường bên trong.
+            if (!_isGuest && building.Chu == null && data.Interior(player.LangId, building.Loai) != null) yield return RuleIds.VaoNha;
+            else if (bed.Giuong != null || bed.ChoNgu || bed.NguNho && !hasHome()) yield return RuleIds.Ngu;
+        }
         if (map.Contains(t) && map.ResourceAt(t) is { } resource) yield return resource.Viec;
         if (ruins.CanDig(t)) yield return RuleIds.DonNen;
         if (fields.CanSow(t)) yield return RuleIds.Gieo;

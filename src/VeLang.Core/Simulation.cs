@@ -410,6 +410,7 @@ public sealed class Simulation : ISimulation
             case SelectItem c: _bag.Select(c.ItemId); break;
             case ExtendHome c: _home.Start(c.Id); break;
             // Ngủ bằng lệnh Sleep hoặc bằng phím E ở cửa nhà mình đều như nhau.
+            case Interact when PeekInteract() is { ActionId: RuleIds.VaoNha }: EnterHome(); break;
             case Interact when PeekInteract() is { ActionId: not RuleIds.Ngu } work: _here.Actions.Start(work); break;
             default: SleepUntilMorning(); break;
         }
@@ -613,8 +614,28 @@ public sealed class Simulation : ISimulation
     {
         _here.Movement.Step(move);
         Tile feet = _here.Movement.StandingTile();
+        if (_data.BanDo[Region.BanDo].CuaRa == feet)
+        {
+            LeaveHome();
+            return;
+        }
         if (_here.Ways.OpenAt(feet) is not { } exit) return;
         PutPlayer(Region.LangId, exit.Vung, exit.Toi);
+        _events.Add(new RegionEntered(Region.LangId, Region.VungId));
+    }
+
+    private void EnterHome()
+    {
+        BanDo inside = _data.Interior(Region.LangId, FindHome().Home.Loai)!;
+        PutPlayer(inside.LangId, inside.VungId, inside.LoiVao);
+        State.NguoiChoi.Huong = Huong.Len;
+        _events.Add(new RegionEntered(Region.LangId, Region.VungId));
+    }
+
+    private void LeaveHome()
+    {
+        PutPlayerAtHome();
+        State.NguoiChoi.Huong = Huong.Xuong;
         _events.Add(new RegionEntered(Region.LangId, Region.VungId));
     }
 

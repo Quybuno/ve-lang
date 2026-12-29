@@ -111,4 +111,68 @@ public class HomeTests
         Assert.Equal(["hien"], again.State.Nha!.Gian);
         Assert.Equal(GameStateJson.ToJson(sim.Snapshot()), GameStateJson.ToJson(again.Snapshot()));
     }
+
+    private static Simulation InNewHouse()
+    {
+        Simulation sim = WithTent();
+        Build(sim, "nha_nguoi_choi", 2);
+        Assert.Equal(RuleIds.VaoNha, sim.PeekInteract()?.ActionId);
+        Assert.Equal(Result.OK, sim.Execute(new Interact()));
+        Assert.Equal("nha_minh", sim.State.NguoiChoi.VungId);
+        return sim;
+    }
+
+    private static void Stand(Simulation sim, int x, int y) => sim.PutPlayer("lang_chinh", "nha_minh", new Tile(x, y));
+
+    [Fact]
+    public void A_tent_is_slept_at_the_door_but_a_house_is_walked_into_and_out_of()
+    {
+        Assert.Equal(RuleIds.Ngu, WithTent().PeekInteract()?.ActionId);
+        Simulation sim = InNewHouse();
+        // Lùi xuống ngưỡng cửa thì ra lại đúng cửa ngoài.
+        for (int i = 0; i < 120 && sim.State.NguoiChoi.VungId == "nha_minh"; i++) sim.Step(new MoveInput(0, 1));
+        TrangThaiCongTrinh home = Home(sim)!;
+        Tile door = Data.CongTrinh[home.Loai].DoorAt(home.O);
+        Assert.Equal(("lang_cu", door.X + 0.5, door.Y + 0.5), (sim.State.NguoiChoi.VungId, sim.State.NguoiChoi.X, sim.State.NguoiChoi.Y));
+        Assert.Equal(RuleIds.VaoNha, sim.PeekInteract()?.ActionId);
+    }
+
+    [Fact]
+    public void The_bamboo_bed_is_there_and_sleeping_on_it_wakes_outside()
+    {
+        Simulation sim = InNewHouse();
+        Stand(sim, 14, 11);   // ngay dưới chõng
+        Assert.Equal(RuleIds.Ngu, sim.PeekInteract()?.ActionId);
+        int day = sim.State.Ngay;
+        Assert.Equal(Result.OK, sim.Execute(new Interact()));
+        Assert.Equal((day + 1, "lang_cu"), (sim.State.Ngay, sim.State.NguoiChoi.VungId));
+    }
+
+    [Fact]
+    public void Furniture_needs_its_room_and_a_wooden_bed_and_stove_help()
+    {
+        Simulation sim = InNewHouse();
+        Stand(sim, 16, 12);
+        Assert.Equal(Result.O_KHONG_XAY_DUOC, sim.Check(new PlaceBuilding("leu", new Tile(14, 9))) is var r && r == Result.DA_CO_NHA ? Result.O_KHONG_XAY_DUOC : r);
+        Assert.Equal(Result.CHUA_CO_GIAN, sim.Check(new PlaceBuilding("chau_hoa_trong", new Tile(9, 10))));
+        for (int x = 8; x < 13; x++) Assert.False(sim.Map.IsWalkable(new Tile(x, 11)));
+        OrderedDictionary<string, int> stock = sim.Region.CongTrinh.FirstOrDefault(c => c.Ton != null)?.TonKho
+            ?? sim.State.Vung.SelectMany(v => v.CongTrinh).First(c => c.Ton != null).TonKho!;
+        (stock["dat_set"], stock["da"], stock["go"], stock["rom"]) = (40, 40, 200, 100);
+        Assert.Equal(Result.SAI_GIAN, sim.Check(new PlaceBuilding("bep_dat", new Tile(18, 9))));
+        Assert.Equal(Result.OK, sim.Execute(new PlaceBuilding("giuong_go", new Tile(17, 9))));
+        sim.Execute(new Sleep());
+        Assert.Equal(1.0, Rest(sim), 3);   // nhà tranh 90 %, giường gỗ thêm 10 %
+        Build(sim, "bep", 1);
+        sim.Execute(new Interact());
+        Stand(sim, 12, 12);
+        Assert.True(sim.Map.IsWalkable(new Tile(13, 11)));
+        Assert.Equal(Result.OK, sim.Execute(new PlaceBuilding("bep_dat", new Tile(10, 9))));
+        Stand(sim, 10, 10);
+        Assert.Equal(RuleIds.NauAn, sim.PeekInteract()?.ActionId);
+        StateCheck.Run(Data, sim.Snapshot());
+        Simulation again = new(Data, GameStateJson.FromJson(GameStateJson.ToJson(sim.Snapshot())));
+        Assert.Equal(GameStateJson.ToJson(sim.Snapshot()), GameStateJson.ToJson(again.Snapshot()));
+        Assert.Equal(RuleIds.NauAn, again.PeekInteract()?.ActionId);
+    }
 }

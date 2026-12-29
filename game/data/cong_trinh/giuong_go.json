@@ -1,0 +1,12 @@
+{
+  "id": "giuong_go",
+  "nhom": "doi_song",
+  "kich_thuoc": [2, 2],
+  "cua": 0,
+  "chi_phi": {"go": 40},
+  "so_dem": 0,
+  "cap_lang": 1,
+  "trong_nha": true,
+  "giuong": 0.1,
+  "hinh": ["xong"]
+}

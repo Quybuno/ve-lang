@@ -74,6 +74,7 @@ internal sealed class HomeSystem(GameData data, GameState game, IReadOnlyList<Re
             events.Add(new BuildingChanged(home.Id, data.CongTrinh[id].Hinh[^1]));
         }
         events.Add(new HomeExtended(id));
+        foreach (Region region in regions) region.Map.Refresh();   // gian mới xong thì vách ngăn mở
     }
 
     /// <summary>Đêm nay ngủ dậy đầy tới phần mấy của sức. Gọi trước khi nhà cao thêm qua đêm.</summary>
@@ -82,6 +83,11 @@ internal sealed class HomeSystem(GameData data, GameState game, IReadOnlyList<Re
         if (Rules is not { } rules) return 1;
         if (Find() is not var (_, home) || TierOf(home) is not (>= 0 and var tier)) return rules.NguNho;
         BacNha bac = rules.Bac[tier];
-        return rained && bac.NguMua is { } wet ? wet : bac.Ngu;
+        double share = rained && bac.NguMua is { } wet ? wet : bac.Ngu;
+        return tier == 0 ? share : Math.Min(1, share + BedBonus());
     }
+
+    /// <summary>Giường tốt nhất đang kê trong nhà cho thêm chừng này.</summary>
+    private double BedBonus() => regions.Where(r => r.Map.IsIndoors).SelectMany(r => r.State.CongTrinhList)
+        .Select(c => data.CongTrinh[c.Loai].Giuong ?? 0).DefaultIfEmpty(0).Max();
 }

@@ -1,0 +1,12 @@
+{
+  "id": "chum_gao",
+  "nhom": "doi_song",
+  "kich_thuoc": [1, 1],
+  "cua": 0,
+  "chi_phi": {"dat_set": 20},
+  "so_dem": 0,
+  "cap_lang": 1,
+  "trong_nha": true,
+  "gian": "buong_chua", "kho": {"loai": ["do_kho"], "suc_chua": 60, "tam": 1},
+  "hinh": ["xong"]
+}

@@ -48,7 +48,12 @@ public sealed record GameData(
     public IEnumerable<ChamCay> AllCare => Cay.Values.SelectMany(c => c.Cham ?? []);
 
     /// <summary>Người chơi dời loại công trình này được: thứ dựng được, và món đồ của việc chung.</summary>
-    public bool CanMove(string building) => CanBang.DungDuoc.Contains(building) || ViecChung.ContainsKey(building) || CanBang.NhaMinh?.Bac.Any(b => b.CongTrinh == building) == true;
+    /// <summary>Bên trong nhà mà công trình này mở cửa vào được, null nếu chỉ ngủ được ngoài cửa.</summary>
+    public BanDo? Interior(string village, string building) =>
+        CanBang.NhaMinh is { Trong: { } region } home && home.Bac.Skip(1).Any(b => b.CongTrinh == building)
+            ? MapsOf(village).FirstOrDefault(m => m.VungId == region) : null;
+
+    public bool CanMove(string building) => CongTrinh.GetValueOrDefault(building)?.TrongNha == true || CanBang.DungDuoc.Contains(building) || ViecChung.ContainsKey(building) || CanBang.NhaMinh?.Bac.Any(b => b.CongTrinh == building) == true;
 
     /// <summary>Cây mọc từ hạt này, null nếu món này không phải hạt giống.</summary>
     public Cay? CropFrom(string seed) => Cay.Values.FirstOrDefault(c => c.Hat == seed);
