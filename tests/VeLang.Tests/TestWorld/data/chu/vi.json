@@ -1,4 +1,5 @@
 {
+  "vung.lang_cu": "Làng cũ",
   "tham.gui_lang": "Gửi làng mình cho bạn", "tham.mo_tep": "Mở tệp bạn gửi", "tham.ve": "Về làng mình", "tham.hoi_qua": "Để lại gì cho {ten}?", "tham.ghi_chu_qua": "Lấy từ kho làng mình, mỗi gói nhiều nhất {so}.",
   "tham.kho_rong": "Kho làng mình chưa có gì để làm quà.", "tham.loai_tep": "Tệp Về Làng", "tham.ten_tep_lang": "Làng của {ten}", "tham.ten_tep_qua": "Quà {ten} gửi", "tham.dang_tham": "Đang chơi ở làng của {ten}", "tham.chao": "{ten} sang chơi à? Vào đây!",
   "tin.da_gui_lang": "Đã ghi tệp làng. Gửi tệp ấy cho bạn, bạn mở ra là sang chơi được", "tin.da_goi_qua": "Đã gói {mon}. Gửi tệp quà ấy cho {ten} nhé", "tin.nhan_qua": "{ten} gửi tặng {mon}, để ở trước cửa nhà mình",
