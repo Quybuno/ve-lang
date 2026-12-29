@@ -286,7 +286,7 @@ public partial class FishShowcase : Node2D
         {
             Rect2 pip = new(at.X + i * (dot + gap), at.Y, dot, dot);
             DrawRect(pip.Grow(_zoom), OutlineColor);
-            DrawRect(pip, i < fight.Beats ? GoldMain : RibbonBg);
+            DrawRect(pip, i < fight.Beats ? GoldMain : new Color(NameLight, 0.45f));
         }
         if (fight.Size < 2) return;
         string text = _display.Chu[fight.Red ? "tin.day_do" : fight.Bubbling ? "tin.bam_di" : "tin.cho_bot"];
