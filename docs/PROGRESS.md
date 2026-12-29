@@ -80,6 +80,10 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 
 | M6-T7. Săn và hái ở Đồi tre (bước 4) | Đã vào `dev` 29/12/2026, chờ chủ dự án thử | Bàn chẻ tre, bàn mộc trong gian Xưởng, cung, bẫy, gùi, áo da; thỏ, dúi, gà rừng, chim cu; măng, nấm, lá thuốc; bản lưu 19, bản 18 mở được. Đã mở game trên Linux, chưa mở trên Windows. Khác kế hoạch: bàn mộc tốn 20 gỗ 10 tre `[đề xuất]`; máy chơi thử không hái lá thuốc và chưa dựng gian Xưởng |
 | Biển tên khi sang vùng, tên vùng kế bên tại lối đi | Đã vào `dev` 29/12/2026 (PR 121, 149), đã xem trong game trên Linux, chờ chủ dự án thử | Đến gần lối đi thì tên vùng tới hiện ngay ở lối. Biển thả xuống lớn ở lần đầu vào vùng, nhỏ và sát mép trên ở các lần sau, đang đi thì mờ bớt. `RegionSign`, `ExitNames`, `ISimulation.Exits` |
 
+## Xoay dọc hàng rào (29/12/2026, PR 161, trong `dev`)
+
+Phím X hoặc chuột phải khi đang cầm hàng rào tre trong màn dựng. `hang_rao_tre` và `hang_rao_tre_doc` trỏ nhau qua khóa `xoay`; khóa `rao` bỏ ô cửa. Chủ dự án chưa chơi thử.
+
 ## Hình tạm
 
 Bản 27/12/2026. `game/art` có 281 hình (thêm 25 hình săn và hái, `tools/hinh/san_hai.js`). Không còn hình tạm nào chờ sửa; hình nào trông lạc trong game thì sửa theo góp ý của người chơi.
