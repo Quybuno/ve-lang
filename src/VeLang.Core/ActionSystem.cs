@@ -7,7 +7,7 @@ namespace VeLang.Core;
 /// <param name="isNeighbours">Đất của người chơi máy: chỉ tưới giúp, nhặt lại hàng đã đặt xuống và chào hỏi, không gặt hay gieo hộ.</param>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement, SurvivalSystem survival,
-    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours, Func<bool> hasHome)
+    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours, Func<bool> hasHome, WildSystem? wild)
 {
     /// <summary>Người chơi là khách ở làng bạn: chỉ trò chuyện, để lại quà ở <see cref="_giftDoor"/> và lên đò về.</summary>
     private bool _isGuest;
@@ -23,6 +23,10 @@ internal sealed class ActionSystem(
     {
         if (IsBusy) return null;
         if (player.CauCa is { } line) return new Hint(line.IsBiting() ? RuleIds.GiatCan : RuleIds.ChoCa, line.O);
+        if (!_isGuest && wild?.AimTile is { } aimed) return new Hint(RuleIds.BanTen, aimed);
+        // Đi khẽ mà có con thú trong tầm thì E là giương cung; không đi khẽ thì E vẫn chặt, hái như cũ.
+        if (!_isGuest && wild?.Target() is { } prey && tools.Has(data.CanBang.CanCongCu.GetValueOrDefault(RuleIds.GiuongCung)) && survival.CanDo(RuleIds.GiuongCung))
+            return new Hint(RuleIds.GiuongCung, prey.O);
         foreach (Tile t in TilesInReach())
             if (ActionsAt(t).FirstOrDefault() is { } action)
                 return new Hint(action, t, action switch { RuleIds.Gieo => fields.SeedFor(t), RuleIds.LamXuong => workshops.Product(t), _ => null }, action == RuleIds.NoiChuyen ? talk.PersonAt(t)!.Loai : null);
@@ -43,7 +47,7 @@ internal sealed class ActionSystem(
 
     public Result Check() =>
         IsBusy ? Result.DANG_BAN
-        : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan or RuleIds.NoiChuyen or RuleIds.XemLoiNho or RuleIds.GuiQua or RuleIds.VeLang or RuleIds.NauAn } ? Result.CHON_MON
+        : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan or RuleIds.NoiChuyen or RuleIds.XemLoiNho or RuleIds.GuiQua or RuleIds.VeLang or RuleIds.NauAn or RuleIds.LamDo } ? Result.CHON_MON
         : Peek() is { ActionId: RuleIds.MoiCom } && harvest.Meal() == null ? Result.THIEU_COM
         : Peek() != null ? Result.OK
         : Refusal();
@@ -227,12 +231,14 @@ internal sealed class ActionSystem(
         }
         if (drying.CanSpread(t)) yield return RuleIds.Phoi;
         if (storage.CanPickUp(t)) yield return RuleIds.Nhat;
+        if (wild?.CanLift(t) == true) yield return RuleIds.GoBay;
         if (storage.CanStore(t)) yield return RuleIds.CatKho;
         if (storage.CanTakeOut(t)) yield return RuleIds.LayHang;
         if (trade.CanTrade(t)) yield return RuleIds.MuaBan;
         if (animals.CanFeed(t)) yield return RuleIds.ChoAn;
         if (workshops.CanStart(t)) yield return RuleIds.LamXuong;
         if (survival.IsHearth(t)) yield return RuleIds.NauAn;
+        if (BenchAt(t) != null) yield return RuleIds.LamDo;
         // Có nhà của mình rồi thì không ngủ nhờ nữa.
         if (map.UsableAt(t) is { } building && data.CongTrinh[building.Loai] is var bed)
         {
@@ -250,7 +256,12 @@ internal sealed class ActionSystem(
         if (harvest.CanInvite(t)) yield return RuleIds.MoiCom;
         if (requests.Board == t) yield return RuleIds.XemLoiNho;
         if (talk.PersonAt(t) != null) yield return RuleIds.NoiChuyen;   // sau cùng, để người đứng trước kho không chắn việc cất hàng
+        if (wild?.CanSet(t) == true) yield return RuleIds.DatBay;
     }
+
+    /// <summary>Bàn làm đồ dùng được ở ô này, null nếu không có.</summary>
+    public CongTrinh? BenchAt(Tile t) =>
+        map.UsableAt(t) is { Chu: null } c && data.CongTrinh[c.Loai] is { LamDo: not null } bench && bench.IsFinished(c.DemDaQua) ? bench : null;
 
     private void Finish(string action, Tile t)
     {
@@ -259,6 +270,8 @@ internal sealed class ActionSystem(
         {
             case RuleIds.Phoi: storage.PutDown(t); break;
             case RuleIds.Nhat: storage.PickUp(t); break;
+            case RuleIds.DatBay: wild!.Set(t); break;
+            case RuleIds.GoBay: wild!.Lift(t); break;
             case RuleIds.CatKho: storage.Store(t); break;
             case RuleIds.ChoAn: animals.Feed(t); break;
             case RuleIds.LamXuong: workshops.Start(t); break;

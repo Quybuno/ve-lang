@@ -228,8 +228,9 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private bool _startedHomeless;
 
     /// <summary>Lo nhà mình khi chẳng thiếu gì cho công trình kế, hoặc đã đón được hộ đầu tiên rồi.</summary>
+    // Máy không đi săn nên không dựng gian chỉ để làm đồ săn.
     private bool BuildHome() => _data.CanBang.NhaMinh is { } home && (Shortage(2).Count == 0 || _startedHomeless && Village.DanLang.Count > 0)
-        && home.Bac.Select(b => b.CongTrinh).Concat(home.Gian.Select(g => g.Id)).Any(id => _sim.Execute(new ExtendHome(id)) == Result.OK && See($"dựng {id}"));
+        && home.Bac.Select(b => b.CongTrinh).Concat(home.Gian.Where(g => !_data.CongTrinh.Values.Any(c => c.Gian == g.Id && c.LamDo != null)).Select(g => g.Id)).Any(id => _sim.Execute(new ExtendHome(id)) == Result.OK && See($"dựng {id}"));
 
     private bool Place()
     {
@@ -350,7 +351,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     /// <summary>Cua ốc: gần trước, hết vùng này thì sang vùng kia.</summary>
     private bool Catch() => Hand == null && _sim.State.Vung.Where(v => CanReach(v.VungId)).OrderBy(v => v != _sim.Region).Any(region =>
-        _data.TaiNguyen.Values.Where(r => r.MocLai?.Phan != null).Any(r => (r.CanCongCu == null || _sim.State.CongCu.Contains(r.CanCongCu)) && Nearest(region, r).Any(t => Do(r.Viec, region.VungId, t) && See($"bắt {r.Ra.Keys.First()}"))));
+        _data.TaiNguyen.Values.Where(r => r.MocLai?.Phan != null && !r.Ra.ContainsKey("la_thuoc")).Any(r => (r.CanCongCu == null || _sim.State.CongCu.Contains(r.CanCongCu)) && Nearest(region, r).Any(t => Do(r.Viec, region.VungId, t) && See($"bắt {r.Ra.Keys.First()}"))));
 
     /// <summary>Từ cấp 3, gom vật liệu là việc cả ngày không hết. Đang có loài chưa câu được bao giờ thì thử câu đã, được rồi mới đi gom.</summary>
     private bool FishBeforeLongWork() => _sim.Level >= LongWorkLevel && Hand == null && HasNewFish() && Fish(HasNewFish);

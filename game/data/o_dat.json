@@ -7,6 +7,8 @@
   {"ky_hieu": "k", "id": "san_bep", "di": true, "xay": true, "gieo": false, "gian": "bep"},
   {"ky_hieu": "j", "id": "san_gian_giua", "di": true, "xay": true, "gieo": false, "gian": "gian_giua"},
   {"ky_hieu": "q", "id": "san_buong_chua", "di": true, "xay": true, "gieo": false, "gian": "buong_chua"},
+  {"ky_hieu": "z", "id": "san_xuong", "di": true, "xay": true, "gieo": false, "gian": "xuong"},
+  {"ky_hieu": "4", "id": "cua_xuong", "di": true, "xay": false, "gieo": false, "gian": "xuong"},
   {"ky_hieu": "1", "id": "cua_bep", "di": true, "xay": false, "gieo": false, "gian": "bep"},
   {"ky_hieu": "2", "id": "cua_gian_giua", "di": true, "xay": false, "gieo": false, "gian": "gian_giua"},
   {"ky_hieu": "3", "id": "cua_buong_chua", "di": true, "xay": false, "gieo": false, "gian": "buong_chua"},

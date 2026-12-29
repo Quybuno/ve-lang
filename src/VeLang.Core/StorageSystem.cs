@@ -216,7 +216,7 @@ internal sealed class StorageSystem(GameData data, GameState game, TrangThaiNguo
     /// <summary>Tay trống thì mang được cả gánh, đang cầm cùng món thì tới khi đầy, đang cầm món khác thì không.</summary>
     public int RoomInHand(string item)
     {
-        int capacity = help.CarryLimit;
+        int capacity = player == game.NguoiChoi ? help.PlayerCarryLimit : help.CarryLimit;
         return player.Tay is not { } hand ? capacity : hand.Mon == item ? capacity - hand.So : 0;
     }
 

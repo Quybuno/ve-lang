@@ -46,7 +46,8 @@ public sealed record CanBang(
     IReadOnlyList<TamTrang>? TamTrang = null,
     ChiSoSoViec? SoViec = null,
     ChiSoSinhTon? SinhTon = null,
-    NhaMinh? NhaMinh = null)
+    NhaMinh? NhaMinh = null,
+    ChiSoSan? San = null)
 {
     /// <summary>Số bước từ <c>gio_day</c> tới <c>gio_dung</c>.</summary>
     public int BuocMoiNgay => (GioDung.Minutes - GioDay.Minutes) * BuocMoiPhutGame;
@@ -209,7 +210,44 @@ public sealed record Mon(string Id, string Loai) : IDefinition;
 
 /// <summary>Công cụ: có rồi là dùng được mãi, không chiếm ô túi.</summary>
 /// <param name="CoSan">Có từ đầu ván. Không thì phải có người tặng, xem <see cref="DanLang.Tang"/>.</param>
-public sealed record CongCu(string Id, bool CoSan) : IDefinition;
+/// <param name="SucGanh">Có công cụ này thì người chơi ôm được chừng này đơn vị.</param>
+/// <param name="Am">Mưa và mùa đông không còn làm chậm hồi sức.</param>
+public sealed record CongCu(string Id, bool CoSan, int? SucGanh = null, bool Am = false) : IDefinition;
+
+/// <summary>Một loài thú rừng, chỉ sống ở vùng ghi nó trong <see cref="BanDo.Thu"/>.</summary>
+/// <param name="SoCon">Đàn đông nhất chừng này con. Bắt một con thì bớt một, vài đêm lại về một con.</param>
+/// <param name="Cung">Bắn được. Không thì chỉ thấy dấu chân, không thấy mặt.</param>
+/// <param name="Bay">Sập bẫy được.</param>
+/// <param name="TamMat">Ngẩng đầu mà thấy người nhúc nhích trong chừng này ô thì chạy.</param>
+/// <param name="TamTai">Đi thường trong chừng này ô thì nó nghe thấy.</param>
+/// <param name="Vet">Mỗi ngày để lại chừng này vệt chân.</param>
+/// <param name="Gan">Id tài nguyên: vệt chân hay ở gần thứ này. Null thì đâu cũng được.</param>
+public sealed record ThuRung(
+    string Id, int SoCon, IReadOnlyDictionary<string, int> Ra, bool Cung = false, bool Bay = false, int TamMat = 0, int TamTai = 0,
+    IReadOnlyList<ClockRange>? Gio = null, int Vet = 0, string? Gan = null) : IDefinition;
+
+/// <summary>Một món làm ở bàn, xong liền, bằng hàng trong kho làng.</summary>
+/// <param name="Mon">Ra một món bỏ túi. Không ghi thì phải ghi <paramref name="CongCu"/>.</param>
+/// <param name="CongCu">Ra một công cụ, làm một lần là có mãi.</param>
+public sealed record DoNghe(string Id, IReadOnlyDictionary<string, int> Vao, string? Mon = null, string? CongCu = null) : IDefinition;
+
+/// <summary>Luật săn: đặt bẫy, rình và giương cung.</summary>
+/// <param name="Bay">Món trong túi dùng làm bẫy.</param>
+/// <param name="DiKhe">Đi khẽ thì tốc độ nhân với số này.</param>
+/// <param name="GiayAn">Cúi ăn từ mấy tới mấy giây.</param>
+/// <param name="GiayNgo">Ngẩng đầu từ mấy tới mấy giây.</param>
+/// <param name="GiayChuaRo">Vừa ngẩng đầu, chừng này giây đầu nó chưa nhìn rõ.</param>
+/// <param name="TamChay">Lại sát dưới chừng này ô thì nó chạy.</param>
+/// <param name="GioTroLai">Thú chạy hay bị bắt thì chừng này giờ trong game sau mới có con ra lại.</param>
+/// <param name="TamBan">Giương cung bắn được con thú cách nhiều nhất chừng này ô.</param>
+/// <param name="TamKhit">Gần dưới số đầu thì vòng khít lâu nhất, xa tới số sau thì khít ngắn nhất.</param>
+/// <param name="GiayKhit">Vòng khít lâu nhất và ngắn nhất bao nhiêu giây.</param>
+/// <param name="GiayMo">Tay mỏi: vòng mở ra trong chừng này giây rồi khép lại.</param>
+/// <param name="GiayNgoKhiNgam">Đang giương cung mà nó ngẩng đầu thì còn chừng này giây.</param>
+public sealed record ChiSoSan(
+    string Bay, double DiKhe, IReadOnlyList<double> GiayAn, IReadOnlyList<double> GiayNgo, double GiayChuaRo, double TamChay, int GioTroLai,
+    int TamBan, IReadOnlyList<int> TamKhit, IReadOnlyList<double> GiayKhit, double GiayMo, double GiayNgoKhiNgam,
+    int BayNhieuNhat, double TrungTrenVet, double TrungChoKhac, int VeLaiDem);
 
 /// <summary>Một loài cá câu được. Mỗi điều không ghi thì lúc nào cũng cắn.</summary>
 /// <param name="Nuoc">Những ô đất có nước mà loài này sống.</param>
@@ -236,7 +274,7 @@ public sealed record ODat(
 /// <param name="MocLai">Null thì không bao giờ có lại.</param>
 /// <param name="CanCongCu">Null là lấy được bằng tay không.</param>
 public sealed record TaiNguyen(
-    char KyHieu, string Id, bool Di, string Nen, string Viec, IReadOnlyDictionary<string, int> Ra, MocLai? MocLai = null, string? CanCongCu = null) : IDefinition;
+    char KyHieu, string Id, bool Di, string Nen, string Viec, IReadOnlyDictionary<string, int> Ra, MocLai? MocLai = null, string? CanCongCu = null, IReadOnlyList<string>? Mua = null) : IDefinition;
 
 /// <summary>Có lại sau chừng đó đêm, hoặc sáng sau một ngày mưa.</summary>
 /// <param name="Phan">Như cua ốc: mỗi sáng chỉ chừng này phần số chỗ có, từ 0 tới 1, và mỗi hôm ở những chỗ khác nhau.</param>
@@ -339,7 +377,8 @@ public sealed record CongTrinh(
     string? Gian = null,
     double? Giuong = null,
     double NauNo = 1,
-    IReadOnlyDictionary<string, int>? ChiPhiKhac = null) : IDefinition
+    IReadOnlyDictionary<string, int>? ChiPhiKhac = null,
+    IReadOnlyList<string>? LamDo = null) : IDefinition
 {
     /// <summary>Ô cửa, nằm ngay dưới nền, khi ô trên trái của nền là <paramref name="origin"/>. Chỉ gọi khi có cửa.</summary>
     public Tile DoorAt(Tile origin) => new(origin.X + Cua!.Value, origin.Y + KichThuoc.Rows);
@@ -643,6 +682,9 @@ public sealed record BanDo(
     /// <summary>Các ô dẫn sang vùng khác của cùng một làng.</summary>
     public IReadOnlyList<LoiDi> LoiDi { get; init; } = [];
 
+    /// <summary>Các loài thú rừng sống ở vùng này.</summary>
+    public IReadOnlyList<string> Thu { get; init; } = [];
+
     /// <summary>Các nền nhà hoang có từ đầu. Chưa dọn xong thì chặn đường và không dựng nhà lên được.</summary>
     public IReadOnlyList<NenCoSan> NenHoang { get; init; } = [];
 
@@ -774,6 +816,15 @@ public static class RuleIds
     public const string VaoNha = "vao_nha";
     public const string GianChua = "gian_chua";
 
+    /// <summary>Đứng trước bàn làm đồ: chọn món để làm.</summary>
+    public const string LamDo = "lam_do";
+
+    /// <summary>Đặt bẫy xuống ô trống, và gỡ bẫy về túi.</summary>
+    public const string DatBay = "dat_bay", GoBay = "go_bay";
+
+    /// <summary>Giương cung và thả tên, bấm là xong ngay. Số giây của <c>giuong_cung</c> là lúc vòng ngắm khép lại.</summary>
+    public const string GiuongCung = "giuong_cung", BanTen = "ban_ten";
+
     /// <summary>
     /// Lợi thế của một bữa ngon: <c>di_nhanh</c> là đi nhanh hơn, <c>ben_suc</c> là việc nặng tốn ít sức hơn, <c>hoi_suc</c> là nghỉ mau
     /// lại sức hơn.
@@ -838,7 +889,7 @@ public static class RuleIds
     public static IReadOnlyList<string> TimedActions { get; } = [Nhat, CatKho, ChoAn, Gieo, Gat, Tuoi, DonNen, Phoi, LamXuong, BonPhan];
 
     /// <summary>Những việc phải hỏi người chơi trước khi làm, nên giữ phím E không làm tới.</summary>
-    public static IReadOnlyList<string> AskingActions { get; } = [Ngu, VaoNha, LayHang, MuaBan, NoiChuyen, XemLoiNho, GuiQua, VeLang, NauAn];
+    public static IReadOnlyList<string> AskingActions { get; } = [Ngu, VaoNha, LayHang, MuaBan, NoiChuyen, XemLoiNho, GuiQua, VeLang, NauAn, LamDo];
     public static IReadOnlyList<string> ScheduleActions { get; } = [LamViec, DungNha, ChamVatNuoi, LamRuong, ViecRieng, Nghi, TuHop, ONha];
 
     /// <summary>Những buổi mà người đó gánh hàng trong tầm kho về, khi không có việc riêng của buổi ấy.</summary>

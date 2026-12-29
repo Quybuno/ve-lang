@@ -140,7 +140,7 @@ public sealed class VisitTests : IDisposable
     public void A_village_from_before_the_wide_map_is_turned_away()
     {
         VillageFile.SaveVillage(PathOf("lan"), LansVillage().Snapshot());
-        File.WriteAllText(PathOf("cu"), File.ReadAllText(PathOf("lan")).Replace("\"phien_ban\":18", "\"phien_ban\":17"));
+        File.WriteAllText(PathOf("cu"), File.ReadAllText(PathOf("lan")).Replace("\"phien_ban\":19", "\"phien_ban\":17"));
         Assert.Throws<OldVillageException>(() => VillageFile.Open(PathOf("cu"), Data));
     }
 
@@ -162,7 +162,7 @@ public sealed class VisitTests : IDisposable
     {
         VillageFile.SaveVillage(PathOf("lan"), LansVillage().Snapshot());
         string text = File.ReadAllText(PathOf("lan"));
-        foreach (string newer in (string[])[text.Replace("\"tep_ve_lang\":1", "\"tep_ve_lang\":2"), text.Replace("\"phien_ban\":18", "\"phien_ban\":119")])
+        foreach (string newer in (string[])[text.Replace("\"tep_ve_lang\":1", "\"tep_ve_lang\":2"), text.Replace("\"phien_ban\":19", "\"phien_ban\":119")])
         {
             Assert.NotEqual(text, newer);
             File.WriteAllText(PathOf("moi"), newer);

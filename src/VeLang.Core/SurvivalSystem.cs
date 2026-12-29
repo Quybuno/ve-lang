@@ -136,7 +136,7 @@ internal sealed class SurvivalSystem(GameData data, GameState game, TrangThaiNgu
     }
 
     /// <summary>Ăn lúc này thì phí quá nửa bữa, mà cũng chẳng cần sức hay lợi thế gì.</summary>
-    private bool IsWasted(IMonNo food) => player.Bung + food.No / 2 > _rules!.BungDay && player.Suc + food.Suc / 2 >= _rules.SucDay
+    private bool IsWasted(IMonNo food) => (food.No == 0 || player.Bung + food.No / 2 > _rules!.BungDay) && player.Suc + food.Suc / 2 >= _rules!.SucDay
         && !(food is MonAn { LoiThe: not null } dish && player.Bua?.Mon != dish.Id);
 
     // ---- Tính toán ----
@@ -154,7 +154,7 @@ internal sealed class SurvivalSystem(GameData data, GameState game, TrangThaiNgu
 
     private IEnumerable<string> Fish() => data.Mon.Keys.Where(data.IsFish);
 
-    private bool IsCold() => !map.IsIndoors && (calendar.IsRaining && !game.NhanVat.DoiNon || _rules!.MuaRet.Contains(calendar.Season));
+    private bool IsCold() => !map.IsIndoors && !game.CongCuList.Any(tool => data.CongCu[tool].Am) && (calendar.IsRaining && !game.NhanVat.DoiNon || _rules!.MuaRet.Contains(calendar.Season));
 
     private bool IsByFire()
     {

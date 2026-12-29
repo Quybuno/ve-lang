@@ -1,0 +1,6 @@
+[
+  {"id": "bay_tre", "vao": {"tre": 4, "rom": 2}, "mon": "bay_tre"},
+  {"id": "cung", "vao": {"tre": 8, "rom": 4}, "cong_cu": "cung"},
+  {"id": "gui", "vao": {"tre": 10, "da_thu": 4}, "cong_cu": "gui"},
+  {"id": "ao_da", "vao": {"da_thu": 6}, "cong_cu": "ao_da"}
+]

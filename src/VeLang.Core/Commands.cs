@@ -3,7 +3,11 @@ using VeLang.Data;
 namespace VeLang.Core;
 
 /// <summary>Mỗi trục là -1, 0 hoặc 1.</summary>
-public readonly record struct MoveInput(int Dx, int Dy);
+public readonly record struct MoveInput(int Dx, int Dy, bool Khe = false)
+{
+    /// <summary>Không bấm hướng nào, dù có giữ phím đi khẽ.</summary>
+    public bool IsStill => Dx == 0 && Dy == 0;
+}
 
 /// <summary>Việc phím E sẽ làm và ô nó tác động.</summary>
 /// <param name="ItemId">Món trong túi sẽ dùng cho việc này, null nếu không dùng gì.</param>
@@ -71,6 +75,9 @@ public sealed record Cook(string DishId) : ICommand;
 
 /// <summary>Ăn ngay một miếng món đang ôm trên tay, đứng ở đâu cũng được.</summary>
 public sealed record EatHeld : ICommand;
+
+/// <summary>Đang đứng trước bàn làm đồ: làm một món trong <c>do_nghe.json</c> bằng hàng trong kho làng, xong liền.</summary>
+public sealed record Craft(string Id) : ICommand;
 
 /// <summary>Đang đứng trước một người đang mời ăn: nhận bát của họ.</summary>
 public sealed record AcceptMeal : ICommand;
@@ -288,6 +295,18 @@ public sealed record CompanionTraded(string CompanionId, int Earned, int Spent, 
 
 /// <summary>Một thứ bị lấy đi vừa mọc lại giữa ngày.</summary>
 public sealed record ResourceGrown(string RegionId, Tile Tile) : IGameEvent;
+
+/// <summary>Người chơi vừa làm xong một món ở bàn.</summary>
+public sealed record GearMade(string Id) : IGameEvent;
+
+/// <summary>Vừa giương cung.</summary>
+public sealed record BowDrawn(Tile Tile) : IGameEvent;
+
+/// <summary>Vừa thả tên.</summary>
+public sealed record ArrowShot(string Animal, Tile Tile, bool Hit) : IGameEvent;
+
+/// <summary>Một con thú vừa bỏ chạy.</summary>
+public sealed record AnimalFled(string Animal, Tile Tile) : IGameEvent;
 
 /// <summary>Một người chơi máy gặp chỗ không ổn, để người làm game xem lại.</summary>
 /// <param name="Activity">Việc đang định làm.</param>
