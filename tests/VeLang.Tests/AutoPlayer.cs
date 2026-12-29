@@ -64,6 +64,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         (_seconds, _tradedToday, _marketToday, _fishToday) = (0, false, false, 0);
         _toldToday.Clear();
         // Đã có chỗ ngủ của mình thì thôi dựng lều.
+        _startedHomeless |= _sim.State.Ngay == 1 && !Village.CongTrinh.Any(c => c.Chu == null && _data.CongTrinh[c.Loai].ChoNgu);
         if (Village.CongTrinh.Any(c => _data.CongTrinh[c.Loai].ChoNgu)) _toBuild.RemoveAll(id => _data.CongTrinh[id].ChoNgu);
         _giftedToday.Clear();
         if (_sim.IsRaining) See("mưa");
@@ -224,7 +225,10 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     private string? LikedInStock(string person) => _data.DanLang[person].Thich?.Where(m => _sim.InStock(m) > 0).MaxBy(_sim.InStock);
 
     /// <summary>Dư hàng thì lên nhà, thêm gian.</summary>
-    private bool BuildHome() => _data.CanBang.NhaMinh is { } home && Shortage(2).Count == 0
+    private bool _startedHomeless;
+
+    /// <summary>Lo nhà mình khi chẳng thiếu gì cho công trình kế, hoặc đã đón được hộ đầu tiên rồi.</summary>
+    private bool BuildHome() => _data.CanBang.NhaMinh is { } home && (Shortage(2).Count == 0 || _startedHomeless && Village.DanLang.Count > 0)
         && home.Bac.Select(b => b.CongTrinh).Concat(home.Gian.Select(g => g.Id)).Any(id => _sim.Execute(new ExtendHome(id)) == Result.OK && See($"dựng {id}"));
 
     private bool Place()

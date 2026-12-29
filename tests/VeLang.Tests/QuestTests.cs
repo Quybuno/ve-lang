@@ -34,10 +34,11 @@ public class QuestTests
         int seeds = sim.State.Total("hat_ngo");
         Assert.Equal(Result.OK, sim.Execute(new GreetVillager()));
         Assert.Equal(Result.OK, sim.Execute(new GreetVillager()));
-        Assert.Equal([new QuestDone(FirstSteps[0])], sim.DrainEvents().OfType<QuestDone>());
+        // Làng gốc có nhà sẵn, nên việc dựng lều xong ngay khi tới lượt.
+        Assert.Equal([new QuestDone(FirstSteps[0]), new QuestDone("dung_leu")], sim.DrainEvents().OfType<QuestDone>());
         Assert.Equal(seeds + Data.NhiemVu[FirstSteps[0]].Thuong!["hat_ngo"], sim.State.Total("hat_ngo"));
         Assert.Equal(1, sim.State.SoViec!.Single().Dem.Single(c => c.Viec == RuleIds.NoiChuyen).So);
-        Assert.Equal(FirstSteps[1], sim.Quests!.Next!.Def.Id);
+        Assert.Equal(FirstSteps[2], sim.Quests!.Next!.Def.Id);
         StateCheck.Run(Data, sim.State);
     }
 
@@ -53,7 +54,7 @@ public class QuestTests
         Assert.Empty(early.DrainEvents().OfType<QuestDone>());
         MeetBaTo(early);
         early.Execute(new GreetVillager());
-        Assert.Equal(FirstSteps.Take(2), early.DrainEvents().OfType<QuestDone>().Select(q => q.QuestId));
+        Assert.Equal(FirstSteps.Take(3), early.DrainEvents().OfType<QuestDone>().Select(q => q.QuestId));
     }
 
     /// <summary>Đi lần lượt theo chỗ được chỉ thì xong hết các việc đầu tiên, không lúc nào mất dấu.</summary>

@@ -253,6 +253,8 @@ internal sealed class QuestSystem(
 
     private int CountOf(Dich goal) => goal.Loai switch
     {
+        // Chỗ ngủ của mình thì bậc nào cũng tính, kể cả khi lều đã lên thành nhà.
+        RuleIds.DatNha when data.CongTrinh[goal.Ten!].ChoNgu => Buildings.Count(c => c.Chu == null && data.CongTrinh[c.Loai].ChoNgu),
         RuleIds.DatNha => Buildings.Count(c => c.Loai == goal.Ten),
         RuleIds.DungXong => Buildings.Count(c => c.Loai == goal.Ten && IsFinished(c)),
         RuleIds.HoMoi => levels.HouseholdsOf(Village),

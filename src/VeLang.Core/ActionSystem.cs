@@ -73,6 +73,7 @@ internal sealed class ActionSystem(
     private string? SightAt(Tile t)
     {
         if (!map.Contains(t)) return null;
+        if (map.IsSealed(t)) return RuleIds.GianChua;
         if ((map.BuildingAtDoor(t) ?? map.BuildingOn(t)) is { } building)
             return building.Me != null ? RuleIds.DangLamXuong : data.CongTrinh[building.Loai].IsFinished(building.DemDaQua) ? building.Loai : RuleIds.DangDung;
         if (ways.ClosedAt(t) is { } closed) return RuleIds.LoiDong + closed.Vung;

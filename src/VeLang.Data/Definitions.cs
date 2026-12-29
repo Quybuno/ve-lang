@@ -772,6 +772,7 @@ public static class RuleIds
     /// <summary>Đứng trước bếp lửa: chọn món để nấu.</summary>
     public const string NauAn = "nau_an";
     public const string VaoNha = "vao_nha";
+    public const string GianChua = "gian_chua";
 
     /// <summary>
     /// Lợi thế của một bữa ngon: <c>di_nhanh</c> là đi nhanh hơn, <c>ben_suc</c> là việc nặng tốn ít sức hơn, <c>hoi_suc</c> là nghỉ mau
@@ -828,7 +829,7 @@ public static class RuleIds
 
     /// <summary>Thứ nhìn thấy mà không phải công trình hay ô đất: công trình còn dở, cây chưa chín, bến lúc vắng thuyền.</summary>
     public const string DangDung = "dang_dung", CayDangLon = "cay_dang_lon", BenDo = "ben_do", DangLamXuong = "dang_lam_xuong";
-    public static IReadOnlyList<string> Sights { get; } = [DangDung, CayDangLon, BenDo, DangLamXuong];
+    public static IReadOnlyList<string> Sights { get; } = [DangDung, CayDangLon, BenDo, DangLamXuong, GianChua];
 
     /// <summary>Đứng trên lối đi chưa mở; ghép với id vùng bên kia.</summary>
     public const string LoiDong = "loi_di.";

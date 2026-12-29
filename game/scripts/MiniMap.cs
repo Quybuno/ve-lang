@@ -90,7 +90,9 @@ public partial class MiniMap : Node2D
 
     private void DrawHome(Rect2 place, int scale)
     {
-        if (_sim.Region.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai].ChoNgu) is not { } home) return;
+        TrangThaiCongTrinh? home = _sim.Region.CongTrinh.FirstOrDefault(c => c.Chu == null && _data.CongTrinh[c.Loai].ChoNgu)
+            ?? _sim.Region.CongTrinh.FirstOrDefault(c => _data.CongTrinh[c.Loai].NguNho);
+        if (home == null) return;
         TileSize size = _data.CongTrinh[home.Loai].KichThuoc;
         Vector2 center = (place.Position + new Vector2(home.O.X + size.Cols / 2f, home.O.Y + size.Rows / 2f) * scale).Round();
         DrawShape(center, Light, new(0, -8), new(8, -1), new(5, -1), new(5, 6), new(-5, 6), new(-5, -1), new(-8, -1));

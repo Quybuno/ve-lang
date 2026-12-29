@@ -94,7 +94,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.DanLang.Values.Where(d => d.VeKhi is { OCung: null }).Select(d => $"nhan.{d.Id}"),
             .. data.MachChuyen.Count == 0 ? [] : (string[])["mach.moi", "mach.cho", "tin.nghe_xong_mach"],
             .. data.LoiNho.Keys.SelectMany(id => (string[])[$"loi_nho.{id}", $"giup_xong.{id}"]),
-            .. data.CanBang.NhaMinh is not { } home ? [] : (string[])["loi.DA_CO_NHA", "loi.CHUA_CO_LEU", "loi.NHA_NHO", "loi.DANG_DUNG_DO", "loi.CHUA_DU_GIAN", "loi.CHUA_CO_GIAN",
+            .. data.CanBang.NhaMinh is not { } home ? [] : (string[])["loi.DA_CO_NHA", "loi.CHUA_CO_LEU", "loi.NHA_NHO", "loi.DANG_DUNG_DO", "loi.CHUA_DU_GIAN", "loi.CHUA_CO_GIAN", "loi.SAI_GIAN", "nha.tieu_de", "nha.ghi_chu", "nha.nut", "nha.da_qua", "nha.dang_o", "nha.dang_dung", "nha.da_co", "nha.len_bac_truoc", "nha.xuong", "nha.de_sau",
                 .. home.Gian.Select(g => $"gian.{g.Id}")],
             .. data.CanBang.SoViec == null ? [] : (string[])["so.tieu_de", "so.dau_tien", "so.hom_nay", "so.cua_lang", "so.viec_chung", "so.loi_nho", "so.mai_co", "so.chua_co_viec_chung", "so.nghe_duoc", "so.con_thieu", "so.gop",
                 "so.gop_du", "so.dong", "so.xong_het", "so.phim", "so.con_viec", "so.con_nua", "so.chua_ve", "so.sap_toi", "so.con_xa", "so.can", "so.con_can", "so.thuong", "so.than", "so.nghe_don", "tin.thi_ra", "so.mo", "so.duoc_may", "so.da_xong", "so.xu", "so.ghi_chu", "tin.xong_viec", "tin.xong_viec_thuong", "tin.xong_dau_tien", "tin.mo_viec_chung", "tin.gop_du", "tin.da_dat"],
