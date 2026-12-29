@@ -7,7 +7,7 @@
   "du_xu": 1000,
   "tranh_nguoi_choi": 3,
   "giay_ket": 90,
-  "giay_lam": {"chat_cay": 6, "cat_co": 3, "dao_dat": 3, "gieo": 2, "tuoi": 1.5, "gat": 2, "don_nen": 4, "cho_an": 3, "phoi": 1.5, "che_bien": 6, "bon_phan": 3, "nhat": 0.5, "cat_kho": 1, "phu_dung": 6, "bat": 3, "chat_tre": 5, "duc_da": 7, "hai_rau": 3},
+  "giay_lam": {"chat_cay": 6, "cat_co": 3, "dao_dat": 3, "gieo": 2, "tuoi": 1.5, "gat": 2, "don_nen": 4, "cho_an": 3, "phoi": 1.5, "che_bien": 6, "bon_phan": 3, "nhat": 0.5, "cat_kho": 1, "phu_dung": 6, "bat": 3, "chat_tre": 5, "duc_da": 7, "hai_rau": 3, "dao_mang": 3, "hai_nam": 3, "hai_la": 3},
   "cong_moi_nac": 15,
   "giay_moc_lai": 2,
   "ban_dau": {"hat_ngo": 24, "ma_lua": 5},

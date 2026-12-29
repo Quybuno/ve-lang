@@ -21,7 +21,7 @@ internal sealed class MovementSystem(GameData data, TrangThaiNguoiChoi player, V
         if (dx == 0 && dy == 0) return;
 
         player.Huong = Facing(player.Huong, dx, dy);
-        double length = _stepLength * map.SpeedAt(StandingTile()) * Pace();
+        double length = _stepLength * map.SpeedAt(StandingTile()) * Pace() * (move.Khe ? data.CanBang.San?.DiKhe ?? 1 : 1);
         if (dx != 0 && dy != 0) length /= Math.Sqrt(2);
 
         // Trục x trước, trục y sau: trục bị chặn không cản trục kia, nên trượt được dọc tường.

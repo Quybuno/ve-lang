@@ -52,7 +52,7 @@ internal sealed class FishingSystem(
     public void Step(MoveInput move)
     {
         if (player.CauCa is not { } line) return;
-        if (move != default)
+        if (!move.IsStill)
         {
             Stop();
             return;

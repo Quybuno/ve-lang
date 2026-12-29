@@ -1,0 +1,11 @@
+{
+  "id": "ban_che_tre",
+  "nhom": "san_xuat",
+  "kich_thuoc": [2, 1],
+  "cua": 0,
+  "chi_phi": {"go": 10},
+  "so_dem": 0,
+  "cap_lang": 2,
+  "lam_do": ["bay_tre", "cung"],
+  "hinh": ["xong"]
+}

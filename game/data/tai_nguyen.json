@@ -6,5 +6,8 @@
   {"ky_hieu": "o", "id": "cho_oc", "di": true, "nen": "bai_cat", "viec": "bat", "ra": {"oc": 2}, "moc_lai": {"so_dem": 1, "phan": 0.4}, "can_cong_cu": "gio"},
   {"ky_hieu": "t", "id": "bui_tre", "di": false, "nen": "co", "viec": "chat_tre", "ra": {"tre": 5}, "moc_lai": {"so_dem": 4}, "can_cong_cu": "riu"},
   {"ky_hieu": "m", "id": "mo_da", "di": false, "nen": "co", "viec": "duc_da", "ra": {"da": 10}, "moc_lai": {"so_dem": 4}, "can_cong_cu": "cuoc"},
-  {"ky_hieu": "v", "id": "cho_rau", "di": true, "nen": "co", "viec": "hai_rau", "ra": {"rau_rung": 2}, "moc_lai": {"so_dem": 1, "phan": 0.4}}
+  {"ky_hieu": "v", "id": "cho_rau", "di": true, "nen": "co", "viec": "hai_rau", "ra": {"rau_rung": 2}, "moc_lai": {"so_dem": 1, "phan": 0.4}},
+  {"ky_hieu": "a", "id": "bui_mang", "di": true, "nen": "co", "viec": "dao_mang", "ra": {"mang": 1}, "moc_lai": {"sau_mua": true}, "can_cong_cu": "cuoc", "mua": ["xuan", "ha"]},
+  {"ky_hieu": "n", "id": "cum_nam", "di": true, "nen": "co", "viec": "hai_nam", "ra": {"nam": 1}, "moc_lai": {"sau_mua": true}, "mua": ["xuan", "thu"]},
+  {"ky_hieu": "l", "id": "cay_la_thuoc", "di": true, "nen": "co", "viec": "hai_la", "ra": {"la_thuoc": 1}, "moc_lai": {"so_dem": 1, "phan": 0.5}}
 ]

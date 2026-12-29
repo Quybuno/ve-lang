@@ -34,12 +34,16 @@ internal sealed class Region
         SharedHarvest = new SharedHarvestSystem(data, game, state, time, calendar, fields, farm, chores, Stock, Festivals, friends, events);
         Villagers = new VillagerSystem(data, game, state, Map, time, calendar, Storage, Animals, Workshops, Hauls, farm, SharedHarvest, chores, Festivals, friends, events);
         Stories = new StorySystem(data, game, state, chores, Villagers, Festivals, Conditions, events);
+        Wild = new WildSystem(data, game, game.NguoiChoi, state, Map, Storage, bag, events);
+        Crafting = new CraftSystem(data, game, Stock, bag, events);
         _player = new Hands(data, game, this, game.NguoiChoi, calendar, help, all, events);
         Buildings = new BuildingSystem(data, game, state, Map, Access, Movement, Stock, levels, help, Villagers, events);
     }
 
     public TrangThaiVung State { get; }
     public VillageMap Map { get; }
+    public WildSystem Wild { get; }
+    public CraftSystem Crafting { get; }
     public StorageSystem Storage { get; }
     public AccessSystem Access { get; }
     public WaySystem Ways { get; }
@@ -80,6 +84,7 @@ internal sealed class Region
     /// <summary>Các việc 2 tới 5 của một đêm, mục 2.5 của MILESTONE_1_PLAN.md, rồi cây cỏ mọc lại ở chỗ còn trống.</summary>
     public void Night()
     {
+        Wild.Night();
         Villagers.Night();
         _player.Drying.Night();   // trước khi công trình cao thêm: sân vừa xong đêm nay thì ngày qua chưa phơi được gì
         Buildings.Night();

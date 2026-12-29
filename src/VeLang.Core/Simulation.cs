@@ -154,6 +154,15 @@ public interface ISimulation
     /// <summary>Người chơi mang được tối đa chừng này mỗi chuyến.</summary>
     int CarryLimit { get; }
 
+    /// <summary>Các món làm được ở bàn trước mặt, rỗng nếu không đứng trước bàn.</summary>
+    IReadOnlyList<CraftChoice> Crafts();
+
+    /// <summary>Dấu chân hôm nay ở vùng đang đứng.</summary>
+    IReadOnlyList<VetChan> Tracks();
+
+    /// <summary>Vòng ngắm lúc này, null khi không giương cung.</summary>
+    NgamNow? Aim { get; }
+
     /// <summary>Kho của làng đang ở bậc mấy, 0 là như lúc mới dựng.</summary>
     int StoreLevel { get; }
 
@@ -246,7 +255,7 @@ public sealed class Simulation : ISimulation
     public int? NextMarketDay(string defId) => _data.CongTrinh[defId].PhienCho is { } market ? _calendar.NextMarketDay(market) : null;
     public int Level => _levels.LevelOf(Region.LangId);
     public LevelGap? NextLevel => _levels.Next(Region.LangId);
-    public int CarryLimit => _help.CarryLimit;
+    public int CarryLimit => _help.PlayerCarryLimit;
     public int StoreLevel => _help.StoreLevel(Region.LangId);
     public Kho Upgraded(Kho storage) => _help.Upgraded(storage, Region.LangId);
 
@@ -289,11 +298,14 @@ public sealed class Simulation : ISimulation
     {
         bool timePasses = !_time.DayIsOver;
         int before = _events.Count;
+        State.NguoiChoi.DiKhe = move.Khe;
         StepVillage(move);
+        // Đang làm dở việc khác thì không đi được, nên không gây tiếng.
+        if (Visiting == null) _here.Wild.Step(_here.Actions.IsBusy ? default : move);
         // Việc của người chơi báo thẳng, việc của người chơi máy thì gói trong CompanionDid.
         foreach (ActionDone done in _events.Skip(before).OfType<ActionDone>().Where(d => d.ActionId == RuleIds.Tuoi && _data.HasBed(_data.BanDo[Region.BanDo])).ToArray())
             _neighbours.Watered(done.Tile);
-        _here.Survival.Step(resting: move == default && !_here.Actions.IsBusy, timePasses);
+        _here.Survival.Step(resting: move.IsStill && !_here.Actions.IsBusy, timePasses);
         if (Visiting == null) _here.Stories.Step();
         foreach (CompanionSystem companion in _companions) companion.Step();
         // Bình thường làng chỉ lên cấp qua đêm, nhưng người giúp đóng xong nhà ngay trong ngày thì phải mừng ngay lúc ấy.
@@ -359,6 +371,7 @@ public sealed class Simulation : ISimulation
         Cook c => _here.Actions.CheckCook(c.DishId),
         EatHeld => _here.Actions.CheckEatHeld(),
         AcceptMeal => _here.Actions.CheckAcceptMeal(),
+        Craft c => _here.Actions.IsBusy ? Result.DANG_BAN : Bench() is { } bench ? _here.Crafting.Check(c.Id, bench) : Result.KHONG_CO_GI,
         ChangeLook c => c.Look.FitsIn(_data.DangNguoi) ? Result.OK : Result.KHONG_CO_GI,
         SetVillageCode c => State.MaLang == null && QuaTham.IsCode(c.Code) ? Result.OK : Result.KHONG_CO_GI,
         AskHelpers c => CheckAsk(c),
@@ -400,6 +413,7 @@ public sealed class Simulation : ISimulation
             case PutDown: _here.Actions.PutDown(); break;
             case Cook c: _here.Actions.Cook(c.DishId); break;
             case EatHeld: _here.Survival.EatHeld(); break;
+            case Craft c: _here.Crafting.Make(c.Id); break;
             case AcceptMeal: _here.Survival.Accept(TalkHere()!.VillagerId); break;
             case ChangeLook c: State.NhanVat = c.Look; break;
             case SetVillageCode c: State.MaLang = c.Code; break;
@@ -422,6 +436,11 @@ public sealed class Simulation : ISimulation
             case ExtendHome c: _home.Start(c.Id); break;
             // Ngủ bằng lệnh Sleep hoặc bằng phím E ở cửa nhà mình đều như nhau.
             case Interact when PeekInteract() is { ActionId: RuleIds.VaoNha }: EnterHome(); break;
+            case Interact when PeekInteract() is { ActionId: RuleIds.GiuongCung }:
+                _here.Survival.Spend(RuleIds.GiuongCung);
+                _here.Wild.Draw(_here.Wild.Target()!);
+                break;
+            case Interact when PeekInteract() is { ActionId: RuleIds.BanTen }: _here.Wild.Shoot(); break;
             case Interact when PeekInteract() is { ActionId: not RuleIds.Ngu } work: _here.Actions.Start(work); break;
             default: SleepUntilMorning(); break;
         }
@@ -429,6 +448,15 @@ public sealed class Simulation : ISimulation
         _quests.Observe();
         return result;
     }
+
+    private CongTrinh? Bench() => PeekInteract() is { ActionId: RuleIds.LamDo } hint ? _here.Actions.BenchAt(hint.Tile) : null;
+
+    public IReadOnlyList<CraftChoice> Crafts() => Bench() is { } bench ? _here.Crafting.Choices(bench) : [];
+
+    public IReadOnlyList<VetChan> Tracks() =>
+        _data.BanDo[Region.BanDo].Thu.Count == 0 ? [] : WildSystem.Trails(_data, _data.BanDo[Region.BanDo], State.Ngay);
+
+    public NgamNow? Aim => _here.Wild.Aim;
 
     /// <summary>Thứ góp cho hội này, nếu người trước mặt đang nhận.</summary>
     private GopHoi? OfferedGift(string id) => TalkHere()?.FestivalGifts.FirstOrDefault(g => g.Id == id);
@@ -656,6 +684,8 @@ public sealed class Simulation : ISimulation
         // Chạy nốt ngày, người chơi đứng yên, để ngủ sớm không mất việc của dân làng.
         _here.Actions.StopFishing();
         State.DangKe = null;
+        State.NguoiChoi.Ngam = null;
+        State.NguoiChoi.DiKhe = false;
         while (!_time.DayIsOver) StepVillage(default);
         TrangThaiCongTrinh[] unfinished = [.. State.VungList.SelectMany(v => v.CongTrinhList).Where(c => c.Chu != null && !IsFinished(c))];
         _here.Survival.Night(_home.SleepShare(rained: _calendar.IsRaining));

@@ -125,7 +125,7 @@ public sealed class VillageMap
             for (int x = 0; x < Cols; x++)
             {
                 _ground[x, y] = _data.GroundOf(symbols[y][x], season);
-                _resources[x, y] = _original[x, y] is { } resource && resource.Nen == _ground[x, y].Id ? resource : null;
+                _resources[x, y] = _original[x, y] is { } resource && resource.Nen == _ground[x, y].Id && (resource.Mua == null || resource.Mua.Contains(season)) ? resource : null;
             }
         foreach (TaiNguyenDaLay taken in _state.DaLay) _resources[taken.O.X, taken.O.Y] = null;
         Array.Clear(_buildings);

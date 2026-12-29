@@ -60,5 +60,11 @@
   {"id": "phan_bon", "loai": "do_nhe"},
   {"id": "gach_hoa", "loai": "do_nhe"},
   {"id": "chum_sanh", "loai": "do_nhe"},
-  {"id": "noi_dong", "loai": "do_nhe"}
+  {"id": "noi_dong", "loai": "do_nhe"},
+  {"id": "thit_rung", "loai": "do_tuoi"},
+  {"id": "da_thu", "loai": "vat_lieu"},
+  {"id": "mang", "loai": "do_tuoi"},
+  {"id": "nam", "loai": "do_tuoi"},
+  {"id": "la_thuoc", "loai": "do_tuoi"},
+  {"id": "bay_tre", "loai": "do_nhe"}
 ]

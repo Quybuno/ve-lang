@@ -116,7 +116,7 @@ public class GameContentTests
         Assert.Equal(("xom_co_khoi_bep", 2), (Data.CapLang[1].Id, Data.CapLang[1].HoMoi));
         Assert.Equal((1, 10, 20, 5), (Data.Thuyen.LotOf(Data.Mon["cay_giong_buoi"]), Data.Thuyen.LotOf(Data.Mon["tre"]), Data.Thuyen.LotOf(Data.Mon["gach"]), Data.Thuyen.LotOf(Data.Mon["ma_lua"])));
         Assert.Equal(("lang_nho", 4), (Data.CapLang[2].Id, Data.CapLang[2].HoMoi));
-        Assert.Equal(["kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
+        Assert.Equal(["kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc", "ban_che_tre"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 2));
         Assert.Equal(["lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cau_go"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 3));
         Assert.Equal([("lang_nghe", 6), ("lang_co_hoi", 8)], Data.CapLang.Skip(3).Select(level => (level.Id, level.HoMoi)));
         Assert.Equal(["bep_lang", "nha_ngoi_ba_gian", "cho_lang"], Data.CanBang.DungDuoc.Where(id => Data.CongTrinh[id].CapLang == 4));
