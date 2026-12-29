@@ -57,6 +57,7 @@ const leveled = (name, db = 0) => pcm.level(shot(name), LOUD + db)[0];
 
 // Ghép từ nhiều tiếng.
 const MIXED = {
+  suoi_xa_1: () => [pcm.fade(shot('opengameart/water_flow-3')[0], 1.8, 2.4)],
   cay_do_1: () => [pcm.mix([[leveled('opengameart/twig_snap-2'), 0], [leveled('opengameart/leaves-4', -3), 0.25], [leveled('impact-sounds/impactWood_heavy_000'), 0.95]])],
   quang_cau_1: () => [pcm.mix([[leveled('opengameart/whoosh-2', -4), 0], [leveled('opengameart/splash-2', -5), 0.38]])],
   dong_coc_1: () => [pcm.mix([0, 0.32, 0.64].map((at, i) => [leveled(`opengameart/hammer-${[1, 2, 5][i]}`, i - 2), at]))],

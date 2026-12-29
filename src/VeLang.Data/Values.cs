@@ -29,6 +29,12 @@ public readonly record struct Box(double Width, double Height);
 [JsonConverter(typeof(ClockTimeConverter))]
 public readonly record struct ClockTime(int Minutes) : IComparable<ClockTime>
 {
+    /// <summary>Đồng hồ dừng ở đây, nên khoảng giờ nào kéo tới 24:00 thì tính cả 24:00.</summary>
+    public static readonly ClockTime Midnight = new(24 * 60);
+
+    /// <summary>Nằm trong khoảng này không. Đầu nào không ghi thì đầu đó không giới hạn.</summary>
+    public bool IsWithin(ClockTime? from, ClockTime? to) => !(this < from) && (to is not { } end || this < end || end == Midnight);
+
     public int CompareTo(ClockTime other) => Minutes.CompareTo(other.Minutes);
     public static bool operator <(ClockTime a, ClockTime b) => a.Minutes < b.Minutes;
     public static bool operator >(ClockTime a, ClockTime b) => a.Minutes > b.Minutes;

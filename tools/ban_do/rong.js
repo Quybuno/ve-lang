@@ -140,6 +140,7 @@ const wide = {
   ...village, kich_thuoc: [W, H], loi_vao: plan.loi_vao,
   loi_di: village.loi_di.map(way => ({ ...way, o: shift(way.o) })), diem_nghi: shift(village.diem_nghi),
   cho_nghi: Object.fromEntries(Object.entries(village.cho_nghi).map(([who, t]) => [who, shift(t)])),
+  dau: village.dau.map(d => ({ ...d, o: shift(d.o) })),
   nen_hoang: village.nen_hoang.map(n => ({ ...n, o: shift(n.o) })), cong_trinh: village.cong_trinh.map(c => ({ ...c, o: shift(c.o) })),
   nen: map.map(row => row.join('')),
 };

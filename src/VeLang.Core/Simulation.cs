@@ -92,6 +92,12 @@ public interface ISimulation
     /// <summary>Kỳ chuyện đang chờ người chơi ra nghe tối nay.</summary>
     StoryNow? WaitingStory { get; }
 
+    /// <summary>Những dấu lạ đang có ở vùng này, kể cả lúc chưa tới giờ.</summary>
+    IReadOnlyList<Sign> Signs { get; }
+
+    /// <summary>Mảnh giấy nhắn cài ở cửa một căn nhà trống của vùng này. Null nếu không có.</summary>
+    HouseLetter? LetterAt(int houseId);
+
     /// <summary>Hình nhỏ trên đầu người này, một id trong <c>tam_trang</c>.</summary>
     string? MoodOf(TrangThaiDanLang villager);
 
@@ -146,6 +152,10 @@ public interface ISimulation
     /// <summary>Bản sao sâu của trạng thái, để lưu.</summary>
     GameState Snapshot();
 }
+
+/// <summary>Lời nhắn của người muốn dọn về căn nhà trống.</summary>
+/// <param name="Building">Công trình người ấy còn chờ. Null là đủ cả rồi, sáng mai sẽ về.</param>
+public sealed record HouseLetter(string VillagerId, string? Building);
 
 /// <summary>Đang là khách ở làng của ai, và nhà người ấy ở đâu.</summary>
 /// <param name="Code">Mã của làng ấy, ghi vào gói quà để lại.</param>
@@ -385,6 +395,8 @@ public sealed class Simulation : ISimulation
 
     public StoryNow? Story => _here.Stories.Now;
 
+    public IReadOnlyList<Sign> Signs => Visiting == null ? _here.Signs.Now : [];
+    public HouseLetter? LetterAt(int houseId) => Visiting == null ? _here.Villagers.LetterAt(houseId) : null;
     public StoryNow? WaitingStory => Visiting == null ? _here.Stories.Waiting : null;
 
     public string? MoodOf(TrangThaiDanLang villager) => _regions.First(r => r.State.DanLangList.Contains(villager)).Villagers.MoodOf(villager);

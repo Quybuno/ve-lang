@@ -13,7 +13,7 @@ namespace VeLang.Game;
 /// </summary>
 public partial class Hud : CanvasLayer
 {
-    private const double MessageSeconds = 2, NewsSeconds = 6;
+    private const double MessageSeconds = 2, SignSeconds = 6, NewsSeconds = 6, SecondsPerLetter = 0.06;
     private const int HelpGap = 12;
 
     /// <summary>Đứng cách kho chừng này ô thì bảng kho mở ra đủ từng món.</summary>
@@ -45,6 +45,9 @@ public partial class Hud : CanvasLayer
     private Button _yes = null!, _no = null!;
     private Action? _onYes;
     private double _messageLeft, _newsLeft;
+    private static readonly Color SignColor = new("#FFF8E8");
+    private bool _signShown;
+    private int _signRow;
     private bool _onlyMaterials;
 
     /// <summary>Nhắc thêm sau các phím thường dùng, rỗng nếu không có gì.</summary>
@@ -192,9 +195,7 @@ public partial class Hud : CanvasLayer
     private string LevelGoalText()
     {
         if (_sim!.NextLevel is not { } next) return _data.CanBang.DungDuoc.Select(BuildGoalText).FirstOrDefault(text => text != null) ?? "";
-        List<string> missing = [.. next.Buildings.Select(b => (b.Value > 1 ? $"{b.Value} " : "") + _display.Chu[$"cong_trinh.{b.Key}"].ToLowerInvariant())];
-        if (next.Households > 0) missing.Insert(0, _display.Text("muc_tieu.ho", ("so", next.Households)));
-        return _display.Text("muc_tieu.len_cap", ("ten", LevelName(next.LevelId)), ("thieu", string.Join(", ", missing)));
+        return _display.Text("muc_tieu.len_cap", ("ten", LevelName(next.LevelId)), ("thieu", _display.LevelNeeds(next.Households, next.Buildings)));
     }
 
     private string LevelName(string id) => _display.Chu[$"cap_lang.{id}"];
@@ -219,7 +220,20 @@ public partial class Hud : CanvasLayer
     /// <summary>Phím E không có việc gì thì nói một câu về thứ trước mặt, để không ai tưởng game bị đơ.</summary>
     public void ShowSight(string id) => ShowMessage(_display.Sight(id, _data, _sim!));
 
-    private void ShowMessage(string text) => (_message.Text, _messageLeft) = (text, MessageSeconds);
+    /// <summary>Tới gần một dấu lạ hoặc mảnh giấy nhắn. Câu này không phải bấm phím mới thấy, nên hiện lâu hơn và nằm cạnh tên việc của phím E.</summary>
+    /// <param name="row">Hàng ô của dấu lạ, để khung chữ tránh che chính nó.</param>
+    public void ShowSign(string text, int row)
+    {
+        (_message.Text, _messageLeft, _signShown, _signRow) = (text, SignSeconds, true, row);
+        _message.AddThemeColorOverride("font_color", SignColor);   // không phải lời báo lỗi nên không dùng màu cam
+    }
+
+    private void ShowMessage(string text)
+    {
+        // Câu dài thì để lâu hơn cho kịp đọc.
+        (_message.Text, _messageLeft, _signShown) = (text, Math.Max(MessageSeconds, text.Length * SecondsPerLetter), false);
+        _message.RemoveThemeColorOverride("font_color");
+    }
 
     /// <summary>Hỏi một câu, đồng ý mới làm. Nút Thôi hoặc Esc là không làm gì.</summary>
     /// <param name="careful">Việc không lấy lại được: để sẵn nút Thôi, lỡ tay bấm Enter cũng không sao.</param>
@@ -305,12 +319,18 @@ public partial class Hud : CanvasLayer
         _action.Visible = hint != null || (_messageLeft > 0 && canWork);
         if (!_action.Visible) return;
         _actionName.Visible = hint != null;
-        _message.Visible = hint == null;
+        _message.Visible = hint == null || (_signShown && _messageLeft > 0);
         // Dân sẽ không gánh giúp thì phải nói ngay lúc nhặt, không thì người chơi cứ để đó mà chờ.
         if (hint is { } h) _actionName.Text = $"E: {_display.Action(h, _data, _sim)}" + (h.ActionId == RuleIds.Nhat && _sim.IsTooFarToHaul(h.Tile) ? $"\n{_display.Chu["hud.xa_kho"]}" : "");
 
         // Ngay dưới ô được tác động, và không bao giờ che người chơi hay công trình phía trên.
         Tile player = new(Mathf.FloorToInt(_sim.State.NguoiChoi.X), Mathf.FloorToInt(_sim.State.NguoiChoi.Y));
+        if (_signShown && _messageLeft > 0 && _signRow > player.Y)
+        {
+            // Dấu lạ nằm phía dưới thì khung chữ lên trên đầu, trên cả món đang ôm.
+            Place(_action, _player.AboveHand - new Vector2(0, _hand.Visible ? _hand.Size.Y : 0), above: true);
+            return;
+        }
         Tile target = hint?.Tile ?? player;
         Vector2 below = new Vector2(target.X + 0.5f, Math.Max(target.Y, player.Y) + 1) * WorldView.TilePx;
         Place(_action, GetViewport().GetCanvasTransform() * below, above: false);
