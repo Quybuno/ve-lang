@@ -5,7 +5,9 @@
   "kich_thuoc": [42, 23],
   "loi_vao": [20, 20],
   "dung_nha": false,
-  "loi_di": [{"o": [20, 22], "vung": "lang_cu", "toi": [13, 1]}],
+  "loi_di": [
+    {"o": [20, 22], "vung": "lang_cu", "toi": [93, 1]}
+  ],
   "diem_nghi": [22, 12],
   "cong_trinh": [],
   "nen": [

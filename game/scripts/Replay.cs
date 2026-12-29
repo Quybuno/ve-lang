@@ -34,6 +34,9 @@ public sealed class Replay
         hud.AddChild(_label);
     }
 
+    /// <summary>Game được mở để chiếu lại một ván.</summary>
+    public static bool Requested => System.Linq.Enumerable.Any(OS.GetCmdlineUserArgs(), a => a.StartsWith("--chieu-lai="));
+
     public static Replay? FromCommandLine(DisplayData display, Node hud) =>
         Argument("--chieu-lai=") is { } path ? new Replay(path, int.Parse(Argument("--nhanh=") ?? "1", CultureInfo.InvariantCulture), display, hud) : null;
 

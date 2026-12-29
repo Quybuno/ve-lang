@@ -694,8 +694,10 @@ public sealed record CongTrinhCoSan(
 /// <param name="DatLang">Phần đất của làng trên bản đồ có nhà người chơi. Người tự lập không lấy cây cỏ ở đây.</param>
 public sealed record BanChoi(
     double ChuaLai, IReadOnlyDictionary<string, int> GiuKho, int DuTru, int DuTruRieng, int ChuaXu, int DuXu, int TranhNguoiChoi, double GiayKet, IReadOnlyDictionary<string, double> GiayLam, int CongMoiNac, double GiayMocLai,
-    IReadOnlyDictionary<string, int> BanDau, IReadOnlyDictionary<string, int> KhoDau, IReadOnlyList<string> CongCu, IReadOnlyList<string> DuDinh, IReadOnlyDictionary<string, IReadOnlyList<string>> Nho, KhuDat DatLang, IReadOnlyList<ManhDat> Dat, IReadOnlyList<NguoiBanChoi> Nguoi)
+    IReadOnlyDictionary<string, int> BanDau, IReadOnlyDictionary<string, int> KhoDau, IReadOnlyList<string> CongCu, IReadOnlyList<string> DuDinh, IReadOnlyDictionary<string, IReadOnlyList<string>> Nho, KhuDat DatLang, IReadOnlyList<ManhDat> Dat, IReadOnlyList<NguoiBanChoi> Nguoi, int SoNguoi, QuenLuat Quen)
 {
+    public NguoiBanChoi PersonOf(string id) => Nguoi.First(n => n.Id == id);
+
     /// <summary>Mảnh đất của người này. Null là người ở lại giúp làng.</summary>
     public ManhDat? PlotOf(string id) => Nguoi.FirstOrDefault(n => n.Id == id)?.Dat is { } plot ? Dat[plot - 1] : null;
 }
@@ -722,7 +724,16 @@ public sealed record KhuDat(Tile O, TileSize KichThuoc)
 /// Thích việc nào hơn thì số lớn hơn: việc trên tài nguyên, một trong <see cref="RuleIds.CompanionWork"/>, hoặc một thú vui.
 /// Việc không ghi ở đây vẫn làm khi việc mình thích đã hết.
 /// </param>
-public sealed record NguoiBanChoi(string Id, IReadOnlyList<double> GiayNghi, IReadOnlyDictionary<string, double> Thich, int? Dat = null) : IDefinition;
+public sealed record NguoiBanChoi(
+    string Id, IReadOnlyList<double> GiayNghi, IReadOnlyDictionary<string, double> Thich, int? Dat = null,
+    int CanQuen = 1, int ChoNo = 3, IReadOnlyList<ClockTime>? Ranh = null, IReadOnlyList<string>? KhongNhan = null, IReadOnlyList<string>? Qua = null, bool ThichDong = false) : IDefinition;
+
+/// <summary>Luật quen biết giữa người chơi và người chơi máy.</summary>
+/// <param name="Muc">Số điểm để thành quen, rồi thành thân.</param>
+/// <param name="GioGiup">Nhận lời thì giúp chừng này giờ trong game.</param>
+/// <param name="GioTuTap">Từ giờ này, người ưa đông ra chỗ nghỉ của làng.</param>
+/// <param name="XinNhieuNhat">Một lần xin nhiều nhất chừng này phần.</param>
+public sealed record QuenLuat(IReadOnlyList<int> Muc, int DiemNoi, int DiemTuoi, int DiemTang, int DiemThich, int DiemGiup, int GioGiup, ClockTime GioTuTap, int XinNhieuNhat);
 
 /// <summary>Các id mà mã biết tới vì chúng là luật, không phải nội dung.</summary>
 public static class RuleIds

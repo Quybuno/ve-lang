@@ -137,11 +137,32 @@ public sealed class VisitTests : IDisposable
     }
 
     [Fact]
+    public void A_village_from_before_the_wide_map_is_turned_away()
+    {
+        VillageFile.SaveVillage(PathOf("lan"), LansVillage().Snapshot());
+        File.WriteAllText(PathOf("cu"), File.ReadAllText(PathOf("lan")).Replace("\"phien_ban\":17", "\"phien_ban\":16"));
+        Assert.Throws<OldVillageException>(() => VillageFile.Open(PathOf("cu"), Data));
+    }
+
+    [Fact]
+    public void A_village_with_its_neighbours_can_be_visited()
+    {
+        GameData wide = GameData.Load(RealData.TogetherFiles());
+        Simulation home = Simulation.NewGame(wide, withCompanions: true);
+        Assert.Equal(Result.OK, home.Execute(new SetVillageCode("0123456789abcdef0123456789abcdef")));
+        VillageFile.SaveVillage(PathOf("dong"), home.Snapshot());
+        GameState village = Assert.IsType<OpenedVillage>(VillageFile.Open(PathOf("dong"), wide)).Village;
+        Simulation visit = Simulation.VisitTo(wide, village, Nam);
+        for (int i = 0; i < 1200; i++) visit.Step(default);
+        Assert.Equal(home.State.BanChoi!.Count, visit.State.BanChoi!.Count);
+    }
+
+    [Fact]
     public void A_file_from_a_newer_game_says_so()
     {
         VillageFile.SaveVillage(PathOf("lan"), LansVillage().Snapshot());
         string text = File.ReadAllText(PathOf("lan"));
-        foreach (string newer in (string[])[text.Replace("\"tep_ve_lang\":1", "\"tep_ve_lang\":2"), text.Replace("\"phien_ban\":16", "\"phien_ban\":119")])
+        foreach (string newer in (string[])[text.Replace("\"tep_ve_lang\":1", "\"tep_ve_lang\":2"), text.Replace("\"phien_ban\":17", "\"phien_ban\":119")])
         {
             Assert.NotEqual(text, newer);
             File.WriteAllText(PathOf("moi"), newer);

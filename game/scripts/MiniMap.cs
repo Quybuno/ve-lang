@@ -83,7 +83,7 @@ public partial class MiniMap : Node2D
         _map.Draw(this, place, scale);
         DrawHome(place, scale);
         foreach (TrangThaiBanChoi b in _sim.State.BanChoi ?? [])
-            if (_data.BanChoi.PlotOf(b.Id) == null && (b.Than.LangId, b.Than.VungId) == (_sim.Region.LangId, _sim.Region.VungId))
+            if (b.IsHelping && (b.Than.LangId, b.Than.VungId) == (_sim.Region.LangId, _sim.Region.VungId))
                 MapPicture.DrawPerson(this, place, scale, b.Than, new Color(_display.MauTam[CompanionLook.Key(b.Id)]), HelperDot);
         DrawPlayer(MapPicture.PointOf(place, scale, _sim.State.NguoiChoi), _sim.State.NguoiChoi.Huong);
     }

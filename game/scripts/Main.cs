@@ -46,6 +46,7 @@ public partial class Main : Node2D
     private LookPanel _look = null!;
     private FriendFiles _files = null!;
     private CompanionTags? _tags;
+    private NeighbourTalk? _neighbours;
     private CompanionFeed? _feed;
     private CompanionBoard? _board;
     private MiniMap _miniMap = null!;
@@ -60,15 +61,9 @@ public partial class Main : Node2D
     /// <summary>Bậc kho lúc nãy, để kho vừa lên bậc thì báo.</summary>
     private int _storeLevel;
 
-    /// <summary>
-    /// Bản cùng chơi thử: có người chơi máy, lưu ở ô riêng. Bật bằng thẻ <c>cung_choi</c> trong khuôn xuất bản,
-    /// hoặc bằng <c>-- --cung-choi</c> khi chạy từ Godot.
-    /// </summary>
-    private static bool Together => OS.HasFeature("cung_choi") || OS.GetCmdlineUserArgs().Contains("--cung-choi");
-
     public override void _Ready()
     {
-        Dictionary<string, string> files = DataFiles.ReadAll(Together);
+        Dictionary<string, string> files = DataFiles.ReadAll(Replay.Requested);
         GameData data;
         SoundData sounds;
         try
@@ -87,7 +82,7 @@ public partial class Main : Node2D
         Engine.PhysicsTicksPerSecond = data.CanBang.BuocMoiGiay;
         Engine.PhysicsJitterFix = 0;   // game tự nội suy giữa hai bước; để Godot chỉnh nhịp bước thêm lần nữa thì hình lúc nhanh lúc chậm
         _hud = GetNode<Hud>("Hud");
-        _save = new SaveSlot(data, Together);
+        _save = new SaveSlot(data);
         (_sim, string? news) = _save.Open();
         if (_sim == null)
         {
@@ -168,7 +163,7 @@ public partial class Main : Node2D
         _chat = new VillagerTalk();
         GetNode("Sky").AddChild(_chat);
         _chat.Setup(_data, _display, _pictures, _sim, _standing, _hud.ShowNews);
-        if (Together) SetUpCompanions();
+        SetUpCompanions();
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         System.GC.Collect();   // lần dọn bộ nhớ đầu tiên sau khi nạp dữ liệu mất vài chục mili giây, làm luôn ở đây để lúc đang đi không khựng
         if (news != null) _hud.ShowNews(_display.Chu[news]);
@@ -189,17 +184,17 @@ public partial class Main : Node2D
             });
     }
 
-    /// <summary>Ở làng mình thì đổi dáng, gửi làng, mở tệp bạn gửi; ở làng bạn thì chỉ có về. Bản cùng chơi thử không gửi làng cho ai.</summary>
+    /// <summary>Ở làng mình thì đổi dáng, gửi làng, mở tệp bạn gửi; ở làng bạn thì chỉ có về.</summary>
     private void AddSettingsButtons()
     {
-        if (!Together && _replay == null) _files.Setup(_data, _display, _hud.ShowNews, OnOpened);
+        if (_replay == null) _files.Setup(_data, _display, _hud.ShowNews, OnOpened);
         if (_sim!.Visiting != null)
         {
             _volume.AddButton(_display.Chu["tham.ve"], GoHome);
             return;
         }
         _volume.AddButton(_display.Chu["nut.doi_dang"], () => _look.Open(_sim.State.NhanVat, _display.Chu["nut.xong"], canCancel: true, ChangeLook));
-        if (Together || _replay != null) return;
+        if (_replay != null) return;
         _volume.AddButton(_display.Chu["tham.gui_lang"], SendVillage);
         _volume.AddButton(_display.Chu["tham.mo_tep"], _files.AskWhatToOpen);
     }
@@ -284,17 +279,18 @@ public partial class Main : Node2D
         CompanionLook.AddTo(_pictures, _data, _display);
         _tags = new CompanionTags();
         GetNode("Sky").AddChild(_tags);
-        _tags.Setup(_data, _display, _sim!, _standing, _player);
+        _tags.Setup(_data, _display, _sim!, _standing, _player, _pictures);
         _feed = new CompanionFeed();
         GetNode("Sky").AddChild(_feed);
-        _feed.Setup(_display);
+        _feed.Setup(_display, _sim!);
         _board = new CompanionBoard();
         _hud.AddChild(_board);
         _board.Setup(_data, _display, _sim!, _feed);
-        _log = new CompanionLog(_data, _display, _sim!);
+        if (_sim!.Visiting == null) _log = new CompanionLog(_data, _display, _sim);
         _hud.ExtraHelp = "    " + _display.Chu["hud.phim_bot"];
-        int settlers = _sim!.State.BanChoi?.Count(b => _data.BanChoi.PlotOf(b.Id) != null) ?? 0;
-        _hud.ShowNews(_display.Text("tin.cung_choi", ("giup", (_sim.State.BanChoi?.Count ?? 0) - settlers), ("tu_lap", settlers)));
+        if (_sim.Visiting != null) return;
+        _neighbours = new NeighbourTalk(_data, _display, _sim, _choice, Execute);
+        _hud.ShowNews(_display.Text("tin.cung_choi", ("so", _sim.State.BanChoi?.Count ?? 0)));
     }
 
     /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
@@ -377,7 +373,10 @@ public partial class Main : Node2D
                 _sound.Play(SoundData.MoBang);
                 _quests.Open();
                 break;
-            case Key.T when _board != null && !_build.Active: AskHelpers(); break;
+            case Key.T when _neighbours != null && !_build.Active:
+                if (_neighbours.Open()) _sound.Play(SoundData.MoBang);
+                else _hud.ShowNews(_display.Chu["tin.khong_ai"]);
+                break;
             case Key.F9 when _log != null:
                 _log.Mark(GetViewport());
                 _hud.ShowNews(_display.Chu["tin.da_ghi"]);
@@ -415,21 +414,6 @@ public partial class Main : Node2D
         _choice.Open(_display.Chu["hoi.nau_an"], _display.Chu["nut.thoi"], () => [.. (_sim!.DishesHere() ?? []).Select(d =>
             new Choice(_display.Chu[$"mon_an.{d.Dish.Id}"], _display.DishDetail(d, _data), () => _hud.ShowResult(Execute(new Cook(d.Dish.Id))), $"mon_an.{d.Dish.Id}", d.IsReady))],
             note: () => _display.Chu["hoi.nau_an_cach"]);
-    }
-
-    /// <summary>Nhờ người giúp làng: mấy dòng đầu là nhờ cả nhóm, mấy dòng sau là riêng từng người, bấm bớt thêm để đổi việc.</summary>
-    private void AskHelpers()
-    {
-        _sound.Play(SoundData.MoBang);
-        string?[] wishes = [.. _data.BanChoi.Nho.Keys, null];
-        TrangThaiBanChoi[] helpers = [.. (_sim!.State.BanChoi ?? []).Where(b => _data.BanChoi.PlotOf(b.Id) == null)];
-        string NameOf(string? wish) => _display.Chu[wish == null ? "nho.tu_do" : $"nho.{wish}"];
-        _choice.Open(_display.Chu["hoi.nho"], _display.Chu["nut.xong"], () =>
-        [
-            .. wishes.Select(wish => new Choice($"{_display.Chu["nho.ca_nhom"]}: {NameOf(wish).ToLowerInvariant()}", helpers.All(b => b.Nho == wish) ? "✓" : "", () => Execute(new AskHelpers(null, wish)))),
-            .. helpers.Select(b => new Choice(_display.Chu[CompanionLook.Key(b.Id)], NameOf(b.Nho), () => { },
-                Adjust: change => Execute(new AskHelpers(b.Id, wishes[(System.Array.IndexOf(wishes, b.Nho) + change + wishes.Length) % wishes.Length])))),
-        ], stays: true, note: () => _display.Chu["nho.ghi_chu"]);
     }
 
     /// <summary>Bảng ở quán: mỗi dòng một lời nhờ, chọn thì đọc cả mảnh giấy. Muốn giúp thì tìm gặp người đó.</summary>
@@ -501,7 +485,7 @@ public partial class Main : Node2D
         foreach (VillageLevelUp up in events.OfType<VillageLevelUp>()) _hud.ShowLevelUp(up.Level);
         foreach (VillagerArrived arrived in events.OfType<VillagerArrived>()) _hud.ShowArrival(arrived.VillagerId);
         foreach (CompanionFinished done in events.OfType<CompanionFinished>().Where(d => d.Owner == null))
-            _hud.ShowNews(_display.Text("tin.ban_dung_giup", ("ten", string.Join(", ", done.Helpers.Select(id => _display.Chu[CompanionLook.Key(id)]))), ("nha", _display.Chu[$"cong_trinh.{done.DefId}"].ToLowerInvariant())));
+            _hud.ShowNews(_display.Text("tin.ban_dung_giup", ("ten", string.Join(", ", done.Helpers.Select(id => CompanionLook.Name(_display, _sim!, id)))), ("nha", _display.Chu[$"cong_trinh.{done.DefId}"].ToLowerInvariant())));
         foreach (SeasonStarted season in events.OfType<SeasonStarted>())
         {
             _pictures.SetSeason(season.Season);

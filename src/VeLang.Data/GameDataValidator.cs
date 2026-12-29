@@ -120,10 +120,18 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         string[] activities = [.. data.TaiNguyen.Values.Select(t => t.Viec), .. RuleIds.CompanionWork, .. RuleIds.CompanionPastimes];
         foreach ((string wish, IReadOnlyList<string> work) in b.Nho)
             for (int i = 0; i < work.Count; i++) OneOf(activities, work[i], file, $"nho.{wish}[{i}]", "việc");
+        Check(b.SoNguoi >= 1 && b.SoNguoi <= b.Nguoi.Count && b.Nguoi.Take(b.SoNguoi).All(p => p.Dat != null), file, "so_nguoi", "Phải từ 1 tới số người, và những người đầu ấy đều có đất.");
+        Check(b.Quen.Muc is [> 0, _] && b.Quen.Muc[0] < b.Quen.Muc[1], file, "quen.muc", "Phải là hai số tăng dần.");
+        Positive(b.Quen.GioGiup, file, "quen.gio_giup");
+        Positive(b.Quen.XinNhieuNhat, file, "quen.xin_nhieu_nhat");
         for (int i = 0; i < b.Nguoi.Count; i++)
         {
             NguoiBanChoi p = b.Nguoi[i];
             string key = $"nguoi[{i}]";
+            Check(p.CanQuen is >= 0 and <= 3 && p.ChoNo >= 1, file, $"{key}.can_quen", "can_quen từ 0 tới 3, cho_no ít nhất 1.");
+            Check(p.Ranh == null || p.Ranh is [_, _] && p.Ranh[0] < p.Ranh[1], file, $"{key}.ranh", "Phải là hai giờ, giờ sau muộn hơn.");
+            foreach (string wish in p.KhongNhan ?? []) OneOf([.. b.Nho.Keys], wish, file, $"{key}.khong_nhan", "lời nhờ");
+            foreach (string item in p.Qua ?? []) Exists(data.Mon, item, file, $"{key}.qua", "món");
             Check(b.Nguoi.Count(other => other.Id == p.Id) == 1, file, $"{key}.id", $"Id \"{p.Id}\" bị trùng.");
             Check(p.Dat == null || p.Dat >= 1 && p.Dat <= b.Dat.Count && b.Nguoi.Count(other => other.Dat == p.Dat) == 1, file, $"{key}.dat", $"Phải từ 1 tới {b.Dat.Count}, mỗi người một mảnh.");
             Check(p.GiayNghi is [>= 0, _] && p.GiayNghi[0] <= p.GiayNghi[1], file, $"{key}.giay_nghi", "Phải là hai số giây, số sau không nhỏ hơn số trước.");

@@ -163,6 +163,11 @@ public static class StateCheck
         Require((companion.Kho ?? new Dictionary<string, int>()).All(s => IsAmount(data, s.Key, s.Value)) && companion.Xu is not < 0, $"{where}: kho, xu");
         Require(companion.Nho == null || data.BanChoi.Nho.ContainsKey(companion.Nho), $"{where}: nho");
         Require(companion.Than.DangLam == null || companion.YDinh != null, $"{where}: dang_lam");
+        Require((companion.GiupDen == null) == (companion.Nho == null) && companion.GiupDen is not < 0 && (companion.DangGiup == null || companion.Nho != null), $"{where}: giup_den");
+        Require(companion.Xin == null || IsAmount(data, companion.Xin.Mon, companion.Xin.So), $"{where}: xin");
+        if (companion.QuanHe is { } bond)
+            Require(bond is { Diem: >= 0, NgayNoi: >= 0, NgayTuoi: >= 0, NgayTang: >= 0, NgayGiup: >= 0 } && (bond.KyNiem ?? []).Count <= NeighbourSystem.Memories
+                && (bond.KyNiem ?? []).All(m => m != null && Memory.All.Contains(m.Loai) && (m.Mon == null || data.Mon.ContainsKey(m.Mon) || data.BanChoi.Nho.ContainsKey(m.Mon))), $"{where}: quan_he");
         if (companion.YDinh is not { } plan) return;
         BanDo? map = data.BanDo.Values.FirstOrDefault(m => (m.LangId, m.VungId) == (companion.Than.LangId, plan.VungId));
         Require(map != null && plan.Buoc >= 0 && plan.O is { X: >= 0, Y: >= 0 } && plan.O.X < map.KichThuoc.Cols && plan.O.Y < map.KichThuoc.Rows

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using VeLang.Data;
 
 namespace VeLang.Core;
@@ -305,7 +306,8 @@ public sealed class TrangThaiNguoiChoi(
 /// <param name="kho">Hàng chất ở mảnh đất riêng. Null với người ở lại giúp làng, và khi chưa có gì.</param>
 /// <param name="xu">Tiền riêng.</param>
 /// <param name="nho">Điều người chơi đang nhờ, một khóa của <c>nho</c> trong <c>ban_choi.json</c>.</param>
-public sealed class TrangThaiBanChoi(string id, TrangThaiNguoiChoi than, uint hat, int cho, int soViec, YDinh? yDinh, Tile? oToi, int? nha = null, IReadOnlyDictionary<string, int>? kho = null, int? xu = null, string? nho = null)
+public sealed class TrangThaiBanChoi(string id, TrangThaiNguoiChoi than, uint hat, int cho, int soViec, YDinh? yDinh, Tile? oToi, int? nha = null, IReadOnlyDictionary<string, int>? kho = null, int? xu = null, string? nho = null,
+    QuanHe? quanHe = null, int? giupDen = null, bool? dangGiup = null, SoHang? xin = null)
 {
     internal readonly OrderedDictionary<string, int> KhoRieng = kho == null ? [] : new(kho);
 
@@ -321,10 +323,41 @@ public sealed class TrangThaiBanChoi(string id, TrangThaiNguoiChoi than, uint ha
     public int? Xu { get; internal set; } = xu;
     public string? Nho { get; internal set; } = nho;
 
+    /// <summary>Chuyện giữa người này và người chơi, null khi chưa có gì.</summary>
+    public QuanHe? QuanHe { get; internal set; } = quanHe;
+
+    /// <summary>Nhận giúp tới bước này trong ngày.</summary>
+    public int? GiupDen { get; internal set; } = giupDen;
+
+    /// <summary>Đã cất xong hàng của mình và đang làm cho làng. Trong lúc đó hàng trên tay là của làng.</summary>
+    public bool? DangGiup { get; internal set; } = dangGiup;
+
+    /// <summary>Món đang xin người chơi.</summary>
+    public SoHang? Xin { get; internal set; } = xin;
+
+    [JsonIgnore]
+    public bool IsHelping => DangGiup == true;
+
     /// <summary>Đã tới nơi và đang làm một việc không qua phím E, như đóng đục hay cất vào đống hàng riêng, tới khi <see cref="Cho"/> hết.</summary>
     public bool DangLamThem => YDinh is { Buoc: > 0 } && Cho > 0;
 
-    internal TrangThaiBanChoi Copy() => new(Id, Than.Copy(), Hat, Cho, SoViec, YDinh, OToi, Nha, Kho, Xu, Nho);
+    internal TrangThaiBanChoi Copy() => new(Id, Than.Copy(), Hat, Cho, SoViec, YDinh, OToi, Nha, Kho, Xu, Nho, QuanHe, GiupDen, DangGiup, Xin);
+}
+
+/// <summary>Độ quen và trí nhớ của một người chơi máy về người chơi. Ngày 0 là chưa bao giờ.</summary>
+/// <param name="NoCong">Số lần họ giúp nhiều hơn số lần được giúp lại.</param>
+public sealed record QuanHe(int Diem = 0, int NgayNoi = 0, int NgayTuoi = 0, int NgayTang = 0, int NgayGiup = 0, int NoCong = 0, IReadOnlyList<KyNiem>? KyNiem = null);
+
+/// <param name="Loai">Một trong <see cref="Memory"/>.</param>
+/// <param name="Mon">Món được tặng hay được giúp, hoặc việc đã sang giúp.</param>
+/// <param name="DaNhac">Đã nhắc lại trong một câu chào.</param>
+public sealed record KyNiem(string Loai, string? Mon, int Ngay, bool DaNhac);
+
+/// <summary>Các loại chuyện được nhớ.</summary>
+public static class Memory
+{
+    public const string Water = "tuoi", Gift = "tang", Given = "giup", Helped = "sang_giup";
+    public static IReadOnlyList<string> All { get; } = [Water, Gift, Given, Helped];
 }
 
 /// <param name="Viec">Một việc của phím E, hoặc một trong <see cref="RuleIds.CompanionPastimes"/>.</param>

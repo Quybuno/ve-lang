@@ -32,7 +32,7 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
     protected IEnumerable<TrangThaiCongTrinh> Finished(TrangThaiVung region) => region.CongTrinh.Where(c => c.Chu == null && _data.CongTrinh[c.Loai].IsFinished(c.DemDaQua));
 
     /// <summary>Đất của người chơi máy tự lập, không phải việc của người chơi.</summary>
-    private bool IsNeighbours(TrangThaiVung region, Tile t) => region == Village && _sim.State.BanChoi != null && _data.BanChoi.Dat.Any(d => d.Khu.Contains(t));
+    protected bool IsNeighbours(TrangThaiVung region, Tile t) => region == Village && _sim.State.BanChoi != null && _data.BanChoi.Dat.Any(d => d.Khu.Contains(t));
 
     protected IEnumerable<TrangThaiCongTrinh> Yards() => Finished(Village).Where(c => _data.CongTrinh[c.Loai].Phoi != null);
     protected IEnumerable<TrangThaiCongTrinh> Storages(string item) => Finished(Village).Where(c => c.Ton is { } stock
@@ -45,8 +45,12 @@ internal abstract class RobotPlayer(GameData data, double detour, bool withCompa
         _ => Storages(item).Any(),
     };
 
+    /// <summary>Có hàng xóm thì đống ngoài đất làng thường là của họ: chỉ nhặt đống ngay cạnh, là gỗ mình vừa đốn.</summary>
+    private bool IsWithinReach(TrangThaiVung region, Tile t) => _sim.State.BanChoi == null
+        || region == Village && _data.BanChoi.DatLang.Contains(t) || region.VungId == Here.VungId && Distance(t) <= 8;
+
     /// <summary>Các đống nhặt được: hàng đang phơi thì để yên.</summary>
-    protected IEnumerable<TrangThaiDong> Piles(TrangThaiVung region) => region.Dong.Where(d => !IsNeighbours(region, d.O)).Where(d =>
+    protected IEnumerable<TrangThaiDong> Piles(TrangThaiVung region) => region.Dong.Where(d => !IsNeighbours(region, d.O) && IsWithinReach(region, d.O)).Where(d =>
         _data.Mon[d.Mon].Loai != RuleIds.DoUot || !Yards().Any(c => region == Village && _data.CongTrinh[c.Loai].FootprintAt(c.O).Contains(d.O)));
 
     protected TrangThaiRuong[] Crops() => [.. Village.Ruong.Where(c => !IsNeighbours(Village, c.O)).OrderBy(c => c.O.Y).ThenBy(c => c.O.Y % 2 == 0 ? c.O.X : -c.O.X)];

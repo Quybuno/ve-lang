@@ -4,7 +4,10 @@
   "vung_id": "dong_ben_song",
   "kich_thuoc": [40, 24],
   "loi_vao": [2, 13],
-  "loi_di": [{"o": [0, 12], "vung": "lang_cu", "toi": [38, 12]}, {"o": [0, 13], "vung": "lang_cu", "toi": [38, 13]}],
+  "loi_di": [
+    {"o": [0, 12], "vung": "lang_cu", "toi": [118, 12]},
+    {"o": [0, 13], "vung": "lang_cu", "toi": [118, 13]}
+  ],
   "diem_nghi": [18, 15],
   "cong_trinh": [],
   "nen": [

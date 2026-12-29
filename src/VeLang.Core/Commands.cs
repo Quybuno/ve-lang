@@ -73,9 +73,18 @@ public sealed record EatHeld : ICommand;
 public sealed record AcceptMeal : ICommand;
 
 /// <summary>Nhờ người chơi máy ở lại giúp làng làm một loại việc trước mọi việc khác, tới khi nhờ việc khác hoặc thôi.</summary>
-/// <param name="CompanionId">Null là nhờ tất cả.</param>
+
 /// <param name="Wish">Một khóa của <c>nho</c> trong <c>ban_choi.json</c>. Null là để họ tự chọn việc.</param>
-public sealed record AskHelpers(string? CompanionId, string? Wish) : ICommand;
+public sealed record AskHelpers(string CompanionId, string? Wish) : ICommand;
+
+/// <summary>Chào và hỏi chuyện một người chơi máy đứng gần.</summary>
+public sealed record GreetCompanion(string CompanionId) : ICommand;
+
+/// <summary>Tặng họ một phần hàng đang ôm.</summary>
+public sealed record GiftCompanion(string CompanionId) : ICommand;
+
+/// <summary>Đưa món họ đang xin.</summary>
+public sealed record GiveToCompanion(string CompanionId) : ICommand;
 
 /// <summary>Đổi tên và dáng vẻ của người chơi, lúc nào cũng được.</summary>
 public sealed record ChangeLook(NhanVat Look) : ICommand;
@@ -137,7 +146,7 @@ public enum Result
     QUA_LANG_KHAC, QUA_DA_MO,
     THIEU_XU, HET_CHO_NUOI, HET_CHO_KHO,
     CHUA_DU_CAP, VUNG_KHONG_DUNG_NHA,
-    NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU,
+    NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU, DA_GIUP, CHUA_CO_NHA, CHUA_QUEN, CHUA_RANH, KHONG_THICH, NO_CONG,
 }
 
 public interface IGameEvent;
@@ -282,6 +291,11 @@ public sealed record ResourceGrown(string RegionId, Tile Tile) : IGameEvent;
 /// <param name="Standing">Ô đang đứng.</param>
 /// <param name="Goal">Ô muốn tới.</param>
 public sealed record CompanionStuck(string CompanionId, CompanionProblem Problem, string Activity, string RegionId, Tile Standing, Tile Goal) : IGameEvent;
+
+public sealed record CompanionGreeted(string CompanionId, KyNiem? Told) : IGameEvent;
+public sealed record CompanionGifted(string CompanionId, string ItemId, bool Liked) : IGameEvent;
+public sealed record CompanionGiven(string CompanionId, string ItemId, int Amount) : IGameEvent;
+public sealed record CompanionRequested(string CompanionId, string ItemId, int Amount) : IGameEvent;
 
 public enum CompanionProblem
 {
