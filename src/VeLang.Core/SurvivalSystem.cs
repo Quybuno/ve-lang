@@ -148,7 +148,7 @@ internal sealed class SurvivalSystem(GameData data, GameState game, TrangThaiNgu
         if (IsHungry && !wasHungry) events.Add(new BecameHungry());
     }
 
-    private double CostOf(string action) => _rules!.TonSuc.GetValueOrDefault(action) * Boost(RuleIds.BenSuc);
+    private double CostOf(string action) => _rules!.TonSuc.GetValueOrDefault(action) * Boost(RuleIds.BenSuc) * Skills.Factor(data, player, action);
 
     private double Boost(string kind) => player.Bua is { } meal && data.MonAn.GetValueOrDefault(meal.Mon)?.LoiThe is { } gain && gain.Loai == kind ? gain.HeSo : 1;
 

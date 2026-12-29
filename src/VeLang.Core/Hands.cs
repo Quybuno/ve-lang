@@ -21,12 +21,13 @@ internal sealed class Hands
         Resources = new ResourceSystem(data, game, state, map, region.Access, Storage, calendar);
         Survival = new SurvivalSystem(data, game, player, state, map, Movement, region.Stock, calendar, events);
         Movement.Pace = () => Survival.WalkFactor;
-        Actions = new ActionSystem(data, player, map, Movement, Survival, Storage, region.Ways, Resources, new RuinSystem(game, state, map, Movement, Storage, events), Fields, Drying,
-            region.Animals, region.Workshops, region.Hauls, new TradeSystem(data, game, state, map, calendar, region.Stock, Bag, all, events), new TalkSystem(data, game, state, Bag, region.Villagers, new FriendshipSystem(data, game, events), region.Festivals, region.Requests, region.Conditions, events), region.Requests, region.SharedHarvest,
+        Actions = new ActionSystem(data, player, state, map, Movement, Survival, Storage, region.Ways, Resources, new RuinSystem(game, state, map, Movement, Storage, events), Fields, Drying,
+            region.Animals, region.Workshops, region.Hauls, new TradeSystem(data, game, state, map, calendar, region.Stock, Bag, all, region.Living, events), new TalkSystem(data, game, state, Bag, region.Villagers, new FriendshipSystem(data, game, events), region.Festivals, region.Requests, region.Conditions, region.Living, events), region.Requests, region.SharedHarvest,
             new FishingSystem(data, game, player, state, map, Movement, Storage, calendar, events), new ToolBox(data, game, companions?.CongCu), events, companions?.GiayLam,
             wild: companions == null ? region.Wild : null,
             isNeighbours: t => companions == null && game.IsOnPlot(data, state, t),
-            hasHome: () => all.Any(r => r.State.CongTrinhList.Any(c => c.Chu == null && data.CongTrinh[c.Loai] is { ChoNgu: true } def && def.IsFinished(c.DemDaQua))));
+            hasHome: () => all.Any(r => r.State.CongTrinhList.Any(c => c.Chu == null && data.CongTrinh[c.Loai] is { ChoNgu: true } def && def.IsFinished(c.DemDaQua))),
+            living: region.Living);
     }
 
     public BagSystem Bag { get; }

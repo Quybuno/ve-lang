@@ -40,5 +40,9 @@
     {"id": "ca_song"},
     {"id": "ben_kia_song"},
     {"id": "ve_lang"}
-  ]
+  ],
+  "gio_hang": {"ra": {"ca_ro": 4}, "can": {"com_trang": 1}, "them": {"ca_ro": 2}, "ban": {"ca_ro": 3}, "tra": {"com_trang": 12}},
+  "buoi": {"viec": ["cau_ca"], "so": 2},
+  "tra_the": "ganh",
+  "loi_leu": ["o_leu_luoi", "o_leu_cau", "o_leu_dam"]
 }

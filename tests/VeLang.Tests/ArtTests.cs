@@ -185,6 +185,9 @@ public class ArtTests
         if (name.StartsWith("dau."))
             return !Data.MachChuyen.Values.Any(m => m.Dau != null && $"dau.{m.Id}" == name) ? "không có mạch chuyện nào có dấu lạ tên này"
                 : width % 2 == 0 && width <= 3 * TilePx && height <= 2 * TilePx ? null : "dấu lạ bề ngang chẵn, không quá 48 × 32";
+        if (name == "leu_dam") return (width, height) == (3 * TilePx, 40) ? null : "48 × 40, lều ba ô, mái đua lên 8 px";
+        if (name is "gio_hang" or "gio_hang_rong") return (width, height) == (TilePx, TilePx) ? null : "16 × 16";
+        if (name == "the_cong") return (width, height) == (8, 12) ? null : "8 × 12, đỉnh ảnh là đầu dây";
         if (name == "manh_giay") return (width, height) == (6, 7) ? null : "6 × 7";
         if (name.StartsWith("tam_trang."))
             return Data.CanBang.TamTrang?.Any(m => $"tam_trang.{m.Id}" == name) != true ? "không có tâm trạng nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";

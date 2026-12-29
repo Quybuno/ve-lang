@@ -20,6 +20,8 @@ public static class StateCheck
     /// <exception cref="InvalidStateException">Nêu chỗ sai đầu tiên.</exception>
     public static void Run(GameData data, GameState state, bool fitToMap = false)
     {
+        if (state.LangSong is { } living) CheckLivingVillage(data, living);
+        Require(state.NguoiChoi.TayNghe?.All(s => data.TayNghe.ContainsKey(s.Mon) && s.So > 0) != false, "tay_nghe");
         Require(state is { Ngay: > 0, BuocTrongNgay: >= 0, Xu: >= 0 }, "ngay, buoc_trong_ngay, xu");
         Require(state.Vung.DistinctBy(v => (v.LangId, v.VungId)).Count() == state.Vung.Count, "vung: một vùng hai lần");
         int[] ids = [.. state.Vung.SelectMany(v => (int[])[.. v.CongTrinh.Select(c => c.Id), .. v.Dong.Select(d => d.Id), .. v.VatNuoi.Select(a => a.Id)])];
@@ -48,6 +50,14 @@ public static class StateCheck
     }
 
     /// <summary>Bản mới bỏ đi việc nào thì sổ bỏ dòng ấy, không vì thế mà mất cả ván.</summary>
+    private static void CheckLivingVillage(GameData data, TrangThaiLangSong living)
+    {
+        Require(living.Gio.All(g => data.DanLang.ContainsKey(g.Nguoi) && IsAmount(data, g.Mon, g.So)) && living.Gio.DistinctBy(g => (g.Nguoi, g.Mon)).Count() == living.Gio.Count, "lang_song.gio");
+        Require(living.The.All(t => data.DanLang.ContainsKey(t.Mon) && t.So > 0) && living.Hen.All(data.DanLang.ContainsKey), "lang_song.the");
+        Require(living.Tro.All(t => data.DanLang.ContainsKey(t.Loai)), "lang_song.tro");
+        Require(living.Buoi is not { } shift || data.DanLang.GetValueOrDefault(shift.Nguoi)?.Buoi is { } def && shift.Xong >= 0 && shift.Xong < def.So, "lang_song.buoi");
+    }
+
     private static void CheckBook(GameData data, SoViec book)
     {
         book.XongList.RemoveAll(id => !data.NhiemVu.ContainsKey(id));

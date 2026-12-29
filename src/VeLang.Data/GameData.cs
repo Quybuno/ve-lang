@@ -30,17 +30,20 @@ public sealed record GameData(
     IReadOnlyDictionary<string, ViecChung> ViecChung,
     IReadOnlyDictionary<string, MonAn> MonAn,
     IReadOnlyDictionary<string, ThuRung> ThuRung,
-    IReadOnlyDictionary<string, DoNghe> DoNghe)
+    IReadOnlyDictionary<string, DoNghe> DoNghe,
+    IReadOnlyDictionary<string, TayNghe> TayNghe,
+    IReadOnlyDictionary<string, ChuyenNgay> ChuyenNgay)
 {
     internal const string CanBangFile = "data/can_bang.json", MonFile = "data/mon.json",
         ODatFile = "data/o_dat.json", TaiNguyenFile = "data/tai_nguyen.json", ThoiTietFile = "data/thoi_tiet.json", ThuyenFile = "data/thuyen.json",
         CapLangFile = "data/cap_lang.json", BanChoiFile = "data/ban_choi.json", CongCuFile = "data/cong_cu.json", CaFile = "data/ca.json", DangNguoiFile = "data/dang_nguoi.json", NgayHoiFile = "data/ngay_hoi.json", LoiNhoFile = "data/loi_nho.json", MachChuyenFile = "data/mach_chuyen.json",
-        NhiemVuFile = "data/nhiem_vu.json", ViecNgayFile = "data/viec_ngay.json", ViecChungFile = "data/viec_chung.json", MonAnFile = "data/mon_an.json", ThuRungFile = "data/thu_rung.json", DoNgheFile = "data/do_nghe.json";
+        NhiemVuFile = "data/nhiem_vu.json", ViecNgayFile = "data/viec_ngay.json", ViecChungFile = "data/viec_chung.json", MonAnFile = "data/mon_an.json", ThuRungFile = "data/thu_rung.json", DoNgheFile = "data/do_nghe.json",
+        TayNgheFile = "data/tay_nghe.json", ChuyenNgayFile = "data/chuyen_ngay.json";
     internal const string CongTrinhFolder = "data/cong_trinh/", CayFolder = "data/cay/", NenHoangFolder = "data/nen_hoang/", VatNuoiFolder = "data/vat_nuoi/",
         DanLangFolder = "data/dan_lang/", BanDoFolder = "data/ban_do/";
 
     private static readonly string[] KnownFiles =
-        [CanBangFile, ThoiTietFile, ThuyenFile, CapLangFile, BanChoiFile, DangNguoiFile, NgayHoiFile, LoiNhoFile, MachChuyenFile, NhiemVuFile, ViecNgayFile, ViecChungFile, MonAnFile, ThuRungFile, DoNgheFile, DisplayData.CanhVatFile, DisplayData.AnhSangFile, MonFile, CongCuFile, CaFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile, SoundData.File];
+        [CanBangFile, ThoiTietFile, ThuyenFile, CapLangFile, BanChoiFile, DangNguoiFile, NgayHoiFile, LoiNhoFile, MachChuyenFile, NhiemVuFile, ViecNgayFile, ViecChungFile, MonAnFile, ThuRungFile, DoNgheFile, TayNgheFile, ChuyenNgayFile, DisplayData.CanhVatFile, DisplayData.AnhSangFile, MonFile, CongCuFile, CaFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile, SoundData.File];
     private static readonly string[] KnownFolders = [CongTrinhFolder, CayFolder, NenHoangFolder, VatNuoiFolder, DanLangFolder, BanDoFolder];
 
     /// <summary>Bản đồ có sẵn chỗ ngủ cho người chơi hay không.</summary>
@@ -123,7 +126,9 @@ public sealed record GameData(
             files.ContainsKey(ViecChungFile) ? json.ReadList<ViecChung>(ViecChungFile) : [],
             files.ContainsKey(MonAnFile) ? json.ReadList<MonAn>(MonAnFile) : [],
             files.ContainsKey(ThuRungFile) ? json.ReadList<ThuRung>(ThuRungFile) : [],
-            files.ContainsKey(DoNgheFile) ? json.ReadList<DoNghe>(DoNgheFile) : []);
+            files.ContainsKey(DoNgheFile) ? json.ReadList<DoNghe>(DoNgheFile) : [],
+            files.ContainsKey(TayNgheFile) ? json.ReadList<TayNghe>(TayNgheFile) : [],
+            files.ContainsKey(ChuyenNgayFile) ? json.ReadList<ChuyenNgay>(ChuyenNgayFile) : []);
         // Thiếu một tệp thì kiểm chéo chỉ sinh ra lỗi giả, nên dừng ở đây.
         if (errors.Count > 0) throw new DataException(errors);
 
@@ -135,7 +140,8 @@ public sealed record GameData(
             Index(sources.DanLang, errors), Index(sources.BanDo, errors), sources.BanChoi, sources.DangNguoi,
             Index(sources.NgayHoi, errors), Index(sources.LoiNho, errors), Index(sources.MachChuyen, errors),
             Index(sources.NhiemVu, errors), Index(sources.ViecNgay, errors), Index(sources.ViecChung, errors), Index(sources.MonAn, errors),
-            Index(sources.ThuRung, errors), Index(sources.DoNghe, errors));
+            Index(sources.ThuRung, errors), Index(sources.DoNghe, errors),
+            Index(sources.TayNghe, errors), Index(sources.ChuyenNgay, errors));
         new GameDataValidator(data, sources, errors).Run();
         if (errors.Count > 0) throw new DataException(errors);
         return data;
@@ -182,4 +188,6 @@ internal sealed record DataSources(
     List<Source<ViecChung>> ViecChung,
     List<Source<MonAn>> MonAn,
     List<Source<ThuRung>> ThuRung,
-    List<Source<DoNghe>> DoNghe);
+    List<Source<DoNghe>> DoNghe,
+    List<Source<TayNghe>> TayNghe,
+    List<Source<ChuyenNgay>> ChuyenNgay);
