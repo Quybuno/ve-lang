@@ -62,7 +62,7 @@ Chủ dự án chọn ngày 29/12/2026, sau khi gửi video về khoảng trốn
 
 - **Dấu lạ:** khai ở khóa `dau` của mạch trong `mach_chuyen.json`, chỗ đặt ở khóa `dau` của bản đồ. `SignSystem` suy ra dấu nào đang hiện từ ngày, giờ, trời, công trình và số kỳ đã kể, nên không thêm gì vào bản lưu. Kể tới kỳ `het_ky` thì dấu thôi gợi.
 - **Thêm một dấu:** một khóa `dau` trong mạch, một dòng trong bản đồ, một câu `dau.<id>` trong `chu/vi.json`; hình `dau.<id>.png` và tiếng `gan.dau` trong `tieng.json` thì tùy.
-- **Thanh công trình, nhà trống:** câu gợi ở `goi.<id công trình>`, giấy nhắn ở `nhan.<id dân làng>`. Mỗi nhà trống một người, theo đúng thứ tự sẽ dọn về; công trình người ấy chờ còn khóa thì giấy ghi luôn cách mở.
+- **Thanh công trình, nhà trống:** câu gợi ở `goi.<id công trình>`, giấy nhắn ở `nhan.<id dân làng>`. Mỗi nhà trống một người, theo đúng thứ tự sẽ dọn về; giấy ghi công trình người ấy đang chờ, còn cách mở công trình đó thì xem ở thanh công trình.
 - **Chưa chọn:** bản đồ nhỏ mở dần theo bước chân, thuyền chỉ kê món đã gặp, thêm đồ cũ ở vùng khác.
 
 ## 4. Đợt hai: lúa có nghề `[đề xuất]`
