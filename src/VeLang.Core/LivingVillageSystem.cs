@@ -33,11 +33,31 @@ internal sealed class LivingVillageSystem(
 
     public bool IsInside(TrangThaiTro camper) => Doing(camper.Loai) == RuleIds.ONha && camper.O == HutDoor(camper.Loai);
 
-    private Region? RegionOfCamp(string person) => regions.FirstOrDefault(r => HutOf(r, person) != null);
+    // Chỗ lều ghi sẵn trên bản đồ nên nhớ lại được, khỏi tìm mỗi bước.
+    private readonly Dictionary<string, (Region Region, LeuCoSan Hut)?> _camps = [];
+
+    private (Region Region, LeuCoSan Hut)? Camp(string person)
+    {
+        if (!_camps.TryGetValue(person, out (Region, LeuCoSan)? camp))
+        {
+            camp = null;
+            foreach (Region region in regions)
+                if (HutOf(region, person) is { } hut)
+                {
+                    camp = (region, hut);
+                    break;
+                }
+            // Lúc đang dựng ván thì các vùng có thể chưa đủ, chưa thấy thì chưa nhớ.
+            if (camp != null) _camps[person] = camp;
+        }
+        return camp;
+    }
+
+    private Region? RegionOfCamp(string person) => Camp(person)?.Region;
 
     private LeuCoSan? HutOf(Region region, string person) => data.BanDo[region.State.BanDo].Leu.FirstOrDefault(l => l.Nguoi.Contains(person));
 
-    private LeuCoSan Hut(string person) => HutOf(RegionOfCamp(person)!, person)!;
+    private LeuCoSan Hut(string person) => Camp(person)!.Value.Hut;
 
     private Tile HutDoor(string person) => Hut(person).O with { X = Hut(person).O.X + 1, Y = Hut(person).O.Y + 2 };
 
@@ -131,21 +151,28 @@ internal sealed class LivingVillageSystem(
         foreach (TrangThaiTro camper in State.TroList)
         {
             Region region = RegionOfCamp(camper.Loai)!;
-            if (camper.BuocDi == 0)
-            {
-                Arrive(camper.Loai, region.State, camper.O);
-                Tile goal = CamperGoal(camper, region);
-                camper.OToi = Next(region.Map, camper.O, goal);
-            }
+            // Đứng yên thì thỉnh thoảng mới nghĩ lại xem đi đâu, cho nhẹ máy.
+            if (camper.OToi == camper.O) Head(camper, region);
             if (camper.OToi == camper.O) continue;
             camper.BuocDi++;
             if (camper.BuocDi < data.CanBang.StepsPerTile(region.Map.SpeedAt(camper.OToi))) continue;
             (camper.O, camper.BuocDi) = (camper.OToi, 0);
+            Head(camper, region, arrived: true);
         }
         // Ai không tự đi lấy được, vì ở xa hay bị chắn, thì tới hạn coi như đã sang rồi.
-        if (time.Now >= Rules.HanLay)
+        if (time.Now >= Rules.HanLay && IsThinking)
             foreach (string person in data.DanLang.Keys.Where(p => IsPresent(p) && ErrandPending(p)).ToArray()) Fetch(person);
         StepHappening();
+    }
+
+    private bool IsThinking => game.BuocTrongNgay % data.CanBang.DanLang.BuocTimViec == 0;
+
+    /// <summary>Tới một ô thì chọn ngay ô kế tiếp, đang đứng thì chờ tới nhịp.</summary>
+    private void Head(TrangThaiTro camper, Region region, bool arrived = false)
+    {
+        if (!arrived && !IsThinking) return;
+        Arrive(camper.Loai, region.State, camper.O);
+        camper.OToi = Next(region.Map, camper.O, CamperGoal(camper, region));
     }
 
     private Tile CamperGoal(TrangThaiTro camper, Region region)
@@ -168,10 +195,15 @@ internal sealed class LivingVillageSystem(
         return region.Map.IsWalkable(spot) ? spot : door;
     }
 
-    private static Tile Next(VillageMap map, Tile from, Tile goal)
+    // Số bước tới từng đích, giữ tới khi lối đi trên bản đồ đổi: tính lại cả bản đồ rộng ở mỗi ô là quá tốn.
+    private readonly Dictionary<(VillageMap, Tile), (int Version, int[,] Steps)> _paths = [];
+
+    private Tile Next(VillageMap map, Tile from, Tile goal)
     {
         if (from == goal || !map.IsWalkable(goal)) return from;
-        int[,] left = Paths.StepsTo(goal, map.Cols, map.Rows, map.IsWalkable);
+        if (!_paths.TryGetValue((map, goal), out (int Version, int[,] Steps) known) || known.Version != map.WalkVersion)
+            _paths[(map, goal)] = known = (map.WalkVersion, Paths.StepsTo(goal, map.Cols, map.Rows, map.IsWalkable));
+        int[,] left = known.Steps;
         int distance = left[from.X, from.Y];
         return distance < 0 ? from : Paths.Neighbors(from).First(t => map.Contains(t) && left[t.X, t.Y] >= 0 && left[t.X, t.Y] < distance);
     }
