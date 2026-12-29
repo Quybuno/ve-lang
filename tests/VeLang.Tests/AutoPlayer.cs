@@ -75,9 +75,8 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
         if (Hand is { } stuck) News($"đi ngủ mà tay còn ôm {stuck.Mon}");
         Go(Main, HomeDoor());
-        PlayedDay day = new(_sim.State.Ngay, _seconds / 60, Now, [.. _news], Stock());
-        _news.Clear();
         ReadEvents();
+        PlayedDay day = new(_sim.State.Ngay, _seconds / 60, Now, [.. _news], Stock());
         _news.Clear();
         _sim.Execute(new Sleep());
         ReadEvents();
