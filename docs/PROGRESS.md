@@ -77,6 +77,7 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 
 | M6-T1 tới T4. Đói, sức, bữa ăn (bước 1) | Đã vào `dev` 29/12/2026, chờ chủ dự án thử | `SurvivalSystem`, sáu món trong `mon_an.json`, bếp lửa cạnh nhà mình, phím F ăn thứ đang ôm, bà Tơ mời một bát mỗi ngày; bát cơm và thanh sức không có số; hình vẽ bằng `tools/hinh/kiem_bua.js`. Bản lưu lên phiên bản 16. Cân lại: món no gấp đôi bản đầu và không tốn củi; người chơi máy vẫn dựng đình sau khoảng một tuần muộn hơn (`SurvivalTests`, `YearPlaythroughTests`). Đã chạy game thật trên Linux, chưa mở trên Windows |
 | M6-T5. Một làng chung (bước 2) | Đã vào `dev` 29/12/2026, chờ chủ dự án thử | Gộp hai bản, bản lưu 17 (bản lưu cũ không chuyển sang); `NeighbourSystem`, phím T, lời thoại riêng, bảng cả xóm. Máy chơi trên bản đồ rộng mà không nhờ ai thì mở cổng làng khoảng ngày 17 |
 | M6-T6. Nhà mình (bước 3) | Đã vào `dev` 29/12/2026, chờ chủ dự án thử | Ngủ nhờ, lều, nhà tranh, nhà ngói, thêm bốn gian, trong nhà bày đồ, hàng xóm qua hiên; bản lưu 18. Đã mở game trên Linux, chưa mở trên Windows. Máy chơi thử: có nhà tranh ngày 7, không kịp thêm gian trong 14 ngày vì thiếu gỗ |
+| Biển tên khi sang vùng, tên vùng kế bên tại lối đi | Đã vào `dev` 29/12/2026 (PR 121, 149), đã xem trong game trên Linux, chờ chủ dự án thử | Đến gần lối đi thì tên vùng tới hiện ngay ở lối. Biển thả xuống lớn ở lần đầu vào vùng, nhỏ và sát mép trên ở các lần sau, đang đi thì mờ bớt. `RegionSign`, `ExitNames`, `ISimulation.Exits` |
 
 ## Hình tạm
 
