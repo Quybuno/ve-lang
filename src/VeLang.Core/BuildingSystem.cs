@@ -147,8 +147,14 @@ internal sealed class BuildingSystem(
         HashSet<Tile> inTheWay = [.. blocked, .. state.Dong.Select(d => d.O), .. movement.TouchedTiles(), .. people];
         if (ground.Any(t => inTheWay.Contains(t) || map.ResourceAt(t) != null || map.RuinOn(t) != null || map.IsHut(t))) return Result.VUONG;
 
+        if (CoversBridgeApproach(def, origin)) return Result.CHAN_DUONG;
+
         return access.StaysOpen(def.BlockedAt(origin), [.. def.Rao ? (Tile[])[] : [def.AccessAt(origin)], movement.StandingTile(), .. people], moving) ? Result.OK : Result.CHAN_DUONG;
     }
+
+    /// <summary>Cầu chỉ bắc được một chỗ, nên chỗ bước lên phải chừa từ trước: đè lên thì sau này không bắc được.</summary>
+    private bool CoversBridgeApproach(CongTrinh def, Tile origin) => data.CongTrinh.Values.Any(bridge => bridge.BacCau && bridge.Id != def.Id
+        && data.BridgeSpot(state.BanDo, bridge.Id) is { } spot && def.BlockedAt(origin).Contains(bridge.AccessAt(spot)));
 
     private bool IsInside(TrangThaiDanLang v, TrangThaiCongTrinh? house) => v.Nha == house?.Id && villagers.IsHome(v);
 
