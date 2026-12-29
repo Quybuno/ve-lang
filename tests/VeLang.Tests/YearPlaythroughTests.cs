@@ -16,10 +16,10 @@ public class YearPlaythroughTests
          "xuong_moc", "chuong_heo", "lo_gach", "nha_tranh", "ao_ca", "coi_xay", "chuong_trau", "cau_go", "nha_tranh", "bep_lang", "nha_ngoi_ba_gian", "cho_lang", "nha_ngoi_ba_gian", .. Enumerable.Repeat("duong_gach", 12), "dinh_lang"];
     private static readonly GameData Data = GameData.Load(RealData.Files());
 
-    // Một ván dài dùng chung cho mọi kiểm thử ở đây.
+    // Một ván dài dùng chung cho mọi kiểm thử ở đây. Cả năm thì ai rồi cũng biết ra ngồi nghe chuyện buổi tối, nên người này có ra.
     private static readonly Lazy<(List<PlayedDay> Days, AutoPlayer Player)> Year = new(() =>
     {
-        AutoPlayer player = new(Data, PlaythroughTests.Newcomer, BuildOrder);
+        AutoPlayer player = new(Data, PlaythroughTests.Newcomer, BuildOrder, joinsEvenings: true);
         return (player.Play(Season * Seasons + NextSpring), player);
     });
 

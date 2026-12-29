@@ -419,9 +419,10 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
             if (e is CompanionStuck stuck) Problems.Add(stuck);
             if (e is CompanionDid { What: ActionDone done }) Did[done.ActionId] = Did.GetValueOrDefault(done.ActionId) + 1;
             if (e is HaulDelivered haul) Hauls.Add(haul);
-            if (e is QuestDone { QuestId: var quest }) Quests.Add((_sim.State.Ngay, quest));
+            if (e is QuestDone { QuestId: var quest }) { Quests.Add((_sim.State.Ngay, quest)); News($"việc {quest}"); }
+            if (e is StoryHeard { ThreadId: var thread }) News($"nghe {thread}");
             if (e is DailyTaskDone) TasksDone++;
-            if (e is ProjectFunded { ProjectId: var project }) Quests.Add((_sim.State.Ngay, $"góp đủ {project}"));
+            if (e is ProjectFunded { ProjectId: var project }) { Quests.Add((_sim.State.Ngay, $"góp đủ {project}")); News($"góp đủ {project}"); }
             if (e is VillagerArrived { VillagerId: var person }) News($"{person} về");
             if (e is VillageLevelUp { Level: var level }) News($"làng cấp {level}");
             if (e is BuildingChanged { BuildingId: var id } && _sim.State.Vung.SelectMany(Finished).FirstOrDefault(c => c.Id == id) is { } built) News($"xong {built.Loai}");
