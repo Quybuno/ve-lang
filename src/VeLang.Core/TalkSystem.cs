@@ -70,7 +70,7 @@ internal sealed class TalkSystem(GameData data, GameState game, TrangThaiVung st
 
     /// <summary>Tới ngày thì món quà cứ chờ đó, không có hạn.</summary>
     private string? ToolFrom(TrangThaiDanLang person) =>
-        data.DanLang[person.Loai].Tang?.FirstOrDefault(g => !game.CongCuList.Contains(g.CongCu) && game.Ngay >= person.NgayVe + g.SauNgay)?.CongCu;
+        data.DanLang[person.Loai].Tang?.FirstOrDefault(g => !game.CongCuList.Contains(g.CongCu) && game.Ngay >= person.NgayVe + g.SauNgay && game.SoCaList.Count >= g.SoLoai)?.CongCu;
 
     private static bool Wants(DanLang person, string item) => person.NhanDoCu?.Contains(item) == true;
 }

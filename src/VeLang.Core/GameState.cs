@@ -14,7 +14,8 @@ public sealed class GameState(
     int ngay, int buocTrongNgay, int idKe, int xu, IReadOnlyList<string> doCuDaTrao, IReadOnlyList<string> congCu, NhanVat nhanVat, TrangThaiNguoiChoi nguoiChoi, IReadOnlyList<TrangThaiVung> vung,
     IReadOnlyList<MucGiu> giuLai, IReadOnlyList<ThanThiet> thanThiet, IReadOnlyList<TrangThaiBanChoi>? banChoi = null,
     string? maLang = null, IReadOnlyList<string>? quaDaMo = null, IReadOnlyList<DaGopHoi>? gopHoi = null, IReadOnlyList<DaDanLoiNho>? loiNho = null,
-    IReadOnlyList<DaNgheChuyen>? chuyenDaNghe = null, DangKe? dangKe = null, IReadOnlyList<SoViec>? soViec = null, TrangThaiNha? nha = null, TrangThaiLangSong? langSong = null)
+    IReadOnlyList<DaNgheChuyen>? chuyenDaNghe = null, DangKe? dangKe = null, IReadOnlyList<SoViec>? soViec = null, TrangThaiNha? nha = null, TrangThaiLangSong? langSong = null,
+    IReadOnlyList<DaCau>? soCa = null)
 {
     internal readonly List<string> DoCuDaTraoList = [.. doCuDaTrao];
     internal readonly List<string> CongCuList = [.. congCu];
@@ -27,6 +28,10 @@ public sealed class GameState(
     internal readonly List<DaDanLoiNho> LoiNhoList = [.. loiNho ?? []];
     internal readonly List<DaNgheChuyen> ChuyenDaNgheList = [.. chuyenDaNghe ?? []];
     internal readonly List<SoViec> SoViecList = [.. soViec ?? []];
+    internal readonly List<DaCau> SoCaList = [.. soCa ?? []];
+
+    /// <summary>Sổ cá của người chơi, theo thứ tự loài câu được lần đầu. Null khi chưa câu con nào.</summary>
+    public IReadOnlyList<DaCau>? SoCa => SoCaList.Count == 0 ? null : SoCaList;
 
     /// <summary>Các gian nhà mình và thứ đang dựng thêm. Null khi chưa dựng thêm gì.</summary>
     public TrangThaiNha? Nha { get; internal set; } = nha;
@@ -96,7 +101,7 @@ public sealed class GameState(
 
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
     internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList, CongCuList, NhanVat,
-        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())], MaLang, QuaDaMoList, GopHoiList, LoiNhoList, ChuyenDaNgheList, DangKe, [.. SoViecList.Select(b => b.Copy())], Nha, LangSong?.Copy());
+        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())], MaLang, QuaDaMoList, GopHoiList, LoiNhoList, ChuyenDaNgheList, DangKe, [.. SoViecList.Select(b => b.Copy())], Nha, LangSong?.Copy(), SoCaList);
 }
 
 /// <summary>Người chơi là ai, chọn từ các danh sách trong <c>dang_nguoi.json</c>. Chỉ để nhìn và để gọi tên, không đổi luật chơi.</summary>
@@ -199,8 +204,10 @@ public sealed class TrangThaiVung(
     VuGat? vuGat = null,
     IReadOnlyList<SoHang>? thu = null,
     IReadOnlyList<TrangThaiThu>? conThu = null,
-    IReadOnlyList<TrangThaiBay>? bay = null)
+    IReadOnlyList<TrangThaiBay>? bay = null,
+    IReadOnlyList<int>? bongMat = null)
 {
+    internal readonly List<int> BongMatList = [.. bongMat ?? []];
     internal readonly List<SoHang> ThuList = [.. thu ?? []];
     internal readonly List<TrangThaiThu> ConThuList = [.. conThu ?? []];
     internal readonly List<TrangThaiBay> BayList = [.. bay ?? []];
@@ -249,6 +256,9 @@ public sealed class TrangThaiVung(
     /// <summary>Null khi vùng này chưa gặt chung lần nào.</summary>
     public VuGat? VuGat { get; internal set; } = vuGat;
 
+    /// <summary>Khóa các bóng cá đã câu mất hoặc làm sợ hôm nay.</summary>
+    public IReadOnlyList<int>? BongMat => BongMatList.Count == 0 ? null : BongMatList;
+
     internal TrangThaiVung Copy() => new(LangId, VungId, BanDo,
         [.. CongTrinhList.Select(c => new TrangThaiCongTrinh(c.Id, c.Loai, c.O, c.DemDaQua, c.Ton, c.Me, c.Chu, c.Cong))],
         [.. DongList.Select(d => new TrangThaiDong(d.Id, d.O, d.Mon, d.So))],
@@ -256,7 +266,7 @@ public sealed class TrangThaiVung(
         DaLayList,
         NenHoangList,
         [.. VatNuoiList.Select(a => new TrangThaiVatNuoi(a.Id, a.Loai, a.Chuong, a.DaAn, a.Ten, a.DaVuotVe))],
-        [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec, v.NgayVe, v.NoiChuyen))], VuGat, ThuList, ConThuList, BayList);
+        [.. DanLangList.Select(v => new TrangThaiDanLang(v.Loai, v.Nha, v.O, v.OToi, v.BuocDi, v.MoiVe, v.Viec, v.NgayVe, v.NoiChuyen))], VuGat, ThuList, ConThuList, BayList, BongMatList);
 }
 
 /// <param name="Ngay">Ngày đã lấy.</param>
@@ -425,13 +435,28 @@ public sealed record YDinh(string Viec, string VungId, Tile O, int Buoc);
 /// <param name="O">Ô nước có phao.</param>
 /// <param name="Mon">Con cá sẽ cắn, đã định từ lúc thả.</param>
 /// <param name="Cho">Còn mấy bước nữa thì phao chìm. Từ 0 trở xuống là đang chìm.</param>
-public sealed record CauCa(Tile O, string Mon, int Cho)
+/// <param name="Co">Cỡ con đang cắn: 0 giật là lên, 1 phải kéo năm nhịp, 2 phải bắt nhịp sủi bọt.</param>
+/// <param name="Bong">Khóa của bóng cá đang ăn mồi, null nếu quăng chỗ không có bóng.</param>
+/// <param name="Keo">Đã giật trúng và đang kéo.</param>
+/// <param name="Nhip">Số nhịp đã kéo được.</param>
+/// <param name="Buoc">Cá vừa: số bước từ lần bấm gần nhất. Cá to: số bước của lượt vùng và sủi bọt hiện giờ.</param>
+/// <param name="Vong">Cá to: lượt thứ mấy.</param>
+/// <param name="Lo">Cá to: số lần sủi bọt liền đã lỡ.</param>
+/// <param name="Do">Dây còn đỏ mấy bước.</param>
+public sealed record CauCa(Tile O, string Mon, int Cho, int Co = 0, bool DauDan = false, int Dai = 0, int? Bong = null,
+    bool Keo = false, int Nhip = 0, int Buoc = 0, int Vong = 0, int Lo = 0, int Do = 0)
 {
     // Là hàm chứ không phải thuộc tính, để không thành một khóa của bản lưu.
     public bool IsBiting() => Cho <= 0;
 }
 
 public sealed record SoHang(string Mon, int So);
+
+/// <summary>Một loài trong sổ cá.</summary>
+/// <param name="So">Số con đã câu.</param>
+/// <param name="DaiNhat">Con dài nhất, tính bằng xăng-ti-mét.</param>
+/// <param name="DauDan">Đã từng câu được con đầu đàn.</param>
+public sealed record DaCau(string Mon, int So, int DaiNhat, bool DauDan);
 
 /// <param name="Mon">Id trong <c>mon_an.json</c>.</param>
 /// <param name="Con">Lợi thế còn kéo dài chừng này phút trong game.</param>

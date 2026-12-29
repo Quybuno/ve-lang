@@ -58,6 +58,12 @@ public interface ISimulation
     /// <summary>Phím E sẽ làm gì, ở ô nào; null nếu không có gì hoặc người chơi đang làm dở việc khác.</summary>
     Hint? PeekInteract();
 
+    /// <summary>Bóng cá đang có ở vùng người chơi đứng.</summary>
+    IReadOnlyList<FishShadow> Shadows { get; }
+
+    /// <summary>Cuộc giằng co với con cá đang kéo, null nếu không kéo.</summary>
+    FishFight? Fight { get; }
+
     /// <summary>
     /// Thứ trước mặt khi phím E không có việc gì: id công trình, id ô đất chặn đường, một trong <see cref="RuleIds.Sights"/>, hoặc <see cref="RuleIds.LoiDong"/> kèm vùng chưa sang được;
     /// null nếu chẳng có gì.
@@ -361,8 +367,10 @@ public sealed class Simulation : ISimulation
         if (_here.Actions.IsBusy) _here.Actions.Step();
         else
         {
+            // Đang kéo cá thì đứng yên, phím đi không có tác dụng.
+            bool reeling = _here.Fishing.IsReeling;
             _here.Actions.StepFishing(move);
-            Walk(move);
+            Walk(reeling ? default : move);
         }
         foreach (Region region in _regions) region.Villagers.Step();
         _living.Step();
@@ -511,6 +519,8 @@ public sealed class Simulation : ISimulation
     }
 
     public Hint? PeekInteract() => _here.Actions.Peek();
+    public IReadOnlyList<FishShadow> Shadows => Visiting == null ? _here.Fishing.Shadows() : [];
+    public FishFight? Fight => _here.Fishing.Fight;
 
     public string? LookingAt() => _here.Actions.LookingAt();
 

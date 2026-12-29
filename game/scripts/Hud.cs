@@ -324,7 +324,7 @@ public partial class Hud : CanvasLayer
         _help.OffsetTop = _help.OffsetBottom = building ? -_build.CoveredHeight - HelpGap : -HelpGap;
 
         SoHang? hand = RefreshHand();
-        _hand.Visible = hand != null && !building;
+        _hand.Visible = hand != null && !building && !_fishing.IsPlayerShowcasing;
         if (_hand.Visible) Place(_hand, _player.AboveHand, above: true);
 
         // Lời báo chỉ hiện khi phím E không làm được gì, nên dùng chung một khung với tên việc.
@@ -333,6 +333,7 @@ public partial class Hud : CanvasLayer
         ShowGoods(building || _choice.Visible || IsNearStorage(), building);
         bool canWork = !Asking && !building && !_choice.Visible;
         Hint? hint = canWork ? _sim.PeekInteract() : null;
+        if (_sim.Fight is { Size: >= 2, Bubbling: false }) hint = null; // đang quẫy, bấm là bị phạt
         _action.Visible = hint != null || (_messageLeft > 0 && canWork);
         if (!_action.Visible) return;
         _actionName.Visible = hint != null;

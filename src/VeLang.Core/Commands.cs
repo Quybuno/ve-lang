@@ -186,8 +186,28 @@ public sealed record LineCast(Tile Tile) : IGameEvent;
 /// <summary>Phao vừa chìm.</summary>
 public sealed record FishBit(Tile Tile) : IGameEvent;
 
-/// <summary>Giật cần đúng lúc, được một con.</summary>
-public sealed record FishCaught(string ItemId, Tile Tile) : IGameEvent;
+/// <summary>Được cá.</summary>
+public sealed record FishCaught(string ItemId, Tile Tile) : IGameEvent
+{
+    /// <summary>Xăng-ti-mét, 0 nếu người câu không ghi sổ.</summary>
+    public int Length { get; init; }
+    public bool Leader { get; init; }
+
+    /// <summary>Lần đầu câu được loài này.</summary>
+    public bool NewSpecies { get; init; }
+
+    /// <summary>Dài hơn mọi con cùng loài đã câu.</summary>
+    public bool Record { get; init; }
+}
+
+/// <summary>Giật trúng con vừa hoặc to, bắt đầu kéo.</summary>
+public sealed record FishHooked(Tile Tile, int Size) : IGameEvent;
+
+/// <summary>Cá bí mật ngó mồi rồi bỏ đi vì cần chưa đủ khỏe.</summary>
+public sealed record FishTooStrong(Tile Tile) : IGameEvent;
+
+/// <summary>Cá sổng lúc đang kéo.</summary>
+public sealed record FishEscaped(Tile Tile, int Size) : IGameEvent;
 
 /// <summary>Vừa tặng quà cho một người.</summary>
 /// <param name="Liked">Đúng món người đó thích.</param>

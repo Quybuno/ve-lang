@@ -45,6 +45,7 @@ internal sealed class Region
     public LivingVillageSystem Living { get; }
     public VillageMap Map { get; }
     public WildSystem Wild { get; }
+    internal FishingSystem Fishing => _player.Fishing;
     public CraftSystem Crafting { get; }
     public StorageSystem Storage { get; }
     public AccessSystem Access { get; }
@@ -94,5 +95,6 @@ internal sealed class Region
         Animals.Night();
         Workshops.Night();
         _player.Resources.Night();
+        State.BongMatList.Clear();
     }
 }

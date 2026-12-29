@@ -164,7 +164,8 @@ public static class StateCheck
         Require(player.DangChon == null || player.Tui.Any(s => s.Mon == player.DangChon), $"{where}.dang_chon");
         Require(player.DangLam is not { } work || (data.CanBang.GiayLam.ContainsKey(work.Viec) && map.Contains(work.O) && work.BuocLam >= 0), $"{where}.dang_lam");
         Require(player.Ngam is null || data.CanBang.San != null && data.ThuRung.ContainsKey(player.Ngam.Loai) && player.Ngam.Buoc >= 0, $"{where}.ngam");
-        Require(player.SoLanCau >= 0 && (player.CauCa is not { } line || player.DangLam == null && map.Contains(line.O) && map.GroundAt(line.O).Cau && data.IsFish(line.Mon)), $"{where}.cau_ca");
+        Require(player.SoLanCau >= 0 && (player.CauCa is not { } line || player.DangLam == null && map.Contains(line.O) && map.GroundAt(line.O).Cau && data.IsFish(line.Mon) && line.Co is >= 0 and <= 2 && line.Nhip >= 0 && line.Buoc >= 0 && line.Do >= 0 && (!line.Keo || line.Co > 0 && data.CanBang.CauCa.Keo != null)), $"{where}.cau_ca");
+        Require((state.SoCa ?? []).All(c => data.IsFish(c.Mon) && c.So > 0 && c.DaiNhat >= 0) && (state.SoCa ?? []).DistinctBy(c => c.Mon).Count() == (state.SoCa ?? []).Count, "so_ca");
         Require(player.X >= 0 && player.Y >= 0 && player.X < map.Cols && player.Y < map.Rows
             && map.IsWalkable(new Tile((int)player.X, (int)player.Y)), $"{where}: đứng ở chỗ không đi được");
     }

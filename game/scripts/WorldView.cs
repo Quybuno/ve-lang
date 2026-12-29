@@ -25,7 +25,12 @@ public partial class WorldView : Node2D
 
     private readonly List<Patch> _patches = [];
     private readonly Node2D _top = new();
+    private readonly Node2D _shadows = new();
     private (VillageMap?, string?) _drawnFor;
+    private float _part;
+
+    /// <summary>Vẽ bóng cá dưới mặt nước, ngay dưới phao và vòng loang của <see cref="StandingView"/>.</summary>
+    public FishingMotion? Fishing { get; set; }
 
     /// <summary>Lần vẽ trước, mỗi ô có tài nguyên gì và có bị công trình hay nền nhà hoang che không.</summary>
     private (TaiNguyen? Resource, bool Covered)[,] _covers = new (TaiNguyen?, bool)[0, 0];
@@ -44,7 +49,16 @@ public partial class WorldView : Node2D
         (_data, _display, _pictures, _sim) = (data, display, pictures, sim);
         _top.Draw += DrawTop;
         AddChild(_top);
+        _shadows.Draw += () => Fishing?.DrawShadows(_shadows, _part);
+        AddChild(_shadows);
         OnChanged();
+    }
+
+    /// <summary>Cập nhật phần lẻ của bước hiện tại để vẽ lại riêng lớp bóng cá mà không vẽ lại nền.</summary>
+    public void ShowAt(float part)
+    {
+        _part = part;
+        _shadows.QueueRedraw();
     }
 
     /// <summary>Nền của một công trình khi ô trên trái là <paramref name="origin"/>.</summary>
@@ -100,6 +114,7 @@ public partial class WorldView : Node2D
                 AddChild(patch.Node);
             }
         MoveChild(_top, -1);
+        MoveChild(_shadows, -1);
         QueueRedraw();
     }
 

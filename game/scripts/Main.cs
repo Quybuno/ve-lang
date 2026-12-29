@@ -36,6 +36,7 @@ public partial class Main : Node2D
     private StandingView _standing = null!;
     private WorkMotion _motion = null!;
     private FishingMotion _fishing = null!;
+    private FishShowcase _showcase = null!;
     private Hud _hud = null!;
     private BuildView _build = null!;
     private BagBar _bag = null!;
@@ -53,6 +54,7 @@ public partial class Main : Node2D
     private MiniMap _miniMap = null!;
     private BodyBar _body = null!;
     private QuestPanel _quests = null!;
+    private FishBook _fishBook = null!;
     private RegionSign _sign = null!;
     private ExitNames _exits = null!;
     private readonly Pictures _pictures = new();
@@ -108,6 +110,7 @@ public partial class Main : Node2D
         _standing = GetNode<StandingView>("Standing");
         _motion = new WorkMotion(data, sounds, _sim);
         _fishing = new FishingMotion(data, _sim);
+        _world.Fishing = _fishing;
         _standing.Setup(data, _display, _pictures, _sim, _player, _motion, _fishing);
         // Dấu chân và bẫy nằm trên nền, dưới mọi thứ đứng; thú và cung vẽ trên cùng.
         _traces = new WildView(data, _display, _pictures, _sim, ground: true);
@@ -159,6 +162,9 @@ public partial class Main : Node2D
         _quests = new QuestPanel();
         _hud.AddChild(_quests);
         _quests.Setup(_data, _display, icons, _sim, Execute);
+        _fishBook = new FishBook();
+        _hud.AddChild(_fishBook);
+        _fishBook.Setup(_data, _display, _pictures, _sim);
         _sign = new RegionSign();
         _hud.AddChild(_sign);
         _hud.MoveChild(_sign, 0);
@@ -176,6 +182,9 @@ public partial class Main : Node2D
         _chat = new VillagerTalk();
         GetNode("Sky").AddChild(_chat);
         _chat.Setup(_data, _display, _pictures, _sim, _standing, _hud.ShowNews);
+        _showcase = new FishShowcase();
+        GetNode("Sky").AddChild(_showcase);
+        _showcase.Setup(_data, _display, _pictures, _sim, _standing, _player, _fishing);
         SetUpCompanions();
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         System.GC.Collect();   // lần dọn bộ nhớ đầu tiên sau khi nạp dữ liệu mất vài chục mili giây, làm luôn ở đây để lúc đang đi không khựng
@@ -307,7 +316,7 @@ public partial class Main : Node2D
     }
 
     /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
-    private bool Paused => _hud.Asking || _build.Active || _choice.Visible || _volume.Visible || _look.Visible || _quests.Visible || _files.Asking;
+    private bool Paused => _hud.Asking || _build.Active || _choice.Visible || _volume.Visible || _look.Visible || _quests.Visible || _fishBook.Visible || _files.Asking;
 
     public override void _Process(double delta)
     {
@@ -315,6 +324,8 @@ public partial class Main : Node2D
         float part = Paused ? 1 : (float)Engine.GetPhysicsInterpolationFraction();
         _player.ShowAt(part);
         _standing.ShowAt(part);
+        _world.ShowAt(part);
+        _showcase.ShowAt(part);
         _miniMap.Visible = !_build.Active && _board is not { Visible: true };
         _body.Visible = _miniMap.Visible && _sim?.Body != null;
         _exits.Visible = !Paused && !_sign.Showing;   // vừa sang vùng thì để biển tên vùng nói trước
@@ -387,6 +398,10 @@ public partial class Main : Node2D
             case >= Key.Key1 and <= Key.Key9 when !_build.Active: _bag.PickSlot((int)(key.PhysicalKeycode - Key.Key1)); break;
             case Key.Tab when _board != null && !_build.Active: _board.Toggle(); break;
             case Key.M when _miniMap.Visible: _miniMap.Toggle(); break;
+            case Key.C when !_build.Active && _sim.Visiting == null:
+                _sound.Play(SoundData.MoBang);
+                _fishBook.Open();
+                break;
             case Key.J when !_build.Active && _sim.Quests != null:
                 _sound.Play(SoundData.MoBang);
                 _quests.Open();
@@ -553,6 +568,7 @@ public partial class Main : Node2D
         foreach (StoryHeard story in events.OfType<StoryHeard>().Where(s => s.Last)) _hud.ShowNews(_display.Text("tin.nghe_xong_mach", ("mach", _display.Chu[$"mach.{story.ThreadId}"])));
         foreach (MealEaten eating in events.OfType<MealEaten>())
             if (_display.MealNews(eating.FoodId, _data) is { } eaten) _hud.ShowNews(eaten);
+        if (events.Any(e => e is FishTooStrong)) _hud.ShowNews(_display.Chu["tin.can_yeu"]);
         if (events.Any(e => e is BecameHungry) && !morning) _hud.ShowNews(_display.Chu["tin.doi"]);
         TellQuests(events);
         TellVillage(events);

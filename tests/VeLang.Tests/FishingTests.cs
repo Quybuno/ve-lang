@@ -65,6 +65,171 @@ public class FishingTests
         Assert.Contains(sim.DrainEvents(), e => e is FishCaught(var caught, _) && caught == fish);
     }
 
+    private static void Put(Simulation sim, int size)
+    {
+        CauCa line = sim.State.NguoiChoi.CauCa!;
+        sim.State.NguoiChoi.CauCa = line with { Mon = size == 2 ? "ca_chep" : "ca_tre", Co = size, DauDan = false, Dai = 40 };
+    }
+
+    private static Simulation Hooked(int size)
+    {
+        Simulation sim = AtTheRiver();
+        Press(sim);
+        Put(sim, size);
+        WaitForBite(sim);
+        sim.DrainEvents();
+        Press(sim);
+        Assert.Equal(RuleIds.KeoCa, sim.PeekInteract()?.ActionId);
+        return sim;
+    }
+
+    private static void WaitForBubble(Simulation sim)
+    {
+        while (sim.Fight is { Bubbling: false }) sim.Step(default);
+    }
+
+    [Fact]
+    public void Shadows_are_the_same_every_time_and_lie_in_water()
+    {
+        Simulation sim = AtTheRiver();
+        Assert.NotEmpty(sim.Shadows);
+        Assert.Equal(sim.Shadows, AtTheRiver().Shadows);
+        Assert.All(sim.Shadows, s => Assert.True(sim.Map.GroundAt(s.Tile).Cau));
+    }
+
+    [Fact]
+    public void A_cast_goes_to_the_shadow_ahead_and_takes_that_fish()
+    {
+        Simulation sim = AtTheRiver();
+        for (int minute = 0; minute < 600 && sim.PeekInteract() is { } hint && !sim.Shadows.Any(s => s.Tile == hint.Tile); minute++)
+            sim.Wait(Data.CanBang.BuocMoiPhutGame * 5);
+        FishShadow shadow = sim.Shadows.Single(s => s.Tile == sim.PeekInteract()!.Value.Tile);
+        Press(sim);
+        Assert.Equal((shadow.Tile, shadow.ItemId, (int?)shadow.Key), (sim.State.NguoiChoi.CauCa!.O, sim.State.NguoiChoi.CauCa.Mon, sim.State.NguoiChoi.CauCa.Bong));
+
+        Press(sim);   // giật sớm: bóng ấy bỏ đi
+        Assert.DoesNotContain(sim.Shadows, s => s.Key == shadow.Key);
+    }
+
+    [Fact]
+    public void A_middling_fish_takes_five_pulls_and_goes_into_the_book()
+    {
+        Simulation sim = Hooked(1);
+        for (int i = 0; i < 4; i++) Press(sim);
+        Assert.Null(sim.State.NguoiChoi.Tay);
+        Press(sim);
+        Assert.Equal(new SoHang("ca_tre", 1), sim.State.NguoiChoi.Tay);
+        Assert.Equal(new DaCau("ca_tre", 1, 40, false), Assert.Single(sim.State.SoCa!));
+        Assert.Contains(sim.DrainEvents(), e => e is FishCaught { NewSpecies: true, Length: 40 });
+    }
+
+    [Fact]
+    public void A_middling_fish_left_alone_takes_back_and_gets_away()
+    {
+        Simulation sim = Hooked(1);
+        Press(sim);
+        sim.Wait(Data.CanBang.BuocMoiGiay * 2);
+        Assert.Equal(0, sim.Fight!.Value.Beats);
+        sim.Wait(Data.CanBang.BuocMoiGiay * 2);
+        Assert.Null(sim.State.NguoiChoi.CauCa);
+        Assert.Null(sim.State.NguoiChoi.Tay);
+        Assert.Null(sim.State.SoCa);
+        Assert.Contains(sim.DrainEvents(), e => e is FishEscaped);
+    }
+
+    [Fact]
+    public void A_big_fish_is_landed_on_the_bubbles()
+    {
+        Simulation sim = Hooked(2);
+        for (int i = 0; i < 3; i++)
+        {
+            WaitForBubble(sim);
+            Press(sim);
+        }
+        Assert.Equal(new SoHang("ca_chep", 1), sim.State.NguoiChoi.Tay);
+    }
+
+    [Fact]
+    public void A_big_fish_escapes_when_pulled_twice_on_a_red_line_or_left_alone()
+    {
+        Simulation sim = Hooked(2);
+        Press(sim);
+        Assert.True(sim.Fight!.Value.Red);
+        Press(sim);
+        Assert.Null(sim.State.NguoiChoi.CauCa);
+        Assert.Null(sim.State.NguoiChoi.Tay);
+
+        sim = Hooked(2);
+        sim.Wait(Data.CanBang.BuocMoiGiay * 7);   // lỡ hai lần sủi bọt
+        Assert.Null(sim.State.NguoiChoi.CauCa);
+        Assert.Contains(sim.DrainEvents(), e => e is FishEscaped);
+    }
+
+    [Fact]
+    public void Walking_is_ignored_while_reeling_and_a_save_carries_the_fight()
+    {
+        Simulation sim = Hooked(2);
+        double x = sim.State.NguoiChoi.X;
+        sim.Step(new MoveInput(-1, 0));
+        Assert.Equal(x, sim.State.NguoiChoi.X);
+        Simulation loaded = new(Data, GameStateJson.FromJson(GameStateJson.ToJson(sim.Snapshot())));
+        Assert.Equal(sim.State.NguoiChoi.CauCa, loaded.State.NguoiChoi.CauCa);
+    }
+
+    /// <summary>Đứng ở Bãi sông một đêm mưa mùa xuân, quay mặt ra bóng to nhất.</summary>
+    private static Simulation NightWithTheOldCarp(bool withBestRod)
+    {
+        for (int day = 1; day <= Data.ThoiTiet.SoNgayMotMua; day++)
+        {
+            Simulation sim = AtTheRiver();
+            if (withBestRod) sim.State.CongCuList.Add("can_ong_chai");
+            sim.State.Ngay = day;
+            sim.State.BuocTrongNgay = (20 * 60 - Data.CanBang.GioDay.Minutes) * Data.CanBang.BuocMoiPhutGame;
+            if (!sim.IsRaining) continue;
+            TrangThaiVung river = sim.State.VungList.Single(v => v.VungId == "bai_song");
+            sim.PutPlayer(river.LangId, river.VungId, Data.BanDo[river.BanDo].BenDo!.Value);
+            FishShadow legend = sim.Shadows.Single(s => s.Size == 3);
+            foreach (Tile bank in Enumerable.Range(1, 4).SelectMany(d => new[] { (new Tile(legend.Tile.X - d, legend.Tile.Y), Huong.Phai), (new Tile(legend.Tile.X + d, legend.Tile.Y), Huong.Trai),
+                         (new Tile(legend.Tile.X, legend.Tile.Y - d), Huong.Xuong), (new Tile(legend.Tile.X, legend.Tile.Y + d), Huong.Len) })
+                         .Where(b => sim.Map.IsWalkable(b.Item1)).Select(b => b).Select(b => (b.Item1, b.Item2)).Select(b => { sim.PutPlayer(b.Item1.X, b.Item1.Y, b.Item2); return b.Item1; }))
+                if (sim.PeekInteract() is { ActionId: RuleIds.CauCa } hint && hint.Tile == legend.Tile) return sim;
+        }
+        throw new InvalidOperationException("Không đứng được chỗ nào để quăng tới cụ trắm.");
+    }
+
+    [Fact]
+    public void The_old_carp_ignores_a_weak_rod()
+    {
+        Simulation sim = NightWithTheOldCarp(withBestRod: false);
+        sim.DrainEvents();
+        Press(sim);
+        Assert.Null(sim.State.NguoiChoi.CauCa);
+        Assert.Contains(sim.DrainEvents(), e => e is FishTooStrong);
+    }
+
+    [Fact]
+    public void The_old_carp_takes_five_bubbles_and_weighs_about_thirty_kilos()
+    {
+        Simulation sim = NightWithTheOldCarp(withBestRod: true);
+        Press(sim);
+        Assert.Equal("cu_tram", sim.State.NguoiChoi.CauCa!.Mon);
+        WaitForBite(sim);
+        Press(sim);
+        for (int i = 0; i < 5; i++)
+        {
+            Assert.Equal(5, sim.Fight!.Value.Needed);
+            WaitForBubble(sim);
+            Press(sim);
+        }
+        DaCau caught = Assert.Single(sim.State.SoCa!);
+        Assert.InRange(Data.Ca.Single(f => f.Mon == "cu_tram").Grams(caught.DaiNhat), 27000, 32000);
+        Assert.DoesNotContain(sim.Shadows, s => s.Size == 3);
+    }
+
+    [Fact]
+    public void Mr_Chai_gives_the_longer_rod_only_after_four_species() =>
+        Assert.Equal([4, 9], Data.DanLang["ong_chai"].Tang!.Select(g => g.SoLoai));
+
     [Fact]
     public void Walking_away_or_sleeping_winds_the_line_in()
     {
@@ -129,7 +294,7 @@ public class FishingTests
     [InlineData(24, false, "ca_ro", "ca_chep")]
     [InlineData(7, true, "ca_ro", "ca_diec", "ca_tre")]
     public void Each_hour_and_weather_has_its_own_fish(int hour, bool rain, params string[] expected) =>
-        Assert.Equal(expected, Data.Ca.Where(f => f.Bites("song", "xuan", new ClockTime(hour * 60), rain)).Select(f => f.Mon).Order(StringComparer.Ordinal).OrderBy(m => Array.IndexOf(expected, m)));
+        Assert.Equal(expected, Data.Ca.Where(f => f.Cu == null && f.Bites("song", "xuan", new ClockTime(hour * 60), rain)).Select(f => f.Mon).Order(StringComparer.Ordinal).OrderBy(m => Array.IndexOf(expected, m)));
 
     [Fact]
     public void A_rainy_day_really_gives_the_rain_fish()
@@ -256,7 +421,7 @@ public class FishingTests
 
     [Theory]
     [InlineData("data/dan_lang/chu_kha.json", "{\"cong_cu\": \"can_cau\", \"sau_ngay\": 2}", "", "co_san")]               // không ai tặng
-    [InlineData("data/ca.json", "\"he_so\": 5}", "\"he_so\": 5, \"mua_roi\": true}", "Không loài nào")]                // trưa nắng không có con nào
+    [InlineData("data/ca.json", "\"he_so\": 5, \"co\"", "\"he_so\": 5, \"mua_roi\": true, \"co\"", "Không loài nào")]                // trưa nắng không có con nào
     [InlineData("data/ca.json", "\"nuoc\": [\"song\", \"suoi\"], \"mua\": [\"xuan\", \"ha\", \"thu\"], \"he_so\": 5", "\"nuoc\": [\"co\"], \"mua\": [\"xuan\", \"ha\", \"thu\"], \"he_so\": 5", "nuoc")]
     [InlineData("data/tai_nguyen.json", "\"nen\": \"ruong_nuoc\", \"viec\": \"bat\", \"ra\": {\"cua\": 1}, \"moc_lai\": {\"so_dem\": 1, \"phan\": 0.4}", "\"nen\": \"ruong_nuoc\", \"viec\": \"bat\", \"ra\": {\"cua\": 1}, \"moc_lai\": {\"so_dem\": 1, \"phan\": 4}", "phan")]
     public void Bad_data_is_caught(string file, string find, string replace, string expected)

@@ -22,7 +22,7 @@ internal sealed class ActionSystem(
     public Hint? Peek()
     {
         if (IsBusy) return null;
-        if (player.CauCa is { } line) return new Hint(line.IsBiting() ? RuleIds.GiatCan : RuleIds.ChoCa, line.O);
+        if (player.CauCa is { } line) return new Hint(line.Keo ? RuleIds.KeoCa : line.IsBiting() ? RuleIds.GiatCan : RuleIds.ChoCa, line.O);
         if (!_isGuest && wild?.AimTile is { } aimed) return new Hint(RuleIds.BanTen, aimed);
         // Đi khẽ mà có con thú trong tầm thì E là giương cung; không đi khẽ thì E vẫn chặt, hái như cũ.
         if (!_isGuest && wild?.Target() is { } prey && tools.Has(data.CanBang.CanCongCu.GetValueOrDefault(RuleIds.GiuongCung)) && survival.CanDo(RuleIds.GiuongCung))
@@ -33,7 +33,7 @@ internal sealed class ActionSystem(
         if (_isGuest) return null;
         // Sau mọi việc khác, để đứng ở bến ngày thuyền ghé thì vẫn mua bán được.
         foreach (Tile t in TilesInReach())
-            if (CanCast(t)) return new Hint(RuleIds.CauCa, t);
+            if (CanCast(t)) return new Hint(RuleIds.CauCa, fishing.Target()?.Tile ?? t);
         // Đứng ở cửa kho đầy mà có con gà chạy ngang trước mặt thì vẫn phải nghe được là kho đầy.
         if (Refusal() != Result.KHONG_CO_GI) return null;
         foreach (Tile t in TilesInReach())
@@ -175,7 +175,7 @@ internal sealed class ActionSystem(
         switch (hint.ActionId)
         {
             case RuleIds.CauCa: fishing.Cast(hint.Tile); break;
-            case RuleIds.ChoCa or RuleIds.GiatCan: fishing.Pull(); break;
+            case RuleIds.ChoCa or RuleIds.GiatCan or RuleIds.KeoCa: fishing.Pull(); break;
             case RuleIds.VuotVe: animals.Pet(hint.Tile); break;
             case RuleIds.MoiCom: harvest.Invite(); break;
             default: player.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0); break;

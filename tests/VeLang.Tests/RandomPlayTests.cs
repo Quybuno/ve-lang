@@ -253,8 +253,8 @@ public class RandomPlayTests
                 _layers++;
                 break;
             case HaulDelivered: _hauls++; break;
-            case FishCaught(var fish, _):
-                _expected[fish]++;
+            case FishCaught(var fish, _) caught:
+                _expected[fish] += caught.Leader ? 2 : 1;
                 _fish++;
                 break;
             case ToolGiven: _tools++; break;
