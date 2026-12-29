@@ -37,9 +37,11 @@ const ITEMS = [];
 
 // ============================================================================
 // 1. den_con_co.xong.png (24 × 32)
-// Nền từ ảnh PixelLab den_con_co.goc.png, giữ nguyên dáng & khối;
-// thêm nan tre mảnh trên hai cánh, ngọn đèn nhỏ ở mỏ sáng rõ hơn, cột tre có đốt và hơi cong 1 px.
-// Dải màu: Tre khô (K), vữa (V), thóc (Y).
+// Con cò trong ca dao nhìn ngang quay mỏ sang trái, là giá đèn bằng gỗ chạm (gỗ & tre khô,
+// vài mảng sơn trắng đã mòn ở cổ, ngực, cánh); mỏ thẳng dài nhọn treo đèn lồng nhỏ sáng vàng
+// bằng dây 1 px ở x=3; cổ mảnh cong chữ S; thân giọt nước cánh khép có nét chạm;
+// một chân thẳng, một chân co chữ V hở nền; đế gỗ chạm đáy.
+// Dải màu: Gỗ (G), tre khô (K), vữa (V), thóc (Y).
 // ============================================================================
 ITEMS.push({
   name: 'den_con_co',
@@ -47,43 +49,45 @@ ITEMS.push({
   h: 32,
   draw() {
     const C = {
-      A: V[5], B: V[2], C: Y[1], D: V[4], E: Y[2], F: Y[3], G: Y[0], H: Y[4],
-      I: K[0], J: V[3], K: V[1], L: K[4], M: K[5], N: K[2], O: K[1], P: Y[5], Q: K[3],
+      A: G[5], a: G[4], g: G[3], m: G[2], d: G[1],
+      K: K[4], k: K[3], n: K[2],
+      W: V[5], w: V[4], v: V[3],
+      L: Y[5], l: Y[4], y: Y[3], o: Y[2], e: Y[1],
     };
     const rows = [
       // 012345678901234567890123
-      '...........##...........', // 00
-      '..........#AA#..........', // 01
-      '..........BA#A#.........', // 02
-      '..........BCDEF#........', // 03
-      '.........#EG##CF#.......', // 04
-      '##......FG#D#..#C#....##', // 05
-      '#AF.....C..#D#...#...FA#', // 06
-      'GHAF...#PH#.DA......FAHI', // 07: ngọn đèn nhỏ ở mỏ sáng rực (P=Y[5], H=Y[4])
-      '#DNFA#.#PF#.DA#...#AFND#', // 08: nan tre mảnh N trên hai cánh
-      '#AADQF#.##.#DA#..#FQDAA#', // 09: nan tre Q chạy chéo vào gốc cánh
-      '#DDQDDGH#.#BADJ#FGDDQDD#', // 10: nan tre mảnh hiện rõ trên cánh quạt
-      '.#DNKKBBGF#BDD#GBBKKND#.', // 11: khớp nan nối thân
-      '.#AAFLKBGG#BBB#GBKLFAA#.', // 12
-      '.#LDDDGGG######GGGDDDL#.', // 13
-      '..#DBEB##CEEEEC##BEBD#..', // 14
-      '...EBB#.#EFFFEE#.#BBE...', // 15
-      '...#DB..#EFMMFE#..BD#...', // 16
-      '....##..#EFMMFE#..##....', // 17
-      '........#CEFFEC#........', // 18
-      '.........#CEEC#.........', // 19
-      '...........#LN#.........', // 20: ngọn cột tre hơi cong 1 px sang phải
-      '...........#LN#.........', // 21
-      '...........#OI#.........', // 22: đốt tre 1
-      '..........#LN#..........', // 23: lượn mềm về trục giữa
-      '..........#LN#..........', // 24
-      '..........#LN#..........', // 25
-      '..........#OI#..........', // 26: đốt tre 2
-      '..........#LN#..........', // 27
-      '..........#LN#..........', // 28
-      '..........#OI#..........', // 29: đốt sát đế
-      '........#NNNNNN#........', // 30
-      '........########........', // 31
+      '........................', // 00
+      '............####.##.....', // 01: đỉnh đầu x=11..15 + mào ngắn chìa sau gáy
+      '...........#WWw##a##....', // 02: đầu nhỏ sơn trắng mòn + mào sau gáy
+      '...#########W#wv###.....', // 03: sống trên mỏ dài + mắt 1 điểm (#)
+      '.##KKkkkaaaWWwwg#.......', // 04: mỏ thẳng dài nhọn x=1..10 (2..3px kể cả viền)
+      '..###mmdd###vgm#........', // 05: mép dưới mỏ + gốc cổ mảnh
+      '...#.........#Wgm#......', // 06: dây 1px ở x=3 + cổ cong ra sau (hở nền rộng)
+      '...#..........#Wgm#.....', // 07: võng cổ ra sau x=15..17
+      '...#..........#agm#.....', // 08: đỉnh cong sau cổ chữ S
+      '...#.........#Wgm#......', // 09: dây 1px x=3 + cổ vòng về trước
+      '..###.......#Wgm#.......', // 10: đỉnh đèn lồng nhỏ x=0..6 + cổ vòng trước x=11..13
+      '.#kLk#.....#WAg#........', // 11: vai đèn nhỏ + cổ nhập vào ngực (hở 4px)
+      '#kLLLk#....#WWgg###.....', // 12: đèn sáng vàng x=0..6 + ngực sơn trắng mòn
+      '#yLLLy#....#WWAaggg##...', // 13: thân giọt nước chéo x=11..21
+      '#yLLLy#....#WwAagWwg#...', // 14: mảng sơn trắng mòn ở ngực & cánh
+      '#oyLyo#.....#ag#Waggm#..', // 15: nét lông chạm 1 trên cánh khép
+      '.#oyo#......#gmAag#gm#..', // 16: nét lông chạm 2 + đáy đèn nhỏ
+      '..###........#gmm#ggm#..', // 17: chân đèn nhỏ + nét lông chạm 3
+      '.............##mdgmm##..', // 18: bụng thân cò + gốc đuôi
+      '............#g##gmmmd#..', // 19: gốc chân co + đuôi ngắn nhọn chĩa xuống
+      '...........#a#.#g#.#md#.', // 20: chân co chữ V (x=11..13) hở nền với chân thẳng (x=15..17)
+      '..........#a#..#a#..##..', // 21: gối chân co nhô về trước + mũi đuôi x=20..21
+      '..........#g#..#g#......', // 22: chân co gập chữ V, hở nền cột 13..14
+      '...........#m#.#a#......', // 23: cẳng chân co gập lại
+      '............##.#g#......', // 24: chân co kết ở y=24, hở nền với chân thẳng
+      '...............#a#......', // 25: chân thẳng mảnh 3px (x=15..17)
+      '...............#g#......', // 26
+      '...............#m#......', // 27
+      '...............#d#......', // 28: chân thẳng nối xuống đế gỗ
+      '...........###########..', // 29: mặt trên đế gỗ x=10..22
+      '..........#AAaagggmmdd#.', // 30: thân đế gỗ sáng trái tối phải
+      '..........#############.', // 31: chạm hàng đáy y=31
     ];
     return drawMatrix('den_con_co', 24, 32, rows, C);
   },
@@ -251,57 +255,60 @@ ITEMS.push({
 });
 
 // ============================================================================
-// 5. coc_trau.xong.png (24 × 32)
-// Nền từ ảnh PixelLab coc_trau.goc.png, giữ cọc, tay gỗ và chuông loe;
-// thêm rỉ xanh mép phải chuông (tre 1..3), vết sứt miệng chuông, vệt bóng đầu cọc & vệt mòn sáng thân cọc;
-// dọn bó cỏ liền nét chéo, có lạt buộc giữa, viền kín, đáy chạm hàng cuối vững.
+// 5. coc_trau.xong.png (32 × 32)
+// Cọc gỗ già hơi nghiêng (chân x=7..12 ở y=31, ngọn x=11..15 ở y=6), đỉnh là chạc hai nhánh cong
+// như cặp sừng trâu (mũi x=4..5 và x=21..22 ở y=0..1, đáy chạc y=5..7);
+// tay gỗ ngắn ở y=9..11 chìa phải tới x=25; chuông đồng to loe miệng x=18..27, y=14..21
+// treo bằng dây y=12..13, quả lắc ló ở y=22..23, mép phải rỉ xanh & miệng sứt;
+// dây thừng từ cọc y=17 võng sạch xuống x=16, y=28 vòng buộc bó cỏ đứng riêng x=21..31, y=25..31.
 // Dải màu: Gỗ tối (D), thóc (Y), tre tươi (T), tre khô (K).
 // ============================================================================
 ITEMS.push({
   name: 'coc_trau',
-  w: 24,
+  w: 32,
   h: 32,
   draw() {
     const C = {
-      A: D[3], B: D[5], C: K[0], D: D[2], E: D[1], F: Y[2], G: K[5], H: Y[0],
-      I: Y[1], J: Y[3], K: K[4], L: T[1], M: T[3], N: T[4], O: T[2], P: D[4], Q: T[0],
+      B: D[5], P: D[4], a: D[4], A: D[3], g: D[2], d: D[1], k: D[0],
+      L: Y[5], l: Y[4], y: Y[3], o: Y[2], e: Y[1], u: Y[0],
+      H: T[5], h: T[4], t: T[3], s: T[2], f: T[1], z: T[0],
+      R: K[5], r: K[4], c: K[3], b: K[2], n: K[1],
     };
     const rows = [
-      // 012345678901234567890123
-      '......####.........###..', // 00: đỉnh cọc & đầu tay gỗ
-      '.....#PBBP#...##.#ABBD#.', // 01: vệt bóng sáng (P,B) trên đầu cọc
-      '.....#BAAD#..#KG#BBDDE#.', // 02: vệt bóng tròn đầu cọc + quai dây trên tay gỗ
-      '.....#PAAD#.#A#FGDDEE#..', // 03: tay gỗ ngang chắc chắn
-      '.....#EEAD#ABBD#FDE##...', // 04: hở nền phía dưới tay gỗ
-      '.....#EEAD#BDDD#FD#.....', // 05
-      '.....#EEAD#DDE##F#......', // 06
-      '.....#A#AD#E###DC#......', // 07
-      '...#ABBDAD##CH#HHIC#....', // 08: chỏm chuông đồng tách khoảng hở với cọc
-      '.#ABBCEAAD#.#HHFGFF#....', // 09: thân chuông mở rộng
-      '#EEEEAEEAD#.#HFFFGFO#...', // 10: bắt đầu mảng rỉ xanh (O=T[2]) ở mép phải chuông
-      '#EEAEE##AD##HHFFFGFMO#..', // 11: mảng rỉ xanh (M,O) chạy dọc mép phải
-      '#EEE##E#PD##HHIFFFJMO#..', // 12: VẾT MÒN SÁNG (P,B) trên thân cọc + rỉ xanh bên phải chuông
-      '.###.#E#BD##HHIFFFFML#..', // 13: vết mòn sáng thân cọc + chuông loe rộng
-      '.....#E#PD#.#HIFFFFJMO#.', // 14: chuông loe dần, rỉ xanh mép phải
-      '.....#E#AD#.#HHIFFFFJMO#', // 15: chuông loe
-      '.###.#E#AD##IFGGKFF#OMO#', // 16: vành miệng chuông sáng, có vết sứt
-      '#NM###E#AD#.##CCCC#.###.', // 17: lòng chuông tối, vết sứt hở nền
-      '#NMO##E#AD#....#FF#.....', // 18: quả lắc
-      '#NMOM##CAD#....#GF#.....', // 19: quả lắc
-      '#OMMM#GKIAD#....##......', // 20: lạt buộc giữa bó cỏ
-      '#OLM#GGK#AD#............', // 21: nút lạt
-      '.#LL#GKF###NM###........', // 22: bó cỏ vắt qua chân cọc
-      '.#QQ#FK#NMOMMNO##.......', // 23: ngọn cỏ chéo
-      '..##KFH#OMMMOOOLN##.....', // 24: ngọn cỏ chéo
-      '...###.#MOLLOOLLMNM#....', // 25: ngọn cỏ chéo
-      '......##LOLNOOLMNO##....', // 26: ngọn cỏ chéo
-      '......#QLLOLNOLMO#NM#...', // 27: một ngọn cỏ tách ra
-      '.......#QQLLOLNO#OM#....', // 28: ngọn cỏ
-      '........#QQLLOL#MO#.....', // 29: đáy bó cỏ
-      '........#QQQLLO##O#.....', // 30: phần áp sát đất
-      '........###########.....', // 31: chạm hàng đáy
+      '....##...............##.........', // 00
+      '....#B#.............#A#.........', // 01
+      '....#PA#...........#gA#.........', // 02
+      '.....#PAg#.......#dgA#..........', // 03
+      '......#BPAd#...#dggd#...........', // 04
+      '.......##PAgd##ggdd##...........', // 05
+      '.........##PAggdd##.............', // 06
+      '..........#PBAggd#..............', // 07
+      '..........#PAggd#...............', // 08
+      '..........#Pagd###########......', // 09
+      '..........#PggdPPAAggggdd#......', // 10
+      '.........#Pggddggggddd####......', // 11
+      '.........#Aggd........#r#.......', // 12
+      '.........#Aggd........#r#.......', // 13
+      '.........#Pggd.......#####......', // 14
+      '.........#BPgd......#LLyos#.....', // 15
+      '........#PPggd......#Llyot#.....', // 16
+      '........#rrcrr#.....#Llyot#.....', // 17
+      '........#rcb##r#...#Lllyoot#....', // 18
+      '........#Agd#.#r#..#Llyyoos#....', // 19
+      '........#Agd#.#c#.#LLlyyoo#s#...', // 20
+      '........#Agd#.#r#.#####y##.##...', // 21
+      '........#Agd#.#c#.....#y#.......', // 22
+      '........#Agd#.#r#.....###.......', // 23
+      '........#Agd#.#c#...............', // 24
+      '........#Agd#.#r#....#...#...#..', // 25
+      '.......#gggd#..#c#..#H#.#H#.#h#.', // 26
+      '.......#Aggd#...#r###Hh#Hht#hts#', // 27
+      '.......#Aggd#....#cr##HhtHtts##.', // 28
+      '.......#Aggd#.....##rcrRrrrcR#..', // 29
+      '.......#ggdd#.......##hthsstfz#.', // 30
+      '.......######........##########.', // 31
     ];
-    return drawMatrix('coc_trau', 24, 32, rows, C);
+    return drawMatrix('coc_trau', 32, 32, rows, C);
   },
 });
 
@@ -478,57 +485,59 @@ ITEMS.push({
 });
 
 // ============================================================================
-// 9. noi_com_chung.xong.png (32 × 30)
-// Nền từ ảnh PixelLab noi_com_chung.goc.png, giữ dáng nồi, vung, núm & ánh sáng;
-// nâng nhẹ mép phải vung hé lộ khe tối + hai làn hơi mảnh vữa bậc 4..5 uốn chữ S dính liền mép vung;
-// thêm than hồng (gạch 3..4, thóc 4..5) giữa các ông đầu rau hắt sáng lên 2 hàng đáy nồi;
-// bên phải sửa thành chồng 3 bát cao thấp không đều rõ từng miệng bát & ống đũa nhô đầu đũa; viền ngoài kín.
-// Dải màu: Thóc (Y), đá (S), gạch sân (B), vữa (V), tre khô (K), gỗ (G).
+// 9. noi_com_chung.xong.png (40 × 30)
+// Nồi đồng tròn bụng to x=5..27, y=9..21 (thóc 0..3, một vệt sáng bậc 5 bên trái, phản đỏ than đáy);
+// hai tai nồi hình vòng khuyên lòng hở nền 2×2 (x=1..5 và x=27..31, y=11..15);
+// vung bẹt vòm có núm đẩy lệch phải x=9..29, y=4..9; một làn hơi dày 2px cuộn móc câu x=4..9, y=0..8;
+// ba hòn đầu rau rời nhau (x=4..10, 13..19, 22..28) giữa có lửa than nhọn hở nền hai bên;
+// một cái muôi gỗ dài cán thẳng dựa chéo vào mép vung, đầu muôi chạm đất bên phải, hở nền giữa cán và nồi.
+// Dải màu: Thóc (Y), đá (S), gạch sân (B), vữa (V), gỗ (G).
 // ============================================================================
 ITEMS.push({
   name: 'noi_com_chung',
-  w: 32,
+  w: 40,
   h: 30,
   draw() {
     const C = {
-      A: Y[1], B: Y[2], C: Y[4], D: B[1], E: B[0], F: S[2], G: Y[5], H: Y[0],
-      I: Y[3], J: S[0], K: B[2], L: S[3], M: S[1], N: V[5], O: S[4], P: S[5],
-      Q: B[3], R: B[4], W: V[4], w: V[4], v: V[3], u: V[2],
-      T: K[4], t: K[3], p: K[2], n: K[1], g: G[3], b: G[2],
+      L: Y[5], l: Y[4], y: Y[3], o: Y[2], e: Y[1], u: Y[0],
+      A: S[4], s: S[3], m: S[2], d: S[1], k: S[0],
+      R: B[4], r: B[3], b: B[2], c: B[1],
+      W: V[5], w: V[4],
+      G: G[5], a: G[4], g: G[3], p: G[2], n: G[1],
     };
-    return drawMatrix('noi_com_chung', 32, 30, [
-      // 01234567890123456789012345678901
-      '...................N....W.......', // 00: đầu hai làn hơi mảnh uốn chữ S (vữa 5 & 4)
-      '..................NW...W........', // 01: cong trái chữ S
-      '...................N....W.......', // 02: lượn sang phải chữ S
-      '....................N....W......', // 03: bụng chữ S
-      '...................NW...W.......', // 04: uốn lại sát khe vung hé
-      '............#AAA#..N...W........', // 05: núm vung đồng + hai làn hơi cao 7..8px
-      '...........#BAAAA#..N.W#........', // 06: mép phải vung nhấc lên dính liền 2 làn hơi
-      '..........##CAAAB##N#W##........', // 07: khe tối mở dưới mép phải vung hé!
-      '..#BD#D#AAA#EEE####EE###........', // 08: vành miệng nồi + quai trái (giữ nguyên dáng gốc)
-      '.#CD#A#BBBBAEEEE#DDDDD#D#.......', // 09: bầu nồi đồng tròn bè + viền kín
-      '.#B#B#ABGGBBBDDDDDDDDDD#D#......', // 10: ánh sáng vệt bậc 5 (GG) giữ nguyên từ ảnh gốc
-      '..#CB#ABGGBBBAAAAADDDDD#A#......', // 11
-      '...#B#ABBBBBBAAAAAADDDD#A#..#g#.', // 12: đầu đũa nhô lên trên ống đũa
-      '....#B#AABBBAAAAAAAHDD#A#B##b#g#', // 13: 2-3 đầu đũa gỗ nhô cao rõ nét
-      '....#EGB#AAAAAAAAADD#BBD#B##g#b#', // 14: cổ ống đũa tre
-      '....#DDEGBB#######BBB###BD#####.', // 15: miệng ống đũa tre viền kín
-      '....#DHDDEECCCCCCCE#DAIAD##Ttp#.', // 16: bầu nồi + thân ống đũa
-      '....#DHHHDDDDDDDDDD#######TTtp#.', // 17: bầu đáy nồi + ống đũa
-      '....#DHHHHHHHHHHHHDDEEEE###Ttp#.', // 18: 2 hàng đáy nồi bắt đầu nhận ánh than hồng hắt lên
-      '...#J#KQQQHHHHHHHQQQKEE#J##Ttp#.', // 19: ÁNH THAN HỒNG (Q=gạch3, R=gạch4) hắt sáng đáy nồi!
-      '..#LLJ#QRCQQQHHQQCRQQE#JJJ#ttp#.', // 20: đáy nồi ấm rực ánh than hồng (hàng 2) + ống đũa
-      '..#LLLJ#RCGRQKKQRGCRQ#MLLJ##pp#.', // 21: THAN HỒNG (Q,R,C,G) rực rỡ giữa ba ông đầu rau!
-      '..#LMMJJ#QRCG##GCRQ#KMMMJJ#NNW##', // 22: bát trên cùng (bát 1) hơi nghiêng lệch trái
-      '..#MMMJ#DQRCCGGCCRQ#MJJJJ#Nwwvu#', // 23: thân bát 1 + than hồng giữa các ông đầu rau
-      '...####K#QRR#JJ#RRQ#KKJ###uuu##.', // 24: viền miệng bát 1 ngăn cách rõ với bát 2!
-      '......#KD##LLLLLJ##DK#NNNWwww#..', // 25: bát 2 rộng hơn nhô sang phải (cao thấp không đều!)
-      '.......##.#LMMMJJ#.##Nwwvvvuu#..', // 26: thân bát 2 + viền tối ngăn bát 3
-      '..........#MMMMJJ#..#NNNNWWww#..', // 27: bát 3 dưới cùng
-      '...........######...#Nwwvvvuu#..', // 28: đáy bát 3 + chân ông đầu rau giữa
-      '....................##########..', // 29: chạm hàng đáy y=29, viền ngoài kín hoàn toàn!
-    ], C);
+    const rows = [
+      '.....WWw.......................#........', // 00
+      '....WW.Ww.....................#a#.......', // 01
+      '....Ww..Ww........####.........#g#......', // 02
+      '........Ww.......#yoeu#........#a#......', // 03
+      '.......WWw...######uu######....#p#......', // 04
+      '......WWw..##yyooeeeeuuuuuu##..#a#......', // 05
+      '......Ww..#yyoooeeeeeeuuuuuuu#..#g#.....', // 06
+      '.....WWw.#yyooooeeeeeeuuuuuuuu#.#a#.....', // 07
+      '.....WW###oooeeeeeeeeeuuuuuuuuu##p#.....', // 08
+      '.....#uu##yyyyoooeeeeeuuuuu####..#a#....', // 09
+      '.....#oyyooeeeeeuuuuuuuuuuu#.....#g#....', // 10
+      '.#####oLLyyoeeeeeuuuuuuuuuu#####.#a#....', // 11
+      '#y#..#oLLyoeeeeeeeuuuuuuuuu#..#y##p#....', // 12
+      '#o#..#oyyooeeeeeeeuuuuuuuuu#..#o#.#a#...', // 13
+      '#e#..#oooeeeeeeeeeuuuuuuuuu#..#e#.#g#...', // 14
+      '.#####oooeeeeeeeeeuuuuuuuuu#####..#a#...', // 15
+      '.....#ooeeeeeeeeeuuuuuuuuuu#......#p#...', // 16
+      '.....#oeeeeeeeeeuuuuuuuuuuu#.......#a#..', // 17
+      '......#eeeeeeeeeuuuuuuuuuu#........#g#..', // 18
+      '......#brrRreuuurRRrruuuub#........#a#..', // 19
+      '.......##brRRrbbbrRRrbbR##..........#p#.', // 20
+      '....#####.....#####.....#####.......#a#.', // 21
+      '...#AAsmd#...#AAsmd#...#AAsmd#......#g#.', // 22
+      '...#Asmdd#...#Asmdd#...#Asmdd#......#a#.', // 23
+      '...#Asmdk#.r.#Asmdk#.r.#Asmdk#....####p#', // 24
+      '...#smdkk#.R.#smdkk#.R.#smdkk#....#GGaa#', // 25
+      '...#smdkk#rLr#smdkk#rLr#smdkk#...#Gagpp#', // 26
+      '...#mdkkk#lLR#mdkkk#lLR#mdkkk#...#agppn#', // 27
+      '....#ddk#.rRr.#ddk#.rRr.#ddk#.....#ppnn#', // 28
+      '.....###.......###.......###.......####.', // 29
+    ];
+    return drawMatrix('noi_com_chung', 40, 30, rows, C);
   },
 });
 
@@ -658,7 +667,7 @@ if (MODE_BONG) {
   const y1 = y0 + 10 + 32;
   const y2 = y1 + 10 + 32;
   const y3 = y2 + 10 + 32;
-  const W = Math.max(166, 10 + chum.w + 10 + quan.w + 10 + chuong.w + 10);
+  const W = Math.max(172, 10 + chum.w + 10 + quan.w + 10 + chuong.w + 10);
   const H = y3 + 10;
   const view = new P(W, H).rect(0, 0, W, H, M.co[3]);
 
@@ -674,11 +683,11 @@ if (MODE_BONG) {
 
   view.put(chosen.get('ban_dai'), 8, y2 - 26);
   view.put(chosen.get('coc_trau'), 66, y2 - 32);
-  view.put(chosen.get('do_cu'), 100, y2 - 28);
+  view.put(chosen.get('do_cu'), 108, y2 - 28);
 
   view.put(chosen.get('chan_com'), 12, y3 - 32);
-  view.put(chosen.get('bang_cau_doi'), 58, y3 - 32);
-  view.put(chosen.get('noi_com_chung'), 114, y3 - 30);
+  view.put(chosen.get('bang_cau_doi'), 56, y3 - 32);
+  view.put(chosen.get('noi_com_chung'), 112, y3 - 30);
 
   fs.mkdirSync(XEM_DIR, { recursive: true });
   view.scale(6).save(path.join(XEM_DIR, 'viec_chung.png'));
