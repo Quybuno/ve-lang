@@ -1806,191 +1806,353 @@ function drawDoiTreB() {
 // 4. ĐỒNG BÊN KIA SÔNG (dong_ben_song)
 // ============================================================================
 
-// Vẽ một bông lúa chín cong trĩu nặng: chuỗi hạt thóc bầu (2×3 px) xếp xen kẽ rõ từng hạt, rãnh tối tách từng hạt!
-function drawRicePanicle(obj, x0, y0, bendX, len, numGrains, layerTone = 'front') {
-  // layerTone: 'back' (bông sau tối dịu), 'mid' (bông giữa ấm), 'front' (bông trước rực nắng)
-  const pal = layerTone === 'front'
-    ? { hi: THOC[5], mid: THOC[4], lo: THOC[2], gap: THOC[0] }
-    : layerTone === 'mid'
-      ? { hi: THOC[4], mid: THOC[3], lo: THOC[1], gap: THOC[0] }
-      : { hi: THOC[3], mid: THOC[2], lo: THOC[1], gap: GO[0] };
-
-  // Cuống bông uốn cong mềm ra ngoài rồi cụp xuống đầu bông.
-  const pos = t => ({
-    x: Math.round(x0 + bendX * Math.sin(t * Math.PI * 0.82)),
-    y: Math.round(y0 + Math.pow(t, 1.12) * len)
-  });
-
-  // Lót rãnh bóng liên tục dọc lõi bông để giữa các hạt có chiều sâu, không lủng lỗ nền cỏ!
-  for (let i = 0; i <= 24; i++) {
-    const { x, y } = pos(i / 24);
-    for (let ox = -1; ox <= 1; ox++) {
-      if (!inFace(x + ox, y)) obj.set(x + ox, y, pal.gap);
+// Vẽ một đoạn cong mượt liền nét (Bezier bậc 2) không đứt đoạn cho cuống rơm và lá lúa.
+function drawQuadCurve(obj, x0, y0, x1, y1, x2, y2, colorFn, steps = 36) {
+  let prevX = Math.round(x0), prevY = Math.round(y0);
+  const plot = (x, y, t) => {
+    if (inFace(x, y)) return;
+    const c = typeof colorFn === 'function' ? colorFn(t, x, y) : colorFn;
+    if (c) obj.set(x, y, c);
+  };
+  plot(prevX, prevY, 0);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const mt = 1 - t;
+    const x = Math.round(mt * mt * x0 + 2 * mt * t * x1 + t * t * x2);
+    const y = Math.round(mt * mt * y0 + 2 * mt * t * y1 + t * t * y2);
+    if (x === prevX && y === prevY) continue;
+    // Nối liền 4-hướng nếu bước nhảy chéo để tránh khe hở làm viền đen lọt vào giữa nét.
+    if (Math.abs(x - prevX) + Math.abs(y - prevY) > 1) {
+      plot(x, prevY, t);
     }
+    plot(x, y, t);
+    prevX = x; prevY = y;
   }
-
-  // Đặt từng hạt thóc bầu dục rõ nét xếp xương cá hai bên sống bông!
-  for (let g = 0; g < numGrains; g++) {
-    const t = (g + 0.35) / numGrains;
-    const { x: gx, y: gy } = pos(t);
-    const side = (g % 2 === 0) ? -1 : 1;
-    // Hạt chính ở phía `side`: bầu 2×3 px (mũi trên sáng hi, thân mid, chân lo).
-    const px = gx + side;
-    const py = gy;
-    if (!inFace(px, py)) obj.set(px, py, pal.hi);
-    if (!inFace(px + side, py + 1)) obj.set(px + side, py + 1, pal.mid);
-    if (!inFace(px, py + 1)) obj.set(px, py + 1, pal.mid);
-    if (!inFace(px, py + 2)) obj.set(px, py + 2, pal.lo);
-    // Hạt đối xứng bên kia cuống, lùi xuống 1 px cho nhịp xương cá thật!
-    const qx = gx - side;
-    if (!inFace(qx, py + 1)) obj.set(qx, py + 1, side > 0 ? pal.hi : pal.mid);
-    if (!inFace(qx, py + 2)) obj.set(qx, py + 2, pal.lo);
-  }
-  // Hạt mũi bông lúa cuối cùng rũ xuống.
-  const tip = pos(1.0);
-  if (!inFace(tip.x, tip.y)) obj.set(tip.x, tip.y, pal.hi);
-  if (!inFace(tip.x, tip.y + 1)) obj.set(tip.x, tip.y + 1, pal.mid);
-  if (!inFace(tip.x, tip.y + 2)) obj.set(tip.x, tip.y + 2, pal.lo);
 }
 
-// Vẽ một lượm lúa chín trĩu bông: gốc rạ xòe trên nút buộc, cuống rơm bó chặt tỏa xuống,
-// và 6 bông lúa chín nặng hạt xếp lớp đan xen rõ từng hạt trĩu sâu xuống!
-function drawRiceSheaf(obj, cx, yTie, dir, fullness = 1.0) {
-  // 1. Gốc rạ cắt bằng xòe gọn phía trên nút buộc.
-  for (let i = -3; i <= 3; i++) {
-    const xTop = cx + i * 2 + dir;
-    line(obj, cx + Math.round(i * 0.5), yTie, xTop, yTie - 6, TRANH[i < 0 ? 4 : i <= 1 ? 3 : 2], 0, true);
-    if (i <= 0 && !inFace(xTop, yTie - 6)) obj.set(xTop, yTie - 6, TRANH[5]);
+// Vẽ một lá lúa dài mảnh uốn cong tự nhiên (dùng đúng 4 bậc TRANH[1..4]).
+function drawRiceLeaf(obj, x0, y0, cx, cy, x2, y2, shade = 'front') {
+  const hi = shade === 'front' ? TRANH[4] : TRANH[3];
+  const mid = shade === 'front' ? TRANH[3] : TRANH[2];
+  const lo = shade === 'front' ? TRANH[2] : TRANH[1];
+  const steps = 44;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const mt = 1 - t;
+    const x = mt * mt * x0 + 2 * mt * t * cx + t * t * x2;
+    const y = mt * mt * y0 + 2 * mt * t * cy + t * t * y2;
+    const px = Math.round(x), py = Math.round(y);
+    if (!inFace(px, py)) obj.set(px, py, t < 0.35 ? hi : t < 0.72 ? mid : lo);
+    // Thân lá dày 2 px ở gốc và giữa, vuốt nhọn còn 1 px về mũi lá.
+    if (t > 0.05 && t < 0.58) {
+      const tx = 2 * mt * (cx - x0) + 2 * t * (x2 - cx);
+      const ty = 2 * mt * (cy - y0) + 2 * t * (y2 - cy);
+      const nLen = Math.hypot(tx, ty) || 1;
+      const nx = Math.round(x - (ty / nLen) * 0.85);
+      const ny = Math.round(y + (tx / nLen) * 0.85);
+      if (!inFace(nx, ny)) obj.set(nx, ny, t < 0.4 ? mid : lo);
+    }
   }
+}
 
-  // 2. Cổ bó rơm (yTie + 1 .. yTie + 15): từng cọng rơm vàng uốn xòe đều từ nút thắt, có rãnh tối tách cọng!
-  const neckH = 15;
-  for (let dy = 1; dy <= neckH; dy++) {
-    const t = dy / neckH;
-    const hw = 3.2 + t * 5.8 * fullness;
-    const xL = Math.round(cx - hw), xR = Math.round(cx + hw);
-    for (let x = xL; x <= xR; x++) {
-      if (inFace(x, yTie + dy)) continue;
-      // Chiếu sáng cong theo mặt trụ bó rơm + sọc cọng rơm tỏa hướng tâm từ nút buộc.
-      const ang = (x - cx) / Math.max(1, hw);
-      const stalkId = Math.round(ang * 5);
-      const isGroove = Math.abs(ang * 5 - stalkId) > 0.36;
-      let idx;
-      if (isGroove) idx = ang > 0.2 ? 0 : 1;
-      else if (ang < -0.35) idx = 5;
-      else if (ang < 0.05) idx = 4;
-      else if (ang < 0.45) idx = 3;
-      else idx = 2;
-      // Chuyển tối dần ở phần cuối cổ rơm để bông lúa xếp phía trước bật nổi rực rỡ!
-      if (t > 0.72) idx = Math.max(0, idx - 1);
-      obj.set(x, yTie + dy, TRANH[clamp(idx, 0, 5)]);
+// Vẽ một bông lúa chín cong rủ riêng rẽ, đặc ruột sạch (không lủng lỗ tạo chấm viền đen):
+// - Đường cong rủ mềm từ cuống xuống đầu bông.
+// - Hạt thóc bầu xếp hai hàng so le rõ nhịp dọc hai bên sống bông.
+// - Dùng đúng 4 bậc THOC[1..4]: bông trước sáng, bông giữa ấm, bông sau tối.
+function drawRicePanicle(obj, x0, y0, bendX, len, numGrains, layerTone = 'front') {
+  const pal = layerTone === 'front'
+    ? { hi: THOC[4], mid: THOC[3], lo: THOC[2], spine: THOC[1] }
+    : layerTone === 'mid'
+      ? { hi: THOC[3], mid: THOC[2], lo: THOC[1], spine: THOC[1] }
+      : { hi: THOC[2], mid: THOC[1], lo: THOC[1], spine: TRANH[1] };
+
+  const ctrlX = x0 + bendX * 1.25;
+  const ctrlY = y0 + len * 0.34;
+  const endX = x0 + bendX * 0.78;
+  const endY = y0 + len;
+
+  const pos = t => {
+    const mt = 1 - t;
+    return {
+      x: mt * mt * x0 + 2 * mt * t * ctrlX + t * t * endX,
+      y: mt * mt * y0 + 2 * mt * t * ctrlY + t * t * endY
+    };
+  };
+  const tangent = t => {
+    const mt = 1 - t;
+    const dx = 2 * mt * (ctrlX - x0) + 2 * t * (endX - ctrlX);
+    const dy = 2 * mt * (ctrlY - y0) + 2 * t * (endY - ctrlY);
+    const d = Math.hypot(dx, dy) || 1;
+    return { dx: dx / d, dy: dy / d };
+  };
+  const putPx = (x, y, c) => {
+    const ix = Math.round(x), iy = Math.round(y);
+    if (!inFace(ix, iy)) obj.set(ix, iy, c);
+  };
+
+  // 1. Lót lõi sống bông liên tục (rộng ~1.8 px) để không có lỗ kim viền đen, vẫn giữ dáng bông thon mảnh!
+  const coreSteps = Math.max(24, Math.round(len * 2));
+  for (let i = 0; i <= coreSteps; i++) {
+    const t = i / coreSteps;
+    const p0 = pos(t);
+    const tg = tangent(t);
+    const nx = -tg.dy, ny = tg.dx;
+    putPx(p0.x, p0.y, pal.spine);
+    if (t < 0.90) {
+      putPx(p0.x + nx * 0.65, p0.y + ny * 0.65, pal.lo);
+      putPx(p0.x - nx * 0.65, p0.y - ny * 0.65, pal.lo);
     }
   }
 
-  // 3. Bảy bông lúa trĩu nặng xếp ba lớp (sau -> giữa -> giữa-trung tâm -> trước), thành bó lúa đầy đặn, không hở kẽ đôi!
-  // Lớp sau (tạo độ dày sâu cho lượm lúa):
-  drawRicePanicle(obj, cx - Math.round(5 * fullness), yTie + 12, -5.0 * fullness, Math.round(25 * fullness), 7, 'back');
-  drawRicePanicle(obj, cx + Math.round(5 * fullness), yTie + 12, 5.0 * fullness, Math.round(26 * fullness), 7, 'back');
-  drawRicePanicle(obj, cx, yTie + 12, dir * 1.2 * fullness, Math.round(31 * fullness), 8, 'back');
-  // Lớp giữa (ôm sát bụng bó lúa):
-  drawRicePanicle(obj, cx - Math.round(3 * fullness), yTie + 10, -4.2 * fullness, Math.round(29 * fullness), 8, 'mid');
-  drawRicePanicle(obj, cx + Math.round(3 * fullness), yTie + 10, 4.2 * fullness, Math.round(30 * fullness), 8, 'mid');
-  // Lớp trước (ba bông chính rực nắng, bông giữa rũ thấp nhất làm trục nặng hạt!):
-  drawRicePanicle(obj, cx - Math.round(2 * fullness), yTie + 12, -2.5 * fullness, Math.round(32 * fullness), 8, 'front');
-  drawRicePanicle(obj, cx + Math.round(2 * fullness), yTie + 12, 2.5 * fullness, Math.round(32 * fullness), 8, 'front');
-  drawRicePanicle(obj, cx, yTie + 11, dir * 1.5 * fullness, Math.round(36 * fullness), 9, 'front');
+  // 2. Xếp hai hàng hạt thóc bầu (2×2 px gọn sạch) so le dọc hai bên sống bông, lộ rõ nhịp từng hạt!
+  for (let g = 0; g < numGrains; g++) {
+    for (const side of [-1, 1]) {
+      const t = (g + (side < 0 ? 0.16 : 0.62)) / (numGrains + 0.2);
+      if (t > 0.93) continue;
+      const p0 = pos(t);
+      const tg = tangent(t);
+      const nx = -tg.dy * side;
+      const ny = tg.dx * side;
+      const isLit = (nx < 0.25);
+      const cHi = isLit ? pal.hi : pal.mid;
+      const cLo = isLit ? pal.mid : pal.lo;
+      // Hạt nhô ra khỏi sống bông ~1.5 px tạo đường viền gợn hạt tự nhiên!
+      const gx = p0.x + nx * 1.5;
+      const gy = p0.y + ny * 1.5;
+      putPx(gx, gy, cHi);
+      putPx(gx - nx * 0.85, gy - ny * 0.85, cHi);
+      putPx(gx + tg.dx * 1.0, gy + tg.dy * 1.0, cLo);
+      putPx(gx + tg.dx * 1.0 - nx * 0.85, gy + tg.dy * 1.0 - ny * 0.85, cLo);
+    }
+  }
 
-  // 4. Dây rơm buộc chặt eo lượm lúa (có bề dày 3D và bóng đổ bên dưới).
-  for (let dx = -4; dx <= 4; dx++) {
+  // 3. Kẻ sống bông mảnh chạy dọc giữa để thấy rõ hai hàng hạt xếp dọc sống bông!
+  for (let i = 2; i <= coreSteps - 3; i += 2) {
+    const t = i / coreSteps;
+    const p0 = pos(t);
+    putPx(p0.x, p0.y, pal.spine);
+  }
+
+  // 4. Hạt mũi bông thuôn gọn ở chót bông.
+  const tip = pos(0.97);
+  const tgTip = tangent(0.97);
+  putPx(tip.x, tip.y, pal.hi);
+  putPx(tip.x + tgTip.dx * 1.0, tip.y + tgTip.dy * 1.0, pal.mid);
+  putPx(tip.x + tgTip.dx * 1.9, tip.y + tgTip.dy * 1.9, pal.lo);
+}
+
+// Vẽ một lượm lúa chín trĩu bông tự nhiên:
+// - Chỏm cuống rơm vàng xòe lên trên so le tự nhiên (không phẳng ngang như vương miện).
+// - Nút buộc lạt ngay ở đòn gánh.
+// - Phía dưới là 5-6 bông lúa riêng rẽ cong rủ tách rõ, đầu bông so le, có nhiều khe hở thấy nền giữa các bông,
+//   bông trước sáng bông sau tối, kèm các lá lúa dài cong vươn thoáng ra nền trời.
+// - Tối đa 4 bậc màu THOC[1..4] và 4 bậc màu TRANH[1..4].
+function drawRiceSheaf(obj, cx, yTie, dir, fullness = 1.0) {
+  const s = fullness;
+  const flip = dir < 0 ? -1 : 1; // -1 = lượm trái, +1 = lượm phải
+
+  // 1. Chỏm cuống rơm vàng xòe lên trên chỗ buộc lạt — độ dài & độ nghiêng so le tự nhiên!
+  for (let dy = -3; dy <= -1; dy++) {
+    const hw = 2.5 + (-dy - 1) * 0.7;
+    for (let dx = -Math.round(hw); dx <= Math.round(hw); dx++) {
+      if (inFace(cx + dx, yTie + dy)) continue;
+      obj.set(cx + dx, yTie + dy, dx < -1 ? TRANH[4] : dx <= 1 ? TRANH[3] : TRANH[2]);
+    }
+  }
+  const topStalks = flip < 0
+    ? [
+      [-6.5, -4.5, 2], [-4.8, -8.5, 4], [-2.4, -6.0, 3],
+      [-0.4, -10.2, 4], [1.8, -7.2, 3], [4.0, -8.8, 2], [5.8, -4.8, 1]
+    ]
+    : [
+      [-5.6, -5.2, 3], [-3.6, -8.8, 4], [-1.2, -6.2, 3],
+      [0.8, -10.0, 4], [3.0, -7.0, 3], [5.2, -8.6, 2], [6.6, -4.6, 1]
+    ];
+  for (const [dxTop, dyTop, shadeIdx] of topStalks) {
+    const xStart = cx + Math.round(dxTop * 0.25);
+    const xEnd = cx + Math.round(dxTop * s);
+    const yEnd = yTie + Math.round(dyTop * s);
+    const midX = (xStart + xEnd) * 0.5 + (dxTop < 0 ? -0.9 : 0.9);
+    const midY = (yTie + yEnd) * 0.5;
+    drawQuadCurve(obj, xStart, yTie - 1, midX, midY, xEnd, yEnd, t => TRANH[clamp(shadeIdx - (t < 0.35 ? 1 : 0), 1, 4)], 18);
+  }
+
+  // 2. Gốc cuống rơm bó gọn ngay dưới nút buộc (3 px) rồi tách hẳn thành từng cuống & bông riêng!
+  for (let dy = 2; dy <= 4; dy++) {
+    const hw = 2.6 + (dy - 2) * 0.7;
+    for (let dx = -Math.round(hw); dx <= Math.round(hw); dx++) {
+      if (inFace(cx + dx, yTie + dy)) continue;
+      obj.set(cx + dx, yTie + dy, dx < -1 ? TRANH[4] : dx <= 0 ? TRANH[3] : dx <= 2 ? TRANH[2] : TRANH[1]);
+    }
+  }
+
+  // 3. Các lá lúa dài cong vươn THOÁNG hẳn ra ngoài cụm bông (thấy rõ nét cong thanh mảnh trên nền cỏ!).
+  if (flip < 0) {
+    // Lá dài vòng rộng ra ngoài bên trái rồi rủ mềm xuống ngoài cụm bông!
+    drawRiceLeaf(obj, cx - 2, yTie + 3, cx - 13 * s, yTie + 10 * s, cx - 12 * s, yTie + 28 * s, 'front');
+    // Lá phụ vắt nhẹ sang mép mẹt bên phải (ngoài mặt chữ x <= 26).
+    drawRiceLeaf(obj, cx + 2, yTie + 4, cx + 11 * s, yTie + 11 * s, cx + 11.5 * s, yTie + 25 * s, 'front');
+  } else {
+    // Lá lúa thanh mảnh uốn vòng cao thoáng lên trên đòn gánh bên phải (đối trọng duyên dáng với con cò bên trái!).
+    drawRiceLeaf(obj, cx - 2, yTie - 2, cx - 11 * s, yTie - 13 * s, cx - 21 * s, yTie - 9 * s, 'front');
+    // Lá dài vòng rộng ra ngoài bên phải rồi rủ cong xuống!
+    drawRiceLeaf(obj, cx + 2, yTie + 3, cx + 13 * s, yTie + 10 * s, cx + 12 * s, yTie + 28 * s, 'front');
+    // Lá phụ vắt nhẹ sang mép mẹt bên trái (ngoài mặt chữ x >= 181).
+    drawRiceLeaf(obj, cx - 2, yTie + 4, cx - 11 * s, yTie + 11 * s, cx - 11 * s, yTie + 25 * s, 'back');
+  }
+
+  // 4. Sáu bông lúa riêng rẽ cong rủ, xòe thoáng có khe hở thấy nền giữa các bông, đầu bông so le!
+  // Sắp khoảng cách rõ để các khe hở thật sự thoáng (thấy nền cỏ) mà không tạo lỗ kim 1 px dính viền đen.
+  // [stemEndDx, stemEndDy, bendX, panicleLen, grains, tone]
+  const panicles = flip < 0
+    ? [
+      // Lớp sau (tối dịu THOC[2,1], tách rõ khỏi lớp trước)
+      [-7.2, 9, -4.4, 16, 4, 'back'],    // bông 1: ngoài-trái rủ cao (đầu ~x=3, y=48)
+      [0.2, 11, -0.4, 17, 4, 'back'],    // bông 2: giữa-sau ngắn lộ giữa khe (đầu ~x=14, y=52)
+      // Lớp giữa (THOC[3,2,1])
+      [5.0, 10, 4.2, 18, 5, 'mid'],      // bông 3: ngoài-phải ôm rìa mẹt (đầu ~x=23, y=52)
+      [-3.4, 11, -4.8, 24, 6, 'mid'],    // bông 4: trái-giữa rủ dài (đầu ~x=7, y=58)
+      // Lớp trước (sáng nổi THOC[4,3,2], hai bông chính cách nhau khe thoáng rõ, đầu bông so le!)
+      [-1.0, 13, -3.2, 30, 7, 'front'],  // bông 5: trước-trái dài nhất (đầu ~x=10, y=66)
+      [4.2, 12, 3.2, 24, 6, 'front']     // bông 6: trước-phải ngắn hơn 6 px & tách khe rộng (đầu ~x=21, y=59)
+    ]
+    : [
+      // Lớp sau (bất đối xứng tự nhiên so với bên trái!)
+      [7.2, 9, 4.4, 16, 4, 'back'],      // bông 1: ngoài-phải rủ cao
+      [-0.4, 11, 0.4, 16, 4, 'back'],    // bông 2: giữa-sau ngắn lộ giữa khe
+      // Lớp giữa
+      [-5.0, 10, -4.0, 19, 5, 'mid'],    // bông 3: trong-trái ôm rìa mẹt
+      [3.4, 11, 4.8, 25, 6, 'mid'],      // bông 4: phải-giữa rủ dài
+      // Lớp trước (đầu bông so le khác bên trái!)
+      [-4.2, 12, -3.0, 24, 6, 'front'],  // bông 5: trước-trái lửng hơn
+      [1.0, 13, 3.4, 31, 7, 'front']     // bông 6: trước-phải dài nhất
+    ];
+
+  for (const [sdx, sdy, bx, plen, grains, tone] of panicles) {
+    const sx = cx + Math.round(sdx * s);
+    const sy = yTie + Math.round(sdy * s);
+    const stemC = tone === 'front' ? TRANH[4] : tone === 'mid' ? TRANH[3] : TRANH[1];
+    const stemLo = tone === 'front' ? TRANH[3] : TRANH[1];
+    // Cuống rơm mảnh cong từ nút buộc tới gốc bông lúa.
+    drawQuadCurve(obj, cx + Math.sign(sdx), yTie + 2, cx + sdx * 0.68 * s, yTie + sdy * 0.42 * s, sx, sy, t => t < 0.55 ? stemC : stemLo, 18);
+    drawRicePanicle(obj, sx, sy, bx * s, Math.round(plen * s), grains, tone);
+  }
+
+  // 5. Lấp các lỗ kim 1 px đơn lẻ bị kẹt giữa hai bông lúa (nếu có >= 3 cạnh kề là pixel của bó lúa)
+  // để bước viền ngoài không chấm điểm đen lạc lõng, trong khi vẫn giữ nguyên mọi khe hở rộng thấy nền!
+  const pinholes = [];
+  for (let y = Math.max(1, yTie - 4); y < H - 1; y++) {
+    for (let x = Math.max(1, cx - 15); x <= Math.min(W - 2, cx + 15); x++) {
+      if (obj.get(x, y) || inFace(x, y)) continue;
+      let nb = 0;
+      if (obj.get(x - 1, y)) nb++;
+      if (obj.get(x + 1, y)) nb++;
+      if (obj.get(x, y - 1)) nb++;
+      if (obj.get(x, y + 1)) nb++;
+      if (nb >= 3) pinholes.push([x, y]);
+    }
+  }
+  for (const [px, py] of pinholes) obj.set(px, py, THOC[1]);
+
+  // 6. Nút buộc lạt chắc gọn ở eo lượm lúa ngay trên đòn gánh (dùng dải TRANH).
+  for (let dx = -3; dx <= 3; dx++) {
     const x = cx + dx;
     if (inFace(x, yTie)) continue;
-    obj.set(x, yTie - 1, dx < 0 ? GO[5] : dx <= 1 ? GO[4] : GO[2]);
-    obj.set(x, yTie, dx < 0 ? GO[3] : GO[1]);
-    obj.set(x, yTie + 1, GO[0]);
+    obj.set(x, yTie - 1, dx < 0 ? TRANH[4] : dx <= 1 ? TRANH[3] : TRANH[2]);
+    obj.set(x, yTie, dx < 0 ? TRANH[3] : dx <= 1 ? TRANH[2] : TRANH[1]);
+    obj.set(x, yTie + 1, TRANH[1]);
   }
 }
 
-// Con cò trắng nhỏ thanh thoát: cổ cong chữ S rõ rệt, chỏm lông gáy mảnh, mỏ vàng dài nhọn,
-// cánh xếp có bóng dịu và hai chân mảnh tách rời (cao 15 px đặt tại oy = 2 -> viền ngoài trên cùng ở y = 1!).
+// Con cò trắng thanh mảnh chuẩn dáng cò đồng Bắc Bộ (cao 18 px: chân mảnh cao 7 px lộ hoàn toàn trên đòn,
+// một chân co gọn hẳn trên không trung, thân thon chếch ~38 độ, cổ dài mảnh cong chữ S mượt, đầu nhỏ, mỏ nhọn thẳng dài).
 function drawWhiteEgret(obj, ox, oy, flipX = false) {
   const rows = [
-    '.........WW.........', // 0: đỉnh đầu trắng
-    '.......wWWebbbbb....', // 1: lông gáy, đầu nhỏ, mắt đen, mỏ vàng dài nhọn!
-    '........WwBBB.......', // 2: cằm + mép dưới mỏ
-    '.......WWw..........', // 3: cổ uốn lùi mạnh về sau (nét cong trên chữ S)
-    '......WWg...........', // 4: đỉnh lưng cong chữ S về bên trái
-    '.......WWw..........', // 5: cổ uốn vòng sang phải
-    '........WWw.........', // 6: ức cong về trước
-    '....wWWWWWWw........', // 7: lưng sáng nắng + ngực trắng
-    '..wWWWWWWWww........', // 8: thân thuôn gọn
-    '.wWWWWWwwgwg........', // 9: nếp cánh xếp
-    'wWWwwgggggd.........', // 10: đuôi nhọn bên trái + bụng bóng dịu
-    '..dggdddgd..........', // 11: gầm bụng
-    '.....k....k.........', // 12: hai chân mảnh TÁCH RỜI nhau 4 px!
-    '....k.....k.........', // 13: khớp gối gập duyên dáng
-    '.....k...k..........'  // 14: cổ chân đậu gọn lên đòn xóc!
+    '.......wWW........', // 0: lông gáy mảnh + chỏm đầu nhỏ
+    '........WWebbbbb..', // 1: đầu nhỏ, mắt đen, mỏ vàng nhọn thẳng dài 5 px!
+    '.......WW.........', // 2: cổ mảnh cong lùi mềm về sau (nét trên chữ S)
+    '......wW..........', // 3: đỉnh cung cổ chữ S mảnh mịn (không gồ gai)
+    '.......WW.........', // 4: cổ uốn vòng mềm sang phải
+    '........WW........', // 5: chân cổ mảnh nối vào ức cao
+    '......wWWWW.......', // 6: vai thon chếch + ngực trắng thanh
+    '....wWWWWWw.......', // 7: thân thon chếch ~38 độ, lưng sáng nắng
+    '..wWWWWggW........', // 8: nếp cánh xếp thon gọn + bụng nghiêng
+    '.wWWwwgd..........', // 9: chót đuôi nhọn bên trái + gầm bụng gọn
+    '.....k..k.........', // 10: đầu hai chân mảnh (trái đứng, phải co cao hẳn lên!)
+    '.....k...k........', // 11: chân đứng thẳng; khớp gối chân co gập gọn trên không!
+    '.....k..k.........', // 12: chân đứng thẳng; bàn chân co thu gọn (cách đòn 4-5 px trời xanh!)
+    '.....k............', // 13: ống chân đứng mảnh mai
+    '.....k............', // 14: ống chân đứng mảnh mai
+    '.....k............', // 15: ống chân đứng mảnh mai
+    '.....k............', // 16: cổ chân đứng (7 full px chân mảnh lộ trên đòn!)
+    '....kkk...........'  // 17: bàn chân bám gọn trên lưng đòn gánh
   ];
   putArt(obj, ox, oy, rows, {
     W: VUA[5], w: STONE[5], g: STONE[4], d: STONE[3],
-    b: THOC[4], B: THOC[2], k: GO[1], e: O
+    b: THOC[3], k: GO[3], e: O
   }, flipX, true);
 }
 
 function drawDongBenSongA() {
   const p = layer();
 
-  // Đường cong đàn hồi của đòn xóc (hơi hạ xuống 1 px so với bản cũ để con cò ở trên có đủ khoảng thở dưới hàng 0!).
-  const poleY = x => {
-    const u = (x - 104) / 92;
-    return Math.round(15 + 3.6 * u * u);
+  // Đường cong đều liên tục của đòn gánh: võng sâu mượt xuống hai đầu vì sức nặng hai lượm lúa!
+  const poleCenterY = x => {
+    const u = (x - 104) / 96;
+    return 10.6 + 14.8 * u * u;
+  };
+  const poleHalfH = x => {
+    const u = Math.abs(x - 104) / 96;
+    return 1.95 - 0.35 * u * u;
   };
 
-  // --- D1. Hai dây treo cân đối quanh cột 104 (x = 62 và x = 146), chạm hàng 0 ---
-  for (const hx of [62, 146]) {
-    const py = poleY(hx);
-    for (let y = 0; y <= py + 4; y++) {
+  // --- D1. Hai dây treo chạm hàng 0, cân đối quanh cột 104 (x = 64 và x = 144) ---
+  for (const hx of [64, 144]) {
+    const py = Math.round(poleCenterY(hx));
+    for (let y = 0; y <= py; y++) {
       const twist = ((y + (hx < 104 ? 0 : 2)) % 3) === 0;
       p.set(hx - 1, y, twist ? TK[5] : TK[4]);
       p.set(hx, y, twist ? TK[3] : TK[2]);
       p.set(hx + 1, y, TK[0]);
     }
-    for (let y = py + 3; y <= 24; y++) {
-      p.set(hx - 1, y, TK[4]);
-      p.set(hx, y, TK[2]);
-    }
   }
 
-  // --- D2. Chiếc mẹt tre nong dài (hình bầu dục bo tròn 2 đầu) + cạp mây 3D quấn mối mượt mà ---
-  const cy = 41.5, ry = 19.5, flatHalf = 65;
+  // --- D2. Chiếc mẹt tre hình bầu dục mượt (không gãy vai, cạnh trên & dưới cong đều ~4-5 px), cạp mây 3D ---
+  const cy = 40.5;
   const metDist = (x, y) => {
-    const dx = Math.max(0, Math.abs(x - 104) - flatHalf);
-    const dy = y - cy;
-    return Math.hypot(dx / 19.0, dy / ry);
+    const ax = Math.abs(x - 104);
+    const u = ax / 87.5;
+    if (u >= 1.02) return 2.0;
+    // Bầu dục liền mạch C2: cong đều ~4.2 px từ giữa (x=104) ra hai góc (x=28, 180) rồi bo tròn êm ở hai đầu!
+    const ry = 21.6 - 4.2 * Math.min(1, u * u);
+    const endTerm = Math.pow(Math.max(0, u), 12);
+    const dy = (y - cy) / ry;
+    return Math.sqrt(endTerm + dy * dy);
   };
 
-  for (let y = 21; y <= 62; y++) {
-    for (let x = 19; x <= 189; x++) {
+  for (let y = 18; y <= 63; y++) {
+    for (let x = 16; x <= 192; x++) {
       const d = metDist(x, y);
       if (d > 1.0) continue;
 
-      // Kết cấu nan mẹt nằm ngang mảnh, so le từng hàng 10 px (KHÔNG tạo sọc dọc gắt!).
+      // Kết cấu nan mẹt nằm ngang mảnh, so le êm.
       const rowShift = ((y >> 1) * 5) % 11;
       const inHorizStrip = (((x + rowShift) % 11) < 8);
       const isWeaveRow = (y % 2 === 0);
 
       if (inFace(x, y)) {
-        // Mặt chữ thật phẳng, yên: chỉ 3 bậc kề nhau của TK (0, 1, 2; chủ yếu 1 và 2).
+        // Mặt chữ phẳng, yên: tối đa 3 bậc kề nhau của TK (0, 1, 2; chủ yếu 1 và 2).
         let c;
-        if (y === 28) c = TK[0]; // bóng dịu ngay dưới cạp mây trên
+        if (y === 28 && d > 0.72) c = TK[0];
         else if (isWeaveRow) c = inHorizStrip ? TK[2] : TK[1];
         else c = TK[1];
         p.set(x, y, c);
         continue;
       }
 
-      if (d >= 0.77) {
-        // Vành cạp mây dày có khối tròn 3D và mối lạt quấn chéo (dùng GO[1]/TK[0] thay vì vạch đen gắt!).
-        const rimPos = (d - 0.77) / 0.23;
+      if (d >= 0.80) {
+        // Vành cạp mây tròn khối 3D uốn mượt theo bầu dục, mối lạt quấn chéo đều.
+        const rimPos = (d - 0.80) / 0.20;
         const wrapPhase = (((Math.round(x + (y - cy) * 0.75)) % 9) + 9) % 9;
         if (wrapPhase === 0) {
           p.set(x, y, y < cy ? GO[1] : GT[0]);
@@ -2007,58 +2169,108 @@ function drawDongBenSongA() {
           p.set(x, y, TK[clamp(idx, 0, 5)]);
         }
       } else {
-        // Lòng mẹt ngay sát vành cạp mây: chuyển tiếp êm mượt vào bóng hõm của lòng mẹt!
-        if (y <= 27 || (d > 0.68 && y < cy)) p.set(x, y, TK[0]);
+        if (y < cy && d > 0.69) p.set(x, y, TK[0]);
         else if (isWeaveRow) p.set(x, y, inHorizStrip ? TK[2] : TK[1]);
         else p.set(x, y, TK[1]);
       }
     }
   }
-  // Nút quang gánh bám vành cạp mây trên tại x = 62 và x = 146.
-  for (const hx of [62, 146]) {
-    p.rect(hx - 2, 22, 5, 4, TK[3]);
-    p.rect(hx - 2, 22, 5, 1, TK[5]);
-    p.rect(hx - 2, 25, 5, 1, TK[0]);
-    p.set(hx - 3, 23, O); p.set(hx + 3, 23, O);
-  }
 
-  // --- D3. Đòn xóc gánh nằm ngang vồng cong tự nhiên (x = 8..200) ---
+  // --- D3. Quang mây chữ V treo mẹt vào đòn gánh (tam giác nền thoáng rộng rõ ràng!) ---
+  const quang = layer();
+  const drawSlingStrand = (x0, y0, x1, y1) => {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const sx = Math.round(lerp(x0, x1, t));
+      const sy = Math.round(lerp(y0, y1, t));
+      if (inFace(sx, sy)) continue;
+      quang.set(sx, sy, (i % 4 === 0) ? TK[5] : TK[4]);
+      if (!inFace(sx, sy + 1)) quang.set(sx, sy + 1, TK[2]);
+    }
+  };
+  for (const hx of [64, 144]) {
+    const py = Math.round(poleCenterY(hx)) + 1;
+    // Hai nhánh chữ V xòe rộng (±16 px) xuống hai điểm ôm vành cạp mây -> thấy rõ chữ V và nền cỏ bên trong!
+    const lx = hx - 16, rx = hx + 16;
+    const findRimTop = tx => {
+      for (let y = 17; y <= 28; y++) if (metDist(tx, y) <= 1.0) return y;
+      return 20;
+    };
+    const ly = findRimTop(lx) + 1;
+    const ry = findRimTop(rx) + 1;
+    drawSlingStrand(hx - 1, py, lx, ly);
+    drawSlingStrand(hx + 1, py, rx, ry);
+    // Hai vòng lạt quang ôm chặt vành cạp mây ở hai chân chữ V.
+    for (const [fx, fy] of [[lx, ly], [rx, ry]]) {
+      for (let dy = -1; dy <= 2; dy++) {
+        quang.set(fx - 1, fy + dy, dy <= 0 ? TK[5] : TK[3]);
+        quang.set(fx, fy + dy, dy <= 0 ? TK[4] : TK[2]);
+        quang.set(fx + 1, fy + dy, dy <= 0 ? TK[2] : TK[0]);
+      }
+    }
+  }
+  stampWithShadow(p, quang, 1, 1, GT[0], true, true);
+
+  // --- D4. Đòn gánh cong đều một đường liên tục, mặt trên bắt sáng, hai đầu có mấu giữ quang hếch nhẹ ---
   const pole = layer();
-  for (let x = 8; x <= 200; x++) {
-    const py = poleY(x);
-    const distEnd = Math.min(x - 8, 200 - x);
-    const thick = distEnd < 4 ? 2 : distEnd < 10 ? 3 : 4;
-    const yOff = Math.floor((4 - thick) / 2);
-    for (let dy = 0; dy < thick; dy++) {
-      const y = py + yOff + dy;
-      let idx = dy === 0 ? 5 : dy === 1 ? 4 : dy === 2 ? 2 : 0;
-      if (x === 19 || x === 189) idx = Math.max(0, idx - 2);
-      pole.set(x, y, GO[idx]);
-    }
-  }
-  for (const hx of [62, 146]) {
-    const py = poleY(hx);
-    for (let dy = -1; dy <= 4; dy++) {
-      pole.set(hx - 1, py + dy, dy <= 1 ? TK[5] : TK[3]);
-      pole.set(hx, py + dy, dy <= 1 ? TK[4] : TK[2]);
-      pole.set(hx + 1, py + dy, TK[1]);
-    }
-  }
-  stampWithShadow(p, pole, 0, 2, GT[0], true, true);
+  for (let x = 5; x <= 203; x++) {
+    const cyP = poleCenterY(x);
+    const hh = poleHalfH(x);
+    // Mấu giữ quang chạm gờ nhô lên sắc nét ở ngoài chỗ buộc lượm lúa (trái x=6..10, phải x=198..202)!
+    const isLeftKnob = (x >= 6 && x <= 10);
+    const isRightKnob = (x >= 198 && x <= 202);
+    const isGroove = (x === 12 || x === 13 || x === 195 || x === 196);
+    const knobLift = (x === 6 || x === 7 || x === 201 || x === 202) ? 2.4 : (isLeftKnob || isRightKnob) ? 1.5 : 0;
+    const topExtra = knobLift > 0 ? knobLift : (isGroove ? -0.45 : 0);
+    // Đáy mấu giữ quang hơi nâng nhẹ 0.7 px để tạo dáng đầu mấu hếch lên giữ quang chuẩn đòn gánh!
+    const botTrim = (x <= 8 || x >= 200) ? 0.7 : 0;
 
-  // --- D4. Hai lượm lúa chín trĩu bông từng hạt treo hai đầu đòn (trái x=15, phải x=193) ---
+    const yMin = Math.floor(cyP - hh - topExtra - 1);
+    const yMax = Math.ceil(cyP + hh + 1);
+    for (let y = yMin; y <= yMax; y++) {
+      const dy = y - cyP;
+      if (dy < -(hh + topExtra) || dy > (hh - botTrim)) continue;
+      const norm = (dy + hh) / (2 * hh);
+      let idx;
+      if (dy < -hh + 0.1) idx = 5;        // đỉnh mấu giữ quang bắt sáng rõ!
+      else if (norm < 0.28) idx = 5;      // sống lưng trên đòn gánh bắt sáng mượt liên tục!
+      else if (norm < 0.56) idx = 4;      // thân trên sáng ấm
+      else if (norm < 0.78) idx = 2;      // thân dưới
+      else idx = 1;                       // đáy đòn tối
+      if (isGroove && idx > 1) idx -= 1;
+      if (x > 186 && norm > 0.45 && idx > 0) idx -= 1;
+      pole.set(x, y, GO[clamp(idx, 0, 5)]);
+    }
+  }
+  // Hai vòng quấn quang trên đòn tại chỗ treo (x = 64 và x = 144).
+  for (const hx of [64, 144]) {
+    const py = Math.round(poleCenterY(hx));
+    for (let dy = -2; dy <= 2; dy++) {
+      pole.set(hx - 1, py + dy, dy <= 0 ? TK[5] : TK[3]);
+      pole.set(hx, py + dy, dy <= 0 ? TK[4] : TK[2]);
+      pole.set(hx + 1, py + dy, dy <= 0 ? TK[2] : TK[0]);
+    }
+  }
+  stampWithShadow(p, pole, 0, 1, GT[0], true, true);
+
+  // --- D5. Hai lượm lúa chín trĩu bông riêng rẽ treo sát bên trong hai mấu giữ quang (trái x=14, phải x=194) ---
   const sheafL = layer();
-  drawRiceSheaf(sheafL, 15, 23, -1, 0.94);
-  stampWithShadow(p, sheafL, 2, 1, GT[0], true, true);
+  const yTieL = Math.round(poleCenterY(14));
+  drawRiceSheaf(sheafL, 14, yTieL, -1, 0.94);
+  stampWithShadow(p, sheafL, 1, 1, GT[0], true, true);
 
   const sheafR = layer();
-  drawRiceSheaf(sheafR, 193, 22, 1, 1.04);
-  stampWithShadow(p, sheafR, -1, 2, GT[0], true, true);
+  const yTieR = Math.round(poleCenterY(194));
+  drawRiceSheaf(sheafR, 194, yTieR, 1, 0.95);
+  stampWithShadow(p, sheafR, -1, 1, GT[0], true, true);
 
-  // --- D5. Con cò trắng nhỏ cổ cong chữ S đậu đầu đòn trái (y = 2..16, viền trên tại y = 1, KHÔNG chạm hàng 0!) ---
+  // --- D6. Con cò trắng mảnh mai đậu trên đoạn đòn võng thấp bên trái (chân đứng tại x=29, mặt đòn y=19 -> chân lộ đủ 7 px!) ---
   const egret = layer();
-  drawWhiteEgret(egret, 27, 2, false);
-  // Ghép con cò với viền ngoài 1 px gọn gàng (chân mảnh vẫn tách rõ 2 ống chân!).
+  const standX = 29;
+  const perchY = Math.round(poleCenterY(standX) - poleHalfH(standX)); // mặt trên đòn tại x = 29 (y = 19)
+  const egretOy = Math.max(2, perchY - 17); // chân (row 17) chạm đúng mặt trên đòn, đầu ở y = 2, viền ngoài ở y = 1!
+  drawWhiteEgret(egret, standX - 5, egretOy, false);
   stampWithShadow(p, egret, 1, 1, GO[0], true, true);
 
   return outline(p);
