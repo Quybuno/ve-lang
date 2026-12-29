@@ -115,7 +115,7 @@ public static class StateCheck
         VillageMap map = new(data, game, state);
         if (fitToMap) StepAside(state, def, map);
         // Công trình có sẵn mà người chơi không dời được thì phải ở đúng chỗ của nó trong bản đồ.
-        foreach (CongTrinhCoSan placed in def.CongTrinh.Where(c => !data.CanBang.DungDuoc.Contains(c.Loai)))
+        foreach (CongTrinhCoSan placed in def.CongTrinh.Where(c => !data.CanBang.DungDuoc.Contains(data.ListedAs(c.Loai))))
             Require(state.CongTrinh.Any(c => c.Loai == placed.Loai && c.O == placed.O), $"cong_trinh: {placed.Loai} không còn ở chỗ của bản đồ");
 
         HashSet<Tile> built = [];

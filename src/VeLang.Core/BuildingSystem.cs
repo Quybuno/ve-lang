@@ -76,24 +76,28 @@ internal sealed class BuildingSystem(
         if (def.KetTruyen && def.IsFinished(c.DemDaQua)) events.Add(new StoryCompleted(def.Id));
     }
 
-    public Result CheckMove(int buildingId, Tile origin)
+    public Result CheckMove(int buildingId, Tile origin, bool turned = false)
     {
         TrangThaiCongTrinh building = Movable(buildingId);
-        CongTrinh def = data.CongTrinh[building.Loai];
+        CongTrinh def = data.CongTrinh[KindAfter(building, turned)];
         return IsOnPlot(def, origin) ? Result.VUONG : CheckGround(def, origin, building);
     }
 
     private bool IsOnPlot(CongTrinh def, Tile origin) => def.FootprintAt(origin).Any(t => game.IsOnPlot(data, state, t));
 
     /// <summary>Miễn phí, giữ nguyên số đêm đã dựng. Người đang ở trong nhà thì đi theo nhà.</summary>
-    public void Move(int buildingId, Tile origin)
+    public void Move(int buildingId, Tile origin, bool turned = false)
     {
         TrangThaiCongTrinh building = Movable(buildingId);
+        building.Loai = KindAfter(building, turned);
         TrangThaiDanLang[] inside = [.. state.DanLangList.Where(v => IsInside(v, building))];
         building.O = origin;
         foreach (TrangThaiDanLang v in inside) VillagerSystem.PutAt(v, data.CongTrinh[building.Loai].DoorAt(origin));
         OnChanged(building);
     }
+
+    private string KindAfter(TrangThaiCongTrinh building, bool turned) => !turned ? building.Loai
+        : data.CongTrinh[building.Loai].Xoay ?? throw new ArgumentException($"\"{building.Loai}\" không xoay được.", nameof(turned));
 
     /// <summary>Vật liệu mà các kho của làng còn thiếu để dựng, rỗng nếu đủ.</summary>
     public IReadOnlyDictionary<string, int> Missing(string defId)
@@ -143,7 +147,7 @@ internal sealed class BuildingSystem(
         HashSet<Tile> inTheWay = [.. blocked, .. state.Dong.Select(d => d.O), .. movement.TouchedTiles(), .. people];
         if (ground.Any(t => inTheWay.Contains(t) || map.ResourceAt(t) != null || map.RuinOn(t) != null || map.IsHut(t))) return Result.VUONG;
 
-        return access.StaysOpen(def.BlockedAt(origin), [def.AccessAt(origin), movement.StandingTile(), .. people], moving) ? Result.OK : Result.CHAN_DUONG;
+        return access.StaysOpen(def.BlockedAt(origin), [.. def.Rao ? (Tile[])[] : [def.AccessAt(origin)], movement.StandingTile(), .. people], moving) ? Result.OK : Result.CHAN_DUONG;
     }
 
     private bool IsInside(TrangThaiDanLang v, TrangThaiCongTrinh? house) => v.Nha == house?.Id && villagers.IsHome(v);
@@ -153,7 +157,7 @@ internal sealed class BuildingSystem(
         def.ChiPhiKhac is { } other && !stock.Has(def.ChiPhi) && stock.Has(other) ? other : def.ChiPhi;
 
     private CongTrinh Buildable(string defId) =>
-        data.CanBang.DungDuoc.Contains(defId) || data.CanBang.NhaMinh?.Do?.Contains(defId) == true
+        data.CanBang.DungDuoc.Contains(data.ListedAs(defId)) || data.CanBang.NhaMinh?.Do?.Contains(defId) == true
             ? data.CongTrinh[defId]
             : throw new ArgumentException($"\"{defId}\" không có trong dung_duoc.", nameof(defId));
 

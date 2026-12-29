@@ -58,7 +58,11 @@ public sealed record GameData(
         CanBang.NhaMinh is { Trong: { } region } home && home.Bac.Skip(1).Any(b => b.CongTrinh == building)
             ? MapsOf(village).FirstOrDefault(m => m.VungId == region) : null;
 
-    public bool CanMove(string building) => CongTrinh.GetValueOrDefault(building)?.TrongNha == true || CanBang.DungDuoc.Contains(building) || ViecChung.ContainsKey(building) || CanBang.NhaMinh?.Bac.Any(b => b.CongTrinh == building) == true;
+    public bool CanMove(string building) => CongTrinh.GetValueOrDefault(building)?.TrongNha == true || CanBang.DungDuoc.Contains(ListedAs(building)) || ViecChung.ContainsKey(building) || CanBang.NhaMinh?.Bac.Any(b => b.CongTrinh == building) == true;
+
+    /// <summary>Id ghi trong <c>dung_duoc</c>: chính nó, hoặc cái gốc nếu đây là bản quay hướng kia.</summary>
+    public string ListedAs(string building) =>
+        CanBang.DungDuoc.Contains(building) ? building : CongTrinh.GetValueOrDefault(building)?.Xoay ?? building;
 
     /// <summary>Cây mọc từ hạt này, null nếu món này không phải hạt giống.</summary>
     public Cay? CropFrom(string seed) => Cay.Values.FirstOrDefault(c => c.Hat == seed);

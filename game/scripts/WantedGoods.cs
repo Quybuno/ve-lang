@@ -19,7 +19,7 @@ public sealed class WantedGoods(GameData data, ISimulation sim)
 
     private string? FirstNotBuilt()
     {
-        HashSet<string> built = [.. sim.State.Vung.Where(v => v.LangId == sim.Region.LangId).SelectMany(v => v.CongTrinh).Select(c => c.Loai)];
+        HashSet<string> built = [.. sim.State.Vung.Where(v => v.LangId == sim.Region.LangId).SelectMany(v => v.CongTrinh).Select(c => data.ListedAs(c.Loai))];
         return data.CanBang.DungDuoc.FirstOrDefault(id => data.CongTrinh[id].CapLang <= sim.Level && !built.Contains(id));
     }
 }

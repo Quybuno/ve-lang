@@ -39,6 +39,7 @@ public partial class BuildView : Node2D
 
     private string _defId = "";
     private TrangThaiCongTrinh? _moving;
+    private bool _turned;   // cái đang dời sẽ đặt xuống theo hướng kia
     private Tile _pointer, _grab;
     private bool _justPlaced;
     private float _open;
@@ -70,7 +71,8 @@ public partial class BuildView : Node2D
         _center = feet;
         Pick(Math.Max(0, _panel.List.ToList().IndexOf(_standing.Wanted!.Viewed ?? "")));
         // Bóng bắt đầu với cửa ở ngay chân người chơi, để người dùng phím không phải tìm.
-        Tile corner = _data.CongTrinh[_defId].AccessAt(new Tile(0, 0));
+        CongTrinh picked = _data.CongTrinh[_defId];
+        Tile corner = picked.Rao ? new Tile(picked.KichThuoc.Cols / 2, picked.KichThuoc.Rows) : picked.AccessAt(new Tile(0, 0));
         PointAt(new Tile(feet.X - corner.X + _grab.X, feet.Y - corner.Y + _grab.Y));
     }
 
@@ -102,6 +104,10 @@ public partial class BuildView : Node2D
                 PointAt(TileUnder(@event));
                 Confirm();
                 break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }:
+                PointAt(TileUnder(@event));
+                Turn();
+                break;
             case InputEventKey { Pressed: true } key when HandleKey(key):
                 GetViewport().SetInputAsHandled();
                 break;
@@ -121,6 +127,7 @@ public partial class BuildView : Node2D
                 if (_moving != null) PutDown();
                 else Close();
                 return true;
+            case Key.X when !key.Echo: Turn(); return true;
             case Key.H when !key.Echo:
                 Close();
                 _panel.AskHome();
@@ -148,7 +155,28 @@ public partial class BuildView : Node2D
     private void PutDown()
     {
         _moving = null;
+        _turned = false;
         TileSize size = _data.CongTrinh[_defId].KichThuoc;
+        _grab = new Tile(size.Cols / 2, size.Rows / 2);
+        _justPlaced = false;
+        Refresh();
+    }
+
+    /// <summary>Công trình đang ở trong tay: cái đang dời, không thì cái đang chọn trên thanh.</summary>
+    private string HeldId => _moving == null ? _defId : _turned ? _data.CongTrinh[_moving.Loai].Xoay! : _moving.Loai;
+
+    /// <summary>Xoay thứ đang cầm. Đang chỉ vào cái đã đặt thì nhấc nó lên rồi xoay, trừ cái vừa đặt xong.</summary>
+    private void Turn()
+    {
+        if (_moving == null && !_justPlaced && MovableUnderPointer() is { } under)
+        {
+            if (_data.CongTrinh[under.Loai].Xoay == null) return;
+            _moving = under;
+        }
+        if (_data.CongTrinh[HeldId].Xoay is not { } other) return;
+        if (_moving == null) _defId = other;
+        else _turned = !_turned;
+        TileSize size = _data.CongTrinh[HeldId].KichThuoc;
         _grab = new Tile(size.Cols / 2, size.Rows / 2);
         _justPlaced = false;
         Refresh();
@@ -214,7 +242,7 @@ public partial class BuildView : Node2D
     private ICommand GhostCommand()
     {
         Tile origin = new(_pointer.X - _grab.X, _pointer.Y - _grab.Y);
-        return _moving == null ? new PlaceBuilding(_defId, origin) : new MoveBuilding(_moving.Id, origin);
+        return _moving == null ? new PlaceBuilding(_defId, origin) : new MoveBuilding(_moving.Id, origin, _turned);
     }
 
     /// <summary>Tính lại thứ đang hiện, sau khi con trỏ, công trình đang cầm hoặc kho thay đổi.</summary>
@@ -234,7 +262,7 @@ public partial class BuildView : Node2D
         }
         else
         {
-            _shown = _data.CongTrinh[_moving?.Loai ?? _defId];
+            _shown = _data.CongTrinh[HeldId];
             _shownNights = _moving?.DemDaQua ?? _shown.SoDem;
             _shownAt = new Tile(_pointer.X - _grab.X, _pointer.Y - _grab.Y);
             Result result = _sim!.Check(GhostCommand());
@@ -244,8 +272,10 @@ public partial class BuildView : Node2D
                 : result != Result.OK ? _display.Text($"loi.{result}", ("mon", _display.Goods(_sim.Missing(_shown.Id))), ("ten", _display.Chu[$"cap_lang.{_data.CapLang[_shown.CapLang - 1].Id}"])) + SourcesText(result)
                 : _moving != null ? _display.Text("dung.doi")
                 : _sim.NightsToBuild(_shown.Id) is var nights && nights < _shown.SoDem ? _display.Text("dung.so_dem_giup", ("dem", nights))
+                : nights == 0 ? _display.Text("dung.so_dem_ngay")
                 : _display.Text("dung.so_dem", ("dem", nights));
         }
+        if (_shown.Xoay != null && !_locked) _status += "\n" + _display.Text("dung.xoay");
         PlaceInfo();
     }
 
@@ -292,7 +322,7 @@ public partial class BuildView : Node2D
         Texture2D? picture = _pictures.Find($"{_shown.Id}.{_shown.Hinh[_shownNights]}");
         if (picture == null || Pictures.IsJoined(picture)) DrawRect(ground, new Color(tint, 0.45f));
         else Pictures.DrawStanding(this, picture, new Vector2(ground.GetCenter().X, ground.End.Y), new Color(_locked ? BuildPanel.Silhouette : tint, 0.8f));
-        foreach (Tile t in _shown.FootprintAt(_shownAt).Union([_shown.AccessAt(_shownAt)]))
+        foreach (Tile t in _shown.FootprintAt(_shownAt).Union(_shown.Rao ? [] : [_shown.AccessAt(_shownAt)]))
         {
             Rect2 cell = new(t.X * WorldView.TilePx, t.Y * WorldView.TilePx, WorldView.TilePx, WorldView.TilePx);
             DrawRect(cell, _good ? GoodTile : BadTile);
