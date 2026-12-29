@@ -1,0 +1,8 @@
+[
+  {"id": "ruong", "viec": ["viec.gieo", "viec.tuoi", "viec.gat", "viec.bon_phan"], "bac": [40, 140], "giam": 0.1667},
+  {"id": "chai", "viec": ["cau_ca", "viec.bat"], "bac": [15, 50], "giam": 0.1667},
+  {"id": "rung", "viec": ["viec.hai_rau", "viec.hai_nam", "viec.hai_la", "viec.dao_mang", "viec.go_bay", "ban_ten"], "bac": [20, 70], "giam": 0.1667},
+  {"id": "moc", "viec": ["viec.chat_cay", "viec.chat_tre", "lam_do"], "bac": [30, 100], "giam": 0.1667},
+  {"id": "dat", "viec": ["viec.duc_da", "viec.dao_dat", "viec.don_nen"], "bac": [20, 70], "giam": 0.1667},
+  {"id": "bep", "viec": ["viec.nau_an"], "bac": [10, 35], "giam": 0.1667}
+]

@@ -39,5 +39,8 @@
     {"id": "gach_ngoi"},
     {"id": "it_noi"},
     {"id": "ve_lang"}
-  ]
+  ],
+  "gio_hang": {"ra": {"gach": 3}, "can": {"che": 1}, "them": {"ngoi": 2}, "ban": {"gach": 4, "ngoi": 6}, "tra": {"che": 6}},
+  "buoi": {"viec": ["viec.dao_dat"], "so": 3},
+  "tra_the": "dung"
 }

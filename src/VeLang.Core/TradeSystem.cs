@@ -6,11 +6,14 @@ namespace VeLang.Core;
 /// <param name="ThuMua">Mua của làng món gì, một đơn vị trả mấy xu.</param>
 /// <param name="Ban">Bán món gì, một đơn vị lấy mấy xu.</param>
 /// <param name="BanVatNuoi">Bán con giống gì.</param>
+/// <param name="Person">Giỏ hàng trước cửa của người này, null nếu là thuyền hay chợ.</param>
+/// <param name="Con">Trong giỏ còn chừng này mỗi món, chỉ có với giỏ hàng.</param>
 /// <param name="NextDay">Ngày thuyền ghé hoặc ngày chợ họp phiên kế tiếp, không tính hôm nay.</param>
 /// <param name="IsMarket">Là chợ của làng, không phải thuyền.</param>
 /// <param name="IsBusyDay">Hôm nay chợ họp phiên, bán được giá hơn.</param>
 public sealed record Shop(
-    IReadOnlyDictionary<string, int> ThuMua, IReadOnlyDictionary<string, int> Ban, IReadOnlyDictionary<string, int> BanVatNuoi, int? NextDay, bool IsMarket = false, bool IsBusyDay = false);
+    IReadOnlyDictionary<string, int> ThuMua, IReadOnlyDictionary<string, int> Ban, IReadOnlyDictionary<string, int> BanVatNuoi, int? NextDay, bool IsMarket = false, bool IsBusyDay = false,
+    string? Person = null, IReadOnlyDictionary<string, int>? Con = null);
 
 /// <summary>
 /// Mua bán ở bến đò trong ngày thuyền ghé, và ở cửa chợ trong ngày phiên hoặc khi có người ngồi chợ. Hàng bán trừ thẳng từ kho của cả
@@ -18,7 +21,7 @@ public sealed record Shop(
 /// </summary>
 /// <param name="regions">Danh sách các vùng đang chạy, có thể chưa đủ lúc tạo ra đối tượng này.</param>
 internal sealed class TradeSystem(
-    GameData data, GameState game, TrangThaiVung here, VillageMap map, CalendarSystem calendar, VillageStock stock, BagSystem bag, IReadOnlyList<Region> regions, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung here, VillageMap map, CalendarSystem calendar, VillageStock stock, BagSystem bag, IReadOnlyList<Region> regions, LivingVillageSystem living, List<IGameEvent> events)
 {
     /// <summary>Ô này là bến.</summary>
     public bool IsPier(Tile t) => data.BanDo[here.BanDo].BenDo == t;
@@ -29,11 +32,22 @@ internal sealed class TradeSystem(
     public Shop ShopAt(Tile t)
     {
         if (IsPier(t)) return new Shop(data.Thuyen.ThuMua, data.Thuyen.Ban, data.Thuyen.BanVatNuoi, calendar.NextBoatDay);
+        if (MarketAt(t) == null && living.BasketAt(here, t) is { } person) return BasketOf(person);
         PhienCho market = data.CongTrinh[MarketAt(t)!].PhienCho!;
         bool busy = calendar.IsMarketDay(market);
         return new Shop(
             new OrderedDictionary<string, int>(market.ThuMua.Concat(data.Thuyen.ThuMua).Select(g => KeyValuePair.Create(g.Key, busy ? (int)Math.Ceiling(g.Value * market.GiaHon) : g.Value))),
             market.Ban, new Dictionary<string, int>(), calendar.NextMarketDay(market), IsMarket: true, busy);
+    }
+
+    private Shop BasketOf(string person)
+    {
+        GioHang basket = data.DanLang[person].GioHang!;
+        string[] held = [.. basket.Ban.Keys.Where(item => living.InBasket(person, item) > 0)];
+        return new Shop(
+            new OrderedDictionary<string, int>(basket.Tra.Where(g => living.Lacking(person, g.Key) > 0)),
+            new OrderedDictionary<string, int>(held.Select(item => KeyValuePair.Create(item, basket.Ban[item]))),
+            new Dictionary<string, int>(), NextDay: null, Person: person, Con: held.ToDictionary(item => item, item => living.InBasket(person, item)));
     }
 
     /// <summary>Làng có chợ, và hôm nay họp phiên.</summary>
@@ -49,8 +63,9 @@ internal sealed class TradeSystem(
     /// <param name="shop">Chỗ người chơi đang đứng.</param>
     public Result Check(ICommand command, Shop shop) => command switch
     {
-        SellGoods c => c.Amount > 0 && shop.ThuMua.ContainsKey(c.ItemId) && stock.Spare(c.ItemId) >= c.Amount ? Result.OK : Result.KHONG_CO_GI,
-        BuyItem c => c.Amount <= 0 || !shop.Ban.TryGetValue(c.ItemId, out int price) || data.CropFrom(c.ItemId) is { } crop && !calendar.IsSeedOnSale(crop) ? Result.KHONG_CO_GI
+        SellGoods c => c.Amount > 0 && shop.ThuMua.ContainsKey(c.ItemId) && stock.Spare(c.ItemId) >= c.Amount
+            && (shop.Person == null || c.Amount == living.Lacking(shop.Person, c.ItemId)) ? Result.OK : Result.KHONG_CO_GI,
+        BuyItem c => c.Amount <= 0 || !shop.Ban.TryGetValue(c.ItemId, out int price) || shop.Person != null && c.Amount > living.InBasket(shop.Person, c.ItemId) || data.CropFrom(c.ItemId) is { } crop && !calendar.IsSeedOnSale(crop) ? Result.KHONG_CO_GI
             : bag.Holds(c.ItemId) && bag.RoomFor(c.ItemId) < c.Amount ? Result.TUI_DAY
             : !bag.Holds(c.ItemId) && stock.RoomFor(c.ItemId) < c.Amount ? Result.HET_CHO_KHO
             : game.Xu < price * c.Amount ? Result.THIEU_XU
@@ -71,11 +86,21 @@ internal sealed class TradeSystem(
                 stock.Take(new Dictionary<string, int> { [c.ItemId] = c.Amount });
                 Pay(shop.ThuMua[c.ItemId] * c.Amount);
                 events.Add(new GoodsSold(c.ItemId, c.Amount, shop.ThuMua[c.ItemId] * c.Amount));
+                if (shop.Person != null)
+                {
+                    living.Supplied(shop.Person);
+                    events.Add(new BasketSold(shop.Person, c.ItemId, c.Amount));
+                }
                 break;
             case BuyItem c:
                 Pay(-shop.Ban[c.ItemId] * c.Amount);
                 if (bag.Holds(c.ItemId)) bag.Add(c.ItemId, c.Amount);
                 else stock.Add(c.ItemId, c.Amount);
+                if (shop.Person != null)
+                {
+                    living.TakeFromBasket(shop.Person, c.ItemId, c.Amount);
+                    events.Add(new BasketBought(shop.Person, c.ItemId, c.Amount));
+                }
                 break;
             case BuyAnimal c:
                 Pay(-shop.BanVatNuoi[c.AnimalId]);

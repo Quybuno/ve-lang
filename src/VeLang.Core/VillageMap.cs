@@ -10,7 +10,7 @@ public sealed class VillageMap
     private readonly TrangThaiVung _state;
     private readonly ODat[,] _ground;
     private readonly TaiNguyen?[,] _original, _resources;
-    private readonly bool[,] _walkable, _irrigated, _ruined;
+    private readonly bool[,] _walkable, _irrigated, _ruined, _hut;
     private readonly TrangThaiCongTrinh?[,] _buildings;
     private readonly List<Ruin> _ruins = [];
 
@@ -27,6 +27,7 @@ public sealed class VillageMap
         _walkable = new bool[Cols, Rows];
         _irrigated = new bool[Cols, Rows];
         _ruined = new bool[Cols, Rows];
+        _hut = new bool[Cols, Rows];
         _buildings = new TrangThaiCongTrinh?[Cols, Rows];
 
         for (int y = 0; y < Rows; y++)
@@ -99,7 +100,19 @@ public sealed class VillageMap
     internal TrangThaiCongTrinh? UsableAt(Tile t) =>
         BuildingAtDoor(t) ?? (BuildingOn(t) is { } c && _data.CongTrinh[c.Loai].TrongNha ? c : null);
 
-    private bool IsClear(Tile t) => !IsSealed(t) && (GroundAt(t).Di || IsBridge(t)) && ResourceAt(t)?.Di != false && !_ruined[t.X, t.Y];
+    /// <summary>Lều tạm đang dựng trên ô này.</summary>
+    public bool IsHut(Tile t) => Contains(t) && _hut[t.X, t.Y];
+
+    /// <summary>Các lều đang còn người ở.</summary>
+    public IEnumerable<LeuCoSan> Huts => _data.CanBang.LangSong == null ? [] : _data.BanDo[_state.BanDo].Leu.Where(hut =>
+        hut.Nguoi.Any(person => !_game.VungList.Exists(r => r.DanLangList.Exists(v => v.Loai == person)))
+        && !_state.CongTrinhList.Exists(c => FootprintOf(c).Overlaps(HutTiles(hut.O))));
+
+    private static IEnumerable<Tile> HutTiles(Tile o) => new TileSize(3, 2).TilesFrom(o);
+
+    private HashSet<Tile> FootprintOf(TrangThaiCongTrinh c) => [.. _data.CongTrinh[c.Loai].KichThuoc.TilesFrom(c.O)];
+
+    private bool IsClear(Tile t) => !_hut[t.X, t.Y] && !IsSealed(t) && (GroundAt(t).Di || IsBridge(t)) && ResourceAt(t)?.Di != false && !_ruined[t.X, t.Y];
 
     /// <summary>Công trình đã xong có ô cửa ở đây. Không bao giờ có hai, vì ô ngay trên cửa thuộc nền của chính công trình đó.</summary>
     public TrangThaiCongTrinh? BuildingAtDoor(Tile t) =>
@@ -116,6 +129,8 @@ public sealed class VillageMap
             TienDoNen? progress = _state.NenHoang.FirstOrDefault(n => n.O == placed.O);
             if (progress == null || progress.Lop < def.Lop.Count) _ruins.Add(new Ruin(def, placed.O, placed.DoCu, progress?.Lop ?? 0, progress?.Nhat ?? 0));
         }
+        Array.Clear(_hut);
+        foreach (Tile t in Huts.SelectMany(hut => HutTiles(hut.O)).Where(Contains)) _hut[t.X, t.Y] = true;
         Array.Clear(_ruined);
         foreach (Tile t in _ruins.SelectMany(r => r.Def.FootprintAt(r.O))) _ruined[t.X, t.Y] = true;
         // Tài nguyên sống nhờ nền của nó: ruộng nước cạn thì cua cũng đi, có nước lại thì lại về.

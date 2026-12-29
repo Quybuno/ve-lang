@@ -38,5 +38,6 @@
     {"id": "me_nong"},
     {"id": "thay_khue", "khi": {"co_nguoi": "thay_khue"}},
     {"id": "dem_ga"}
-  ]
+  ],
+  "loi_leu": ["o_leu_dieu", "o_leu_ca", "o_leu_lang"]
 }

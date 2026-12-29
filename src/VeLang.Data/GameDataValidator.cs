@@ -18,6 +18,14 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckCapLang();
         CheckBanChoi();
         CheckDangNguoi();
+        foreach (TayNghe skill in data.TayNghe.Values)
+            Check(skill.Viec.Count > 0 && skill.Bac.Count > 0 && skill.Bac.SequenceEqual(skill.Bac.Order()) && skill.Giam * skill.Bac.Count < 1, GameData.TayNgheFile, skill.Id, "Phải có việc, bậc tăng dần và còn lại hơn 0 phần.");
+        foreach (ChuyenNgay story in data.ChuyenNgay.Values)
+        {
+            foreach (string person in story.Nguoi.Append(story.Cho)) Exists(data.DanLang, person, GameData.ChuyenNgayFile, story.Id, "dân làng");
+            Check(story.Tu < story.Den && data.DanLang.GetValueOrDefault(story.Cho)?.GioHang != null, GameData.ChuyenNgayFile, story.Id, "Giờ phải trước sau, và người ở chỗ có chuyện phải có giỏ hàng.");
+            if (story.CongTrinh is { } built) Exists(data.CongTrinh, built, GameData.ChuyenNgayFile, story.Id, "công trình");
+        }
         CheckSymbols();
         foreach (Source<ODat> s in sources.ODat)
             foreach ((string season, string other) in s.Def.TheoMua ?? new Dictionary<string, string>())
@@ -700,6 +708,16 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             if (Exists(data.CongCu, tools[i].CongCu, s.File, $"tang[{i}].cong_cu", "công cụ")) Check(!data.CongCu[tools[i].CongCu].CoSan, s.File, $"tang[{i}].cong_cu", "Đã có sẵn thì không cần ai tặng.");
             Check(tools[i].SauNgay >= 0, s.File, $"tang[{i}].sau_ngay", "Không được âm.");
         }
+
+        if (s.Def.GioHang is { } basket)
+        {
+            foreach ((IReadOnlyDictionary<string, int> goods, string key) in new[] { (basket.Ra, "ra"), (basket.Can, "can"), (basket.Them, "them"), (basket.Ban, "ban"), (basket.Tra, "tra") })
+                Amounts(goods, s.File, $"gio_hang.{key}");
+            Check(basket.Ra.Keys.Concat(basket.Them.Keys).All(basket.Ban.ContainsKey), s.File, "gio_hang.ban", "Món nào có trong giỏ cũng phải có giá.");
+            Check(basket.Can.Keys.All(basket.Tra.ContainsKey), s.File, "gio_hang.tra", "Món đang cần phải có giá trả.");
+        }
+        if (s.Def.TraThe is { } way) OneOf([RuleIds.TraDung, RuleIds.TraTuoi, RuleIds.TraGanh], way, s.File, "tra_the", "cách giúp");
+        if (s.Def.Buoi is { } shift) Check(shift.So > 0 && shift.Viec.Count > 0 && s.Def.TraThe != null, s.File, "buoi", "Phải có việc, số lần lớn hơn 0 và cách giúp lại.");
 
         Amounts(s.Def.Bieu ?? new Dictionary<string, int>(), s.File, "bieu");
         IReadOnlyList<ViecVat> chores = s.Def.ViecVat ?? [];
