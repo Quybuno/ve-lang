@@ -165,7 +165,17 @@ public partial class QuestPanel : Control
         {
             int level = Skills.LevelOf(_data, _sim.State.NguoiChoi, skill.Id);
             _left.AddChild(Line($"{_display.Chu[$"tay_nghe.{skill.Id}"]}: {_display.Chu[$"tay_nghe.bac.{level}"]}", level > 0 ? Good : Light));
-            if (level < skill.Bac.Count) _left.AddChild(Under(_display.Chu[$"tay_nghe.{skill.Id}.cach"], Dim));
+            if (level >= skill.Bac.Count) continue;
+            // Vạch đầy dần tới bậc kế, không hiện số.
+            int from = level == 0 ? 0 : skill.Bac[level - 1];
+            MarginContainer indent = new();
+            indent.AddThemeConstantOverride("margin_left", 36);
+            indent.AddChild(new ProgressBar
+            {
+                MinValue = from, MaxValue = skill.Bac[level], Value = Skills.Count(_sim.State.NguoiChoi, skill.Id), ShowPercentage = false, CustomMinimumSize = new Vector2(0, 10),
+            });
+            _left.AddChild(indent);
+            _left.AddChild(Under(_display.Chu[$"tay_nghe.{skill.Id}.cach"], Dim));
         }
     }
 
