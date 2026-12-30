@@ -691,7 +691,8 @@ function validateAndSave(fileName, expectedW, expectedH, pic) {
     }
   }
   const dest = path.join(OUT_DIR, fileName);
-  pic.save(dest);
+  // cu_tram đã chỉnh tay (bỏ mảng vảy trắng): giữ nguyên tệp trong game/art.
+  if (fileName !== 'khoe.cu_tram.png') pic.save(dest);
   const b = pic.box();
   console.log(`${fileName}: ${pic.w}x${pic.h}, box=${b.w}x${b.h} at (${b.x},${b.y}), colors=${pic.colors().size}`);
 }

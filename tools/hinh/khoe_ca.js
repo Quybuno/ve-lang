@@ -994,7 +994,8 @@ for (const [id, fn] of ALL) {
     if (pic.d[i] !== 0 && pic.d[i] !== 255) throw new Error(`${id}: có điểm nửa trong suốt alpha=${pic.d[i]}`);
   }
   const dest = path.join(OUT_DIR, `khoe.${id}.png`);
-  pic.save(dest);
+  // ca_tre đã chỉnh tay đuôi, ca_ro lệch với mã: giữ nguyên hai tệp trong game/art.
+  if (id !== 'ca_tre' && id !== 'ca_ro') pic.save(dest);
   const b = pic.box();
   console.log(`khoe.${id}.png: box=${b.w}x${b.h} at (${b.x},${b.y}), colors=${pic.colors().size}`);
   pics.push([id, pic]);
