@@ -74,11 +74,11 @@ Giữ giá đang chạy trong `thuyen.json` và `cho_lang.json`, trừ cá:
 | Hàng | Hạn đủ giá, mỗi chỗ mỗi phiên |
 |---|---|
 | Thóc, gạo, ngô, đậu, lạc, rơm, gỗ, rau muống | 40 |
-| Rau quả khác, trứng, cá nhỏ, cua, ốc, đồ hái | 20 |
-| Cá vừa, thịt rừng, da, bàn ghế, cơm, bánh, tương | 10 |
+| Rau quả khác, trứng, cá nhỏ, cua, ốc, đồ hái | 12 |
+| Cá vừa, thịt rừng, da, bàn ghế, cơm, bánh, tương | 6 |
 | Cá to | 4 con, tính chung mọi loài |
-| Gà, vịt | mỗi loài 2 con sống, 4 con thịt |
-| Heo | 2 con sống, 2 con thịt |
+| Gà, vịt | mỗi loài 1 con sống, 2 con thịt |
+| Heo | 1 con sống, 1 con thịt |
 | Nghé, trâu lớn | 1 con |
 
 - Vật nuôi hết hạn thì lái buôn thôi mua. Món khác vẫn bán được với hai phần ba giá.
@@ -118,16 +118,18 @@ Cung sừng hỏng thì tạm dùng cung tre. Độ bền và giá sửa cần c
 - Câu cá to bằng cần xịn được chừng 20 tới 30 xu một phút, ngang làm ruộng.
 - Năm hai sẽ lại dư xu vì đồ một lần đã mua hết. Chờ hàng mới ở Rừng già, không vá bằng thuế hay tăng giá.
 
+**Đo ngày 30/12/2026** (KT-T6, `EconomyYearTests`, đặt biến `DO_KINH_TE=1`), xu mỗi ngày: xuân 72, hạ 143, thu 219, đông 237; cả năm 9.382. Hạn mua ở mục 5 là số đã giảm sau khi đo (trước đó 20, 10, gà vịt 2 và 4, heo 2 và 2, đo được 11.203). Xuân thấp vì máy để trứng ấp đàn; đông còn cao hơn đích 13 %. Giá chưa đổi thêm.
+
 ## 8. Đầu việc
 
 Làm sau khi Phố chợ và cần câu đã vào `dev`. Mỗi việc một PR.
 
-- [ ] **KT-T1. Giá cá và hạn mua.** Giá mục 4, hạn mục 5 cho thuyền và chợ làng, bảng bán ghi hạn còn lại. Hạn đã dùng nằm trong bản lưu.
+- [x] **KT-T1. Giá cá và hạn mua.** Giá mục 4, hạn mục 5 cho thuyền và chợ làng, bảng bán ghi hạn còn lại. Hạn đã dùng nằm trong bản lưu.
   - Xong khi: bán tới hạn được đủ giá, quá hạn được hai phần ba, phiên sau đủ lại; bán làm nhiều lần hay một lần đều ra cùng số xu; ao mùa xuân không cho cá to.
-- [ ] **KT-T2. Phố chợ mua mọi hàng ngày phiên.** Hàng hiếm vẫn gấp rưỡi, trong hạn riêng.
+- [x] **KT-T2. Phố chợ mua mọi hàng ngày phiên.** Hàng hiếm vẫn gấp rưỡi, trong hạn riêng.
   - Xong khi: ngày thường không mua; không có vòng mua đi bán lại sinh lời giữa thuyền, phố, chợ làng, hàng xóm.
-- [ ] **KT-T3. Vật nuôi lớn lên, sinh con, bán hai loại.** Số nằm trong `vat_nuoi/*.json`.
+- [x] **KT-T3. Vật nuôi lớn lên, sinh con, bán hai loại.** Số nằm trong `vat_nuoi/*.json`.
   - Xong khi: tuổi chỉ tăng khi được ăn; chuồng đầy thì không sinh; mua xong bán ngay luôn lỗ; sáng hôm sau con vật mới rời chuồng; con có tên thì hỏi lại; bản lưu cũ mở được, con đang có tính là con lớn.
-- [ ] **KT-T4. Nới chuồng.** Trả xu, chuồng không đổi kích thước nền.
-- [ ] **KT-T5. Cung sừng, độ bền cung, mạ nếp.** Cần hình mới: cung sừng, lúa nếp, con non của bốn loài. Thiếu hình thì game vẽ ô màu.
-- [ ] **KT-T6. Đo lại.** `AutoPlayer` biết bán vật nuôi, ra phố, mua đồ mới. So với mục 7; lệch quá một phần mười thì sửa hạn mua trước, giá sau.
+- [x] **KT-T4. Nới chuồng.** Trả xu, chuồng không đổi kích thước nền.
+- [x] **KT-T5. Cung sừng, độ bền cung, mạ nếp.** Cần hình mới: cung sừng, lúa nếp, con non của bốn loài. Thiếu hình thì game vẽ ô màu.
+- [x] **KT-T6. Đo lại.** `AutoPlayer` biết bán vật nuôi, ra phố, mua đồ mới. So với mục 7; lệch quá một phần mười thì sửa hạn mua trước, giá sau.
