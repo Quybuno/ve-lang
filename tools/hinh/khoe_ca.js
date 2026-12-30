@@ -331,149 +331,190 @@ function drawCaChep() {
 }
 
 // =========================================================================
-// 4. CÁ TRÊ (ca_tre): đầu bẹt rộng, 4 đôi râu dài uốn mềm, thân cong đang quẫy thon dần,
-//    vây lưng & hậu môn dài, đuôi tròn hình quạt tách rõ, da trơn nâu xám đen bụng sáng, mắt đốm sáng.
+// 4. CÁ TRÊ (ca_tre): cá trê đồng quay trái, đầu bẹt miệng rộng, thân thon dài cong mềm như đang quẫy,
+//    da trơn nâu xám ô liu đậm, bụng vàng nhạt, vây lưng & vây hậu môn thấp chạy dài, đuôi quạt tròn tách cuống,
+//    4 sợi râu 1px liền nét cong mềm (2 trên lướt ngược trên đầu, 2 dưới ngắn rủ dưới cằm), không bọc viền dày.
 // =========================================================================
 function drawCaTre() {
   const p = makeCanvas();
-  // Sống lưng cong chữ S mềm (đang quẫy): đầu hơi chếch, lưng giữa uốn lên, đuôi lượn xuống rồi quạt đuôi hất nhẹ.
-  const spine = t => 17.4 - 2.6 * Math.sin(t * Math.PI * 1.15) + 0.9 * t;
-  // Đầu bẹt rộng dáng thấp, má rộng, rồi thân thon dần mượt về cuống đuôi hẹp ở x=36.
+  // Đường sống lưng cong mềm chữ S như đang quẫy (đầu hơi chếch, lưng giữa uốn lên, đuôi lượn xuống).
+  const xStart = 6, xEnd = 34;
+  const spine = t => 18.8 - 3.0 * Math.sin(t * Math.PI * 1.08) + 0.5 * t;
+  // Đầu bẹt dốc thấp, thân thon dài thu gọn mượt về cuống đuôi hẹp ở x=34..35.
   const topR = t => t < 0.30
-    ? 1.2 + 2.3 * Math.sin((t / 0.30) * Math.PI * 0.5)
-    : 3.5 - 2.25 * Math.pow((t - 0.30) / 0.70, 0.92);
-  const botR = t => t < 0.30
-    ? 1.4 + 2.4 * Math.sin((t / 0.30) * Math.PI * 0.5)
-    : 3.8 - 2.55 * Math.pow((t - 0.30) / 0.70, 0.92);
+    ? 0.8 + 2.1 * Math.pow(t / 0.30, 0.78)
+    : 2.9 - 1.9 * Math.pow((t - 0.30) / 0.70, 0.95);
+  const botR = t => t < 0.32
+    ? 0.9 + 2.3 * Math.sin((t / 0.32) * Math.PI * 0.5)
+    : 3.2 - 2.2 * Math.pow((t - 0.32) / 0.68, 0.92);
 
-  // Vây lưng dài mềm dọc lưng (x=19..34), đỉnh cong mượt, thu gọn êm trước eo cuống đuôi (x=35..36).
-  for (let x = 19; x <= 34; x++) {
-    const t = (x - 9) / 27;
-    const yt = Math.round(spine(t) - topR(t));
-    const hTop = (x === 19 || x === 34) ? 1 : (x <= 22 || x >= 32) ? 2 : 3;
-    for (let dy = 1; dy <= hTop; dy++) {
-      const isTip = dy === hTop;
+  // Vây lưng thấp chạy dài gần hết thân (x=16..32), chỉ cao 1-2px ôm mượt theo sống lưng, dừng rõ trước cuống đuôi.
+  const dorsalOuterY = [
+    13, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 14, 14, 15, 15, 16,
+  ]; // tương ứng x = 16..32
+  for (let i = 0; i < dorsalOuterY.length; i++) {
+    const x = 16 + i;
+    const t = (x - xStart) / (xEnd - xStart);
+    const yBase = Math.round(spine(t) - topR(t));
+    const yOuter = dorsalOuterY[i];
+    for (let y = yOuter; y < yBase; y++) {
+      const isOuter = (y === yOuter);
       const isRay = (x % 3 === 0);
-      const col = isTip ? (isRay ? PAL.stone[1] : PAL.vua[1])
-        : (isRay ? PAL.datLuong[0] : PAL.stone[0]);
-      p.set(x, yt - dy, col);
+      const col = isOuter
+        ? (x < 26 ? PAL.vua[1] : PAL.vua[0])
+        : (isRay ? PAL.datLuong[0] : PAL.vua[0]);
+      p.set(x, y, col);
     }
   }
 
-  // Vây hậu môn dài mượt dưới bụng (x=23..33), thu gọn êm lên eo cuống đuôi không bị gờ vuông.
-  for (let x = 23; x <= 33; x++) {
-    const t = (x - 9) / 27;
-    const yb = Math.round(spine(t) + botR(t));
-    const hBot = (x === 23 || x >= 31) ? 1 : 2;
-    for (let dy = 1; dy <= hBot; dy++) {
-      const isTip = dy === hBot;
+  // Vây hậu môn thấp chạy dài gần hết thân dưới (x=21..32), mép dưới uốn mượt, dừng rõ trước cuống đuôi.
+  const analOuterY = [
+    21, 21, 21, 21, 21, 21, 22, 22, 22, 22, 22, 21,
+  ]; // tương ứng x = 21..32
+  for (let i = 0; i < analOuterY.length; i++) {
+    const x = 21 + i;
+    const t = (x - xStart) / (xEnd - xStart);
+    const yBase = Math.round(spine(t) + botR(t));
+    const yOuter = analOuterY[i];
+    for (let y = yBase + 1; y <= yOuter; y++) {
+      const isOuter = (y === yOuter);
       const isRay = (x % 3 === 1);
-      const col = isTip ? PAL.vua[2] : (isRay ? PAL.datLuong[0] : PAL.vua[0]);
-      p.set(x, yb + dy, col);
+      const col = isOuter
+        ? PAL.vua[0]
+        : (isRay ? PAL.datLuong[0] : PAL.vua[1]);
+      p.set(x, y, col);
     }
   }
 
-  // Đuôi tròn hình quạt tách rõ khỏi thân qua eo cuống đuôi hẹp (x=35..36):
-  // mở quạt đều từ cuống (36, pedY) thành cánh quạt bo tròn mềm mượt ở x=37..44, tia vây tỏa gọn.
-  const pedY = spine(1.0); // ~19.5
-  const fanCx = 40.3;
-  const fanCy = pedY - 0.9; // ~18.6, hơi hất nhẹ lên theo nhịp quẫy
-  for (let y = 13; y <= 24; y++) {
-    for (let x = 37; x <= 44; x++) {
-      const dx = x - 35.6;
-      const dy = (y - pedY) + 0.17 * dx;
-      const halfSpan = 1.2 + dx * 0.66;
+  // Đuôi tròn hình quạt tách rõ bằng cuống đuôi hẹp (x=34..35), mở quạt mềm rồi bo tròn ở x=36..43.
+  const pedY = spine(1.0); // ~20.0
+  const fanCx = 39.2;
+  const fanCy = pedY - 0.6;
+  for (let y = 14; y <= 26; y++) {
+    for (let x = 36; x <= 43; x++) {
+      const dx = x - 34.9;
+      const dy = (y - pedY) + 0.14 * dx;
+      const halfSpan = 1.0 + dx * 0.72;
       const ex = (x - fanCx) / 4.2;
-      const ey = (y - fanCy) / 4.15;
+      const ey = (y - fanCy) / 4.1;
       const e2 = ex * ex + ey * ey;
-      const inFan = Math.abs(dy) <= halfSpan && (e2 <= 1.0);
-      if (inFan) {
-        const ang = Math.atan2(dy, dx);
-        const isRay = Math.abs(ang + 0.32) < 0.07 || Math.abs(ang) < 0.07 || Math.abs(ang - 0.32) < 0.07;
+      if (Math.abs(dy) <= halfSpan && e2 <= 1.0) {
         let col;
-        if (x === 37) {
-          col = PAL.datLuong[0];
-        } else if (e2 > 0.68 && x >= 41) {
-          col = dy < 0.4 ? PAL.stone[2] : PAL.vua[2];
-        } else if (isRay && x >= 38 && x <= 42) {
-          col = PAL.goToi[0];
+        if (dy < -1.1) {
+          col = (x <= 40 && e2 > 0.55) ? PAL.vua[2] : PAL.vua[1];
+        } else if (dy < 2.4) {
+          col = PAL.vua[0];
         } else {
-          col = dy < -0.4 ? PAL.stone[1] : (dy < 1.8 ? PAL.vua[1] : PAL.vua[0]);
+          col = PAL.datLuong[0];
         }
         p.set(x, y, col);
       }
     }
   }
+  // Ba tia vây quạt mảnh tỏa đều từ gốc cuống đuôi (liền nét, không chấm nhiễu).
+  plotLine(p, 37, 19, 41, 17, PAL.datLuong[0]);
+  plotLine(p, 37, 20, 42, 19, PAL.datLuong[0]);
+  plotLine(p, 37, 20, 41, 22, PAL.datLuong[0]);
 
-  // Thân da trơn nâu xám đen mượt, ánh bóng trên trái (không vảy), bụng sáng kem gọn gàng.
+  // Thân thon dài da trơn nâu xám ô liu đậm (sáng trên trái), bụng vàng nhạt mịn, mảng rõ ít màu.
   drawBody(p, {
-    xStart: 9, xEnd: 36, spineY: spine, topR, botR,
+    xStart, xEnd, spineY: spine, topR, botR,
     shade: (t, v) => {
-      if (v < -0.62) return PAL.goToi[0];
-      // Dải bóng mượt da trơn phía trên trái (sáng nhất dọc đầu & vai)
+      if (v < -0.66) return PAL.laThu[0];
+      // Dải bóng mượt da trơn phía trên trái dọc đầu và lưng trên
       if (v < -0.22) {
-        if (t > 0.08 && t < 0.64 && v > -0.46) return PAL.stone[2];
-        return PAL.stone[1];
+        if (t > 0.08 && t < 0.64 && v > -0.50) return PAL.vua[1];
+        return t < 0.55 ? PAL.laThu[1] : PAL.vua[0];
       }
-      // Hông nâu xám đen mịn
-      if (v < 0.16) return t < 0.50 ? PAL.stone[0] : PAL.datLuong[0];
-      if (v < 0.40) return PAL.vua[0];
-      // Bụng sáng mượt từ cổ họng tới gần cuống đuôi
-      if (v < 0.58) return PAL.vua[2];
-      if (v < 0.78) return t < 0.80 ? PAL.vua[4] : PAL.vua[3];
-      return t < 0.74 ? PAL.vua[5] : PAL.vua[4];
+      // Hông nâu xám ô liu đậm (chuyển êm về cuống đuôi)
+      if (v < 0.16) return t < 0.72 ? PAL.vua[0] : PAL.datLuong[0];
+      if (v < 0.36) return t < 0.76 ? PAL.vua[2] : PAL.vua[0];
+      // Bụng vàng nhạt mượt (sáng hơn ở phần trước-trên bụng, êm dần về sau)
+      if (t > 0.84) return PAL.vua[0];
+      if (v < 0.68) return t < 0.68 ? PAL.voi[4] : PAL.voi[3];
+      return t < 0.70 ? PAL.voi[3] : PAL.vua[2];
     },
   });
 
-  // Rãnh eo cuống đuôi phân tách rõ thân với gốc vây quạt.
-  const cyEnd = Math.round(pedY);
-  p.set(36, cyEnd - 1, PAL.goToi[0]);
-  p.set(36, cyEnd, PAL.goToi[0]);
-  p.set(36, cyEnd + 1, PAL.goToi[0]);
+  // Cuống đuôi hẹp nối thân với đuôi quạt (x=34..35), tạo eo tách rõ trên & dưới.
+  const py = Math.round(pedY);
+  p.set(35, py - 1, PAL.vua[0]);
+  p.set(35, py, PAL.datLuong[0]);
+  p.set(35, py + 1, PAL.datLuong[0]);
+  p.set(34, py, PAL.datLuong[0]);
 
-  // Đầu bẹt rộng: miệng rộng ngang mõm, nắp mang gọn trên hông không cắt ngang bụng sáng.
-  plotLine(p, 9, 18, 12, 18, PAL.goToi[0]);
-  p.set(10, 19, PAL.vua[4]);
-  plotLine(p, 16, 15, 17, 17, PAL.goToi[0]);
-  plotLine(p, 17, 15, 18, 17, PAL.stone[1]);
+  // Đường rãnh mảnh dọc gốc vây lưng giúp vây tách rõ khỏi lưng.
+  for (let x = 18; x <= 31; x++) {
+    const t = (x - xStart) / (xEnd - xStart);
+    p.set(x, Math.round(spine(t) - topR(t)), PAL.laThu[0]);
+  }
 
-  // Vây ngực nhỏ có gai phía dưới mang.
-  fillPoly(p, [[17, 19], [22, 21], [20, 24], [16, 21]], (x, y) => {
-    if (y === 19 || (x === 18 && y === 20)) return PAL.vua[2];
-    return y < 22 ? PAL.vua[0] : PAL.datLuong[0];
+  // Đầu bẹt, miệng rộng ngang mõm với môi dưới vàng nhạt, nắp mang gọn nhẹ.
+  plotLine(p, 6, 19, 10, 19, PAL.datLuong[0]);
+  p.set(7, 20, PAL.voi[4]);
+  p.set(8, 20, PAL.voi[4]);
+  p.set(9, 20, PAL.voi[3]);
+  plotLine(p, 14, 15, 15, 18, PAL.datLuong[0]);
+  p.set(15, 15, PAL.vua[1]);
+  p.set(15, 16, PAL.vua[1]);
+
+  // Vây ngực nhỏ gọn sau mang, vát xuôi mềm về sau.
+  fillPoly(p, [[15, 19], [20, 20], [19, 22], [16, 22], [14, 20]], (x, y) => {
+    if (y === 19 || (y === 20 && x <= 18)) return PAL.vua[2];
+    return y === 21 ? PAL.vua[1] : PAL.vua[0];
   });
 
-  // 4 đôi râu dài uốn cong mềm đặc trưng cá trê đồng, tách thoáng từng sợi:
-  // 1. Râu mũi (trên mõm) cong vồng nhẹ rồi rủ mũi râu
-  plotLine(p, 12, 14, 9, 12, PAL.vua[1]);
-  plotLine(p, 9, 12, 6, 11, PAL.vua[1]);
-  p.set(5, 12, PAL.datLuong[1]);
-  // 2. Râu hàm trên (dài nhất) vươn mềm ra trước rồi uốn rủ xuống
-  plotLine(p, 10, 17, 6, 16, PAL.vua[2]);
-  plotLine(p, 6, 16, 3, 17, PAL.vua[1]);
-  plotLine(p, 3, 17, 1, 19, PAL.datLuong[1]);
-  // 3. Râu hàm dưới ngoài uốn rủ mềm về trước-dưới
-  plotLine(p, 11, 19, 8, 20, PAL.vua[2]);
-  plotLine(p, 8, 20, 6, 22, PAL.vua[1]);
-  plotLine(p, 6, 22, 5, 24, PAL.datLuong[1]);
-  // 4. Râu hàm dưới trong (râu cằm) rủ mềm dưới cổ
-  plotLine(p, 14, 20, 12, 22, PAL.vua[2]);
-  plotLine(p, 12, 22, 11, 25, PAL.vua[1]);
-  p.set(10, 26, PAL.datLuong[1]);
+  // Mắt nhỏ đặt cao gần mõm: tròng tối 2×2 có chấm sáng trên trái rõ nét.
+  p.rect(10, 16, 2, 2, O);
+  p.set(10, 16, PAL.vua[5]);
 
-  // Mắt sắc nét: tròng đen 2×2 có đốm sáng trắng rõ ở góc trên trái, viền mống sáng mảnh tách khỏi đầu tối.
-  p.set(12, 15, PAL.goToi[0]);
-  p.set(13, 14, PAL.goToi[0]);
-  p.set(14, 14, PAL.goToi[0]);
-  p.set(15, 15, PAL.vua[4]);
-  p.set(15, 16, PAL.thoc[3]);
-  p.set(12, 16, PAL.vua[3]);
-  p.set(13, 17, PAL.thoc[4]);
-  p.set(14, 17, PAL.thoc[3]);
-  p.rect(13, 15, 2, 2, O);
-  p.set(13, 15, PAL.vua[5]);
+  // Viền thân 1px #2A1A12 quanh toàn bộ thân, vây, đuôi (KHÔNG bọc quanh râu).
+  const outlined = new P(W, H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const c = p.get(x, y);
+      if (c) {
+        outlined.set(x, y, c);
+      } else if (
+        p.get(x - 1, y) || p.get(x + 1, y) ||
+        p.get(x, y - 1) || p.get(x, y + 1)
+      ) {
+        outlined.set(x, y, O);
+      }
+    }
+  }
 
-  return finish(p);
+  // Vẽ 4 sợi râu cá trê sau khi viền thân: rộng đúng 1px, liền nét, cong mềm một chiều,
+  // tách thoáng hoàn toàn nhau (không dính góc chéo), mọc từ mép miệng, không gấp khúc, không đốt.
+  const drawWhisker = pts => {
+    for (const [x, y] of pts) outlined.set(x, y, O);
+  };
+  // Râu trên 1 (dài hơn): mọc từ mép trên miệng, uốn cong mềm lướt ngược về sau phía trên đầu.
+  drawWhisker([
+    [4, 17], [3, 16], [3, 15], [3, 14], [4, 13], [5, 12], [6, 11], [7, 10],
+    [8, 9], [9, 9], [10, 8], [11, 8], [12, 7], [13, 7], [14, 7], [15, 7], [16, 7],
+  ]);
+  // Râu trên 2 (ngắn hơn chút): mọc từ mép trên miệng, uốn cong mềm lướt ngược song song phía trên đầu.
+  drawWhisker([
+    [6, 15], [6, 14], [7, 13], [8, 12], [9, 11], [10, 11],
+    [11, 10], [12, 10], [13, 10], [14, 10], [15, 10],
+  ]);
+  // Râu dưới 1: mọc từ mép dưới miệng, ngắn hơn râu trên, rủ cong mềm dưới cằm.
+  drawWhisker([
+    [4, 21], [4, 22], [5, 23], [6, 24], [7, 25], [8, 25],
+  ]);
+  // Râu dưới 2: mọc từ mép dưới miệng, ngắn hơn nữa, rủ cong mềm dưới cằm.
+  drawWhisker([
+    [7, 22], [8, 23], [9, 23], [10, 23],
+  ]);
+
+  // Căn giữa toàn bộ hình (gồm cả râu) trong khung 48 × 32.
+  const b = outlined.box();
+  const ox = Math.round((W - b.w) / 2) - b.x;
+  const oy = Math.round((H - b.h) / 2) - b.y;
+  const finalPic = new P(W, H);
+  finalPic.put(outlined, ox, oy);
+  return finalPic;
 }
 
 // =========================================================================
