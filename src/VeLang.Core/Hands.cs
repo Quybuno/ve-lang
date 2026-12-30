@@ -30,7 +30,8 @@ internal sealed class Hands
             wild: companions == null ? region.Wild : null,
             isNeighbours: t => companions == null && game.IsOnPlot(data, state, t),
             hasHome: () => all.Any(r => r.State.CongTrinhList.Any(c => c.Chu == null && data.CongTrinh[c.Loai] is { ChoNgu: true } def && def.IsFinished(c.DemDaQua))),
-            living: region.Living);
+            living: region.Living,
+            town: region.Town);
     }
 
     public BagSystem Bag { get; }

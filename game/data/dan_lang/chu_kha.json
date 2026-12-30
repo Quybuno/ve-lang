@@ -51,7 +51,7 @@
     {"id": "ganh_hang"},
     {"id": "ve_lang"}
   ],
-  "gio_hang": {"ra": {"tre": 3}, "can": {"com_trang": 1}, "them": {"tre": 3}, "ban": {"tre": 3}, "tra": {"com_trang": 12}},
+  "gio_hang": {"gio_lay": "09:00", "ra": {"tre": 3}, "can": {"com_trang": 1}, "them": {"tre": 3}, "ban": {"tre": 3}, "tra": {"com_trang": 12}},
   "buoi": {"viec": ["viec.chat_cay"], "so": 3},
   "tra_the": "dung"
 }

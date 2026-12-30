@@ -78,7 +78,7 @@ internal sealed class SurvivalSystem(GameData data, GameState game, TrangThaiNgu
     /// <summary>Ô này là chỗ đứng nấu của một bếp lửa.</summary>
     public bool IsHearth(Tile t) => IsOn && map.UsableAt(t) is { } building && data.CongTrinh[building.Loai].NauAn;
 
-    public IReadOnlyList<DishNow> Dishes() => [.. data.MonAn.Values.Select(dish => new DishNow(dish,
+    public IReadOnlyList<DishNow> Dishes() => [.. data.MonAn.Values.Where(dish => !dish.PhaiHoc || player.DaHocList.Contains(dish.Id)).Select(dish => new DishNow(dish,
         dish.Vao.Where(g => stock.InStock(g.Key) < g.Value).ToDictionary(g => g.Key, g => g.Value - stock.InStock(g.Key)), Math.Max(0, dish.Ca - Fish().Sum(stock.InStock))))];
 
     public Result CheckCook(string id) =>
@@ -103,6 +103,15 @@ internal sealed class SurvivalSystem(GameData data, GameState game, TrangThaiNgu
         stock.Take(used);
         Eat(id, dish, map.UsableAt(hearth) is { } stove ? data.CongTrinh[stove.Loai].NauNo : 1);
         events.Add(new ActionDone(RuleIds.NauAn, hearth));
+    }
+
+    /// <summary>Ăn một món ở quán, không lấy gì trong kho.</summary>
+    public Result CheckEatOut(string dish) => IsOn && IsWasted(data.MonAn[dish]) ? Result.CHUA_DOI : Result.OK;
+
+    /// <summary>Chỉ gọi khi <see cref="CheckEatOut"/> cho phép.</summary>
+    public void EatOut(string dish)
+    {
+        if (IsOn) Eat(dish, data.MonAn[dish]);
     }
 
     /// <summary>Ăn ngay một miếng món đang ôm trên tay.</summary>

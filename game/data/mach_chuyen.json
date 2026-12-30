@@ -72,6 +72,15 @@
     ]
   },
   {
+    "id": "sap_vang", "dau": {}, "khi": {"co_nguoi": "chu_kha", "tu_ngay": 3},
+    "ky": [
+      {"noi": ["ba_to", "chu_kha", "ba_to", "chu_kha", "ba_to"]},
+      {"noi": ["chu_kha", "ba_to", "chu_kha", "ba_to", "ba_to"]},
+      {"noi": ["ba_to", "chu_kha", "ba_to", "chu_kha", "ba_to"]},
+      {"noi": ["chu_kha", "ba_to", "chu_kha", "ba_to", "ba_to"]}
+    ]
+  },
+  {
     "id": "bua_com", "khi": {"hoi": "com_moi"},
     "ky": [
       {"noi": ["ba_to", "chu_kha", "co_may", "ba_to", "ba_to"]},

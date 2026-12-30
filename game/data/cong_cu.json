@@ -8,5 +8,6 @@
   {"id": "gio", "co_san": false},
   {"id": "cung", "co_san": false},
   {"id": "gui", "co_san": false, "suc_ganh": 20},
-  {"id": "ao_da", "co_san": false, "am": true}
+  {"id": "ao_da", "co_san": false, "am": true},
+  {"id": "ao_bong", "co_san": false, "am": true}
 ]

@@ -12,10 +12,12 @@ internal sealed class FriendshipSystem(GameData data, GameState game, List<IGame
     public bool Accepts(string person, string item) => Of(person)?.NgayTang != game.Ngay && !data.DanLang.Values.Any(d => d.NhanDoCu?.Contains(item) == true);
 
     /// <summary>Chỉ gọi khi <see cref="Accepts"/>.</summary>
-    public void Receive(string person, string item)
+    public void Receive(string person, string item) => Receive(person, item, data.DanLang[person].Thich?.Contains(item) == true);
+
+    /// <summary>Như trên, cho người không phải dân làng, như người ở phố.</summary>
+    public void Receive(string person, string item, bool liked)
     {
         ChiSoThanThiet rules = data.CanBang.ThanThiet;
-        bool liked = data.DanLang[person].Thich?.Contains(item) == true;
         events.Add(new GiftGiven(person, item, liked));
         Raise(person, liked ? rules.DiemThich : rules.DiemKhac, game.Ngay);
     }

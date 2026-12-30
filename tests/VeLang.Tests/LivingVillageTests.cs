@@ -75,7 +75,11 @@ public class LivingVillageTests
             BasketTaken[] taken = [.. seen.Select(e => e.What).OfType<BasketTaken>()];
             Assert.Contains(taken, t => Campers.Contains(t.TakerId));
             // Đi tới nơi thật, không phải đợi tới hạn mới được tính.
-            Assert.Contains(seen, e => e.What is BasketTaken && Data.CanBang.TimeAt(e.Step) < Data.CanBang.LangSong!.HanLay);
+            Assert.Contains(seen, e => e.What is BasketTaken t && Data.CanBang.TimeAt(e.Step).Minutes < Data.DanLang[t.TakerId].GioHang!.GioLay!.Value.Minutes + Data.CanBang.LangSong!.ChoLayPhut);
+            // Người sang lấy hàng rải cả ngày, sáng chiều đều có.
+            ClockTime[] hours = [.. seen.Where(e => e.What is BasketTaken).Select(e => Data.CanBang.TimeAt(e.Step))];
+            Assert.Contains(hours, h => h.Minutes < 12 * 60);
+            Assert.Contains(hours, h => h.Minutes >= 14 * 60);
             foreach (var (_, what) in seen)
             {
                 if (what is BasketStocked put) expected[put.ItemId] += put.Amount;

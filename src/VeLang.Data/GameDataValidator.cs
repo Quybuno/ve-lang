@@ -18,6 +18,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         CheckCapLang();
         CheckBanChoi();
         CheckDangNguoi();
+        CheckPhoCho();
         foreach (TayNghe skill in data.TayNghe.Values)
             Check(skill.Viec.Count > 0 && skill.Bac.Count > 0 && skill.Bac.SequenceEqual(skill.Bac.Order()) && skill.Giam * skill.Bac.Count < 1, GameData.TayNgheFile, skill.Id, "Phải có việc, bậc tăng dần và còn lại hơn 0 phần.");
         foreach (ChuyenNgay story in data.ChuyenNgay.Values)
@@ -152,6 +153,30 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 Positive(weight, file, $"{key}.thich.{activity}");
             }
         }
+    }
+
+    private void CheckPhoCho()
+    {
+        if (data.PhoCho is not { } town) return;
+        const string file = GameData.PhoChoFile;
+        BanDo[] maps = [.. data.BanDo.Values.Where(m => m.VungId == town.Vung)];
+        Check(maps.Length > 0, file, "vung", $"Không có vùng \"{town.Vung}\".");
+        foreach (NguoiPho p in town.Nguoi)
+        {
+            Check(p.Tu < p.Den, file, p.Id, "Giờ phải trước sau.");
+            foreach (string item in p.Thich.Concat(p.Can?.Keys ?? []))
+                Check(data.Mon.ContainsKey(item), file, p.Id, $"Không có món \"{item}\".");
+            Check(p.Can?.Keys.All(k => p.Tra?.ContainsKey(k) == true) != false, file, p.Id, "Món đang cần phải có giá trả.");
+        }
+        foreach (MonLa thing in town.HangLa.Mon)
+            Check(data.CongTrinh.TryGetValue(thing.Id, out CongTrinh? c) && c.TrongNha && thing.Gia > 0, file, "hang_la", $"\"{thing.Id}\" phải là đồ trong nhà, giá lớn hơn 0.");
+        Check(town.HangLa.MoiPhien > 0 && town.HangLa.Mon.Count >= 2 * town.HangLa.MoiPhien, file, "hang_la", "Phải đủ món để hai phiên liền không lặp.");
+        foreach ((string season, IReadOnlyList<string> items) in town.HangHiem.Mon)
+            Check(items.Count >= 2 * town.HangHiem.SoMon && items.All(data.Thuyen.ThuMua.ContainsKey), file, $"hang_hiem.{season}", "Cần đủ món, và món nào thuyền cũng mua.");
+        Check(town.Ren.CongCu.All(data.CongCu.ContainsKey) && town.Ren.Gia.Count > 0 && town.Ren.Giam is > 0 and < 0.5, file, "ren", "Công cụ, giá hoặc mức giảm sai.");
+        Check(data.CongCu.ContainsKey(town.May.AoBong), file, "may", "Không có công cụ áo bông.");
+        Check(data.MonAn.ContainsKey(town.An.Mon) && town.An.Gia > 0, file, "an", "Không có món ăn này.");
+        Check(town.Sap.Mon.Keys.All(data.Mon.ContainsKey), file, "sap", "Sạp bán món lạ.");
     }
 
     private void CheckDangNguoi()
@@ -411,7 +436,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 }
                 if (rod.Sua is { } mend) Amounts(mend.Do, s.File, s.Key("cau.sua.do"));
             }
-            Check(s.Def.CoSan || data.DoNghe.Values.Any(m => m.CongCu == s.Def.Id) || data.DanLang.Values.Any(d => d.Tang?.Any(g => g.CongCu == s.Def.Id) == true) || s.Def.Cau?.Mua != null, s.File, s.Key("co_san"), $"Không có sẵn thì phải làm được ở bàn, có người tặng hoặc bán \"{s.Def.Id}\".");
+            Check(s.Def.CoSan || data.PhoCho?.May.AoBong == s.Def.Id || data.DoNghe.Values.Any(m => m.CongCu == s.Def.Id) || data.DanLang.Values.Any(d => d.Tang?.Any(g => g.CongCu == s.Def.Id) == true) || s.Def.Cau?.Mua != null, s.File, s.Key("co_san"), $"Không có sẵn thì phải làm được ở bàn, mua được hoặc có người tặng \"{s.Def.Id}\".");
         }
     }
 
@@ -744,6 +769,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 Amounts(goods, s.File, $"gio_hang.{key}");
             Check(basket.Ra.Keys.Concat(basket.Them.Keys).All(basket.Ban.ContainsKey), s.File, "gio_hang.ban", "Món nào có trong giỏ cũng phải có giá.");
             Check(basket.Can.Keys.All(basket.Tra.ContainsKey), s.File, "gio_hang.tra", "Món đang cần phải có giá trả.");
+            Check(basket.Can.Count == 0 || basket.GioLay != null, s.File, "gio_hang.gio_lay", "Đang cần món gì thì phải có giờ đi lấy.");
         }
         if (s.Def.TraThe is { } way) OneOf([RuleIds.TraDung, RuleIds.TraTuoi, RuleIds.TraGanh], way, s.File, "tra_the", "cách giúp");
         if (s.Def.Buoi is { } shift) Check(shift.So > 0 && shift.Viec.Count > 0 && s.Def.TraThe != null, s.File, "buoi", "Phải có việc, số lần lớn hơn 0 và cách giúp lại.");
@@ -817,6 +843,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Check(maps.Length == 0, s.File, $"{key}.cong_trinh", "Đã ghi công trình thì đừng ghi chỗ nằm trong bản đồ.");
         }
         else Check(maps.Length > 0, s.File, key, "Chưa bản đồ nào ghi chỗ nằm của dấu này.");
+        Check(maps.SelectMany(m => m.Dau).Where(d => d.Mach == s.Def.Id).All(d => d.TuKy >= 0 && d.TuKy < s.Def.Ky.Count), s.File, key, "tu_ky trong bản đồ phải từ 0 và nhỏ hơn số kỳ.");
     }
 
     private void CheckMachChuyen()
@@ -1001,9 +1028,10 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
 
         for (int i = 0; i < map.Dau.Count; i++)
         {
-            (string thread, Tile at) = map.Dau[i];
+            DauCoSan sign = map.Dau[i];
+            (string thread, Tile at) = (sign.Mach, sign.O);
             if (Exists(data.MachChuyen, thread, s.File, $"dau[{i}].mach", "mạch chuyện")) Check(data.MachChuyen[thread].Dau != null, s.File, $"dau[{i}].mach", $"Mạch \"{thread}\" không có dấu lạ.");
-            Check(map.Dau.Take(i).All(other => other.Mach != thread), s.File, $"dau[{i}].mach", $"Dấu của \"{thread}\" đã có chỗ rồi.");
+            Check(map.Dau.Take(i).All(other => other.Mach != thread || other.Ten != sign.Ten), s.File, $"dau[{i}].mach", $"Dấu của \"{thread}\" đã có chỗ rồi.");
             Check(InMap(at) && !occupied.Contains(at), s.File, $"dau[{i}].o", $"Ô [{at.X}, {at.Y}] nằm ngoài bản đồ hoặc đã có thứ khác.");
         }
 

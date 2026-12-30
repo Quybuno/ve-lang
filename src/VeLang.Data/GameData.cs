@@ -38,12 +38,12 @@ public sealed record GameData(
         ODatFile = "data/o_dat.json", TaiNguyenFile = "data/tai_nguyen.json", ThoiTietFile = "data/thoi_tiet.json", ThuyenFile = "data/thuyen.json",
         CapLangFile = "data/cap_lang.json", BanChoiFile = "data/ban_choi.json", CongCuFile = "data/cong_cu.json", CaFile = "data/ca.json", DangNguoiFile = "data/dang_nguoi.json", NgayHoiFile = "data/ngay_hoi.json", LoiNhoFile = "data/loi_nho.json", MachChuyenFile = "data/mach_chuyen.json",
         NhiemVuFile = "data/nhiem_vu.json", ViecNgayFile = "data/viec_ngay.json", ViecChungFile = "data/viec_chung.json", MonAnFile = "data/mon_an.json", ThuRungFile = "data/thu_rung.json", DoNgheFile = "data/do_nghe.json",
-        TayNgheFile = "data/tay_nghe.json", ChuyenNgayFile = "data/chuyen_ngay.json";
+        TayNgheFile = "data/tay_nghe.json", ChuyenNgayFile = "data/chuyen_ngay.json", PhoChoFile = "data/pho_cho.json";
     internal const string CongTrinhFolder = "data/cong_trinh/", CayFolder = "data/cay/", NenHoangFolder = "data/nen_hoang/", VatNuoiFolder = "data/vat_nuoi/",
         DanLangFolder = "data/dan_lang/", BanDoFolder = "data/ban_do/";
 
     private static readonly string[] KnownFiles =
-        [CanBangFile, ThoiTietFile, ThuyenFile, CapLangFile, BanChoiFile, DangNguoiFile, NgayHoiFile, LoiNhoFile, MachChuyenFile, NhiemVuFile, ViecNgayFile, ViecChungFile, MonAnFile, ThuRungFile, DoNgheFile, TayNgheFile, ChuyenNgayFile, DisplayData.CanhVatFile, DisplayData.AnhSangFile, MonFile, CongCuFile, CaFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile, SoundData.File];
+        [CanBangFile, ThoiTietFile, ThuyenFile, CapLangFile, BanChoiFile, DangNguoiFile, NgayHoiFile, LoiNhoFile, MachChuyenFile, NhiemVuFile, ViecNgayFile, ViecChungFile, MonAnFile, ThuRungFile, DoNgheFile, TayNgheFile, ChuyenNgayFile, PhoChoFile, DisplayData.CanhVatFile, DisplayData.AnhSangFile, MonFile, CongCuFile, CaFile, ODatFile, TaiNguyenFile, DisplayData.ChuFile, DisplayData.MauFile, SoundData.File];
     private static readonly string[] KnownFolders = [CongTrinhFolder, CayFolder, NenHoangFolder, VatNuoiFolder, DanLangFolder, BanDoFolder];
 
     /// <summary>Bản đồ có sẵn chỗ ngủ cho người chơi hay không.</summary>
@@ -57,6 +57,9 @@ public sealed record GameData(
     public BanDo? Interior(string village, string building) =>
         CanBang.NhaMinh is { Trong: { } region } home && home.Bac.Skip(1).Any(b => b.CongTrinh == building)
             ? MapsOf(village).FirstOrDefault(m => m.VungId == region) : null;
+
+    /// <summary>Phố chợ, null nếu làng này chưa có phố.</summary>
+    public PhoCho? PhoCho { get; init; }
 
     public bool CanMove(string building) => CongTrinh.GetValueOrDefault(building)?.TrongNha == true || CanBang.DungDuoc.Contains(ListedAs(building)) || ViecChung.ContainsKey(building) || CanBang.NhaMinh?.Bac.Any(b => b.CongTrinh == building) == true;
 
@@ -141,7 +144,9 @@ public sealed record GameData(
             Index(sources.NgayHoi, errors), Index(sources.LoiNho, errors), Index(sources.MachChuyen, errors),
             Index(sources.NhiemVu, errors), Index(sources.ViecNgay, errors), Index(sources.ViecChung, errors), Index(sources.MonAn, errors),
             Index(sources.ThuRung, errors), Index(sources.DoNghe, errors),
-            Index(sources.TayNghe, errors), Index(sources.ChuyenNgay, errors));
+            Index(sources.TayNghe, errors), Index(sources.ChuyenNgay, errors))
+        { PhoCho = files.ContainsKey(PhoChoFile) ? json.Read<PhoCho>(PhoChoFile) : null };
+        if (errors.Count > 0) throw new DataException(errors);
         new GameDataValidator(data, sources, errors).Run();
         if (errors.Count > 0) throw new DataException(errors);
         return data;

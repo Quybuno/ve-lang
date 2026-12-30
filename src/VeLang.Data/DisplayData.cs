@@ -73,7 +73,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.DanLang.Values.Where(d => d.VeKhi != null && data.DanLang.Values.Any(host => host.DonNguoiMoi)).SelectMany(d => (string[])[$"don.{d.Id}", $"dap.{d.Id}"]),
             .. data.ThoiTiet.CacMua.SelectMany(season => (string[])[$"mua.{season}", $"tin.sang_mua.{season}"]),
             .. data.DangNguoi.GuongMat.Select(id => $"guong_mat.{id}"), .. data.DangNguoi.KieuToc.Select(id => $"kieu_toc.{id}"),
-            .. data.DangNguoi.MauToc.Select(id => $"mau_toc.{id}"), .. data.DangNguoi.MauAo.Select(id => $"mau_ao.{id}"),
+            .. data.DangNguoi.MauToc.Select(id => $"mau_toc.{id}"), .. data.DangNguoi.EveryShirt.Select(id => $"mau_ao.{id}"),
             .. data.CongTrinh.Values.Where(c => c.CheBien != null).Select(c => $"{RuleIds.LamXuong}.{c.Id}"),
             .. (data.CanBang.NangKho ?? []).Select(step => $"nang_kho.{step.Id}"),
             .. data.CapLang.Select(level => $"cap_lang.{level.Id}"),
@@ -91,6 +91,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.CanBang.DoiCong == null ? [] : (string[])[$"viec.{RuleIds.MoiCom}", RuleIds.GatChung, "tin.gat_chung", "tin.gat_xong", "tin.com_toi_nay", "tin.com_toi_mai", "loi.THIEU_COM"],
             .. data.MachChuyen.Values.SelectMany(m => m.Ky.Select((_, i) => $"mach.{m.Id}.{i + 1}").Prepend($"mach.{m.Id}")),
             .. data.MachChuyen.Values.Where(m => m.Dau != null).Select(m => $"dau.{m.Id}"),
+            .. data.BanDo.Values.SelectMany(m => m.Dau).Where(d => d.Ten != null).Select(d => $"dau.{d.Ten}"),
             .. data.CanBang.DungDuoc.Where(id => data.CongTrinh[id].CapLang > 1).Select(id => $"goi.{id}"),
             .. data.DanLang.Values.Where(d => d.VeKhi is { OCung: null }).Select(d => $"nhan.{d.Id}"),
             .. data.MachChuyen.Count == 0 ? [] : (string[])["mach.moi", "mach.cho", "tin.nghe_xong_mach"],
@@ -111,6 +112,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.CanBang.LangSong == null ? [] : (string[])["gio.tieu_de", "gio.con", "gio.can", "gio.thieu", "gio.het", "buoi.nhan", "buoi.thoi", "buoi.dang", "buoi.moi", "the.dua", "the.treo",
                 "tin.xong_buoi", "tin.ganh_toi", "tin.tay_nghe", "tay_nghe.bac.0", "tay_nghe.bac.1", "tay_nghe.bac.2", "so.tay_nghe", "so.the",
                 .. data.DanLang.Values.SelectMany(d => (d.LoiLeu ?? []).Select(line => $"noi.{d.Id}.{line}")),
+                .. data.DanLang.Values.Where(d => d.GioHang != null).SelectMany(d => (string[])[$"sang.{d.Id}.xin", $"sang.{d.Id}.cho"]),
                 .. data.DanLang.Values.Where(d => d.Buoi != null).Select(d => $"buoi.{d.Id}"), .. data.DanLang.Values.Where(d => d.TraThe != null).Select(d => $"the.{d.Id}"),
                 .. data.TayNghe.Keys.SelectMany(id => (string[])[$"tay_nghe.{id}", $"tay_nghe.{id}.cach"]),
                 .. data.ChuyenNgay.Keys.SelectMany(id => (string[])[$"chuyen_ngay.{id}.canh", $"chuyen_ngay.{id}.ke", $"chuyen_ngay.{id}.co_mat"])],
@@ -132,7 +134,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.NenHoang.Values.SelectMany(n => n.Lop).Select(l => $"lop.{l.Id}"),
             .. data.NgayHoi.Values.SelectMany(f => f.Bay).Select(d => $"hoi.{d.Hinh}"),
             .. data.BanChoi.Nguoi.SelectMany(n => (string[])[$"ban_choi.{n.Id}", $"ban_choi.{n.Id}.toc"]),
-            .. data.DangNguoi.MauToc.Select(id => $"mau_toc.{id}"), .. data.DangNguoi.MauAo.Select(id => $"mau_ao.{id}"),
+            .. data.DangNguoi.MauToc.Select(id => $"mau_toc.{id}"), .. data.DangNguoi.EveryShirt.Select(id => $"mau_ao.{id}"),
             .. OtherColors,
         ];
         foreach (string key in colorKeys)
