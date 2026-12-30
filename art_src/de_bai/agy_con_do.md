@@ -27,6 +27,6 @@ Xem hạn trước khi chạy: `agy usage`. Trong khoảng này hạn 5 giờ đ
 ## Đợt chiều 30/12
 
 - Xong, đã vào `game/art`: bac_dien, ong_chai, thay_khue (mang hàng và làm nghề); ngọn ba bụi tre; lúa nếp và ba món nếp; ga_con, vit_con, heo_con, trau_con; Phố chợ: roi_nuoc, tranh_ca, trau_dat, bốn mảnh bản đồ giấy, biển tên, hai dấu lạ.
-- `quat_giay`: hai bản đầu không ra cái quạt, để ở `art_src/cho_ghep/`, chưa vào game.
+- `quat_giay`: ba bản đều không ra cái quạt, chưa vào game (hai bản đầu ở `art_src/cho_ghep/`). Lúa nếp lúc chín đã vẽ lại vàng óng, đã vào game.
 - Mã vẽ `art_src/ve/pho_hang_la.js` còn chứa bản cũ của quat_giay và trau_dat; chạy lại sẽ ghi đè bản đã vẽ lại (`trau_dat.js`, `quat_giay.js`).
 - Chạy `agy -p --mode auto`: lượt sửa ngọn tre có một lệnh bị từ chối vì không hỏi quyền được; hình vẫn ghi đủ.
