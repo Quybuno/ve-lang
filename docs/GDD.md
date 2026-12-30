@@ -36,7 +36,7 @@ Tính năng nào trái một trong bốn điều này thì không làm.
 - Đánh nhau với người, hầm mỏ, quái vật. Săn thú rừng bằng đồ tự làm thì được (đổi 29/12/2026), không vẽ máu.
 - Thanh máu, mana.
 - Ngất, chết hoặc mất đồ khi đói, mệt, rét, thức khuya. Đói, mệt, rét chỉ làm chậm lại; hết sức thì còn việc nhẹ để làm.
-- Giết mổ vật nuôi trong làng. Quên cho ăn thì con vật chỉ ngừng cho sản phẩm.
+- Cảnh giết mổ. Vật nuôi bán được hai loại, bán sống để nuôi và bán thịt để ăn (chủ dự án chốt 30/12/2026), lái buôn dắt đi, không chiếu cảnh mổ, xem `KINH_TE.md` mục 3. Quên cho ăn thì con vật chỉ ngừng cho sản phẩm.
 - Hàng hỏng mất. Đồ tươi để lâu chỉ giảm về hạng thường.
 - Băng chuyền, bộ lọc nhiều lớp, bảng thống kê bắt buộc phải xem.
 - Hạn chót cho lời nhờ của dân làng.
@@ -85,7 +85,7 @@ Không bày hết mọi thứ từ phút đầu, cũng không để toàn dấu 
 
 - Mọi việc tay chân dùng một nút E, game tự chọn việc theo ô trước mặt. Không có thanh chọn công cụ.
 - Rìu, cuốc, gàu có sẵn từ đầu. Chỉ việc mới mới cần thêm công cụ, như cần câu và giỏ bắt cua ốc.
-- Có công cụ là dùng được mãi: không hỏng, không mất, không chiếm ô túi. Riêng cần câu có độ bền, hỏng thì sửa bằng xu hoặc tre, không bao giờ mất (chủ dự án yêu cầu ngày 30/12/2026, `CAU_CA.md` mục 3.11).
+- Có công cụ là dùng được mãi: không hỏng, không mất, không chiếm ô túi. Riêng cần câu và cung có độ bền, hỏng thì sửa bằng xu hoặc tre, không bao giờ mất (chủ dự án yêu cầu ngày 30/12/2026, `CAU_CA.md` mục 3.11, `KINH_TE.md` mục 6).
 - Công cụ mới do dân làng tặng, không bán bằng xu `[đề xuất]`; riêng cần câu tốt hơn thì mua của ông Chài. Rèn lại công cụ đang có cho tốt hơn thì trả xu cho thợ rèn ngoài phố chợ `[đề xuất]`. Thân hơn thì được đồ đỡ việc hơn, ví dụ gàu đôi, liềm gặt ba ô `[đề xuất]`.
 - Xong mỗi nhát phải thấy đã tay: thanh tiến độ, tiếng, cây rung nhẹ, hàng nảy ra rồi rơi thành đống `[đề xuất]`.
 
@@ -240,6 +240,8 @@ Hàng làm ra (đồ mộc, bánh, tương) vào `kho_chung`. Loại của từn
 - Chuỗi mẫu: ruộng lúa → `san_phoi` → `kho_thoc` → `coi_xay` → `bep_lang` → `cho_lang`. Đầu game người chơi tự làm cả chuỗi, sau đó giao dần từng khâu cho dân.
 
 ### 5.5 Thuyền buôn
+
+Giá, hạn mua mỗi phiên, bán ở đâu, xu đổi ra gì cho cả game: `KINH_TE.md`, chủ dự án duyệt ngày 30/12/2026.
 
 - Ghé bến đò ở `bai_song` từ làng cấp 1, mua hàng dư và bán hạt giống. Có chợ thì bán ở chợ được giá hơn.
 - Trước khi làng có lò gạch, gạch và ngói mua của thuyền, hàng vào thẳng kho `[đề xuất]`.
