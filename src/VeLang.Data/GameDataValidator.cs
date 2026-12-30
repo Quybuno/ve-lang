@@ -81,6 +81,14 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Check(s.Def.Foods().All(food => food.Count > 0 && food.Keys.All(item => !IsLight(item) && !IsWet(item))), s.File, "an", "Thức ăn lấy từ kho nên phải là món kho nhận.");
             Check(s.Def.CayThem >= 0, s.File, "cay_them", "Không được âm.");
             Amounts(s.Def.Ra, s.File, "ra");
+            Positive(s.Def.AnChung, s.File, "an_chung");
+            Check(s.Def.NgayNon >= 0 && s.Def.TuoiGiong >= 0 && s.Def.HanSong >= 0 && s.Def.HanThit >= 0, s.File, "tuoi_giong", "Không được âm.");
+            if (s.Def.Ap is { } nest)
+            {
+                Exists(data.Mon, nest.Mon, s.File, "ap.mon", "món");
+                Check(nest is { So: > 0, Dem: > 0, Con: > 0 }, s.File, "ap", "Số trứng, số đêm và số con phải lớn hơn 0.");
+            }
+            Check(s.Def.De is null or { NgayAn: > 0, Con: > 0, Me: > 0 }, s.File, "de", "Số ngày, số con và số mẹ phải lớn hơn 0.");
         }
         foreach (Source<NenHoang> s in sources.NenHoang) CheckNenHoang(s);
         foreach (Source<DanLang> s in sources.DanLang) CheckDanLang(s);
@@ -177,6 +185,8 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         Check(data.CongCu.ContainsKey(town.May.AoBong), file, "may", "Không có công cụ áo bông.");
         Check(data.MonAn.ContainsKey(town.An.Mon) && town.An.Gia > 0, file, "an", "Không có món ăn này.");
         Check(town.Sap.Mon.Keys.All(data.Mon.ContainsKey), file, "sap", "Sạp bán món lạ.");
+        foreach ((string seed, HangSap goods) in town.Giong ?? new Dictionary<string, HangSap>())
+            Check(data.CropFrom(seed) != null && goods is { So: > 0, Gia: > 0 }, file, $"giong.{seed}", "Phải là hạt của một loại cây, số và giá lớn hơn 0.");
     }
 
     private void CheckDangNguoi()
@@ -399,6 +409,13 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Exists(data.VatNuoi, animal, file, $"ban_vat_nuoi.{animal}", "vật nuôi");
             Positive(price, file, $"ban_vat_nuoi.{animal}");
         }
+        foreach ((int i, HanMua limit) in (boat.Han ?? []).Index())
+        {
+            Positive(limit.So, file, $"han[{i}].so");
+            foreach (string item in limit.Mon) Check(data.Mon.ContainsKey(item), file, $"han[{i}].mon", $"Không có món \"{item}\".");
+        }
+        Check(boat.HanMacDinh >= 0, file, "han_mac_dinh", "Không được âm.");
+        Check(boat.QuaHan is null or [> 0, > 0] && (boat.QuaHan is not [var part, var whole] || part <= whole), file, "qua_han", "Phải là hai số dương, số đầu không lớn hơn số sau.");
         if (boat.NgayGhe.Values.Any(days => days.Count > 0))
             Check(data.BanDo.Values.Any(m => m.BenDo != null), file, "ngay_ghe", "Có ngày thuyền ghé thì phải có một bản đồ có ben_do.");
     }
@@ -436,7 +453,18 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 }
                 if (rod.Sua is { } mend) Amounts(mend.Do, s.File, s.Key("cau.sua.do"));
             }
-            Check(s.Def.CoSan || data.PhoCho?.May.AoBong == s.Def.Id || data.DoNghe.Values.Any(m => m.CongCu == s.Def.Id) || data.DanLang.Values.Any(d => d.Tang?.Any(g => g.CongCu == s.Def.Id) == true) || s.Def.Cau?.Mua != null, s.File, s.Key("co_san"), $"Không có sẵn thì phải làm được ở bàn, mua được hoặc có người tặng \"{s.Def.Id}\".");
+            if (s.Def.Cung is { } bow)
+            {
+                Positive(bow.Tam, s.File, s.Key("cung.tam"));
+                Positive(bow.Ben, s.File, s.Key("cung.ben"));
+                Amounts(bow.Sua.Do, s.File, s.Key("cung.sua.do"));
+                if (bow.Mua is { } sale)
+                {
+                    Check(data.PhoCho?.Nguoi.Any(p => p.Id == sale.Cua && p.Ban.Contains(RuleIds.BanCung)) == true, s.File, s.Key("cung.mua.cua"), $"Ở phố không có \"{sale.Cua}\" bán cung.");
+                    Positive(sale.Xu, s.File, s.Key("cung.mua.xu"));
+                }
+            }
+            Check(s.Def.CoSan || data.PhoCho?.May.AoBong == s.Def.Id || data.DoNghe.Values.Any(m => m.CongCu == s.Def.Id) || data.DanLang.Values.Any(d => d.Tang?.Any(g => g.CongCu == s.Def.Id) == true) || s.Def.Cau?.Mua != null || s.Def.Cung?.Mua != null, s.File, s.Key("co_san"), $"Không có sẵn thì phải làm được ở bàn, mua được hoặc có người tặng \"{s.Def.Id}\".");
         }
     }
 
@@ -644,6 +672,12 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
         {
             Exists(data.VatNuoi, animal, s.File, $"nuoi.{animal}", "vật nuôi");
             Positive(capacity, s.File, $"nuoi.{animal}");
+        }
+        if (c.NoiChuong is { } wider)
+        {
+            Positive(wider.Gia, s.File, "noi_chuong.gia");
+            Check(wider.Them.Values.All(n => n > 0), s.File, "noi_chuong.them", "Số con thêm phải lớn hơn 0.");
+            Check(wider.Them.Keys.All(a => c.Nuoi?.ContainsKey(a) == true), s.File, "noi_chuong.them", "Chỉ nới cho con chuồng này đang nuôi.");
         }
         if (c.Kho is { } storage)
         {

@@ -18,6 +18,9 @@ public sealed class TownMenu(GameData data, DisplayData display, Pictures pictur
 
     private string? _said;
 
+    /// <summary>Con đã đặt tên đang hỏi lại trước khi bán.</summary>
+    private SellAnimal? _asking;
+
     public string Title() => sim.StallHere() is { } stall ? display.Chu[$"pho.{stall.Person}"] : "";
 
     /// <summary>Nét mặt người bán khi đang trả giá: còn vui, đang nghĩ, hay đã hết chịu.</summary>
@@ -54,14 +57,18 @@ public sealed class TownMenu(GameData data, DisplayData display, Pictures pictur
     public IReadOnlyList<Choice> Choices()
     {
         if (sim.StallHere() is not { } stall) return [];
+        if (_asking is { } sale && stall.Animals?.FirstOrDefault(a => a.Id == sale.Id) is { } asked) return Confirm(sale, asked);
+        _asking = null;
         if (stall.Wares.FirstOrDefault(w => w.Id == _ware) is { CanHaggle: var _, Left: not 0 } ware) return Bargain(stall, ware);
         _ware = null;
         List<Choice> rows =
         [
             .. stall.Wares.Select(w => w.CanHaggle || w.Mood != null
                 ? new Choice(Name(w), Price(w.Price), () => (_ware, _said) = (w.Id, null), Icon(w))
-                : Row(new BuyWare(w.Id), Name(w), w.Left == 0 ? display.Chu["pho.het"] : w.Left > 0 && w.Kind == RuleIds.SapVang ? $"{Price(w.Price)}, {display.Text("gio.con", ("so", w.Left))}" : Price(w.Price), Icon(w))),
-            .. stall.Wants.Select(Sell),
+                : Row(new BuyWare(w.Id), Name(w), w.Left == 0 ? display.Chu["pho.het"] : w.Left > 0 && (w.Kind == RuleIds.SapVang || data.PhoCho?.Giong?.ContainsKey(w.Key) == true) ? $"{Price(w.Price)}, {display.Text("gio.con", ("so", w.Left))}" : Price(w.Price), Icon(w))),
+            // Lái buôn mua mọi thứ, nên chỉ bày món kho đang có để bán; hàng đang hiếm thì bày hết cho biết.
+            .. stall.Wants.Where(w => w.Full == null || sim.InStock(w.Item) > sim.KeepOf(w.Item)).Select(Sell),
+            .. AnimalRows(stall.Animals ?? []),
         ];
         if (stall.GiftItem is { } held)
             rows.Add(Row(new GiftStall(), display.Text("pho.tang", ("mon", display.Item(held).ToLowerInvariant())), "", $"mon.{held}"));
@@ -82,12 +89,37 @@ public sealed class TownMenu(GameData data, DisplayData display, Pictures pictur
 
     private Choice Sell(Want want)
     {
-        int stock = sim.InStock(want.Item), amount = Math.Clamp(stock - sim.KeepOf(want.Item), 0, want.Amount);
-        string name = display.Text("thuyen.thu_mua", ("so", amount == 0 ? want.Amount : amount), ("mon", display.Item(want.Item).ToLowerInvariant()));
+        int stock = sim.InStock(want.Item), most = want.Full == null ? want.Amount : data.Thuyen.SellLotOf(want.Item), amount = Math.Clamp(stock - sim.KeepOf(want.Item), 0, most);
+        string name = display.Text("thuyen.thu_mua", ("so", amount == 0 ? most : amount), ("mon", display.Item(want.Item).ToLowerInvariant()));
         return amount == 0
             ? new Choice(name, want.Amount == 0 ? display.Chu["pho.du_roi"] : display.Text("thuyen.kho_het", ("xu", want.Price)), () => { }, $"mon.{want.Item}", Enabled: false)
-            : Row(new SellWare(want.Item, amount), name, Price(amount * want.Price), $"mon.{want.Item}");
+            : Row(new SellWare(want.Item, amount), name, Price(data.Thuyen.Total(want.Price, want.Full ?? amount, amount)) + TradeMenu.Limit(data, display, want.Item, want.Full), $"mon.{want.Item}");
     }
+
+    /// <summary>Con có tên mỗi con một dòng, con chưa tên thì mỗi loài một dòng cho mỗi cách bán.</summary>
+    private IEnumerable<Choice> AnimalRows(IReadOnlyList<AnimalSale> animals)
+    {
+        foreach (bool meat in (bool[])[false, true])
+            foreach (IGrouping<(string, string?), AnimalSale> same in animals.Where(a => (meat ? a.MeatPrice : a.LivePrice) != null).GroupBy(a => (a.Species, a.Name)))
+            {
+                AnimalSale first = same.First();
+                string species = display.Chu[$"vat_nuoi.{first.Species}"].ToLowerInvariant();
+                string name = display.Text(meat ? "pho.ban_thit" : "pho.ban_song", ("con", first.Name is { } named ? $"{species} {named}" : species));
+                int left = meat ? first.MeatLeft : first.LiveLeft;
+                string detail = $"{Price((meat ? first.MeatPrice : first.LivePrice)!.Value)} · {(left > 0 ? display.Text("thuyen.con_mua", ("so", left)) : display.Chu["pho.du_roi"])}"
+                    + (first.Name == null ? $" · {display.Text("pho.du_tuoi", ("so", same.Count()))}" : "");
+                SellAnimal sale = new(first.Id, meat);
+                yield return first.Name != null && left > 0
+                    ? new Choice(name, detail, () => _asking = sale)
+                    : Row(sale, name, detail, null);
+            }
+    }
+
+    private IReadOnlyList<Choice> Confirm(SellAnimal sale, AnimalSale animal) =>
+    [
+        Row(sale with { Confirmed = true }, display.Text("pho.ban_that", ("ten", animal.Name ?? "")), Price((sale.Meat ? animal.MeatPrice : animal.LivePrice)!.Value), null, then: () => _asking = null),
+        new Choice(display.Chu["nut.thoi"], "", () => _asking = null),
+    ];
 
     private string Name(Ware w) => w.Kind switch
     {
@@ -97,6 +129,8 @@ public sealed class TownMenu(GameData data, DisplayData display, Pictures pictur
         RuleIds.BanMay => display.Chu[$"cong_cu.{w.Key}"],
         RuleIds.BanNhuom => display.Text("pho.nhuom", ("mau", display.Chu[$"mau_ao.{w.Key}"].ToLowerInvariant())),
         RuleIds.BanAn => display.Chu[$"mon_an.{w.Key}"],
+        RuleIds.BanCung => display.Chu[$"cong_cu.{w.Key}"],
+        RuleIds.SuaCung => display.Text("pho.sua_cung", ("ten", display.Chu[$"cong_cu.{w.Key}"].ToLowerInvariant())),
         RuleIds.BanTin => display.Chu["pho.nghe_hat"],
         _ => display.Item(w.Key),
     };

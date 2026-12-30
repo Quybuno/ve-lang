@@ -389,6 +389,7 @@ public partial class Main : Node2D
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.NauAn: ChooseDish(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.LamDo: ChooseGear(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.XemLoiNho: ReadRequests(); break;
+            case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.XemChuong: ChooseCoop(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.VeLang: GoHome(); break;
             case Key.E when _sim.PeekInteract()?.ActionId == RuleIds.GuiQua: LeaveGift(_sim.Visiting!); break;
             case Key.E when _sim.TalkHere() is { } talk:
@@ -468,6 +469,46 @@ public partial class Main : Node2D
             note: () => _display.Chu["hoi.nau_an_cach"]);
     }
 
+    /// <summary>Cửa chuồng: còn mấy chỗ, ổ trứng, và nới chuồng.</summary>
+    private void ChooseCoop()
+    {
+        _sound.Play(SoundData.MoBang);
+        _choice.Open(_display.Chu[$"cong_trinh.{_sim!.CoopHere()!.BuildingId}"], _display.Chu["nut.thoi"], CoopRows, stays: true,
+            note: () => _display.Text("thuyen.ghi_chu", ("xu", _sim.State.Xu)));
+    }
+
+    private IReadOnlyList<Choice> CoopRows()
+    {
+        if (_sim!.CoopHere() is not { } coop) return [];
+        List<Choice> rows = [];
+        foreach (CoopKind kind in coop.Kinds)
+        {
+            string name = _display.Chu[$"vat_nuoi.{kind.Species}"];
+            string count = _display.Text("chuong.so", ("so", kind.Count), ("cho", kind.Capacity));
+            if (kind.Young > 0) count += " · " + _display.Text("chuong.con_non", ("so", kind.Young));
+            rows.Add(new Choice(name, count, () => { }, Enabled: false));
+            if (kind.NestNights is { } nights)
+                rows.Add(new Choice(_display.Chu["chuong.o_trung"], nights > 0 ? _display.Text("chuong.con_dem", ("dem", nights)) : _display.Chu["chuong.cho_cho"], () => { }, Enabled: false));
+            else if (kind.Brood is { } nest)
+            {
+                Result result = _sim.Check(new SetBrood(kind.Species));
+                string eggs = _display.Item(nest.Mon).ToLowerInvariant();
+                string detail = _display.Text("chuong.nop", ("so", nest.So), ("mon", eggs), ("dem", nest.Dem), ("con", nest.Con));
+                if (result != Result.OK && _display.Chu.ContainsKey($"loi.{result}")) detail += ": " + _display.Text($"loi.{result}", ("mon", eggs)).ToLowerInvariant();
+                rows.Add(new Choice(_display.Text("chuong.ap", ("con", name.ToLowerInvariant())), detail, () => Execute(new SetBrood(kind.Species)), $"mon.{nest.Mon}", result == Result.OK));
+            }
+        }
+        if (coop.WidenPrice is { } price)
+        {
+            Result result = _sim.Check(new WidenCoop());
+            string extra = string.Join(", ", _data.CongTrinh[coop.BuildingId].NoiChuong!.Them.Select(t => $"{t.Value} {_display.Chu[$"vat_nuoi.{t.Key}"].ToLowerInvariant()}"));
+            string detail = _display.Text("chuong.noi_gia", ("xu", price), ("them", extra));
+            if (result == Result.THIEU_XU) detail += ": " + _display.Chu["loi.THIEU_XU"].ToLowerInvariant();
+            rows.Add(new Choice(_display.Chu["chuong.noi"], detail, () => Execute(new WidenCoop()), Enabled: result == Result.OK));
+        }
+        return rows;
+    }
+
     /// <summary>Bàn làm đồ: mỗi dòng một món, chọn là làm xong liền.</summary>
     private void ChooseGear()
     {
@@ -478,7 +519,11 @@ public partial class Main : Node2D
             string name = _display.Chu[isTool ? $"cong_cu.{c.Made.CongCu}" : $"mon.{c.Made.Mon}"];
             string detail = c.IsOwned ? _display.Chu["lam_do.da_co"] : $"{_display.Goods(c.Made.Vao)}. {_display.Chu[$"mo_ta.{c.Made.Id}"]}";
             return new Choice(name, detail, () => _hud.ShowResult(Execute(new Craft(c.Made.Id))), isTool ? null : $"mon.{c.Made.Mon}", c.IsReady && !c.IsOwned);
-        })], stays: true);
+        }),
+        // Cung mòn thì sửa ngay ở bàn này, bằng đồ trong kho.
+        .. _sim.Bows.Where(b => b.RepairGoods.Count > 0 && b.Left < b.Bow.Ben).Select(b =>
+            new Choice(_display.Text("pho.sua_cung", ("ten", _display.Chu[$"cong_cu.{b.ToolId}"].ToLowerInvariant())), $"{_display.Goods(b.RepairGoods)} · {_display.Text("chuong.con_phat", ("so", b.Left))}",
+                () => Execute(new RepairRod(b.ToolId, WithGoods: true)), Enabled: _sim.Check(new RepairRod(b.ToolId, WithGoods: true)) == Result.OK))], stays: true);
     }
 
     /// <summary>Bảng ở quán: mỗi dòng một lời nhờ, chọn thì đọc cả mảnh giấy. Muốn giúp thì tìm gặp người đó.</summary>
@@ -557,6 +602,10 @@ public partial class Main : Node2D
         if (events.Count == 0) return;
         bool morning = events.Any(e => e is DayStarted);
         if (morning) _hud.ForgetNews();
+        foreach (AnimalSold sold in events.OfType<AnimalSold>())
+            _hud.ShowNews(_display.Text("tin.ban_con", ("con", _display.Chu[$"vat_nuoi.{sold.AnimalId}"].ToLowerInvariant()), ("xu", sold.Xu)));
+        foreach (AnimalsBorn born in events.OfType<AnimalsBorn>())
+            _hud.ShowNews(_display.Text("tin.no_con", ("so", born.Count), ("con", _display.Chu[$"vat_nuoi.{born.AnimalId}"].ToLowerInvariant())));
         foreach (ArrowShot shot in events.OfType<ArrowShot>()) _wild.Shoot(shot.Tile, shot.Hit);
         foreach (GearMade made in events.OfType<GearMade>())
             _hud.ShowNews(_display.Text("tin.lam_xong", ("ten", _display.Chu[_data.DoNghe[made.Id] is { CongCu: { } tool } ? $"cong_cu.{tool}" : $"mon.{_data.DoNghe[made.Id].Mon}"])));
@@ -593,7 +642,8 @@ public partial class Main : Node2D
         foreach (MealEaten eating in events.OfType<MealEaten>())
             if (_display.MealNews(eating.FoodId, _data) is { } eaten) _hud.ShowNews(eaten);
         if (events.OfType<FishTooStrong>().LastOrDefault() is { } strong) _hud.ShowNews(_display.Chu[strong.Broken ? "tin.can_hong_bo" : "tin.can_yeu"]);
-        if (events.OfType<RodBroke>().LastOrDefault() is { } broke) _hud.ShowNews(_display.Text("tin.can_hong", ("ten", _display.Chu[$"cong_cu.{broke.ToolId}"])));
+        if (events.OfType<RodBroke>().LastOrDefault() is { } broke)
+            _hud.ShowNews(_display.Text(_data.CongCu[broke.ToolId].Cung is not { } bow ? "tin.can_hong" : bow.Sua.Do.Count > 0 ? "tin.cung_hong_tre" : "tin.cung_hong_xu", ("ten", _display.Chu[$"cong_cu.{broke.ToolId}"])));
         else if (events.OfType<RodWorn>().LastOrDefault() is { } worn) _hud.ShowNews(_display.Text("tin.can_mon", ("ten", _display.Chu[$"cong_cu.{worn.ToolId}"])));
         if (events.Any(e => e is BecameHungry) && !morning) _hud.ShowNews(_display.Chu["tin.doi"]);
         TellQuests(events);

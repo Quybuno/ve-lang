@@ -229,7 +229,12 @@ public sealed record Mon(string Id, string Loai) : IDefinition;
 /// <param name="CoSan">Có từ đầu ván. Không thì phải có người tặng, xem <see cref="DanLang.Tang"/>.</param>
 /// <param name="SucGanh">Có công cụ này thì người chơi ôm được chừng này đơn vị.</param>
 /// <param name="Am">Mưa và mùa đông không còn làm chậm hồi sức.</param>
-public sealed record CongCu(string Id, bool CoSan, int? SucGanh = null, bool Am = false, CanCau? Cau = null) : IDefinition;
+public sealed record CongCu(string Id, bool CoSan, int? SucGanh = null, bool Am = false, CanCau? Cau = null, CanCung? Cung = null) : IDefinition;
+
+/// <summary>Riêng cung.</summary>
+/// <param name="Tam">Bắn xa nhất chừng này ô.</param>
+/// <param name="Ben">Số phát trước khi hỏng.</param>
+public sealed record CanCung(int Tam, int Ben, SuaCan Sua, MuaCan? Mua = null);
 
 /// <summary>Riêng cần câu. Người chơi có cần nào quăng xa nhất thì dùng cần đó.</summary>
 /// <param name="Tam">Quăng xa nhất chừng này ô.</param>
@@ -353,11 +358,40 @@ public sealed record Thuyen(
     int LoThuMua,
     int LoBan,
     int LoBanVatLieu,
-    IReadOnlyDictionary<string, int>? LoRieng = null)
+    IReadOnlyDictionary<string, int>? LoRieng = null,
+    IReadOnlyList<HanMua>? Han = null,
+    int HanMacDinh = 0,
+    IReadOnlyList<int>? QuaHan = null)
 {
+    private HanMua? LimitGroup(string item) => Han?.FirstOrDefault(h => h.Mon.Contains(item));
+
+    /// <summary>Các món chung một hạn thì đếm chung một khóa.</summary>
+    public string LimitKey(string item) => LimitGroup(item)?.Chung ?? item;
+
+    /// <summary>Mỗi chỗ mỗi phiên mua đủ giá chừng này đơn vị. Không giới hạn thì là số rất lớn.</summary>
+    public int LimitOf(string item) => (LimitGroup(item)?.So ?? HanMacDinh) is > 0 and var limit ? limit : int.MaxValue;
+
+    /// <summary>Giá một đơn vị khi đã quá hạn: một phần của giá gốc, làm tròn, ít nhất 1 xu.</summary>
+    public int ReducedPrice(int price) => QuaHan is [var part, var whole] ? Math.Max(1, (int)Math.Round((double)price * part / whole, MidpointRounding.AwayFromZero)) : price;
+
+    /// <summary>Bán <paramref name="amount"/> đơn vị được mấy xu, khi còn <paramref name="left"/> đơn vị đủ giá.</summary>
+    public int Total(int price, int left, int amount)
+    {
+        int full = Math.Clamp(left, 0, amount);
+        return full * price + (amount - full) * ReducedPrice(price);
+    }
+
+    /// <summary>Mỗi lần bấm thì bán mấy đơn vị món này.</summary>
+    public int SellLotOf(string item) => LimitGroup(item)?.TungCon == true ? 1 : LoThuMua;
+
     /// <summary>Mỗi lần bấm thì mua mấy đơn vị món này.</summary>
     public int LotOf(Mon item) => LoRieng?.GetValueOrDefault(item.Id) is > 0 and var own ? own : item.Loai == RuleIds.DoNhe ? LoBan : LoBanVatLieu;
 }
+
+/// <summary>Hạn mua đủ giá của một nhóm hàng, mục 5 của KINH_TE.md.</summary>
+/// <param name="Chung">Có tên thì cả nhóm đếm chung một hạn, không thì mỗi món một hạn.</param>
+/// <param name="TungCon">Bán từng con, không theo <c>lo_thu_mua</c>.</param>
+public sealed record HanMua(int So, IReadOnlyList<string> Mon, string? Chung = null, bool TungCon = false);
 
 /// <summary>Một cấp của làng. Cấp đứng thứ mấy trong tệp thì là cấp mấy, đếm từ 1.</summary>
 /// <param name="HoMoi">Số hộ đã dọn về, không tính người ở sẵn từ đầu.</param>
@@ -424,8 +458,12 @@ public sealed record CongTrinh(
     IReadOnlyDictionary<string, int>? ChiPhiKhac = null,
     IReadOnlyList<string>? LamDo = null,
     bool Rao = false,
-    string? Xoay = null) : IDefinition
+    string? Xoay = null,
+    NoiChuong? NoiChuong = null) : IDefinition
 {
+    /// <summary>Chuồng này nuôi được mấy con loài ấy, đã nới hay chưa.</summary>
+    public int CapacityOf(string animal, bool widened) => (Nuoi?.GetValueOrDefault(animal) ?? 0) + (widened ? NoiChuong?.Them.GetValueOrDefault(animal) ?? 0 : 0);
+
     /// <summary>Ô cửa, nằm ngay dưới nền, khi ô trên trái của nền là <paramref name="origin"/>. Chỉ gọi khi có cửa.</summary>
     public Tile DoorAt(Tile origin) => new(origin.X + Cua!.Value, origin.Y + KichThuoc.Rows);
 
@@ -545,10 +583,32 @@ public sealed record LopNen(string Id, int Nhat, IReadOnlyDictionary<string, int
 /// <param name="CayThem">Hôm nay đã ăn thì kéo cày: gieo một ô là mỗi bên được thêm chừng này ô.</param>
 public sealed record VatNuoi(
     string Id, string Chuong, IReadOnlyDictionary<string, int> An, IReadOnlyDictionary<string, int> Ra,
-    IReadOnlyList<IReadOnlyDictionary<string, int>>? AnThay = null, int CayThem = 0) : IDefinition
+    IReadOnlyList<IReadOnlyDictionary<string, int>>? AnThay = null, int CayThem = 0,
+    int AnChung = 1, int NgayNon = 0, int TuoiGiong = 0, IReadOnlyList<GiaTuoi>? BanSong = null, GiaTuoi? BanThit = null,
+    int HanSong = 0, int HanThit = 0, ApTrung? Ap = null, SinhCon? De = null) : IDefinition
 {
     public IEnumerable<IReadOnlyDictionary<string, int>> Foods() => [An, .. AnThay ?? []];
+
+    /// <summary>Tuổi của con này có ý nghĩa, nên mới phải ghi vào bản lưu.</summary>
+    public bool TracksAge => NgayNon > 0 || BanSong != null || BanThit != null || De != null;
+
+    /// <summary>Bán sống được mấy xu ở tuổi này, null nếu còn non quá.</summary>
+    public int? LivePrice(int age) => BanSong?.Where(g => age >= g.Tuoi).MaxBy(g => g.Tuoi)?.Gia;
+
+    public int? MeatPrice(int age) => BanThit is { } meat && age >= meat.Tuoi ? meat.Gia : null;
 }
+
+/// <summary>Đủ tuổi này thì bán được giá này.</summary>
+public sealed record GiaTuoi(int Tuoi, int Gia);
+
+/// <summary>Bỏ <paramref name="So"/> món vào ổ, <paramref name="Dem"/> đêm thì nở <paramref name="Con"/> con.</summary>
+public sealed record ApTrung(string Mon, int So, int Dem, int Con);
+
+/// <summary><paramref name="Me"/> con lớn cùng được ăn đủ <paramref name="NgayAn"/> ngày thì đẻ <paramref name="Con"/> con.</summary>
+public sealed record SinhCon(int NgayAn, int Con, int Me = 1);
+
+/// <summary>Trả xu một lần, chuồng nuôi thêm được mà không to ra.</summary>
+public sealed record NoiChuong(int Gia, IReadOnlyDictionary<string, int> Them);
 
 /// <param name="VeKhi">Null là ở sẵn trong làng từ đầu, nhà ghi trong bản đồ.</param>
 /// <param name="BotDem">Có người này ở làng thì công trình xong sớm hơn chừng này đêm, nhưng vẫn mất ít nhất một đêm.</param>
@@ -857,7 +917,8 @@ public sealed record QuenLuat(IReadOnlyList<int> Muc, int DiemNoi, int DiemTuoi,
 /// <summary>Các id mà mã biết tới vì chúng là luật, không phải nội dung.</summary>
 public static class RuleIds
 {
-    public const string VaoHang = "vao_hang", SapVang = "sap_vang";
+    public const string VaoHang = "vao_hang", SapVang = "sap_vang", XemChuong = "xem_chuong";
+    public const string BanCung = "cung", SuaCung = "sua_cung";
     public const string BanHat = "hat", BanHangLa = "hang_la", BanRen = "ren", BanMay = "may", BanNhuom = "nhuom", BanAn = "an", BanTin = "tin";
     public const string ConDu = "con_du", GanSat = "gan_sat", HetCo = "het_co", MatDoi = "doi", TinHiem = "hiem:";
 

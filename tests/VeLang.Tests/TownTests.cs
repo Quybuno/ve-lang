@@ -127,7 +127,8 @@ public class TownTests
         int money = sim.State.Xu, store = Store(sim, want.Item);
         Assert.Equal(Result.OK, sim.Execute(new SellWare(want.Item, want.Amount)));
         Assert.Equal((money + want.Price * want.Amount, store - want.Amount), (sim.State.Xu, Store(sim, want.Item)));
-        Assert.Equal(Result.KHONG_CO_GI, sim.Execute(new SellWare(want.Item, 1)));
+        // Hết phần giá cao thì lái buôn vẫn mua, theo giá thường.
+        Assert.Equal(Data.Thuyen.ThuMua[want.Item], sim.StallHere()!.Wants.Single(w => w.Item == want.Item).Price);
     }
 
     [Fact]

@@ -1,0 +1,13 @@
+{
+  "id": "lua_nep",
+  "hat": "ma_nep",
+  "mua": ["xuan", "thu"],
+  "ngap": true,
+  "so_dem_chin": 6,
+  "ra": {"lua_nep_tuoi": 4, "rom": 5},
+  "cham": [
+    {"viec": "tha_vit", "tu_dem": 1, "den_dem": 3, "them": {"lua_nep_tuoi": 1}, "can_vat": "vit"},
+    {"viec": "thao_nuoc", "tu_dem": 4, "den_dem": 5, "them": {"lua_nep_tuoi": 1}, "rao": true}
+  ],
+  "doi_cong": true
+}

@@ -2,5 +2,13 @@
   "id": "ga",
   "chuong": "chuong_ga",
   "an": {"ngo": 1},
-  "ra": {"trung": 1}
+  "ra": {"trung": 1},
+  "an_chung": 2,
+  "ngay_non": 3,
+  "tuoi_giong": 6,
+  "ban_song": [{"tuoi": 6, "gia": 34}],
+  "ban_thit": {"tuoi": 10, "gia": 46},
+  "han_song": 1,
+  "han_thit": 2,
+  "ap": {"mon": "trung", "so": 4, "dem": 3, "con": 3}
 }

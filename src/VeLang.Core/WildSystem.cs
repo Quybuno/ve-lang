@@ -113,6 +113,19 @@ internal sealed class WildSystem(
 
     // ----- Cung -----
 
+    private IEnumerable<CongCu> OwnedBows => data.CongCu.Values.Where(t => t.Cung != null && game.CongCuList.Contains(t.Id));
+
+    /// <summary>Cung tốt nhất còn dùng được, null nếu không còn cây nào.</summary>
+    private CongCu? Bow => OwnedBows.Where(t => RodSystem.WearOf(game, t.Id) < t.Cung!.Ben).MaxBy(t => t.Cung!.Tam);
+
+    private double Range => Bow?.Cung!.Tam ?? Rules.TamBan;
+
+    /// <summary>Có cung mà cây nào cũng hỏng.</summary>
+    public bool BowsAreBroken => Bow == null && OwnedBows.Any();
+
+    /// <summary>Đang đi khẽ và có con thú ngay trước mặt, nhưng cung hỏng cả.</summary>
+    public bool WantsToShootWithBrokenBow => IsOn && player.DiKhe && BowsAreBroken && InSight().Any();
+
     public bool IsAiming => player.Ngam != null;
 
     public Tile? AimTile => player.Ngam is { } aim ? Out(aim.Loai)?.O : null;
@@ -122,10 +135,11 @@ internal sealed class WildSystem(
     /// <summary>Con thú giương cung bắn được lúc này: đang đi khẽ, nó ở trước mặt, đủ gần, không có gì chắn. Con gần nhất.</summary>
     public TrangThaiThu? Target()
     {
-        if (!IsOn || !player.DiKhe || player.Ngam != null) return null;
-        return state.ConThuList.Where(a => a.RaLai == null && DistanceTo(a.O) <= Rules.TamBan && IsAhead(a.O) && IsClearShot(a.O))
-            .OrderBy(a => DistanceTo(a.O)).FirstOrDefault();
+        if (!IsOn || !player.DiKhe || player.Ngam != null || BowsAreBroken) return null;
+        return InSight().OrderBy(a => DistanceTo(a.O)).FirstOrDefault();
     }
+
+    private IEnumerable<TrangThaiThu> InSight() => state.ConThuList.Where(a => a.RaLai == null && DistanceTo(a.O) <= Range && IsAhead(a.O) && IsClearShot(a.O));
 
     private bool IsAhead(Tile t)
     {
@@ -195,6 +209,7 @@ internal sealed class WildSystem(
         int slot = state.ConThuList.FindIndex(a => a.Loai == aim.Loai && a.RaLai == null);
         TrangThaiThu animal = state.ConThuList[slot];
         bool hit = Ring(aim, animal.O).Tight;
+        WearBow();
         player.Ngam = null;
         events.Add(new ArrowShot(animal.Loai, animal.O, hit));
         if (!hit)
@@ -205,6 +220,14 @@ internal sealed class WildSystem(
         SetPopulation(animal.Loai, Population(animal.Loai) - 1);
         state.ConThuList[slot] = animal with { Dang = DangThu.CHAY, ConLai = 0, RaLai = ReturnAt() };
         storage.Drop(data.ThuRung[animal.Loai].Ra, animal.O);
+    }
+
+    private void WearBow()
+    {
+        if (Bow is not { } bow) return;
+        int wear = RodSystem.WearOf(game, bow.Id) + 1;
+        RodSystem.SetWear(game, bow.Id, wear);
+        if (wear >= bow.Cung!.Ben) events.Add(new RodBroke(bow.Id));
     }
 
     // ----- Bẫy -----

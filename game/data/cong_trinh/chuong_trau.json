@@ -7,5 +7,6 @@
   "so_dem": 2,
   "cap_lang": 3,
   "nuoi": {"trau": 2},
+  "noi_chuong": {"gia": 150, "them": {"trau": 1}},
   "hinh": ["nen", "khung", "xong"]
 }

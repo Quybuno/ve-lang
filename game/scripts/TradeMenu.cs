@@ -28,7 +28,7 @@ public sealed class TradeMenu(GameData data, DisplayData display, ISimulation si
            select Row(new BuyItem(g.Key, amount), Named("thuyen.ban", amount, display.Item(g.Key)), price, $"mon.{g.Key}"),
         .. from a in shop.BanVatNuoi
            select Row(new BuyAnimal(a.Key), Named("thuyen.ban", 1, display.Chu[$"vat_nuoi.{a.Key}"].ToLowerInvariant()), Price(a.Value), a.Key),
-        .. shop.ThuMua.Select(g => shop.Can == null ? SellRow(g.Key, g.Value) : NeedRow(g.Key, g.Value, shop.Can[g.Key])),
+        .. shop.ThuMua.Select(g => shop.Can == null ? SellRow(g.Key, g.Value, shop.Han?.GetValueOrDefault(g.Key)) : NeedRow(g.Key, g.Value, shop.Can[g.Key])),
     ];
 
     /// <summary>Món chủ giỏ đang cần: chỉ đưa đúng số họ cần, thiếu thì dòng mờ đi.</summary>
@@ -42,14 +42,20 @@ public sealed class TradeMenu(GameData data, DisplayData display, ISimulation si
     }
 
     /// <summary>Món kho không có vẫn giữ một dòng: để biết thuyền mua gì, và để các dòng không dồn lên khi vừa bán hết.</summary>
-    private Choice SellRow(string item, int price)
+    private Choice SellRow(string item, int price, int? full)
     {
-        int left = sim.InStock(item), keep = sim.KeepOf(item), amount = Math.Clamp(left - keep, 0, data.Thuyen.LoThuMua);
-        string name = Named("thuyen.thu_mua", amount == 0 ? data.Thuyen.LoThuMua : amount, display.Item(item));
+        int lot = data.Thuyen.SellLotOf(item), left = sim.InStock(item), keep = sim.KeepOf(item), amount = Math.Clamp(left - keep, 0, lot);
+        string name = Named("thuyen.thu_mua", amount == 0 ? lot : amount, display.Item(item));
         return amount == 0
             ? new Choice(name, left == 0 ? display.Text("thuyen.kho_het", ("xu", price)) : display.Text("thuyen.de_danh", ("so", left)), () => { }, $"mon.{item}", Enabled: false)
-            : Row(new SellGoods(item, amount), name, display.Text("thuyen.con", ("xu", amount * price), ("con", left - amount)), $"mon.{item}");
+            : Row(new SellGoods(item, amount), name,
+                display.Text("thuyen.con", ("xu", data.Thuyen.Total(price, full ?? amount, amount)), ("con", left - amount)) + Limit(data, display, item, full), $"mon.{item}");
     }
+
+    /// <summary>Đuôi của dòng bán: hôm nay chỗ này còn mua đủ giá bao nhiêu.</summary>
+    public static string Limit(GameData data, DisplayData display, string item, int? full) =>
+        full is not { } left || data.Thuyen.LimitOf(item) == int.MaxValue ? ""
+        : " · " + (left > 0 ? display.Text("thuyen.con_mua", ("so", left)) : display.Chu["thuyen.qua_han"]);
 
     /// <summary>Không làm được thì mờ đi và nói vì sao ở chỗ của giá tiền.</summary>
     private Choice Row(ICommand command, string name, string detail, string icon)

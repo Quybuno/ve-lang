@@ -6,7 +6,8 @@
   {"id": "can_truc", "co_san": false, "cau": {"tam": 5, "giay_can": 1.2, "dau_dan": 0.16, "nhip_to": 4, "giay_bot": [0.35, 0.75], "ben": 150, "mon": [1, 2, 8], "mua": {"cua": "ong_chai", "xu": 150, "so_loai": 4}, "sua": {"xu": 20, "do": {"tre": 10}}}},
   {"id": "can_ong_chai", "co_san": false, "cau": {"tam": 6, "giay_can": 1.4, "dau_dan": 0.2, "nhip_to": 3, "giay_bot": [0.6, 0.9], "ben": 300, "mon": [1, 1, 6, 30], "mua": {"cua": "ong_chai", "xu": 400, "so_loai": 9, "do": {"tre": 10}}, "sua": {"xu": 45, "do": {"tre": 20}}}},
   {"id": "gio", "co_san": false},
-  {"id": "cung", "co_san": false},
+  {"id": "cung", "co_san": false, "cung": {"tam": 7, "ben": 80, "sua": {"xu": 0, "do": {"tre": 2}}}},
+  {"id": "cung_sung", "co_san": false, "cung": {"tam": 9, "ben": 200, "sua": {"xu": 25, "do": {}}, "mua": {"cua": "ong_be", "xu": 220}}},
   {"id": "gui", "co_san": false, "suc_ganh": 20},
   {"id": "ao_da", "co_san": false, "am": true},
   {"id": "ao_bong", "co_san": false, "am": true}

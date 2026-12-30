@@ -3,5 +3,12 @@
   "chuong": "chuong_heo",
   "an": {"cam": 1},
   "an_thay": [{"ca_chua": 2}, {"khoai_lang": 1}, {"rau_muong": 2}, {"su_hao": 1}, {"bi_do": 1}],
-  "ra": {"phan_bon": 1}
+  "ra": {"phan_bon": 1},
+  "ngay_non": 2,
+  "tuoi_giong": 4,
+  "ban_song": [{"tuoi": 4, "gia": 48}],
+  "ban_thit": {"tuoi": 14, "gia": 140},
+  "han_song": 1,
+  "han_thit": 1,
+  "de": {"ngay_an": 7, "con": 3}
 }

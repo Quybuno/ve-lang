@@ -11,11 +11,13 @@ namespace VeLang.Core;
 /// <param name="NextDay">Ngày thuyền ghé hoặc ngày chợ họp phiên kế tiếp, không tính hôm nay.</param>
 /// <param name="IsMarket">Là chợ của làng, không phải thuyền.</param>
 /// <param name="IsBusyDay">Hôm nay chợ họp phiên, bán được giá hơn.</param>
+/// <param name="Place">Chỗ tính hạn mua, null nếu không có hạn như giỏ hàng.</param>
+/// <param name="Han">Mỗi món còn mua đủ giá chừng này đơn vị hôm nay.</param>
 /// <param name="Can">Người này đang cần đúng chừng này mỗi món, chỉ có với giỏ hàng.</param>
 public sealed record Shop(
     IReadOnlyDictionary<string, int> ThuMua, IReadOnlyDictionary<string, int> Ban, IReadOnlyDictionary<string, int> BanVatNuoi, int? NextDay, bool IsMarket = false, bool IsBusyDay = false,
     string? Person = null, IReadOnlyDictionary<string, int>? Con = null,
-    IReadOnlyDictionary<string, int>? Can = null);
+    IReadOnlyDictionary<string, int>? Can = null, string? Place = null, IReadOnlyDictionary<string, int>? Han = null);
 
 /// <summary>
 /// Mua bán ở bến đò trong ngày thuyền ghé, và ở cửa chợ trong ngày phiên hoặc khi có người ngồi chợ. Hàng bán trừ thẳng từ kho của cả
@@ -33,14 +35,17 @@ internal sealed class TradeSystem(
     /// <summary>Hôm nay mua bán gì ở ô này. Chỉ gọi khi <see cref="CanTrade"/>.</summary>
     public Shop ShopAt(Tile t)
     {
-        if (IsPier(t)) return new Shop(data.Thuyen.ThuMua, data.Thuyen.Ban, data.Thuyen.BanVatNuoi, calendar.NextBoatDay);
+        if (IsPier(t)) return Limited(new Shop(data.Thuyen.ThuMua, data.Thuyen.Ban, data.Thuyen.BanVatNuoi, calendar.NextBoatDay, Place: SaleBook.Boat));
         if (MarketAt(t) == null && living.BasketAt(here, t) is { } person) return BasketOf(person);
         PhienCho market = data.CongTrinh[MarketAt(t)!].PhienCho!;
         bool busy = calendar.IsMarketDay(market);
-        return new Shop(
+        return Limited(new Shop(
             new OrderedDictionary<string, int>(market.ThuMua.Concat(data.Thuyen.ThuMua).Select(g => KeyValuePair.Create(g.Key, busy ? (int)Math.Ceiling(g.Value * market.GiaHon) : g.Value))),
-            market.Ban, new Dictionary<string, int>(), calendar.NextMarketDay(market), IsMarket: true, busy);
+            market.Ban, new Dictionary<string, int>(), calendar.NextMarketDay(market), IsMarket: true, busy, Place: MarketAt(t)));
     }
+
+    private Shop Limited(Shop shop) =>
+        shop with { Han = shop.ThuMua.Keys.ToDictionary(item => item, item => game.FullPriceLeft(data.Thuyen, shop.Place!, item)) };
 
     private Shop BasketOf(string person)
     {
@@ -87,8 +92,9 @@ internal sealed class TradeSystem(
         {
             case SellGoods c:
                 stock.Take(new Dictionary<string, int> { [c.ItemId] = c.Amount });
-                Pay(shop.ThuMua[c.ItemId] * c.Amount);
-                events.Add(new GoodsSold(c.ItemId, c.Amount, shop.ThuMua[c.ItemId] * c.Amount));
+                int earned = shop.Place is { } place ? game.SellAt(data.Thuyen, place, c.ItemId, shop.ThuMua[c.ItemId], c.Amount) : shop.ThuMua[c.ItemId] * c.Amount;
+                Pay(earned);
+                events.Add(new GoodsSold(c.ItemId, c.Amount, earned));
                 if (shop.Person != null)
                 {
                     living.Supplied(shop.Person);

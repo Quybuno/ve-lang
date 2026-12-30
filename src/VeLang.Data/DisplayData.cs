@@ -117,6 +117,11 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
                 .. data.TayNghe.Keys.SelectMany(id => (string[])[$"tay_nghe.{id}", $"tay_nghe.{id}.cach"]),
                 .. data.ChuyenNgay.Keys.SelectMany(id => (string[])[$"chuyen_ngay.{id}.canh", $"chuyen_ngay.{id}.ke", $"chuyen_ngay.{id}.co_mat"])],
             .. ErrorCodes.Select(code => $"loi.{code}"),
+            .. data.Thuyen.Han == null ? [] : (string[])["thuyen.con_mua", "thuyen.qua_han"],
+            .. !data.VatNuoi.Values.Any(a => a.Ap != null) && !data.CongTrinh.Values.Any(c => c.NoiChuong != null) ? [] : (string[])[
+                $"viec.{RuleIds.XemChuong}", "chuong.so", "chuong.con_non", "chuong.o_trung", "chuong.con_dem", "chuong.cho_cho", "chuong.ap", "chuong.nop", "chuong.noi", "chuong.noi_gia", "tin.no_con"],
+            .. !data.VatNuoi.Values.Any(a => a.BanSong != null || a.BanThit != null) ? [] : (string[])["pho.ban_song", "pho.ban_thit", "pho.ban_that", "pho.du_tuoi", "tin.ban_con", "loi.HET_HAN", "loi.CON_CO_TEN"],
+            .. !data.CongCu.Values.Any(t => t.Cung != null) ? [] : (string[])["loi.CUNG_HONG", "chuong.con_phat", "pho.sua_cung", "tin.cung_hong_tre", "tin.cung_hong_xu"],
             .. data.DanLang.Values.Where(d => d.ViecVat?.Any(c => c.Gan == RuleIds.GanNguoi) == true || d.Lich.Any(l => l.Lam == RuleIds.TuHop)).Select(d => $"{RuleIds.TanGau}.{d.Id}"),
             .. OtherTexts,
         ];

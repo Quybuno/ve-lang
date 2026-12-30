@@ -31,7 +31,8 @@ internal sealed class Hands
             isNeighbours: t => companions == null && game.IsOnPlot(data, state, t),
             hasHome: () => all.Any(r => r.State.CongTrinhList.Any(c => c.Chu == null && data.CongTrinh[c.Loai] is { ChoNgu: true } def && def.IsFinished(c.DemDaQua))),
             living: region.Living,
-            town: region.Town);
+            town: region.Town,
+            stock: region.Stock);
     }
 
     public BagSystem Bag { get; }
