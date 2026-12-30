@@ -465,7 +465,7 @@ Việc chỉ ở phố mới có. Áp dụng cho hàng lạ, rèn, may; không �
 
 - Dưới cây gạo cuối chợ, phiên nào cũng có một cái mẹt lá với hàng của rừng: mật ong, nấm, lá thuốc, và một ống tre để bỏ tiền. Không ai biết của ai.
 - Mua được như giỏ hàng. Mật ong là món mới, ăn thì ấm người khi mưa rét, chỉ ở đây có.
-- Có một mạch chuyện bốn kỳ kể ở gốc đa. Mỗi kỳ thêm một dấu: lá gói lạ, vết chân ướt, con thú đẽo bằng gỗ.
+- Có một mạch chuyện bốn kỳ kể ở gốc đa (bà Tơ, chú Kha; từ ngày 3, khi chú Kha đã về). Dấu ở phố hiện trước lời kể: lá gói lạ từ đầu, rồi sau mỗi kỳ thêm vết chân ướt, con thú đẽo bằng gỗ, vết chân về phía rừng. Chưa có việc chung đi kèm.
 - Hết bốn kỳ vẫn chưa nói đó là ai. Vết chân đi về phía Rừng già, là vùng của bước 7.
 
 ### 7.7 Bản đồ giấy
