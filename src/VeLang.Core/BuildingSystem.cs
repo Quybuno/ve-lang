@@ -144,12 +144,14 @@ internal sealed class BuildingSystem(
 
         IEnumerable<Tile> blocked = state.CongTrinh.Where(c => c != moving).SelectMany(c => data.CongTrinh[c.Loai].FootprintAt(c.O));
         Tile[] people = [.. state.DanLang.Where(v => !IsInside(v, moving)).SelectMany(v => (Tile[])[v.O, v.OToi])];
-        HashSet<Tile> inTheWay = [.. blocked, .. state.Dong.Select(d => d.O), .. movement.TouchedTiles(), .. people];
+        // Đồ đem về nhà lúc người chơi ở ngoài sân: chỗ họ đứng không phải một ô trong nhà.
+        bool away = map.IsIndoors && game.NguoiChoi.VungId != state.VungId;
+        HashSet<Tile> inTheWay = [.. blocked, .. state.Dong.Select(d => d.O), .. away ? [] : movement.TouchedTiles(), .. people];
         if (ground.Any(t => inTheWay.Contains(t) || map.ResourceAt(t) != null || map.RuinOn(t) != null || map.IsHut(t))) return Result.VUONG;
 
         if (CoversBridgeApproach(def, origin)) return Result.CHAN_DUONG;
 
-        return access.StaysOpen(def.BlockedAt(origin), [.. def.Rao ? (Tile[])[] : [def.AccessAt(origin)], movement.StandingTile(), .. people], moving) ? Result.OK : Result.CHAN_DUONG;
+        return access.StaysOpen(def.BlockedAt(origin), [.. def.Rao ? (Tile[])[] : [def.AccessAt(origin)], .. away ? (Tile[])[] : [movement.StandingTile()], .. people], moving) ? Result.OK : Result.CHAN_DUONG;
     }
 
     /// <summary>Cầu chỉ bắc được một chỗ, nên chỗ bước lên phải chừa từ trước: đè lên thì sau này không bắc được.</summary>

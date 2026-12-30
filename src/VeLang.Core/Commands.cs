@@ -433,3 +433,29 @@ public sealed record HappeningSeen(string Id) : IGameEvent;
 
 /// <summary>Được nghe kể lại chuyện hôm nay ở chỗ tụ họp.</summary>
 public sealed record HappeningTold(string Id, bool Present) : IGameEvent;
+
+/// <summary>Mua một dòng ở quầy trước mặt, giá đang nói.</summary>
+public sealed record BuyWare(string Ware) : ICommand;
+
+/// <summary>Xin bớt.</summary>
+public sealed record Haggle(string Ware) : ICommand;
+
+/// <summary>Làm bộ bỏ đi.</summary>
+public sealed record WalkAway(string Ware) : ICommand;
+
+/// <summary>Bán cho người ở phố món họ đang mua.</summary>
+public sealed record SellWare(string ItemId, int Amount) : ICommand;
+
+/// <summary>Tặng người ở phố món đang cầm trên tay.</summary>
+public sealed record GiftStall : ICommand;
+
+/// <summary>Chào người ở quầy, lần đầu trong ngày thì thân thêm.</summary>
+public sealed record GreetStall : ICommand;
+
+public sealed record WareBought(string Person, string Kind, string Key, int Price) : IGameEvent;
+public sealed record Bargained(string Person, string Mood, int Price) : IGameEvent;
+public sealed record CalledBack(string Person, bool Called) : IGameEvent;
+public sealed record NewsHeard(string News) : IGameEvent;
+public sealed record ScarceRumoured(IReadOnlyList<string> Items) : IGameEvent;
+public sealed record RecipeLearned(string DishId) : IGameEvent;
+public sealed record WareDelivered(string Id) : IGameEvent;

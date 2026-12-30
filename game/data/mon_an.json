@@ -8,5 +8,6 @@
   {"id": "thit_nuong", "vao": {"thit_rung": 1}, "no": 1080, "suc": 30},
   {"id": "canh_mang", "vao": {"thit_rung": 1, "mang": 2}, "no": 1080, "suc": 40, "loi_the": {"loai": "ben_suc", "he_so": 0.5, "phut": 480}},
   {"id": "nam_xao", "vao": {"nam": 2, "rau_rung": 1}, "no": 720, "suc": 30, "loi_the": {"loai": "hoi_suc", "he_so": 2.5, "phut": 480}},
+  {"id": "bun_rieu", "vao": {"cua": 2, "gao": 1}, "no": 900, "suc": 40, "phai_hoc": true},
   {"id": "nuoc_la", "vao": {"la_thuoc": 2}, "no": 0, "suc": 60}
 ]

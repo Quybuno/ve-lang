@@ -14,10 +14,13 @@ public class ArtTests
     private static readonly GameData Data = GameData.Load(RealData.Files());
     private static readonly DisplayData Display = DisplayData.Load(RealData.Files(), Data);
 
+    private static readonly PhoCho Town = GameData.Load(RealData.TogetherFiles()).PhoCho!;
+
     /// <summary>Việc nào làm bằng tay thì được có hình công cụ.</summary>
     private static readonly HashSet<string> Actions =
         [.. Data.CanBang.GiayLam.Keys, .. RuleIds.SideWork, RuleIds.DungNha, .. Data.DanLang.Values.SelectMany(d => d.ViecVat ?? []).Select(c => c.Dang),
-            .. Data.NgayHoi.Values.SelectMany(f => f.Buoi).SelectMany(part => (part.Rieng?.Values ?? []).Append(part.Dang)).OfType<string>()];
+            .. Data.NgayHoi.Values.SelectMany(f => f.Buoi).SelectMany(part => (part.Rieng?.Values ?? []).Append(part.Dang)).OfType<string>(),
+            .. Town.Nguoi.Select(p => p.Dang).OfType<string>()];
 
     /// <summary>Đồ bày và đồ cầm trên tay trong các ngày hội.</summary>
     private static readonly HashSet<string> Festive = [.. Data.NgayHoi.Values.SelectMany(f => f.Bay.Select(d => d.Hinh).Concat(f.Buoi.Select(part => part.Cam).OfType<string>()))];
@@ -208,6 +211,15 @@ public class ArtTests
         if (name is "chau_hoa" or "ghe") return width <= 16 && height <= 16 && width % 2 == 0 ? null : "đồ nhỏ, bề ngang chẵn, không quá 16 × 16";
         if (name == "khoi_bep") return width % TilePx == 0 && width >= 2 * TilePx && width <= 8 * TilePx && height == 24 ? null : "khói bếp xếp 2 tới 8 hình 16 × 24";
         if (name == "thuyen") return width == 5 * TilePx && height >= 2 * TilePx && height <= 4 * TilePx ? null : "thuyền rộng 80, cao 32 tới 64";
+        if (name is "sap_vang" or "sap_vang_rong") return (width, height) == (2 * TilePx, 24) ? null : "32 × 24";
+        if (name.Split('.') is ["mat", var seller, "vui" or "nghi" or "doi"])
+            return !Town.Nguoi.Any(p => p.Id == seller) ? "không có người bán nào tên này" : (width, height) == (4 * TilePx, 4 * TilePx) ? null : "64 × 64";
+        if (name == "ban_do_giay") return (width, height) == (640, 400) ? null : "tờ bản đồ 640 × 400";
+        if (name.StartsWith("ban_do_giay."))
+            return GameData.Load(RealData.TogetherFiles()).BanDo.Values.All(m => $"ban_do_giay.{m.VungId}" != name) ? "không có vùng nào tên này" : (width, height) == (144, 96) ? null : "144 × 96";
+        bool InTown(string id) => Town.Nguoi.Any(p => p.Id == id);
+        if (InTown(name) || name.EndsWith(".di") && InTown(name[..^".di".Length]))
+            return (width, height) == (name.EndsWith(".di") ? (192, 128) : (96, 128)) ? null : "người ở phố: tờ đứng 96 × 128, tờ đi 192 × 128";
         if (name.EndsWith(".di") && name[..^".di".Length] is var walker && (Data.DanLang.ContainsKey(walker) || walker == "nguoi_choi" || Looks.Contains(walker)))
             return (width, height) == (192, 128) ? null : "dáng đi đủ 8 cột, 4 hàng khung 24 × 32";
         if (name.EndsWith(".ganh") && Data.DanLang.ContainsKey(name[..^".ganh".Length]))

@@ -14,6 +14,7 @@
   {"ky_hieu": "3", "id": "cua_buong_chua", "di": true, "xay": false, "gieo": false, "gian": "buong_chua"},
   {"ky_hieu": "f", "id": "nen_rung", "di": true, "xay": true, "gieo": false},
   {"ky_hieu": "-", "id": "bai_cat", "di": true, "xay": false, "gieo": false},
+  {"ky_hieu": "p", "id": "gach_pho", "di": true, "xay": false, "gieo": false},
   {"ky_hieu": ",", "id": "duong_dat", "di": true, "xay": false, "gieo": false},
   {"ky_hieu": "#", "id": "ruong", "di": true, "xay": false, "gieo": true},
   {"ky_hieu": "w", "id": "ruong_nuoc", "di": true, "xay": false, "gieo": true, "ngap": true, "theo_mua": {"dong": "ruong"}},

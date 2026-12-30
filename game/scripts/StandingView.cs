@@ -14,6 +14,11 @@ namespace VeLang.Game;
 public partial class StandingView : Node2D
 {
     private const int BasketPx = 10, MaxTags = 5, TagStepPx = 9;
+
+    /// <summary>Người đi chợ: bao nhiêu người, đi mấy ô một phút trong game, đoạn đường thấy được ở làng và ngoài phố.</summary>
+    public const int MarketGoers = 4;
+    public const string Goer = "di_cho_";
+    private const double GoerPace = 0.45, GoerRoad = 24, GoerStreet = 40;
     private const int StockKindsShown = 3, ProgressWidth = 32;
     private static readonly Vector2I ScreenMargin = new(3, 4);
 
@@ -248,6 +253,7 @@ public partial class StandingView : Node2D
         foreach (TrangThaiDanLang v in _sim.Region.DanLang)
             if (!_sim.IsHome(v)) AddVillager(standing, v);
         foreach (TrangThaiDanLang v in _sim.Campers) AddVillager(standing, v);
+        AddTown(standing);
         foreach ((int i, TrangThaiBanChoi b) in (_sim.State.BanChoi ?? []).Index())
         {
             if (b.Than.VungId != _sim.Region.VungId) continue;
@@ -445,6 +451,68 @@ public partial class StandingView : Node2D
             Texture2D? picture = _pictures.Find($"dau.{sign.ThreadId}");
             if (picture != null) standing.Add((foot.Y, () => Pictures.DrawStanding(this, picture, foot, Colors.White)));
             if (sign.Lit) standing.Add((foot.Y, () => DrawGlow(picture == null ? foot : foot - new Vector2(0, picture.GetHeight() * 0.6f), 5, sign.Tile.X)));
+        }
+    }
+
+    /// <summary>Người ở phố, cái sạp không người, và người đi chợ ngày phiên. Người đi chợ chỉ để nhìn cho đông.</summary>
+    private void AddTown(List<(float, Action)> standing)
+    {
+        if (_sim!.Town is not { } town || _data.PhoCho is not { } rules) return;
+        foreach (TownPerson p in town.People)
+        {
+            if (p.Id != RuleIds.SapVang)
+            {
+                AddPerson(standing, CenterOf(p.Tile), p.Id, Huong.Xuong, walking: false, load: null,
+                    work: p.Dang is { } craft ? SwingOf(craft, Huong.Xuong, p.Tile.X * StrideOffset) : null);
+                continue;
+            }
+            Vector2 foot = new Vector2(p.Tile.X + 0.5f, p.Tile.Y + 1) * WorldView.TilePx;
+            string key = town.SapIsBare ? "sap_vang_rong" : "sap_vang";
+            standing.Add((foot.Y, () =>
+            {
+                if (_pictures.Find(key) is { } picture) Pictures.DrawStanding(this, picture, foot, Colors.White);
+                else DrawSquare(foot - new Vector2(0, PersonPx / 2f), PersonPx, Color(key));
+            }));
+        }
+        if (town.IsMarketDay) AddMarketGoers(standing, rules.Vung);
+    }
+
+    /// <summary>
+    /// Sáng ngày phiên người làng quẩy gánh đi về phía tây, trưa mới về; ngoài phố thì có người đi qua đi lại tới giờ tan chợ.
+    /// Chỗ đứng suy từ giờ trong ngày, nên dừng giờ là họ dừng.
+    /// </summary>
+    private void AddMarketGoers(List<(float, Action)> standing, string townRegion)
+    {
+        double minute = _sim!.State.BuocTrongNgay / (double)_data.CanBang.BuocMoiPhutGame;   // tính từ giờ dậy
+        bool atTown = _sim.Region.VungId == townRegion;
+        if (!atTown && (_sim.Map.IsIndoors || !_data.BanDo[_sim.Region.BanDo].LoiDi.Any(way => way.Vung == townRegion))) return;
+        for (int i = 0; i < MarketGoers; i++)
+        {
+            double x, y;
+            bool west, away = false;
+            if (atTown)
+            {
+                if (!_sim.Town!.IsMarketNow) return;
+                double along = (minute * GoerPace + i * 17) % (GoerStreet * 2);
+                west = along >= GoerStreet;
+                x = 10 + (west ? GoerStreet * 2 - along : along);
+                y = 15.5 + i % 3;
+            }
+            else
+            {
+                Tile gate = _data.BanDo[_sim.Region.BanDo].LoiDi.First(way => way.Vung == townRegion).O;
+                double gone = (minute - 20 - i * 25) * GoerPace, back = (minute - 6 * 60 - i * 25) * GoerPace;
+                west = gone < GoerRoad;
+                away = back > 0;
+                double along = away ? GoerRoad - back : gone;
+                if (along < 0 || along > GoerRoad || !away && gone < 0) continue;
+                west = !away;
+                x = gate.X + GoerRoad - along;
+                y = gate.Y + 1.5;
+            }
+            string key = $"{Goer}{i}";
+            _walked[key] = (int)(x * WorldView.TilePx);
+            AddPerson(standing, new Vector2((float)x, (float)y) * WorldView.TilePx, key, west ? Huong.Trai : Huong.Phai, walking: _sim.Town!.IsMarketDay, load: away || atTown && i % 2 == 0 ? "rau_muong" : "trung");
         }
     }
 

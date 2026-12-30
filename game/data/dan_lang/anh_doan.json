@@ -42,7 +42,7 @@
     {"id": "thich_ca"},
     {"id": "ve_lang"}
   ],
-  "gio_hang": {"ra": {"go": 4}, "can": {"com_trang": 1}, "them": {"go": 4}, "ban": {"go": 4}, "tra": {"com_trang": 12}},
+  "gio_hang": {"gio_lay": "11:00", "ra": {"go": 4}, "can": {"com_trang": 1}, "them": {"go": 4}, "ban": {"go": 4}, "tra": {"com_trang": 12}},
   "buoi": {"viec": ["viec.cat_kho"], "so": 3},
   "tra_the": "dung"
 }

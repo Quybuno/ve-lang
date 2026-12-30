@@ -35,7 +35,7 @@
     "ton_suc": {"dao_mang": 3, "giuong_cung": 2, "chat_cay": 5, "chat_tre": 4, "duc_da": 6, "dao_dat": 4, "don_nen": 4, "gieo": 1, "thao_nuoc": 3},
     "an_ngay": {
       "ngo": {"no": 90}, "lac": {"no": 90}, "rau_rung": {"no": 60}, "rau_muong": {"no": 60}, "su_hao": {"no": 90}, "ca_chua": {"no": 60}, "trung": {"no": 60}, "trung_vit": {"no": 60},
-      "khoai_lang": {"no": 150, "suc": 5}, "dua_hau": {"no": 180, "suc": 15}, "com_trang": {"no": 480, "suc": 20}, "banh_chung": {"no": 720, "suc": 30}
+      "khoai_lang": {"no": 150, "suc": 5}, "dua_hau": {"no": 180, "suc": 15}, "com_trang": {"no": 480, "suc": 20}, "banh_chung": {"no": 720, "suc": 30}, "mat_ong": {"no": 120, "suc": 40}
     }
   },
   "sang_tham": {"gio_den": "08:00", "qua_nhieu_nhat": 5},
@@ -57,5 +57,5 @@
     "tam_ban": 7, "tam_khit": [2, 7], "giay_khit": [0.9, 0.35], "giay_mo": 0.5, "giay_ngo_khi_ngam": 1.0,
     "bay_nhieu_nhat": 4, "trung_tren_vet": 0.85, "trung_cho_khac": 0.2, "ve_lai_dem": 2},
   "dung_duoc": ["leu", "nha_tranh", "san_phoi", "chuong_ga", "gieng", "kho_thoc", "kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc", "ban_che_tre", "lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cau_go", "bep_lang", "nha_ngoi_ba_gian", "cho_lang", "dinh_lang", "cay_buoi", "hang_rao_tre", "chum_nuoc", "bep_lua"],
-  "lang_song": {"ban_kinh": 6, "diem_co_mat": 2, "han_lay": "13:00", "gio_ke": "17:00"}
+  "lang_song": {"ban_kinh": 6, "diem_co_mat": 2, "cho_lay_phut": 180, "gio_ke": "17:00"}
 }

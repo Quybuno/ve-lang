@@ -48,6 +48,7 @@
   {"id": "tuong", "loai": "do_tuoi"},
   {"id": "cua", "loai": "do_tuoi"},
   {"id": "oc", "loai": "do_tuoi"},
+  {"id": "mat_ong", "loai": "do_tuoi"},
   {"id": "che", "loai": "do_tuoi"},
   {"id": "hat_ngo", "loai": "do_nhe"},
   {"id": "hat_dau_nanh", "loai": "do_nhe"},

@@ -8,7 +8,9 @@
     {"o": [111, 23], "vung": "bai_song", "toi": [20, 1]},
     {"o": [93, 0], "vung": "doi_tre", "toi": [20, 21], "mo_khi": {"cap_lang": 2}},
     {"o": [119, 12], "vung": "dong_ben_song", "toi": [2, 12], "mo_khi": {"cong_trinh": "cau_go"}},
-    {"o": [119, 13], "vung": "dong_ben_song", "toi": [2, 13], "mo_khi": {"cong_trinh": "cau_go"}}
+    {"o": [119, 13], "vung": "dong_ben_song", "toi": [2, 13], "mo_khi": {"cong_trinh": "cau_go"}},
+    {"o": [0, 32], "vung": "pho_cho", "toi": [54, 16]},
+    {"o": [0, 33], "vung": "pho_cho", "toi": [54, 17]}
   ],
   "diem_nghi": [106, 9],
   "cho_nghi": {"ba_to": [104, 8], "co_may": [108, 9], "bac_dien": [105, 10], "anh_doan": [108, 11], "ong_gom": [103, 11]},
