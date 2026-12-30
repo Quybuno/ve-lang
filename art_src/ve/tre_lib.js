@@ -385,9 +385,350 @@ function drawFallenLeaf(target, x, y, dir = 1, bright = true) {
   target.set(x + dir * 2, y + 1, K[1]);
 }
 
+// ============================================================================
+// BỘ VẼ NGỌN TRE THẬT (vót thon cần câu 1px + cành nhỏ so le + lá nhọn 3..6px)
+// ============================================================================
+
+// Lấy điểm theo tỉ lệ chiều dài cung frac (0..1) trên đường tâm đã truy vết
+function sampleCulm(culmRes, frac) {
+  const { pts, total } = culmRes;
+  if (!pts.length) return { x: 0, y: 0, fx: 0, fy: 0, dx: 0, dy: -1, s: 0, t: 0 };
+  const targetS = Math.max(0, Math.min(1, frac)) * total;
+  let best = pts[pts.length - 1];
+  for (let i = 0; i < pts.length; i++) {
+    if (pts[i].s >= targetS) {
+      best = pts[i];
+      break;
+    }
+  }
+  return best;
+}
+
+// Vẽ thân tre vót thon dần 5 nấc mượt mà:
+//   gốc 3px (+viền) -> thân dưới 2px (+viền) -> thân giữa 1px (+viền)
+//   -> ngọn trên 2px (1px sáng + 1px tối) -> đầu cần câu 1px mảnh cong rủ!
+function drawBambooCulm(target, bezPts, opts = {}) {
+  const {
+    ramp = B,
+    outlineColor = null,
+    wBase = 2,
+    thickBaseAt = 0.14,
+    taper2At = 0.44,    // thu từ 2px lõi xuống 1px lõi (có viền)
+    taper1At = 0.70,    // thu từ 1px lõi+viền xuống ngọn mảnh 2px (1px thân + 1px tối)
+    whipAt = 0.84,      // thu xuống đầu cần câu đúng 1px!
+    nodeStep = 6.2,
+    nodeOffset = 3.5,
+    sheathFrac = 0.15,
+    darkness = 0,
+    wrapX = false,
+  } = opts;
+
+  const W = target.w, H = target.h;
+  const thickLayer = new Pic(W, H);   // phần thân có viền 4 hướng
+  const slimLayer = new Pic(W, H);    // phần ngọn thon 2px -> 1px không bị phình viền
+  const { pts, total } = traceCenterline(bezPts, 420);
+  const outCol = outlineColor || ramp[0];
+
+  const put = (layer, x, y, col) => {
+    if (wrapX) x = ((x % W) + W) % W;
+    if (x >= 0 && x < W && y >= 0 && y < H) layer.set(x, y, col);
+  };
+
+  const nodeIndices = new Set();
+  const hiIndices = new Set();
+  let nextNodeS = nodeOffset;
+  for (let i = 0; i < pts.length; i++) {
+    if (pts[i].s >= nextNodeS && pts[i].s < total * 0.82) {
+      nodeIndices.add(i);
+      if (i + 1 < pts.length) hiIndices.add(i + 1);
+      nextNodeS += nodeStep;
+    }
+  }
+
+  const cHi = ramp[Math.min(5, Math.max(1, 5 - darkness))];
+  const cLight = ramp[Math.max(1, 4 - darkness)];
+  const cMid = ramp[Math.max(1, 3 - darkness)];
+  const cDark = ramp[Math.max(1, 2 - darkness)];
+  const cNode = ramp[Math.max(0, 1 - darkness)];
+
+  for (let i = 0; i < pts.length; i++) {
+    const pt = pts[i];
+    const frac = pt.s / Math.max(1, total);
+    const isNode = nodeIndices.has(i);
+    const isHi = hiIndices.has(i);
+    const isSheath = sheathFrac > 0 && frac < sheathFrac;
+    const horizontal = Math.abs(pt.dx) > Math.abs(pt.dy) * 1.15;
+    const sx = horizontal ? 0 : 1;
+    const sy = horizontal ? 1 : 0;
+
+    if (frac >= whipAt) {
+      // Đầu cần câu đúng 1px cong rủ mềm mại
+      const col = frac > 0.92 ? outCol : (darkness > 0 ? outCol : cNode);
+      put(slimLayer, pt.x, pt.y, col);
+    } else if (frac >= taper1At) {
+      // Đoạn vót thon 2px: mặt trên-trái sáng nhẹ, cạnh dưới-phải là màu viền tối
+      const litCol = isNode ? cNode : (darkness > 0 ? cDark : cMid);
+      put(slimLayer, pt.x, pt.y, litCol);
+      put(slimLayer, pt.x + sx, pt.y + sy, outCol);
+    } else if (wBase >= 3 && frac < thickBaseAt) {
+      if (isSheath && !isNode) {
+        put(thickLayer, pt.x - sx, pt.y - sy, K[Math.max(1, 4 - darkness)]);
+        put(thickLayer, pt.x, pt.y, K[Math.max(1, 3 - darkness)]);
+        put(thickLayer, pt.x + sx, pt.y + sy, K[Math.max(1, 1 - darkness)]);
+      } else if (isNode) {
+        put(thickLayer, pt.x - sx, pt.y - sy, cDark);
+        put(thickLayer, pt.x, pt.y, cNode);
+        put(thickLayer, pt.x + sx, pt.y + sy, cNode);
+      } else if (isHi) {
+        put(thickLayer, pt.x - sx, pt.y - sy, cHi);
+        put(thickLayer, pt.x, pt.y, cLight);
+        put(thickLayer, pt.x + sx, pt.y + sy, cDark);
+      } else {
+        put(thickLayer, pt.x - sx, pt.y - sy, cLight);
+        put(thickLayer, pt.x, pt.y, cMid);
+        put(thickLayer, pt.x + sx, pt.y + sy, cDark);
+      }
+    } else if (wBase >= 2 && frac < taper2At) {
+      if (isSheath && !isNode) {
+        put(thickLayer, pt.x, pt.y, K[Math.max(1, 3 - darkness)]);
+        put(thickLayer, pt.x + sx, pt.y + sy, K[Math.max(1, 2 - darkness)]);
+      } else if (isNode) {
+        put(thickLayer, pt.x, pt.y, cDark);
+        put(thickLayer, pt.x + sx, pt.y + sy, cNode);
+      } else if (isHi) {
+        put(thickLayer, pt.x, pt.y, cHi);
+        put(thickLayer, pt.x + sx, pt.y + sy, cMid);
+      } else {
+        put(thickLayer, pt.x, pt.y, cLight);
+        put(thickLayer, pt.x + sx, pt.y + sy, cMid);
+      }
+    } else {
+      // Thân giữa mảnh 1px lõi (+ viền 1px)
+      const col = isNode ? cNode : (isHi ? cHi : cLight);
+      put(thickLayer, pt.x, pt.y, col);
+    }
+  }
+
+  const outlined = outline4(thickLayer, outCol, { wrapX });
+  // Vẽ phần thân dày có viền trước, rồi nối phần ngọn thon 2px -> 1px lên sạch sẽ
+  target.put(outlined, 0, 0);
+  target.put(slimLayer, 0, 0);
+  return { pts, total, pointAt: (f) => sampleCulm({ pts, total }, f) };
+}
+
+// Vẽ cành tre nhỏ 1px cong nhẹ mọc từ đốt thân, trả về danh sách điểm dọc cành
+function drawCurvedTwig(target, x0, y0, len, angDeg, droop = 1.2, col = B[0]) {
+  const rad = angDeg * Math.PI / 180;
+  const dx = Math.cos(rad) * len;
+  const dy = Math.sin(rad) * len;
+  const steps = Math.max(10, Math.ceil(len * 4));
+  const pts = [];
+  let lastX = null, lastY = null;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const fx = x0 + dx * t;
+    const fy = y0 + dy * t + droop * t * t;
+    const x = Math.round(fx), y = Math.round(fy);
+    if (x !== lastX || y !== lastY) {
+      if (x >= 0 && x < target.w && y >= 0 && y < target.h) target.set(x, y, col);
+      pts.push({ x, y, t });
+      lastX = x; lastY = y;
+    }
+  }
+  return {
+    pts,
+    pointAt: (f) => {
+      const idx = Math.max(0, Math.min(pts.length - 1, Math.round(f * (pts.length - 1))));
+      return pts[idx] || { x: Math.round(x0), y: Math.round(y0), t: f };
+    },
+  };
+}
+
+// Vẽ MỘT lá tre nhỏ nhọn dài 3..6px cong rủ xuống:
+// - Lõi mảnh đúng 1px dài (len - 1.5)px để sau khi viền 1px B[0] lá vẫn thon gọn (~2.5px) và vuốt nhọn 1px ở mũi!
+// - Mũi lá dài 1..2px bằng màu viền B[0]/B[1] vươn ra tạo đầu nhọn thật sự, không bị tù tròn.
+// - Nếu slim=true: lá mảnh 1px thuần (dùng cho lá xa/lá đầu ngọn rất nhỏ 3..4px, giúp hở nền thoáng).
+function drawSmallLeaf(target, x0, y0, len, angDeg, droop = 1.2, opts = {}) {
+  const {
+    ramp = B,
+    outlineColor = null,
+    tone = 3,          // 1..4 (3 là chính, 4 cho lá đón sáng trên-trái, 2 cho tầng giữa, 1 cho bóng sâu)
+    slim = false,      // true = lá siêu mảnh 1px không phình viền
+    tipLen = 1.3,      // phần đầu mũi nhọn 1px ở chóp lá
+  } = opts;
+
+  const outCol = outlineColor || ramp[0];
+  const rad = angDeg * Math.PI / 180;
+  const dx = Math.cos(rad) * len;
+  const dy = Math.sin(rad) * len;
+  const steps = Math.max(12, Math.ceil(len * 5));
+
+  const trace = [];
+  let lx = null, ly = null;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const rx = Math.round(x0 + dx * t);
+    const ry = Math.round(y0 + dy * t + droop * t * t);
+    if (rx !== lx || ry !== ly) {
+      trace.push({ x: rx, y: ry, t });
+      lx = rx; ly = ry;
+    }
+  }
+  if (trace.length === 0) return;
+
+  if (slim) {
+    // Lá mảnh 1px (hoặc 1px thân + 1px bóng ở giữa cho lá >=4px): giữ cực gọn và nhọn
+    const n = trace.length;
+    for (let i = 0; i < n; i++) {
+      const pt = trace[i];
+      let col;
+      if (i === n - 1) col = outCol;
+      else if (i === 0) col = ramp[Math.max(1, tone - 1)];
+      else col = ramp[Math.min(3, tone)]; // tối đa bậc 3 nếu đứng trần trên cỏ #9CBC50
+      target.set(pt.x, pt.y, col);
+    }
+    return;
+  }
+
+  // Lá tiêu chuẩn 3..6px: lõi mảnh 1px được viền B[0] 4 hướng, cộng mũi nhọn 1px kéo dài
+  const core = new Pic(target.w, target.h);
+  const tipCutoff = Math.max(0.45, 1 - tipLen / Math.max(2, len));
+  const n = trace.length;
+  for (let i = 0; i < n; i++) {
+    const pt = trace[i];
+    if (pt.t <= tipCutoff && i < n - 1) {
+      const col = (i <= 1 && tone >= 3)
+        ? ramp[Math.min(4, tone + (tone === 3 ? 0 : 0))]
+        : (pt.t > tipCutoff * 0.65 ? ramp[Math.max(1, tone - 1)] : ramp[tone]);
+      core.set(pt.x, pt.y, col);
+    }
+  }
+  const outlined = outline4(core, outCol);
+  // Nối mũi lá nhọn 1px bằng outCol (không viền phồng thêm)
+  for (let i = 0; i < n; i++) {
+    const pt = trace[i];
+    if (pt.t > tipCutoff || i === n - 1) {
+      outlined.set(pt.x, pt.y, outCol);
+    }
+  }
+  // Nối 1px cuống vào cành nếu điểm đầu chưa có
+  outlined.set(trace[0].x, trace[0].y, trace.length > 2 ? ramp[Math.max(1, tone - 1)] : outCol);
+  target.put(outlined, 0, 0);
+}
+
+// Vẽ một cụm lá nhỏ mọc SO LE dọc theo một cành hoặc đoạn thân tre (KHÔNG xòe tỏa từ 1 điểm!)
+// Mỗi mục trong specs: { x, y, len, ang, droop, tone, slim }
+// Tối ưu vẽ: vẽ lõi tất cả lá cùng nhóm theo thứ tự tối -> sáng, có viền sạch không đè bẹp mũi nhọn.
+function drawBambooSprig(target, leaves, opts = {}) {
+  const { ramp = B, outlineColor = null } = opts;
+  const sorted = [...leaves].sort((a, b) => (a.tone ?? 2) - (b.tone ?? 2));
+  for (const lf of sorted) {
+    drawSmallLeaf(target, lf.x, lf.y, lf.len, lf.ang, lf.droop ?? 1.2, {
+      ramp,
+      outlineColor,
+      tone: lf.tone ?? 3,
+      slim: lf.slim ?? false,
+      tipLen: lf.tipLen ?? 1.3,
+    });
+  }
+}
+
+// Vẽ một chùm lá tre nhỏ (2..3 lá nhọn 3..6px mọc SO LE dọc cành nhỏ):
+// Vẽ lõi xanh các lá chung một lớp trước rồi mới viền ngoài 1px B[0] và vút mũi nhọn 1px,
+// nhờ vậy mảng xanh sạch rõ như luy_tre.png (không bị viền đen chen giữa làm rối mắt/mạng nhện),
+// mà vẫn giữ từng mũi lá nhọn mảnh tách rời và hở nền giữa các nhánh!
+function drawCleanSprig(target, leaves, opts = {}) {
+  const { ramp = B, outlineColor = null, twig = null } = opts;
+  const outCol = outlineColor || ramp[0];
+  const core = new Pic(target.w, target.h);
+  const tips = [];
+
+  // Vẽ cành nhỏ (nếu có) trực tiếp lên target trước để nối vào thân sạch
+  if (twig) {
+    drawCurvedTwig(target, twig.x0, twig.y0, twig.len, twig.ang, twig.droop ?? 1.2, twig.col || outCol);
+  }
+
+  // Sắp lá tối trước, sáng sau để lá sáng đón nắng trên-trái nổi lên
+  const sorted = [...leaves].sort((a, b) => (a.tone ?? 2) - (b.tone ?? 2));
+  for (const lf of sorted) {
+    const len = lf.len;
+    const rad = lf.ang * Math.PI / 180;
+    const dx = Math.cos(rad) * len;
+    const dy = Math.sin(rad) * len;
+    const droop = lf.droop ?? 1.2;
+    const tone = lf.tone ?? 3;
+    const steps = Math.max(12, Math.ceil(len * 5));
+
+    const trace = [];
+    let lx = null, ly = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const rx = Math.round(lf.x + dx * t);
+      const ry = Math.round(lf.y + dy * t + droop * t * t);
+      if (rx !== lx || ry !== ly) {
+        trace.push({ x: rx, y: ry, t });
+        lx = rx; ly = ry;
+      }
+    }
+    if (!trace.length) continue;
+
+    const n = trace.length;
+    if (lf.slim) {
+      // Lá siêu mảnh 1px ở đầu ngọn/lớp xa: ghi thẳng vào tips (không viền phồng)
+      for (let i = 0; i < n; i++) {
+        const col = i === n - 1 ? outCol : (i === 0 ? ramp[Math.max(1, tone - 1)] : ramp[Math.min(2, tone)]);
+        tips.push({ x: trace[i].x, y: trace[i].y, col });
+      }
+      continue;
+    }
+
+    // Lõi lá sạch: dài (n - 1) px, có thể mở thêm 1px bụng ở giữa cho lá chính (wide=true) để mảng xanh rõ nét
+    const coreEnd = Math.max(1, n - 1);
+    const horiz = Math.abs(dx) >= Math.abs(dy + droop);
+    const bx = horiz ? 0 : 1;
+    const by = horiz ? 1 : 0;
+
+    for (let i = 0; i < coreEnd; i++) {
+      const pt = trace[i];
+      const frac = i / Math.max(1, coreEnd - 1);
+      let col;
+      if (frac < 0.35 && tone >= 3 && lf.hi !== false) {
+        col = ramp[Math.min(4, tone + (tone === 3 ? 1 : 0))];
+      } else if (frac > 0.72) {
+        col = ramp[Math.max(1, tone - 1)];
+      } else {
+        col = ramp[tone];
+      }
+      core.set(pt.x, pt.y, col);
+
+      // Bụng lá rất mảnh (chỉ 1..2 px giữa nếu lf.full=true, vẫn giữ mũi nhọn 1px)
+      if (lf.full && n >= 5 && i >= 1 && i <= Math.floor(coreEnd * 0.55)) {
+        core.set(pt.x + bx, pt.y + by, ramp[Math.max(1, tone - 1)]);
+      }
+    }
+    // Mũi lá nhọn 1px vượt ra ngoài lõi
+    const last = trace[n - 1];
+    tips.push({ x: last.x, y: last.y, col: outCol });
+    if (n >= 5 && lf.sharpTip) {
+      const prev = trace[n - 2];
+      // Đảm bảo mũi lá nối liền mạch vào lõi
+      tips.push({ x: prev.x, y: prev.y, col: ramp[Math.max(1, tone - 1)] });
+    }
+  }
+
+  const outlined = outline4(core, outCol);
+  for (const tp of tips) {
+    if (!core.get(tp.x, tp.y)) {
+      outlined.set(tp.x, tp.y, tp.col);
+    }
+  }
+  target.put(outlined, 0, 0);
+}
+
 module.exports = {
   Pic, M, B, K, G, T, C, L, O,
   outline4, cubic, traceCenterline,
   drawCulm, drawTwig, drawBlade, drawLeafFan, bambooFan,
   drawShoot, drawGnarledBase, drawGroundShadow, drawFallenLeaf,
+  sampleCulm, drawBambooCulm, drawCurvedTwig, drawSmallLeaf, drawBambooSprig, drawCleanSprig,
 };

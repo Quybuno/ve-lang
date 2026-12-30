@@ -184,7 +184,7 @@ public class ArtTests
             (int w, int h) = fish.Cu != null ? (64, 40) : (3 * TilePx, 2 * TilePx);   // cá bí mật vẽ to hơn
             return (width, height) == (w, h) ? null : $"hình khoe cá {w} × {h}";
         }
-        if (Data.Cay.TryGetValue(name, out Cay? crop))
+        if (Together.Cay.TryGetValue(name, out Cay? crop))
             return width % TilePx == 0 && width >= 2 * TilePx && width <= (crop.SoDemChin + 1) * TilePx && height >= TilePx && height <= 2 * TilePx
                 ? null : $"mỗi hình rộng 16, cao tới 32, xếp từ 2 tới {crop.SoDemChin + 1} hình từ mới gieo tới chín";
         if (name.StartsWith("dang."))
@@ -205,7 +205,7 @@ public class ArtTests
         if (name.StartsWith("tam_trang."))
             return Data.CanBang.TamTrang?.Any(m => $"tam_trang.{m.Id}" == name) != true ? "không có tâm trạng nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
         if (name.StartsWith("bien_ten."))
-            return Data.BanDo.Values.All(m => $"bien_ten.{m.VungId}" != name) ? "không có vùng nào tên này" : (width, height) == (208, 72) ? null : "208 × 72, mặt chữ như RegionSign.Face";
+            return Together.BanDo.Values.All(m => $"bien_ten.{m.VungId}" != name) ? "không có vùng nào tên này" : (width, height) == (208, 72) ? null : "208 × 72, mặt chữ như RegionSign.Face";
         if (name.StartsWith("mon_an.")) return !Data.MonAn.ContainsKey(name["mon_an.".Length..]) ? "không có món ăn nào tên này" : (width, height) == (TilePx, TilePx) ? null : "16 × 16";
         if (name == "bat_com") return (width, height) == (5 * TilePx, TilePx) ? null : "năm bát 16 × 16 từ hết tới đầy";
         if (name.StartsWith("ky_vat.")) return (width, height) == (8, 8) ? null : "8 × 8, vừa một ngăn kệ";
@@ -245,7 +245,7 @@ public class ArtTests
                 ? null : $"nền {ground} × {depth}, mái được đua ra tối đa 8 px mỗi bên và {roof} px phía trên";
         }
         if (Data.TaiNguyen.ContainsKey(name)) return width <= 3 * TilePx && height <= 4 * TilePx ? null : "cây không quá 48 × 64";
-        if (Data.VatNuoi.ContainsKey(name) || name is "xe_trau" or "xe_day") return width <= 32 && height <= 24 ? null : "vật nuôi không quá 32 × 24";
+        if (Data.VatNuoi.ContainsKey(name) || name.EndsWith("_con") && Data.VatNuoi.ContainsKey(name[..^"_con".Length]) || name is "xe_trau" or "xe_day") return width <= 32 && height <= 24 ? null : "vật nuôi không quá 32 × 24";
         return "game không tìm hình nào tên này";
     }
 
