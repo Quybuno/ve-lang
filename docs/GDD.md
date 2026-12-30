@@ -1,6 +1,6 @@
 # Về Làng: GDD
 
-Bản 29/12/2026, sửa theo hướng thế giới mở. Luật chơi và nội dung. Hình, màu, màn hình: xem `ART_UI_SPEC.md`. Việc làm ngay: xem `MILESTONE_1_PLAN.md`; trong Mốc 1, số của file đó được ưu tiên.
+Bản 30/12/2026, sửa theo hướng thế giới mở. Luật chơi và nội dung. Hình, màu, màn hình: xem `ART_UI_SPEC.md`. Việc làm ngay: xem `MILESTONE_1_PLAN.md`; trong Mốc 1, số của file đó được ưu tiên.
 
 Nhãn dùng chung cho cả ba file:
 
@@ -86,7 +86,7 @@ Không bày hết mọi thứ từ phút đầu, cũng không để toàn dấu 
 - Mọi việc tay chân dùng một nút E, game tự chọn việc theo ô trước mặt. Không có thanh chọn công cụ.
 - Rìu, cuốc, gàu có sẵn từ đầu. Chỉ việc mới mới cần thêm công cụ, như cần câu và giỏ bắt cua ốc.
 - Có công cụ là dùng được mãi: không hỏng, không mất, không chiếm ô túi.
-- Công cụ mới do dân làng tặng, không bán bằng xu `[đề xuất]`. Thân hơn thì được đồ đỡ việc hơn, ví dụ gàu đôi, liềm gặt ba ô `[đề xuất]`.
+- Công cụ mới do dân làng tặng, không bán bằng xu `[đề xuất]`. Rèn lại công cụ đang có cho tốt hơn thì trả xu cho thợ rèn ngoài phố chợ `[đề xuất]`. Thân hơn thì được đồ đỡ việc hơn, ví dụ gàu đôi, liềm gặt ba ô `[đề xuất]`.
 - Xong mỗi nhát phải thấy đã tay: thanh tiến độ, tiếng, cây rung nhẹ, hàng nảy ra rồi rơi thành đống `[đề xuất]`.
 
 ### 3.2 Sổ việc làng
@@ -114,7 +114,7 @@ Phím J. Trả lời câu "giờ làm gì", không giao việc: làm đủ thì 
 - Khi sang thăm thì đi đò, dạo chơi và để lại quà, không sửa được làng bạn. Hai bên gửi nhau tệp làng, không cần máy chủ `[đề xuất]`.
 - `[mở]` Số làng, tên và nghề riêng từng làng, cách đi và thời gian đi, có được dựng nhà ở làng khác không, kho các làng có nối nhau không.
 
-### 4.2 Bốn vùng của `lang_chinh`
+### 4.2 Các vùng của `lang_chinh`
 
 | `vung_id` | Vùng | Có gì | Mở khi |
 |---|---|---|---|
@@ -122,6 +122,7 @@ Phím J. Trả lời câu "giờ làm gì", không giao việc: làm đủ thì 
 | `bai_song` | Bãi sông | Đất sét, chỗ câu cá, bến đò | Từ đầu |
 | `doi_tre` | Đồi tre | Nhiều gỗ, tre, mỏ đá, rau rừng | Làng cấp 2 |
 | `dong_ben_song` | Đồng bên kia sông | Ruộng lớn, đất dựng xóm thứ hai | Có cầu gỗ |
+| `pho_cho` | Phố chợ | Phiên chợ ba ngày một lần, thợ rèn, thợ may, hàng lạ; không dựng nhà | Từ đầu |
 
 - Người chơi đi bộ qua lại tự do giữa các vùng đã mở.
 - Dân ở vùng khác chỉ tính theo lịch. Chỉ người trong vùng đang hiện trên màn hình mới tìm đường từng ô.
@@ -320,6 +321,7 @@ Chủ dự án chốt mức vừa ngày 29/12/2026. Số nằm trong `sinh_ton` 
 Bản đầu có 12 nhân vật: bà Tơ ở sẵn, 11 người về cùng 8 hộ. Mỗi hộ cần một căn nhà trống. Sáu người dưới đây đã có hồ sơ. Sáu người còn lại chưa được chủ dự án chốt; game đang dùng bác Điền, ông Chài, cô Nếp, cu Tí, chị Thắm, thầy Khuê `[đề xuất]`, xem `MILESTONE_4_PLAN.md` mục 7.2.
 
 - Từ ngày đầu, ông Chài, cô Nếp với cu Tí, chị Sen với thầy Khuê đã ở lều ngoài đầm, làm nghề và tối vào gốc đa ngồi. Họ chỉ dọn vào làng khi có đủ công trình và nhà trống như bảng dưới `[đề xuất]`. Giỏ hàng, thẻ công, tay nghề, chuyện trong ngày: `MILESTONE_6_PLAN.md` mục 6.
+- Ngoài phố chợ có thêm năm người, ở đó mãi, không tính vào hộ mới: bà Xuyến, ông Bễ, cô Thoa, bà Riêu, ông Nhị `[đề xuất]`, xem `MILESTONE_6_PLAN.md` mục 7.
 - Mỗi hộ dọn về phải đỡ người chơi một việc: chú Kha dựng nhà (riêng Mốc 1 thì gánh hàng), cô Mây trông gà vịt, anh Đoàn gánh hàng, ông Gốm lo gạch ngói, chị Sen đem hàng đi bán.
 - Tưới là việc phải làm mỗi ngày mà chưa ai đỡ, nên một trong sáu người còn lại là người làm ruộng, nhận tưới và gặt. Mốc 3 tạm gọi là bác Điền, về khi có kho thóc `[đề xuất]`, xem `MILESTONE_3_PLAN.md` mục 7.2.
 
@@ -371,7 +373,7 @@ Chưa qua cổng thì không thêm nội dung. Muốn thêm một tính năng th
 | 3 | Câu cá, cua ốc, dân làng có việc vặt và tối tụ họp, thân thiết mức đầu; sau đó demo công khai: làng cấp 1 và 2, hai mùa, trang Steam; hộ làm ruộng; bạn bè sang thăm làng nhau | Phần lớn người chơi demo đi hết nội dung và hỏi khi nào có bản đầy đủ |
 | 4 | Bản đầu: 20 công trình, 12 nhân vật, bốn mùa, năm cấp làng; không thêm tính năng mới | Chơi trọn một năm trong game mà không lỗi chặn, không kẹt vật liệu |
 | 5 | Làng có hồn: chuyện nối kỳ, chăm lúa, đổi công, bữa cơm mới; sau đó buôn bán có chuyện, rừng già, cồn cát | Người chơi thử nhớ và kể lại được một chuyện trong làng `[đề xuất]` |
-| 6 | Thế giới mở: bữa ăn và sức, một làng chung với người chơi máy, nhà mình, săn hái; năm bước đầu chủ dự án đã chọn làm, bước 6 tới 8 chưa chọn | Mỗi bước một bản chơi và một câu hỏi, xem `MILESTONE_6_PLAN.md` |
+| 6 | Thế giới mở: bữa ăn và sức, một làng chung với người chơi máy, nhà mình, săn hái; sáu bước đầu chủ dự án đã chọn làm, bước 7 và 8 chưa chọn | Mỗi bước một bản chơi và một câu hỏi, xem `MILESTONE_6_PLAN.md` |
 | 7 | Phát hành, sửa theo phản hồi, sau đó mới tính phần mở rộng | - |
 
 Mốc 5 chia năm đợt, đợt một, hai và năm làm trước khi có người chơi thử Mốc 4 theo lựa chọn chủ dự án giao ngày 28/12/2026, xem `MILESTONE_5_PLAN.md`. Mốc 4 chia năm đợt, xem `MILESTONE_4_PLAN.md` `[đề xuất]`. Mốc 3 chia hai đợt, xem `MILESTONE_3_PLAN.md`. Để có chỗ cho các phần mới: dời màn Tạo nhân vật sang đợt hai của Mốc 3, hoãn bản tiếng Anh và trang Steam, demo chỉ gửi bạn bè `[đề xuất]`.
