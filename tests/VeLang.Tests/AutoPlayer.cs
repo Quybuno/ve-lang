@@ -52,6 +52,12 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     /// <summary>Mọi chuyến dân làng đã gánh xong.</summary>
     public List<HaulDelivered> Hauls { get; } = [];
 
+    /// <summary>Tiền bán được: ngày, món hoặc loài, số xu.</summary>
+    public List<(int Day, string What, int Xu)> Income { get; } = [];
+
+    private bool _wentToTown;
+    private int _tendDay;
+
     public List<PlayedDay> Play(int days)
     {
         List<PlayedDay> log = [];
@@ -61,7 +67,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     private PlayedDay PlayDay()
     {
-        (_seconds, _tradedToday, _marketToday, _fishToday) = (0, false, false, 0);
+        (_seconds, _tradedToday, _marketToday, _fishToday, _wentToTown) = (0, false, false, 0, false);
         _toldToday.Clear();
         // Đã có chỗ ngủ của mình thì thôi dựng lều.
         _startedHomeless |= _sim.State.Ngay == 1 && !Village.CongTrinh.Any(c => c.Chu == null && _data.CongTrinh[c.Loai].ChoNgu);
@@ -89,7 +95,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     /// <summary>Việc gấp nhất lúc này. False là hôm nay hết việc.</summary>
     private bool DoSomething() =>
-        FillHand() || PutAway() || LayDown() || EatWhenHungry() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Fertilize() || Feed() || RunWorkshops() || Place() || BuildHome() || Trade() || Market() || Tackle() || Gift() || Dig() || Haul() || FishBeforeLongWork() || Gather() || Catch() || Fish() || WaitForHelper() || Place();
+        FillHand() || PutAway() || LayDown() || EatWhenHungry() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Fertilize() || Feed() || RunWorkshops() || Place() || BuildHome() || VisitTown() || TendCoops() || Trade() || Market() || Tackle() || Gift() || Dig() || Haul() || FishBeforeLongWork() || Gather() || Catch() || Fish() || WaitForHelper() || Place();
 
     // ---- Từng việc ----
 
@@ -124,7 +130,8 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     private bool Water() => !_sim.IsRaining && Crops().Where(c => !IsRipe(c) && !c.DaTuoi && !_data.Cay[c.Cay].Ngap).Any(c => Do(RuleIds.Tuoi, Main, c.O));
 
-    private bool Sow() => _data.Cay.Values.Any(crop => crop.Mua.Contains(_sim.Season) && InBag(crop.Hat) > 0 && FreeFields(crop.Ngap).Any(t =>
+    // Giống chỉ phố có thì gieo trước, không thì giống thường lấp hết ruộng.
+    private bool Sow() => _data.Cay.Values.OrderByDescending(c => _data.PhoCho?.Giong?.ContainsKey(c.Hat) == true).Any(crop => crop.Mua.Contains(_sim.Season) && InBag(crop.Hat) > 0 && FreeFields(crop.Ngap).Any(t =>
         _sim.Execute(new SelectItem(crop.Hat)) == Result.OK && Do(RuleIds.Gieo, Main, t) && See($"gieo {crop.Id}")));
 
     private bool Fertilize() => _data.CanBang.PhanBon is { } manure && InBag(manure) > 0
@@ -286,6 +293,60 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         Tile center = Here.CongTrinh.FirstOrDefault(c => c.Ton != null)?.O ?? map.LoiVao;
         return new TileSize(map.KichThuoc.Cols, map.KichThuoc.Rows).TilesFrom(new Tile(0, 0)).OrderBy(t => Math.Abs(t.X - center.X) + Math.Abs(t.Y - center.Y))
             .Where(t => _sim.Check(new PlaceBuilding(id, t)) == Result.OK).Select(t => (Tile?)t).FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Ngày phiên ở phố: bán cho lái buôn phần hàng dư còn được đủ giá và con vật đã lớn, mua giống chỉ phố có.
+    /// Phần quá hạn để lại cho thuyền và chợ làng, mỗi nơi một hạn riêng.
+    /// </summary>
+    private bool VisitTown()
+    {
+        if (_data.PhoCho is not { } town || _sim.Town is not { IsMarketNow: true } || _wentToTown || Hand != null || !CanReach(town.Vung)
+            || town.Nguoi.FirstOrDefault(p => p.LaiBuon) is not { } trader) return false;
+        _wentToTown = true;
+        if (!FaceTile(town.Vung, trader.O) || _sim.StallHere() is not { } stall) return true;
+        Read();
+        // Hàng đang hiếm trước; hết phần giá cao thì món đó về giá thường.
+        for (int round = 0; round < 2; round++)
+            foreach (Want want in _sim.StallHere()!.Wants)
+                if (Math.Min(Spare([want.Item])[want.Item], want.Full ?? want.Amount) is > 0 and var amount && _sim.Execute(new SellWare(want.Item, amount)) == Result.OK)
+                    See("bán ở phố");
+        foreach (AnimalSale sale in _sim.StallHere()!.Animals ?? [])
+        {
+            VatNuoi def = _data.VatNuoi[sale.Species];
+            // Giữ lại đàn để đẻ và lấy trứng: gà vịt ba con, heo một nái, trâu một đôi.
+            int keep = def.Ap != null ? 3 : def.BanThit == null ? 2 : 1;
+            if (Village.VatNuoi.Count(a => a.Loai == sale.Species && a.DaBan != true) <= keep) continue;
+            bool meat = def.BanThit != null;
+            if (_sim.Execute(new SellAnimal(sale.Id, meat, Confirmed: true)) == Result.OK) See($"bán {sale.Species}");
+        }
+        foreach ((string seed, _) in town.Giong ?? new Dictionary<string, HangSap>())
+            if (_data.CropFrom(seed) is { } crop && crop.Mua.Contains(_sim.Season))
+                while (InBag(seed) < FreeFields(crop.Ngap).Count() && _sim.Execute(new BuyWare($"{RuleIds.BanHat}:{seed}")) == Result.OK) See($"mua {seed}");
+        return true;
+    }
+
+    /// <summary>Có chợ phố để bán thì ấp trứng cho đàn đông, dư xu thì nới chuồng. Mỗi ngày một lượt.</summary>
+    private bool TendCoops()
+    {
+        if (_data.PhoCho == null || _tendDay == _sim.State.Ngay || Hand != null) return false;
+        bool Wants(TrangThaiCongTrinh coop)
+        {
+            CongTrinh def = _data.CongTrinh[coop.Loai];
+            bool widen = coop.Noi != true && def.NoiChuong is { } more && _sim.State.Xu - SavingsForBuildings() >= more.Gia;
+            bool brood = Village.VatNuoi.Where(a => a.Chuong == coop.Id).GroupBy(a => a.Loai)
+                .Any(g => _data.VatNuoi[g.Key].Ap is { } eggs && _sim.InStock(eggs.Mon) >= eggs.So && g.Count() < def.CapacityOf(g.Key, coop.Noi == true));
+            return widen || brood;
+        }
+        if (Finished(Village).FirstOrDefault(Wants) is not { } target) return false;
+        _tendDay = _sim.State.Ngay;
+        if (!FaceTile(Main, _data.CongTrinh[target.Loai].DoorAt(target.O)) || _sim.CoopHere() is not { } here) return true;
+        Read();
+        foreach (CoopKind kind in here.Kinds)
+            if (kind.Brood != null && _sim.Execute(new SetBrood(kind.Species)) == Result.OK) See($"ấp {kind.Species}");
+        if (here.WidenPrice is { } price && !here.Widened && _sim.State.Xu - SavingsForBuildings() >= price && _sim.Execute(new WidenCoop()) == Result.OK)
+            See($"nới {here.BuildingId}");
+        return true;
     }
 
     /// <summary>Ngày phiên thì đem phần dư ra chợ một lần.</summary>
@@ -475,6 +536,8 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
             if (e is CompanionStuck stuck) Problems.Add(stuck);
             if (e is CompanionDid { What: ActionDone done }) Did[done.ActionId] = Did.GetValueOrDefault(done.ActionId) + 1;
             if (e is HaulDelivered haul) Hauls.Add(haul);
+            if (e is GoodsSold goods) Income.Add((_sim.State.Ngay, goods.ItemId, goods.Earned));
+            if (e is AnimalSold animal) Income.Add((_sim.State.Ngay, animal.AnimalId, animal.Xu));
             if (e is QuestDone { QuestId: var quest }) { Quests.Add((_sim.State.Ngay, quest)); News($"việc {quest}"); }
             if (e is StoryHeard { ThreadId: var thread }) News($"nghe {thread}");
             if (e is DailyTaskDone) TasksDone++;

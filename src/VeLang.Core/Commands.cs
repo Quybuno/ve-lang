@@ -47,6 +47,16 @@ public sealed record RepairRod(string ToolId, bool WithGoods) : ICommand;
 /// <summary>Đang ở bến có thuyền: mua một con giống, về thẳng chuồng còn chỗ.</summary>
 public sealed record BuyAnimal(string AnimalId) : ICommand;
 
+/// <summary>Bán một con cho lái buôn ở phố ngày phiên.</summary>
+/// <param name="Confirmed">Đã hỏi lại. Con đã đặt tên thì phải hỏi.</param>
+public sealed record SellAnimal(int Id, bool Meat, bool Confirmed = false) : ICommand;
+
+/// <summary>Bỏ trứng vào ổ ở chuồng đang đứng trước cửa.</summary>
+public sealed record SetBrood(string AnimalId) : ICommand;
+
+/// <summary>Trả xu nới chuồng đang đứng trước cửa.</summary>
+public sealed record WidenCoop : ICommand;
+
 /// <summary>Đang đứng trước một người: đưa món đồ cũ mà người đó muốn xem. Có người đáp lễ bằng một ít đồ nhẹ.</summary>
 public sealed record GiveRelic(string ItemId) : ICommand;
 
@@ -163,6 +173,15 @@ public enum Result
     QUA_LANG_KHAC, QUA_DA_MO,
     THIEU_XU, HET_CHO_NUOI, HET_CHO_KHO,
     CHUA_DU_CAP, VUNG_KHONG_DUNG_NHA,
+
+    /// <summary>Lái buôn đã mua đủ con loại này trong phiên.</summary>
+    HET_HAN,
+
+    /// <summary>Con này đã đặt tên, phải hỏi lại trước khi bán.</summary>
+    CON_CO_TEN,
+
+    /// <summary>Cung nào cũng hỏng, sửa đã.</summary>
+    CUNG_HONG,
     NGOAI_BAN_DO, O_KHONG_XAY_DUOC, VUONG, CHAN_DUONG, THIEU_VAT_LIEU, DA_CO_NHA, CHUA_CO_LEU, NHA_NHO, DANG_DUNG_DO, CHUA_DU_GIAN, SAI_GIAN, CHUA_CO_GIAN, DA_GIUP, CHUA_CO_NHA, CHUA_QUEN, CHUA_RANH, KHONG_THICH, NO_CONG,
 }
 
@@ -381,6 +400,12 @@ public sealed record MoneyChanged(int Amount) : IGameEvent;
 
 /// <summary>Một con vật vừa được ăn, dù ai cho.</summary>
 public sealed record AnimalFed(int Id) : IGameEvent;
+public sealed record AnimalSold(int Id, string AnimalId, bool Meat, int Xu) : IGameEvent;
+/// <summary>Lái buôn đã dắt con vật đi.</summary>
+public sealed record AnimalLeft(int Id) : IGameEvent;
+public sealed record AnimalsBorn(string AnimalId, int CoopId, int Count) : IGameEvent;
+public sealed record NestFilled(string AnimalId, int CoopId) : IGameEvent;
+public sealed record CoopWidened(int CoopId) : IGameEvent;
 
 /// <summary>Xưởng này vừa bắt đầu làm, dù ai làm.</summary>
 /// <param name="ItemId">Món chính sáng mai sẽ có.</param>

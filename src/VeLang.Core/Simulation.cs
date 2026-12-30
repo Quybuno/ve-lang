@@ -66,6 +66,7 @@ public interface ISimulation
 
     /// <summary>Các loại cần câu: đã có chưa, còn bao nhiêu độ bền, sửa hết bao nhiêu.</summary>
     IReadOnlyList<RodView> Rods { get; }
+    IReadOnlyList<BowView> Bows { get; }
 
     /// <summary>
     /// Thứ trước mặt khi phím E không có việc gì: id công trình, id ô đất chặn đường, một trong <see cref="RuleIds.Sights"/>, hoặc <see cref="RuleIds.LoiDong"/> kèm vùng chưa sang được;
@@ -87,6 +88,9 @@ public interface ISimulation
 
     /// <summary>Chỗ mua bán mà phím E đang mở, null nếu không có.</summary>
     Shop? ShopHere();
+
+    /// <summary>Chuồng mà phím E đang mở bảng, null nếu không có.</summary>
+    CoopNow? CoopHere();
 
     /// <summary>Người mà phím E đang mở lời bắt chuyện, và những điều người đó muốn nói; null nếu trước mặt không có ai.</summary>
     Conversation? TalkHere();
@@ -407,7 +411,9 @@ public sealed class Simulation : ISimulation
         not Interact when Visiting != null => Result.LANG_BAN,
         Interact => _here.Actions.Check(),
         Sleep => _here.Actions.IsBusy ? Result.DANG_BAN : Result.OK,
-        BuyWare or Haggle or WalkAway or SellWare or GiftStall or GreetStall => CheckStall(command),
+        BuyWare or Haggle or WalkAway or SellWare or SellAnimal or GiftStall or GreetStall => CheckStall(command),
+        SetBrood c => _here.Actions.CheckBrood(c.AnimalId),
+        WidenCoop => _here.Actions.CheckWiden(),
         TakeGoods c => _here.Actions.CheckTake(c.ItemId),
         SetKeep c => StockHere() is { } stock && stock.ContainsKey(c.ItemId) && c.Amount >= 0 ? Result.OK : Result.KHONG_CO_GI,
         SellGoods or BuyItem or BuyAnimal => _here.Actions.CheckTrade(command),
@@ -455,7 +461,9 @@ public sealed class Simulation : ISimulation
         switch (command)
         {
             case GreetStall: _town.Greet(StallHere()!.Person); break;
-            case BuyWare or Haggle or WalkAway or SellWare or GiftStall: _town.Execute(command, StallHere()!, _here.Stock, _here.Survival); break;
+            case SetBrood c: _here.Actions.Brood(c.AnimalId); break;
+            case WidenCoop: _here.Actions.Widen(); break;
+            case BuyWare or Haggle or WalkAway or SellWare or SellAnimal or GiftStall: _town.Execute(command, StallHere()!, _here.Stock, _here.Survival); break;
             case PlaceBuilding c: _here.Buildings.Place(c.DefId, c.Origin); break;
             case MoveBuilding c: _here.Buildings.Move(c.BuildingId, c.Origin, c.Turned); break;
             case TakeGoods c: _here.Actions.Take(c.ItemId); break;
@@ -555,6 +563,7 @@ public sealed class Simulation : ISimulation
     public IReadOnlyList<FishShadow> Shadows => Visiting == null ? _here.Fishing.Shadows() : [];
     public FishFight? Fight => _here.Fishing.Fight;
     public IReadOnlyList<RodView> Rods => _here.Rods.Views;
+    public IReadOnlyList<BowView> Bows => _here.Rods.Bows;
 
     public string? LookingAt() => _here.Actions.LookingAt();
 
@@ -568,6 +577,7 @@ public sealed class Simulation : ISimulation
     public BodyNow? Body => _here.Survival.Now;
 
     public Shop? ShopHere() => _here.Actions.Shop();
+    public CoopNow? CoopHere() => _here.Actions.Coop();
 
     public Conversation? TalkHere() => _here.Actions.Talk();
 

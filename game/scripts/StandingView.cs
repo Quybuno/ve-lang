@@ -368,11 +368,18 @@ public partial class StandingView : Node2D
             float since = _hop is { } hop && hop.Id == animal.Id ? (float)(_steps - hop.Step) / _data.CanBang.BuocMoiGiay : 1;
             Vector2 jump = since < HopSeconds ? new Vector2(0, -HopPx * Mathf.Sin(since / HopSeconds * Mathf.Pi)) : Vector2.Zero;
             string id = animal.Loai;
+            VatNuoi kind = _data.VatNuoi[id];
+            bool young = (animal.Tuoi ?? kind.TuoiGiong) < kind.NgayNon;
             standing.Add((foot.Y, () =>
             {
                 Vector2 at = (foot + jump).Round();
-                if (_pictures.Find(id) is { } picture) Pictures.DrawStanding(this, picture, at, Colors.White);
-                else DrawSquare(at - new Vector2(0, AnimalPx / 2f), AnimalPx, Color(id));
+                // Con non có hình riêng tên <loài>_con; chưa vẽ thì là ô màu nhỏ hơn.
+                if ((young ? _pictures.Find(id + "_con") : _pictures.Find(id)) is { } picture) Pictures.DrawStanding(this, picture, at, Colors.White);
+                else
+                {
+                    float size = young ? AnimalPx * 0.6f : AnimalPx;
+                    DrawSquare(at - new Vector2(0, size / 2f), size, Color(id));
+                }
             }));
         }
     }
@@ -406,7 +413,7 @@ public partial class StandingView : Node2D
         if (animal.DaAn) return (_sim.PlaceOf(animal) ?? def.DoorAt(coop.O)) is var t ? new Vector2(t.X, t.Y) * WorldView.TilePx + ofTile : default;
         int index = _sim.Region.VatNuoi.Where(a => a.Chuong == coop.Id).ToList().IndexOf(animal);
         Rect2 ground = GroundOf(coop);
-        return new Vector2(ground.Position.X + (index + 0.5f) * ground.Size.X / def.Nuoi!.Values.Sum(), ground.End.Y + ofTile.Y);
+        return new Vector2(ground.Position.X + (index + 0.5f) * ground.Size.X / def.Nuoi!.Keys.Sum(a => def.CapacityOf(a, coop.Noi == true)), ground.End.Y + ofTile.Y);
     }
 
     /// <summary>Ai đã đủ thân với người chơi thì trồng hoa hai bên cửa nhà.</summary>

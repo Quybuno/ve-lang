@@ -6,6 +6,6 @@
   "chi_phi": {"dat_set": 30},
   "so_dem": 1,
   "cap_lang": 1,
-  "phoi": {"lua_tuoi": "thoc"},
+  "phoi": {"lua_tuoi": "thoc", "lua_nep_tuoi": "thoc_nep"},
   "hinh": ["nen", "xong"]
 }

@@ -23,6 +23,7 @@ public static class StateCheck
         if (state.LangSong is { } living) CheckLivingVillage(data, living);
         Require(state.NguoiChoi.TayNghe?.All(s => data.TayNghe.ContainsKey(s.Mon) && s.So > 0) != false, "tay_nghe");
         Require(state is { Ngay: > 0, BuocTrongNgay: >= 0, Xu: >= 0 }, "ngay, buoc_trong_ngay, xu");
+        Require((state.DaBan ?? []).All(s => s is { So: > 0 } && s.Ngay > 0 && s.Ngay <= state.Ngay), "da_ban");
         Require(state.Vung.DistinctBy(v => (v.LangId, v.VungId)).Count() == state.Vung.Count, "vung: một vùng hai lần");
         int[] ids = [.. state.Vung.SelectMany(v => (int[])[.. v.CongTrinh.Select(c => c.Id), .. v.Dong.Select(d => d.Id), .. v.VatNuoi.Select(a => a.Id)])];
         Require(ids.Distinct().Count() == ids.Length && ids.All(id => id > 0 && id < state.IdKe), "id, id_ke");
@@ -92,7 +93,8 @@ public static class StateCheck
         Require(state.ConThu.All(a => data.ThuRung.ContainsKey(a.Loai) && InMap(a.O) && a.ConLai >= 0) && state.ConThu.DistinctBy(a => a.Loai).Count() == state.ConThu.Count, "con_thu");
         Require(state.Bay.All(b => InMap(b.O) && (b.Thu == null || data.ThuRung.ContainsKey(b.Thu))) && state.Bay.DistinctBy(b => b.O).Count() == state.Bay.Count, "bay");
         foreach (TrangThaiVatNuoi a in state.VatNuoi)
-            Require(data.VatNuoi.ContainsKey(a.Loai) && Building(a.Chuong)?.Nuoi?.ContainsKey(a.Loai) == true && (a.Ten == null || AnimalSystem.IsName(a.Ten)), $"vat_nuoi {a.Id}");
+            Require(data.VatNuoi.ContainsKey(a.Loai) && Building(a.Chuong)?.Nuoi?.ContainsKey(a.Loai) == true && (a.Ten == null || AnimalSystem.IsName(a.Ten)) && a is { Tuoi: not < 0, Cho: not < 0 }, $"vat_nuoi {a.Id}");
+        Require((state.Ap ?? []).All(n => n is { Dem: >= 0, So: > 0 } && data.VatNuoi.GetValueOrDefault(n.Loai)?.Ap != null && Building(n.Chuong)?.Nuoi?.ContainsKey(n.Loai) == true), "ap");
         foreach (TrangThaiDanLang v in state.DanLang)
         {
             Require(data.DanLang.ContainsKey(v.Loai) && Building(v.Nha)?.Nguoi != null && InMap(v.O) && v is { BuocDi: >= 0, NgayVe: > 0 }

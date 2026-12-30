@@ -102,7 +102,7 @@ public class LevelFiveTests
         Assert.True(sim.IsMarketDay);
         Assert.Equal((8, 10), (sim.ShopHere()!.ThuMua["gao"], sim.ShopHere()!.ThuMua["com_trang"]));   // 6 và 8 xu, thêm một phần tư
         sim.Execute(new SellGoods("com_trang", 10));
-        Assert.Equal(160, sim.State.Xu);
+        Assert.Equal(60 + 6 * 10 + 4 * 7, sim.State.Xu);   // quá hạn 6 phần thì còn hai phần ba giá
         Assert.Equal(Result.OK, sim.Execute(new BuyItem("hat_ngo", 5)));
         Assert.Equal(Result.KHONG_CO_GI, sim.Check(new BuyAnimal("ga")));
         Assert.Equal(Result.KHONG_CO_GI, sim.Check(new BuyItem("gach", 1)));

@@ -7,10 +7,12 @@ namespace VeLang.Data;
 /// <param name="Den">Giờ tan chợ.</param>
 public sealed record PhoCho(
     string Vung, IReadOnlyList<int> NgayPhien, ClockTime Tu, ClockTime Den, IReadOnlyList<NguoiPho> Nguoi,
-    HatPho Hat, HangLa HangLa, HangHiem HangHiem, RenCongCu Ren, MayAo May, QuanAn An, TinDon Tin, SapVang Sap);
+    HatPho Hat, HangLa HangLa, HangHiem HangHiem, RenCongCu Ren, MayAo May, QuanAn An, TinDon Tin, SapVang Sap,
+    IReadOnlyDictionary<string, HangSap>? Giong = null);
 
 /// <param name="O">Ô người này đứng.</param>
-/// <param name="Ban">Bán những loại gì: <c>hat</c>, <c>hang_la</c>, <c>ren</c>, <c>may</c>, <c>an</c>, <c>tin</c>.</param>
+/// <param name="Ban">Bán những loại gì: <c>hat</c>, <c>hang_la</c>, <c>ren</c>, <c>may</c>, <c>an</c>, <c>tin</c>, <c>cung</c>.</param>
+/// <param name="LaiBuon">Ngày phiên mua mọi hàng và vật nuôi của làng.</param>
 /// <param name="KienNhan">Bớt được chừng này lần thì dỗi.</param>
 /// <param name="BotToiDa">Giá sàn thấp hơn giá niêm yết nhiều nhất chừng này phần.</param>
 /// <param name="GiamThan">Mỗi mức thân, tới hai mức, giá niêm yết rẻ đi chừng này phần.</param>
@@ -20,7 +22,7 @@ public sealed record PhoCho(
 public sealed record NguoiPho(
     string Id, Tile O, ClockTime Tu, ClockTime Den, IReadOnlyList<string> Ban, IReadOnlyList<string> Thich, IReadOnlyList<string> Loi,
     int KienNhan = 3, double BotToiDa = 0.2, double GiamThan = 0,
-    IReadOnlyDictionary<string, int>? Can = null, IReadOnlyDictionary<string, int>? Tra = null, string? Dang = null);
+    IReadOnlyDictionary<string, int>? Can = null, IReadOnlyDictionary<string, int>? Tra = null, string? Dang = null, bool LaiBuon = false);
 
 /// <param name="Gap">Hạt ở phố đắt gấp chừng này lần giá thuyền.</param>
 public sealed record HatPho(double Gap);

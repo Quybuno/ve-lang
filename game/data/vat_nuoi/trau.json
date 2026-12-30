@@ -3,5 +3,10 @@
   "chuong": "chuong_trau",
   "an": {"rom": 2},
   "ra": {"phan_bon": 1},
-  "cay_them": 1
+  "cay_them": 1,
+  "ngay_non": 3,
+  "tuoi_giong": 12,
+  "ban_song": [{"tuoi": 8, "gia": 110}, {"tuoi": 12, "gia": 120}],
+  "han_song": 1,
+  "de": {"ngay_an": 10, "con": 1, "me": 2}
 }

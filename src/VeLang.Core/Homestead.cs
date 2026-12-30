@@ -87,7 +87,7 @@ internal sealed class Homestead(GameData data, GameState game, TrangThaiBanChoi 
 
     /// <summary>Con chưa ăn ở chuồng có cửa tại ô này, mà mình có thứ nó ăn.</summary>
     private IEnumerable<TrangThaiVatNuoi> HungryAt(Tile door) => home.Map.BuildingAtDoor(door) is { } coop && coop.Chu == me.Id
-        ? home.State.VatNuoiList.Where(a => a.Chuong == coop.Id && !a.DaAn && MealFor(a) != null) : [];
+        ? home.State.VatNuoiList.Where(a => a.Chuong == coop.Id && !a.DaAn && (a.Tuoi ?? data.VatNuoi[a.Loai].TuoiGiong) >= data.VatNuoi[a.Loai].NgayNon && MealFor(a) != null) : [];
 
     public IEnumerable<Tile> CoopsToFeed() => Own.Where(c => data.CongTrinh[c.Loai].Nuoi != null).Select(c => data.CongTrinh[c.Loai].DoorAt(c.O)).Where(door => HungryAt(door).Any());
 

@@ -13,14 +13,21 @@ public sealed record Ware(string Id, string Kind, string Key, int Price, int Lef
 
 /// <summary>Món người này đang mua.</summary>
 /// <param name="Amount">Còn nhận chừng này.</param>
-public sealed record Want(string Item, int Price, int Amount);
+/// <param name="Full">Lái buôn mua mọi hàng: còn chừng này đơn vị đủ giá hôm nay, mua mấy cũng được. Null là chỉ mua đúng món đang cần.</param>
+public sealed record Want(string Item, int Price, int Amount, int? Full = null);
+
+/// <summary>Một con của làng mà lái buôn chịu mua.</summary>
+/// <param name="LivePrice">Giá bán sống ở tuổi này, null nếu chưa bán được.</param>
+/// <param name="LiveLeft">Phiên này còn mua sống chừng này con loài ấy.</param>
+public sealed record AnimalSale(int Id, string Species, string? Name, int? LivePrice, int LiveLeft, int? MeatPrice, int MeatLeft);
 
 /// <summary>Quầy đang đứng trước mặt ở phố.</summary>
 /// <param name="Person">Id người bán, <see cref="RuleIds.SapVang"/> là cái sạp không người.</param>
 /// <param name="Scarce">Hôm nay người này mua hàng đang hiếm.</param>
 /// <param name="News">Tin vừa nghe hôm nay, null khi chưa nghe.</param>
 public sealed record Stall(
-    string Person, bool IsMarket, int Friendship, string? Line, IReadOnlyList<Ware> Wares, IReadOnlyList<Want> Wants, bool Scarce, string? GiftItem, string? News);
+    string Person, bool IsMarket, int Friendship, string? Line, IReadOnlyList<Ware> Wares, IReadOnlyList<Want> Wants, bool Scarce, string? GiftItem, string? News,
+    IReadOnlyList<AnimalSale>? Animals = null);
 
 /// <summary>Phố chợ lúc này.</summary>
 /// <param name="People">Người đang đứng ở vùng này, rỗng khi không ở phố.</param>
@@ -200,6 +207,21 @@ internal sealed class TownSystem(
                     foreach ((string seed, int price) in data.Thuyen.Ban)
                         if (data.CropFrom(seed) is { } crop && calendar.IsInSeason(crop))
                             yield return Fixed(kind, seed, (int)Math.Ceiling(price * Town.Hat.Gap));
+                    // Hạt chỉ người này có, mỗi phiên một số khóm.
+                    if (IsMarketNow)
+                        foreach ((string seed, HangSap goods) in Town.Giong ?? new Dictionary<string, HangSap>())
+                            if (data.CropFrom(seed) is { } crop && calendar.IsInSeason(crop))
+                                yield return Fixed(kind, seed, goods.Gia, goods.So - Sold(seed));
+                    break;
+                case RuleIds.BanCung:
+                    foreach (CongCu bow in data.CongCu.Values.Where(t => t.Cung?.Mua?.Cua == p.Id))
+                        if (!game.CongCuList.Contains(bow.Id))
+                        {
+                            // Đã cầm cung thì người ta mới làm cho cây tốt hơn.
+                            if (data.CongCu.Values.Any(t => t.Cung != null && game.CongCuList.Contains(t.Id))) yield return Fixed(kind, bow.Id, bow.Cung!.Mua!.Xu);
+                        }
+                        else if (bow.Cung!.Sua.Xu > 0 && RodSystem.WearOf(game, bow.Id) is > 0 and var wear)
+                            yield return Fixed(RuleIds.SuaCung, bow.Id, (bow.Cung.Sua.Xu * wear + bow.Cung.Ben - 1) / bow.Cung.Ben);
                     break;
                 case RuleIds.BanHangLa:
                     foreach (MonLa thing in NewWares(game.Ngay)) yield return Haggled(p, kind, thing.Id);
@@ -222,17 +244,47 @@ internal sealed class TownSystem(
             }
     }
 
+    /// <summary>Giá gốc của mọi món làng bán được: giá thuyền, cộng những món chỉ chợ mua.</summary>
+    private IEnumerable<KeyValuePair<string, int>> BasePrices() =>
+        data.Thuyen.ThuMua.Concat(data.CongTrinh.Values.SelectMany(c => c.PhienCho?.ThuMua ?? new Dictionary<string, int>()));
+
+    private bool IsTrader(NguoiPho p) => IsMarketNow && p.LaiBuon;
+
     private IEnumerable<Want> WantsOf(NguoiPho p)
     {
-        // Ngày phiên, bà hàng xén thu hàng đang hiếm; ngày thường ai cần món nào thì mua món ấy.
-        bool scarce = IsMarketNow && p.Ban.Contains(RuleIds.BanHat);
-        if (scarce)
+        // Ngày phiên, lái buôn mua mọi hàng, hàng đang hiếm thì giá cao trong hạn riêng; ngày thường ai cần món nào thì mua món ấy.
+        if (IsTrader(p))
+        {
+            HashSet<string> taken = [];
             foreach (string item in Scarce(game.Ngay))
-                yield return new Want(item, ScarcePrice(item), Math.Max(0, Town.HangHiem.NhieuNhat - Given(item)));
+                if (Town.HangHiem.NhieuNhat - Given(item) is > 0 and var room && taken.Add(item))
+                    yield return new Want(item, ScarcePrice(item), room);
+            foreach ((string item, int price) in BasePrices())
+                if (taken.Add(item)) yield return new Want(item, price, int.MaxValue, game.FullPriceLeft(data.Thuyen, SaleBook.Town, item));
+        }
         else
             foreach ((string item, int need) in p.Can ?? new Dictionary<string, int>())
                 if (Given(item) < need) yield return new Want(item, p.Tra![item], need - Given(item));
     }
+
+    /// <summary>Con vật trong chuồng của làng mà lái buôn chịu mua, chưa bán.</summary>
+    private IEnumerable<AnimalSale> AnimalsForSale()
+    {
+        foreach (TrangThaiVung region in game.VungList.Where(v => v.LangId == game.NguoiChoi.LangId))
+            foreach (TrangThaiVatNuoi animal in region.VatNuoiList.Where(a => a.DaBan != true && region.CongTrinhList.Find(c => c.Id == a.Chuong)!.Chu == null))
+            {
+                VatNuoi def = data.VatNuoi[animal.Loai];
+                int age = animal.Tuoi ?? def.TuoiGiong;
+                int? live = def.LivePrice(age), meat = def.MeatPrice(age);
+                if (live != null || meat != null)
+                    yield return new AnimalSale(animal.Id, animal.Loai, animal.Ten,
+                        live, Math.Max(0, def.HanSong - game.Sold(SaleBook.Town, LiveKey(animal.Loai))), meat, Math.Max(0, def.HanThit - game.Sold(SaleBook.Town, MeatKey(animal.Loai))));
+            }
+    }
+
+    private static string LiveKey(string species) => "song." + species;
+
+    private static string MeatKey(string species) => "thit." + species;
 
     public Stall? StallAt(TrangThaiVung region, Tile t)
     {
@@ -245,7 +297,8 @@ internal sealed class TownSystem(
         string line = p.Loi[(game.Ngay + Seed(id) % 7 + 7) % p.Loi.Count];
         string? held = game.NguoiChoi.Tay?.Mon;
         return new Stall(id, IsMarketNow, friends.LevelOf(id), line, [.. WaresOf(p)], [.. WantsOf(p)], IsMarketNow && p.Ban.Contains(RuleIds.BanHat),
-            held != null && friends.Accepts(id, held) ? held : null, p.Ban.Contains(RuleIds.BanTin) && State.Tin != NotTold ? News : null);
+            held != null && friends.Accepts(id, held) ? held : null, p.Ban.Contains(RuleIds.BanTin) && State.Tin != NotTold ? News : null,
+            IsTrader(p) ? [.. AnimalsForSale()] : null);
     }
 
     /// <summary>
@@ -269,6 +322,10 @@ internal sealed class TownSystem(
         Haggle c => stall.Wares.Any(w => w.Id == c.Ware && w.CanHaggle) ? Result.OK : Result.KHONG_CO_GI,
         WalkAway c => stall.Wares.Any(w => w.Id == c.Ware && w.CanWalk) ? Result.OK : Result.KHONG_CO_GI,
         SellWare c => stall.Wants.FirstOrDefault(w => w.Item == c.ItemId) is { } want && c.Amount > 0 && c.Amount <= want.Amount && stock.Spare(c.ItemId) >= c.Amount ? Result.OK : Result.KHONG_CO_GI,
+        SellAnimal c => stall.Animals?.FirstOrDefault(a => a.Id == c.Id) is not { } animal || (c.Meat ? animal.MeatPrice : animal.LivePrice) == null ? Result.KHONG_CO_GI
+            : (c.Meat ? animal.MeatLeft : animal.LiveLeft) <= 0 ? Result.HET_HAN
+            : animal.Name != null && !c.Confirmed ? Result.CON_CO_TEN
+            : Result.OK,
         GiftStall => stall.GiftItem != null ? Result.OK : Result.KHONG_CO_GI,
         _ => throw new ArgumentException($"Không phải lệnh ở phố: {command}.", nameof(command)),
     };
@@ -290,9 +347,19 @@ internal sealed class TownSystem(
             case SellWare c:
                 Want want = stall.Wants.First(w => w.Item == c.ItemId);
                 stock.Take(new Dictionary<string, int> { [c.ItemId] = c.Amount });
-                Count(State.DaDuaList, c.ItemId, c.Amount);
-                Pay(want.Price * c.Amount);
-                events.Add(new GoodsSold(c.ItemId, c.Amount, want.Price * c.Amount));
+                int earned = want.Price * c.Amount;
+                if (want.Full != null) earned = game.SellAt(data.Thuyen, SaleBook.Town, c.ItemId, want.Price, c.Amount);
+                else Count(State.DaDuaList, c.ItemId, c.Amount);
+                Pay(earned);
+                events.Add(new GoodsSold(c.ItemId, c.Amount, earned));
+                break;
+            case SellAnimal c:
+                AnimalSale sale = stall.Animals!.First(a => a.Id == c.Id);
+                int price = (c.Meat ? sale.MeatPrice : sale.LivePrice)!.Value;
+                game.VungList.SelectMany(v => v.VatNuoiList).First(a => a.Id == c.Id).DaBan = true;
+                game.Note(SaleBook.Town, c.Meat ? MeatKey(sale.Species) : LiveKey(sale.Species), 1);
+                Pay(price);
+                events.Add(new AnimalSold(c.Id, sale.Species, c.Meat, price));
                 break;
             case GiftStall:
                 SoHang hand = game.NguoiChoi.Tay!;
@@ -317,6 +384,14 @@ internal sealed class TownSystem(
         {
             case RuleIds.BanHat:
                 bag.Add(ware.Key, 1);
+                if (Town.Giong?.ContainsKey(ware.Key) == true) Count(State.DaMuaList, ware.Key, 1);
+                break;
+            case RuleIds.BanCung:
+                game.CongCuList.Add(ware.Key);
+                break;
+            case RuleIds.SuaCung:
+                RodSystem.SetWear(game, ware.Key, 0);
+                events.Add(new RodRepaired(ware.Key));
                 break;
             case RuleIds.BanHangLa:
                 State.HangDaMuaList.Add(ware.Key);

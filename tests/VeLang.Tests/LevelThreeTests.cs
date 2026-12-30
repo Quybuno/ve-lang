@@ -149,7 +149,7 @@ public class LevelThreeTests
         sim.State.VatNuoiList.Add(duck);
         Assert.Contains(sim.PlaceOf(duck)!.Value, Data.CongTrinh["ao_ca"].FootprintAt(pond.O));
         sim.Execute(new Sleep());
-        Assert.Equal((1, 1), (sim.State.Total("ca_chep"), sim.State.Total("trung_vit")));
+        Assert.Equal((1, 1), (sim.State.Total("ca_diec"), sim.State.Total("trung_vit")));
     }
 
     [Fact]

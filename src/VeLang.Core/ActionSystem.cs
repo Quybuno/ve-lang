@@ -7,7 +7,7 @@ namespace VeLang.Core;
 /// <param name="isNeighbours">Đất của người chơi máy: chỉ tưới giúp, nhặt lại hàng đã đặt xuống và chào hỏi, không gặt hay gieo hộ.</param>
 internal sealed class ActionSystem(
     GameData data, TrangThaiNguoiChoi player, TrangThaiVung state, VillageMap map, MovementSystem movement, SurvivalSystem survival,
-    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours, Func<bool> hasHome, WildSystem? wild, LivingVillageSystem living, TownSystem town)
+    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours, Func<bool> hasHome, WildSystem? wild, LivingVillageSystem living, TownSystem town, VillageStock stock)
 {
     /// <summary>Người chơi là khách ở làng bạn: chỉ trò chuyện, để lại quà ở <see cref="_giftDoor"/> và lên đò về.</summary>
     private bool _isGuest;
@@ -47,7 +47,7 @@ internal sealed class ActionSystem(
 
     public Result Check() =>
         IsBusy ? Result.DANG_BAN
-        : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan or RuleIds.NoiChuyen or RuleIds.XemLoiNho or RuleIds.GuiQua or RuleIds.VeLang or RuleIds.NauAn or RuleIds.LamDo or RuleIds.VaoHang } ? Result.CHON_MON
+        : Peek() is { ActionId: RuleIds.LayHang or RuleIds.MuaBan or RuleIds.NoiChuyen or RuleIds.XemLoiNho or RuleIds.GuiQua or RuleIds.VeLang or RuleIds.NauAn or RuleIds.LamDo or RuleIds.VaoHang or RuleIds.XemChuong } ? Result.CHON_MON
         : Peek() is { ActionId: RuleIds.MoiCom } && harvest.Meal() == null ? Result.THIEU_COM
         : Peek() != null ? Result.OK
         : Refusal();
@@ -57,6 +57,7 @@ internal sealed class ActionSystem(
         _isGuest ? Result.KHONG_CO_GI
         : TilesInReach().Any(storage.IsFull) ? Result.KHO_DAY
         : TilesInReach().Any(storage.Refuses) ? Result.KHO_KHONG_NHAN
+        : wild?.WantsToShootWithBrokenBow == true ? Result.CUNG_HONG
         : TilesInReach().Any(t => PossibleAt(t).Any(action => tools.Has(ToolFor(action, t)) && !survival.CanDo(action))) ? Result.HET_SUC
         : OwnTilesInReach().Any(animals.LacksFood) ? Result.THIEU_THUC_AN
         : TilesInReach().Any(workshops.LacksGoods) ? Result.THIEU_NGUYEN_LIEU
@@ -85,6 +86,25 @@ internal sealed class ActionSystem(
         if (trade.IsPier(t)) return RuleIds.BenDo;
         return map.GroundAt(t) is { Di: false } ground ? ground.Id : null;
     }
+
+    /// <summary>Chuồng mà phím E đang mở bảng, null nếu không có.</summary>
+    public CoopNow? Coop() => Peek() is { ActionId: RuleIds.XemChuong } hint ? animals.CoopHere(hint.Tile) : null;
+
+    public Result CheckBrood(string species) =>
+        IsBusy ? Result.DANG_BAN : Peek() is { ActionId: RuleIds.XemChuong } hint ? animals.CheckBrood(hint.Tile, species, stock) : Result.KHONG_CO_GI;
+
+    /// <summary>Chỉ gọi khi <see cref="CheckBrood"/> cho phép.</summary>
+    public void Brood(string species)
+    {
+        animals.Brood(Peek()!.Value.Tile, species, stock);
+        hauls.FitToWhatIsLeft();
+    }
+
+    public Result CheckWiden() =>
+        IsBusy ? Result.DANG_BAN : Peek() is { ActionId: RuleIds.XemChuong } hint ? animals.CheckWiden(hint.Tile) : Result.KHONG_CO_GI;
+
+    /// <summary>Chỉ gọi khi <see cref="CheckWiden"/> cho phép.</summary>
+    public void Widen() => animals.Widen(Peek()!.Value.Tile);
 
     public Result CheckTake(string item) =>
         IsBusy ? Result.DANG_BAN
@@ -237,6 +257,7 @@ internal sealed class ActionSystem(
         if (town.At(state, t) != null) yield return RuleIds.VaoHang;
         if (trade.CanTrade(t)) yield return RuleIds.MuaBan;
         if (animals.CanFeed(t)) yield return RuleIds.ChoAn;
+        if (animals.HasMenu(t) && !animals.LacksFood(t)) yield return RuleIds.XemChuong;
         if (workshops.CanStart(t)) yield return RuleIds.LamXuong;
         if (survival.IsHearth(t)) yield return RuleIds.NauAn;
         if (BenchAt(t) != null) yield return RuleIds.LamDo;

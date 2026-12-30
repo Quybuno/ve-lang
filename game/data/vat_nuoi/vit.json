@@ -3,5 +3,12 @@
   "chuong": "ao_ca",
   "an": {"cam": 1},
   "an_thay": [{"oc": 1}, {"ngo": 1}],
-  "ra": {"trung_vit": 1}
+  "ra": {"trung_vit": 1},
+  "ngay_non": 3,
+  "tuoi_giong": 6,
+  "ban_song": [{"tuoi": 6, "gia": 26}],
+  "ban_thit": {"tuoi": 10, "gia": 33},
+  "han_song": 1,
+  "han_thit": 2,
+  "ap": {"mon": "trung_vit", "so": 4, "dem": 3, "con": 3}
 }

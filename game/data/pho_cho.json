@@ -4,9 +4,9 @@
   "tu": "06:00",
   "den": "17:00",
   "nguoi": [
-    {"id": "ba_xuyen", "o": [26, 14], "tu": "06:00", "den": "19:00", "ban": ["hat", "hang_la"], "thich": ["hoa_sen", "che"], "loi": ["pho.ba_xuyen.1", "pho.ba_xuyen.2", "pho.ba_xuyen.3", "pho.ba_xuyen.4"],
+    {"id": "ba_xuyen", "o": [26, 14], "tu": "06:00", "den": "19:00", "lai_buon": true, "ban": ["hat", "hang_la"], "thich": ["hoa_sen", "che"], "loi": ["pho.ba_xuyen.1", "pho.ba_xuyen.2", "pho.ba_xuyen.3", "pho.ba_xuyen.4"],
      "kien_nhan": 4, "bot_toi_da": 0.3, "can": {"trung": 4}, "tra": {"trung": 5}},
-    {"id": "ong_be", "dang": "ren", "o": [33, 14], "tu": "07:00", "den": "18:00", "ban": ["ren"], "thich": ["che", "banh_chung"], "loi": ["pho.ong_be.1", "pho.ong_be.2", "pho.ong_be.3", "pho.ong_be.4"],
+    {"id": "ong_be", "dang": "ren", "o": [33, 14], "tu": "07:00", "den": "18:00", "ban": ["ren", "cung"], "thich": ["che", "banh_chung"], "loi": ["pho.ong_be.1", "pho.ong_be.2", "pho.ong_be.3", "pho.ong_be.4"],
      "kien_nhan": 2, "bot_toi_da": 0.12, "can": {"go": 10}, "tra": {"go": 3}},
     {"id": "co_thoa", "dang": "may", "o": [40, 14], "tu": "07:00", "den": "18:00", "ban": ["may"], "thich": ["hoa_sen", "dua_hau"], "loi": ["pho.co_thoa.1", "pho.co_thoa.2", "pho.co_thoa.3", "pho.co_thoa.4"],
      "kien_nhan": 3, "bot_toi_da": 0.2, "giam_than": 0.08, "can": {"rom": 10}, "tra": {"rom": 2}},
@@ -16,6 +16,7 @@
      "can": {"ngo": 3}, "tra": {"ngo": 4}}
   ],
   "hat": {"gap": 2},
+  "giong": {"ma_nep": {"so": 12, "gia": 6}},
   "hang_la": {
     "moi_phien": 3,
     "mon": [

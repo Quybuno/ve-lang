@@ -7,5 +7,6 @@
   "so_dem": 1,
   "cap_lang": 1,
   "nuoi": {"ga": 6},
+  "noi_chuong": {"gia": 90, "them": {"ga": 3}},
   "hinh": ["nen", "xong"]
 }

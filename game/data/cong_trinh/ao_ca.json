@@ -9,6 +9,7 @@
   "nuoi": {"vit": 4},
   "tha_tren_nen": true,
   "nuoc": {"tam": 6, "them_o": 1},
-  "moi_sang": {"xuan": {"ca_chep": 1}, "ha": {"hoa_sen": 3}, "thu": {"ca_ro": 2}, "dong": {"ca_troi": 1}},
+  "moi_sang": {"xuan": {"ca_diec": 1}, "ha": {"hoa_sen": 3}, "thu": {"ca_ro": 2}, "dong": {"ca_troi": 1}},
+  "noi_chuong": {"gia": 90, "them": {"vit": 2}},
   "hinh": ["nen", "khung", "xong"]
 }

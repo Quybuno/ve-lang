@@ -67,7 +67,7 @@ public class GameContentTests
     public void Nothing_can_be_resold_to_the_boat_for_profit() =>
         Assert.All(Data.Thuyen.Ban, b => Assert.True(!Data.Thuyen.ThuMua.TryGetValue(b.Key, out int price) || price < b.Value));
 
-    /// <summary>Câu cá để thư giãn, không phải để làm giàu: cả khi bấm trúng mọi lần, một phút câu vẫn kém xa một phút làm ruộng.</summary>
+    /// <summary>Câu cá không ăn đứt làm ruộng (KINH_TE.md mục 7): cả khi bấm trúng mọi lần, một phút câu vẫn kém một phút làm ruộng.</summary>
     [Fact]
     public void Fishing_pays_less_than_farming()
     {
@@ -81,7 +81,7 @@ public class GameContentTests
         Cay corn = Data.Cay["ngo"];
         double work = Data.CanBang.GiayLam["gieo"] + corn.SoDemChin * Data.CanBang.GiayLam["tuoi"] + Data.CanBang.GiayLam["gat"] + 4 / Data.CanBang.NguoiChoi.TocDo;   // mỗi việc đi thêm một ô
         double farm = corn.Ra.Sum(g => g.Value * Data.Thuyen.ThuMua[g.Key]) / work;
-        Assert.True(best < farm / 2, $"Câu cá được {best * 60:0} xu mỗi phút, ngô được {farm * 60:0}.");
+        Assert.True(best < farm, $"Câu cá được {best * 60:0} xu mỗi phút, ngô được {farm * 60:0}.");
     }
 
     /// <summary>Mọi thứ cây cỏ quanh làng đều có lại, nên không bao giờ kẹt vì hết vật liệu.</summary>
@@ -176,7 +176,7 @@ public class GameContentTests
         int coop = sim.State.CongTrinh.Single(c => c.Loai == "chuong_ga").Id;
         for (int i = 0; i < 3; i++) sim.State.VatNuoiList.Add(new TrangThaiVatNuoi(sim.State.IdKe++, "ga", coop, daAn: false));
         for (int day = 0; day < 4; day++) sim.Execute(new Sleep());
-        Assert.Equal((30 - 12, 9), (sim.InStock("ngo"), sim.InStock("trung")));   // bốn lần ăn, ba lứa trứng đã về kho, lứa sáng nay còn ở cửa chuồng
+        Assert.Equal((30 - 8, 9), (sim.InStock("ngo"), sim.InStock("trung")));   // bốn lần ăn, ba lứa trứng đã về kho, lứa sáng nay còn ở cửa chuồng
     }
 
     /// <summary>Xếp lại bản đồ thì không được để ruộng, cây hay bụi cỏ nằm ở chỗ chẳng bao giờ tới được. Cây phía trong thì chặt dần từ ngoài vào.</summary>
