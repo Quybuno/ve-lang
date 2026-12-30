@@ -13,8 +13,8 @@ public sealed record Choice(string Name, string Detail, Action Pick, string? Ico
 /// <summary>Bảng giữa màn hình để chọn một dòng bằng chuột, mũi tên hoặc phím số. Đang mở thì giờ trong game dừng.</summary>
 public partial class ChoicePanel : CenterContainer
 {
-    private const int SwatchPx = 28, Width = 700, RowHeight = 60, AdjustPx = 44;
-    private const int FacePx = 192;
+    private const int SwatchPx = 28, Width = 900, RowHeight = 60, AdjustPx = 44;
+    private const int FacePx = 192, Margin = 24;
 
     /// <summary>Dài hơn thế này thì cuộn. Không chia hết cho một dòng, để dòng cuối hở một nửa và nhìn là biết còn nữa.</summary>
     private const int MostHeight = 750;
@@ -77,7 +77,10 @@ public partial class ChoicePanel : CenterContainer
         }
         IReadOnlyList<Choice> choices = _choices();
         for (int i = 0; i < choices.Count; i++) _rows.AddChild(Row(choices[i], i));
-        _scroll.CustomMinimumSize = new Vector2(Width, Mathf.Min(_rows.GetCombinedMinimumSize().Y, MostHeight));
+        // Lời ghi nhiều dòng thì danh sách co lại, để tiêu đề và nút đóng không tràn khỏi màn hình.
+        _scroll.CustomMinimumSize = new Vector2(Width, 0);
+        float room = GetViewportRect().Size.Y - GetNode<Control>("Panel").GetCombinedMinimumSize().Y - Margin;
+        _scroll.CustomMinimumSize = new Vector2(Width, Mathf.Min(_rows.GetCombinedMinimumSize().Y, Mathf.Min(MostHeight, room)));
 
         // Dòng vừa bấm hết bấm được thì về nút đóng, để bấm Enter liền tay không chọn nhầm dòng khác.
         Button? next = focus is { } picked

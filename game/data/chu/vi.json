@@ -1526,7 +1526,7 @@
   "pho.ban_song": "Bán sống: {con}",
   "pho.ban_thit": "Bán thịt: {con}",
   "pho.ban_that": "Bán {ten} thật",
-  "pho.du_tuoi": "{so} con đủ tuổi",
+  "pho.du_tuoi": "({so} con)",
   "pho.sua_cung": "Sửa {ten}",
   "loi.HET_HAN": "Phiên này họ mua đủ rồi",
   "loi.CON_CO_TEN": "Con này đã có tên, hỏi lại đã",
