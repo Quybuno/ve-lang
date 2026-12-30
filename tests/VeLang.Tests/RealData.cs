@@ -19,6 +19,8 @@ internal static class RealData
         // Phố chợ cũng vậy, có bài kiểm thử riêng.
         files.Remove("data/ban_do/pho_cho.json");
         files.Remove("data/pho_cho.json");
+        // Chuyện cái sạp không người có dấu nằm ở phố.
+        files["data/mach_chuyen.json"] = System.Text.RegularExpressions.Regex.Replace(files["data/mach_chuyen.json"], "\\{\\s*\"id\": \"sap_vang\"[\\s\\S]*?\\n  \\},\\s*", "");
         // Áo bông chỉ mua được ở phố.
         files["data/cong_cu.json"] = System.Text.RegularExpressions.Regex.Replace(files["data/cong_cu.json"], ",\\s*\\{\"id\": \"ao_bong\"[^}]*\\}", "");
         // Luật làng tự sống có bài kiểm thử riêng trên đúng dữ liệu người chơi gặp; các bài khác chạy không có nó.

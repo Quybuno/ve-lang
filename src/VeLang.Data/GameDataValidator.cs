@@ -831,6 +831,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
             Check(maps.Length == 0, s.File, $"{key}.cong_trinh", "Đã ghi công trình thì đừng ghi chỗ nằm trong bản đồ.");
         }
         else Check(maps.Length > 0, s.File, key, "Chưa bản đồ nào ghi chỗ nằm của dấu này.");
+        Check(maps.SelectMany(m => m.Dau).Where(d => d.Mach == s.Def.Id).All(d => d.TuKy >= 0 && d.TuKy < s.Def.Ky.Count), s.File, key, "tu_ky trong bản đồ phải từ 0 và nhỏ hơn số kỳ.");
     }
 
     private void CheckMachChuyen()
@@ -1015,9 +1016,10 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
 
         for (int i = 0; i < map.Dau.Count; i++)
         {
-            (string thread, Tile at) = map.Dau[i];
+            DauCoSan sign = map.Dau[i];
+            (string thread, Tile at) = (sign.Mach, sign.O);
             if (Exists(data.MachChuyen, thread, s.File, $"dau[{i}].mach", "mạch chuyện")) Check(data.MachChuyen[thread].Dau != null, s.File, $"dau[{i}].mach", $"Mạch \"{thread}\" không có dấu lạ.");
-            Check(map.Dau.Take(i).All(other => other.Mach != thread), s.File, $"dau[{i}].mach", $"Dấu của \"{thread}\" đã có chỗ rồi.");
+            Check(map.Dau.Take(i).All(other => other.Mach != thread || other.Ten != sign.Ten), s.File, $"dau[{i}].mach", $"Dấu của \"{thread}\" đã có chỗ rồi.");
             Check(InMap(at) && !occupied.Contains(at), s.File, $"dau[{i}].o", $"Ô [{at.X}, {at.Y}] nằm ngoài bản đồ hoặc đã có thứ khác.");
         }
 

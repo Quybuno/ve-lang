@@ -117,5 +117,8 @@
   "ba_rieu": "#885733",
   "ong_nhi": "#2D4480",
   "sap_vang": "#77782E",
+  "dau.sap_vang": "#5C8D2F",
+  "dau.sap_vang_chan": "#8A5836",
+  "dau.sap_vang_thu": "#885733",
   "sap_vang_rong": "#885733"
 }

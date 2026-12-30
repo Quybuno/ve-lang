@@ -91,6 +91,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.CanBang.DoiCong == null ? [] : (string[])[$"viec.{RuleIds.MoiCom}", RuleIds.GatChung, "tin.gat_chung", "tin.gat_xong", "tin.com_toi_nay", "tin.com_toi_mai", "loi.THIEU_COM"],
             .. data.MachChuyen.Values.SelectMany(m => m.Ky.Select((_, i) => $"mach.{m.Id}.{i + 1}").Prepend($"mach.{m.Id}")),
             .. data.MachChuyen.Values.Where(m => m.Dau != null).Select(m => $"dau.{m.Id}"),
+            .. data.BanDo.Values.SelectMany(m => m.Dau).Where(d => d.Ten != null).Select(d => $"dau.{d.Ten}"),
             .. data.CanBang.DungDuoc.Where(id => data.CongTrinh[id].CapLang > 1).Select(id => $"goi.{id}"),
             .. data.DanLang.Values.Where(d => d.VeKhi is { OCung: null }).Select(d => $"nhan.{d.Id}"),
             .. data.MachChuyen.Count == 0 ? [] : (string[])["mach.moi", "mach.cho", "tin.nghe_xong_mach"],

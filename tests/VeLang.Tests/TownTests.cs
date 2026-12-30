@@ -195,4 +195,25 @@ public class TownTests
         Assert.Contains(opened.State.Vung, v => v.VungId == Town.Vung);
         Assert.NotNull(opened.State.Pho);
     }
+
+    [Fact]
+    public void The_empty_stall_leaves_one_more_sign_after_each_part_of_its_story()
+    {
+        Simulation sim = New();
+        Visit(sim, "ba_xuyen");
+        string[] Keys()
+        {
+            sim.Wait(Data.CanBang.BuocMoiPhutGame);
+            return [.. sim.Signs.Select(s => s.Key)];
+        }
+        Assert.Equal(["sap_vang"], Keys());
+        for (int part = 1; part <= Data.MachChuyen["sap_vang"].Ky.Count; part++)
+        {
+            sim.State.ChuyenDaNgheList.RemoveAll(h => h.Mach == "sap_vang");
+            sim.State.ChuyenDaNgheList.Add(new DaNgheChuyen(sim.State.LangId, "sap_vang", part, sim.State.Ngay));
+            Assert.Equal(Math.Min(part + 1, 4), Keys().Length);
+        }
+        Assert.Contains("sap_vang_loi", Keys());
+        Assert.All(sim.Signs, s => Assert.True(sim.Map.IsWalkable(s.Tile) && s.Explained));
+    }
 }
