@@ -19,7 +19,7 @@ Chủ dự án chọn "Làm bước 1 tới 4" lúc 10:30 ngày 29/12/2026. Mỗ
 
 Lúc 23:16 cùng ngày chủ dự án bảo làm tiếp, hiểu là làm bước 5. Sáng 30/12/2026 chủ dự án lại bảo làm tiếp, hiểu là làm bước 6. Bước 7 và 8 (Rừng già, vùng xa) chưa được chọn.
 
-**Vẫn cấm:** thanh máu, mana, ngất, chết, mất đồ, giết mổ vật nuôi, hạn chót cho lời nhờ, dùng lại nội dung game khác.
+**Vẫn cấm:** thanh máu, mana, ngất, chết, mất đồ, cảnh giết mổ (bán thịt vật nuôi thì được từ 30/12/2026, xem `KINH_TE.md`), hạn chót cho lời nhờ, dùng lại nội dung game khác.
 
 ## 2. Bước 1: Kiếm bữa
 
