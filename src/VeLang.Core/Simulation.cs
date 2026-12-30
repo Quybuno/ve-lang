@@ -64,6 +64,9 @@ public interface ISimulation
     /// <summary>Cuộc giằng co với con cá đang kéo, null nếu không kéo.</summary>
     FishFight? Fight { get; }
 
+    /// <summary>Các loại cần câu: đã có chưa, còn bao nhiêu độ bền, sửa hết bao nhiêu.</summary>
+    IReadOnlyList<RodView> Rods { get; }
+
     /// <summary>
     /// Thứ trước mặt khi phím E không có việc gì: id công trình, id ô đất chặn đường, một trong <see cref="RuleIds.Sights"/>, hoặc <see cref="RuleIds.LoiDong"/> kèm vùng chưa sang được;
     /// null nếu chẳng có gì.
@@ -376,6 +379,9 @@ public sealed class Simulation : ISimulation
         _living.Step();
     }
 
+    /// <summary>Đang làm dở hoặc đang kéo cá thì chưa mua, chưa sửa cần được.</summary>
+    private bool RodBusy => _here.Actions.IsBusy || _here.Fishing.IsReeling;
+
     public Result Check(ICommand command) => command switch
     {
         not Interact when Visiting != null => Result.LANG_BAN,
@@ -384,6 +390,8 @@ public sealed class Simulation : ISimulation
         TakeGoods c => _here.Actions.CheckTake(c.ItemId),
         SetKeep c => StockHere() is { } stock && stock.ContainsKey(c.ItemId) && c.Amount >= 0 ? Result.OK : Result.KHONG_CO_GI,
         SellGoods or BuyItem or BuyAnimal => _here.Actions.CheckTrade(command),
+        BuyRod c => RodBusy ? Result.DANG_BAN : _here.Rods.Check(c, _here.Movement.StandingTile()),
+        RepairRod c => RodBusy ? Result.DANG_BAN : _here.Rods.Check(c, _here.Movement.StandingTile()),
         GiveRelic c => _here.Actions.CheckGive(c.ItemId),
         GiveGift c => _here.Actions.CheckGift(c.ItemId),
         HelpRequest c => _here.Actions.CheckHelp(c.RequestId),
@@ -430,6 +438,8 @@ public sealed class Simulation : ISimulation
             case TakeGoods c: _here.Actions.Take(c.ItemId); break;
             case SetKeep c: _here.Stock.SetKeep(c.ItemId, c.Amount); break;
             case SellGoods or BuyItem or BuyAnimal: _here.Actions.Trade(command); break;
+            case BuyRod c: _here.Rods.Execute(c); break;
+            case RepairRod c: _here.Rods.Execute(c); break;
             case GiveRelic c: _here.Actions.Give(c.ItemId); break;
             case GiveGift c: _here.Actions.Gift(c.ItemId); break;
             case HelpRequest c: _here.Actions.Help(c.RequestId); break;
@@ -521,6 +531,7 @@ public sealed class Simulation : ISimulation
     public Hint? PeekInteract() => _here.Actions.Peek();
     public IReadOnlyList<FishShadow> Shadows => Visiting == null ? _here.Fishing.Shadows() : [];
     public FishFight? Fight => _here.Fishing.Fight;
+    public IReadOnlyList<RodView> Rods => _here.Rods.Views;
 
     public string? LookingAt() => _here.Actions.LookingAt();
 

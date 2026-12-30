@@ -400,7 +400,19 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
     private void CheckCongCu()
     {
         foreach (Source<CongCu> s in sources.CongCu)
-            Check(s.Def.CoSan || data.DoNghe.Values.Any(m => m.CongCu == s.Def.Id) || data.DanLang.Values.Any(d => d.Tang?.Any(g => g.CongCu == s.Def.Id) == true), s.File, s.Key("co_san"), $"Không có sẵn thì phải làm được ở bàn hoặc có người tặng \"{s.Def.Id}\".");
+        {
+            if (s.Def.Cau is { } rod)
+            {
+                if (rod.Mua is { } price)
+                {
+                    Exists(data.DanLang, price.Cua, s.File, s.Key("cau.mua.cua"), "dân làng");
+                    Positive(price.Xu, s.File, s.Key("cau.mua.xu"));
+                    if (price.Do is { } goods) Amounts(goods, s.File, s.Key("cau.mua.do"));
+                }
+                if (rod.Sua is { } mend) Amounts(mend.Do, s.File, s.Key("cau.sua.do"));
+            }
+            Check(s.Def.CoSan || data.DoNghe.Values.Any(m => m.CongCu == s.Def.Id) || data.DanLang.Values.Any(d => d.Tang?.Any(g => g.CongCu == s.Def.Id) == true) || s.Def.Cau?.Mua != null, s.File, s.Key("co_san"), $"Không có sẵn thì phải làm được ở bàn, có người tặng hoặc bán \"{s.Def.Id}\".");
+        }
     }
 
     private void CheckCa()

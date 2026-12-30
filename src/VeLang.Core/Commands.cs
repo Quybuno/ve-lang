@@ -38,6 +38,12 @@ public sealed record SellGoods(string ItemId, int Amount) : ICommand;
 /// <summary>Đang ở bến có thuyền: mua đồ nhẹ, vào thẳng túi.</summary>
 public sealed record BuyItem(string ItemId, int Amount) : ICommand;
 
+/// <summary>Mua cần câu của người bán, phải đứng cạnh họ.</summary>
+public sealed record BuyRod(string ToolId) : ICommand;
+
+/// <summary>Sửa cần cho hết mòn: bằng hàng trong kho thì ở đâu cũng được, bằng xu thì phải đứng cạnh người bán.</summary>
+public sealed record RepairRod(string ToolId, bool WithGoods) : ICommand;
+
 /// <summary>Đang ở bến có thuyền: mua một con giống, về thẳng chuồng còn chỗ.</summary>
 public sealed record BuyAnimal(string AnimalId) : ICommand;
 
@@ -204,7 +210,13 @@ public sealed record FishCaught(string ItemId, Tile Tile) : IGameEvent
 public sealed record FishHooked(Tile Tile, int Size) : IGameEvent;
 
 /// <summary>Cá bí mật ngó mồi rồi bỏ đi vì cần chưa đủ khỏe.</summary>
-public sealed record FishTooStrong(Tile Tile) : IGameEvent;
+public sealed record FishTooStrong(Tile Tile, bool Broken = false) : IGameEvent;
+
+/// <summary>Cần còn dưới một phần năm độ bền.</summary>
+public sealed record RodWorn(string ToolId) : IGameEvent;
+public sealed record RodBroke(string ToolId) : IGameEvent;
+public sealed record RodBought(string ToolId) : IGameEvent;
+public sealed record RodRepaired(string ToolId) : IGameEvent;
 
 /// <summary>Cá sổng lúc đang kéo.</summary>
 public sealed record FishEscaped(Tile Tile, int Size) : IGameEvent;

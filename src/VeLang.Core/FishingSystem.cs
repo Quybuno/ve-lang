@@ -39,9 +39,27 @@ internal sealed class FishingSystem(
 
     public bool IsReeling => player.CauCa is { Keo: true };
 
-    /// <summary>Cần đang dùng: cần quăng xa nhất trong số đã có.</summary>
-    public CanCau Rod => data.CongCu.Values.Where(c => c.Cau != null && game.CongCuList.Contains(c.Id)).Select(c => c.Cau!).MaxBy(c => c.Tam)
-        ?? data.CongCu.Values.Select(c => c.Cau).FirstOrDefault(c => c != null) ?? new CanCau(1, data.CanBang.CauCa.GiayCan, 0);
+    /// <summary>Cần đang dùng: cây tốt nhất còn lành; hỏng hết thì cây thường nhất.</summary>
+    public CanCau Rod => RodInHand?.Cau ?? data.CongCu.Values.Select(c => c.Cau).FirstOrDefault(c => c != null) ?? new CanCau(1, data.CanBang.CauCa.GiayCan, 0);
+
+    private CongCu? RodInHand
+    {
+        get
+        {
+            CongCu? best = null, plain = null;
+            foreach (CongCu c in data.CongCu.Values)
+            {
+                if (c.Cau == null || !game.CongCuList.Contains(c.Id)) continue;
+                if (plain == null || c.Cau.Tam < plain.Cau!.Tam) plain = c;
+                if (!IsBroken(c) && (best == null || c.Cau.Tam > best.Cau!.Tam)) best = c;
+            }
+            return best ?? plain;
+        }
+    }
+
+    private bool IsBroken(CongCu rod) => keepsBook && rod.Cau!.Ben > 0 && RodSystem.WearOf(game, rod.Id) >= rod.Cau.Ben;
+
+    private bool Broken => RodInHand is { } rod && IsBroken(rod);
 
     /// <summary>Phao sẽ rơi ở đâu nếu thả câu lúc này: cạnh bóng gần nhất trước mặt, null nếu không có bóng nào trong tầm.</summary>
     public FishShadow? Target()
@@ -126,11 +144,12 @@ internal sealed class FishingSystem(
         if (Target() is { } shadow)
         {
             Ca species = data.Ca.First(f => f.Mon == shadow.ItemId);
-            if (species.Cu is { } legend && !game.CongCuList.Contains(legend.Can))
+            bool broken = Broken && shadow.Size >= 1;
+            if (broken || species.Cu is { } legend && (RodInHand?.Id != legend.Can || Broken))
             {
                 state.BongMatList.Add(shadow.Key);
                 player.CauCa = null;
-                events.Add(new FishTooStrong(shadow.Tile));
+                events.Add(new FishTooStrong(shadow.Tile, broken));
                 return;
             }
             player.CauCa = new CauCa(shadow.Tile, shadow.ItemId, Steps(Between(ShadowRules!.GiayCan, Roll(2))),
@@ -219,14 +238,18 @@ internal sealed class FishingSystem(
             else player.CauCa = line with { Nhip = line.Nhip - 1, Buoc = 0 };
             return;
         }
-        if (line.Buoc < Thrash(line, rules) + Steps(rules.GiayBot)) player.CauCa = line;
+        if (line.Buoc < Thrash(line, rules) + Bubble(line, rules)) player.CauCa = line;
         else if (line.Lo + 1 >= rules.LoBot) Escape(line);
         else player.CauCa = line with { Buoc = 0, Vong = line.Vong + 1, Lo = line.Lo + 1 };
     }
 
     private CaCu? Legend(string item) => data.Ca.FirstOrDefault(f => f.Mon == item)?.Cu;
 
-    private int Needed(CauCa line, ChiSoKeoCa rules) => Legend(line.Mon)?.Nhip ?? (line.Co >= 2 ? rules.NhipTo : rules.NhipVua);
+    private int Needed(CauCa line, ChiSoKeoCa rules) => Legend(line.Mon)?.Nhip ?? (line.Co >= 2 ? Rod.NhipTo > 0 ? Rod.NhipTo : rules.NhipTo : rules.NhipVua);
+
+    /// <summary>Lượt này cá sủi bọt mấy bước. Cần yếu thì chỉ hở một thoáng.</summary>
+    private int Bubble(CauCa line, ChiSoKeoCa rules) => Rod.GiayBot is not { } range ? Steps(rules.GiayBot)
+        : Steps(Between(range, Dice.Roll(game.Ngay, Dice.NumberOf(state.VungId), line.O.X, line.O.Y, player.SoLanCau, line.Vong, 1)));
 
     /// <summary>Lượt này cá vùng mấy bước rồi mới sủi bọt.</summary>
     private int Thrash(CauCa line, ChiSoKeoCa rules) =>
@@ -237,6 +260,7 @@ internal sealed class FishingSystem(
         Forget(line);
         player.CauCa = null;
         events.Add(new FishEscaped(line.O, line.Co));
+        Wear(line);
     }
 
     private void Land(CauCa line)
@@ -245,6 +269,7 @@ internal sealed class FishingSystem(
         if (Legend(line.Mon) != null) state.BongMatList.Add(LegendCaught);
         player.CauCa = null;
         for (int i = 0; i < (line.DauDan ? 2 : 1); i++) storage.TakeInHand(line.Mon, movement.StandingTile());
+        Wear(line);
         if (!keepsBook)
         {
             events.Add(new FishCaught(line.Mon, line.O));
@@ -256,6 +281,18 @@ internal sealed class FishingSystem(
         if (at < 0) game.SoCaList.Add(after);
         else game.SoCaList[at] = after;
         events.Add(new FishCaught(line.Mon, line.O) { Length = line.Dai, Leader = line.DauDan, NewSpecies = at < 0, Record = at >= 0 && line.Dai > before.DaiNhat });
+    }
+
+    /// <summary>Con cá lên bờ hoặc sổng thì cần mòn theo cỡ. Chỉ cần của người chơi mòn.</summary>
+    private void Wear(CauCa line)
+    {
+        if (!keepsBook || RodInHand is not { Cau: { Ben: > 0, Mon: { Count: > 0 } wear } rod } tool) return;
+        int before = RodSystem.WearOf(game, tool.Id), size = Legend(line.Mon) != null ? 3 : line.Co;
+        int after = Math.Min(rod.Ben, before + wear[Math.Min(size, wear.Count - 1)]);
+        if (after == before) return;
+        RodSystem.SetWear(game, tool.Id, after);
+        if (after == rod.Ben) events.Add(new RodBroke(tool.Id));
+        else if (before <= rod.Ben * 4 / 5 && after > rod.Ben * 4 / 5) events.Add(new RodWorn(tool.Id));
     }
 
     private void Forget(CauCa line)

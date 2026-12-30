@@ -19,7 +19,6 @@
     {"tu": "17:00", "lam": "o_nha"}
   ],
   "thich_viec": "cau_ca",
-  "tang": [{"cong_cu": "can_truc", "sau_ngay": 1, "so_loai": 4}, {"cong_cu": "can_ong_chai", "sau_ngay": 1, "so_loai": 9}],
   "viec_vat": [{"dang": "cau_ca", "gan": "nuoc"}, {"dang": "cau_ca", "gan": "nuoc"}, {"dang": "noi_chuyen", "gan": "nguoi"}],
   "loi": [
     {"id": "hoi_lang", "khi": {"hoi": "hoi_lang"}},
