@@ -1,6 +1,6 @@
 # Về Làng: MILESTONE_6_PLAN
 
-Bản 29/12/2026. Thế giới mở: người chơi sống tự do trong làng, vừa làm ruộng vừa lo bữa ăn, săn bắn hái lượm, dựng nhà mình và khám phá. Nhãn trạng thái: xem đầu `GDD.md`. Mọi con số là `[tạm]`, nằm trong JSON.
+Bản 30/12/2026. Thế giới mở: người chơi sống tự do trong làng, vừa làm ruộng vừa lo bữa ăn, săn bắn hái lượm, dựng nhà mình và khám phá. Nhãn trạng thái: xem đầu `GDD.md`. Mọi con số là `[tạm]`, nằm trong JSON.
 
 Bản thiết kế đầy đủ, kể cả các game tham khảo cho từng phần: https://claude.ai/artifact/24SppwhSd8qU8w6mfuPxok
 
@@ -15,8 +15,9 @@ Chủ dự án chọn "Làm bước 1 tới 4" lúc 10:30 ngày 29/12/2026. Mỗ
 | 3. Nhà mình | Đêm đầu ngủ hiên nhà bà Tơ, chọn mảnh đất, dựng lều rồi thêm từng gian, vào trong nhà, bày đồ | Có muốn dựng thêm gian nữa không? | Bỏ |
 | 4. Săn và hái ở Đồi tre | Bẫy tre, cung tre, dấu chân, măng, nấm, da, gùi | Lúc giương cung có hồi hộp không? | Mở được |
 | 5. Làng tự sống | Ba hộ ở ngoài đầm từ đầu, giỏ hàng trước cửa, buổi giúp và thẻ công, tay nghề, chuyện trong ngày | Có thấy làng vẫn sống khi mình không làm gì không? | Mở được |
+| 6. Phố chợ | Vùng mới phía tây, năm người ở phố, phiên chợ ba ngày một lần, mặc cả, hàng lạ, bản đồ giấy | Có tự đi ra chợ khi không ai bảo không? | Mở được |
 
-Lúc 23:16 cùng ngày chủ dự án bảo làm tiếp, hiểu là làm bước 5. Bước 6 tới 8 (Phố chợ, Rừng già, vùng xa) chưa được chọn.
+Lúc 23:16 cùng ngày chủ dự án bảo làm tiếp, hiểu là làm bước 5. Sáng 30/12/2026 chủ dự án lại bảo làm tiếp, hiểu là làm bước 6. Bước 7 và 8 (Rừng già, vùng xa) chưa được chọn.
 
 **Vẫn cấm:** thanh máu, mana, ngất, chết, mất đồ, giết mổ vật nuôi, hạn chót cho lời nhờ, dùng lại nội dung game khác.
 
@@ -317,7 +318,7 @@ Ba luật chung:
 ### 6.2 Giỏ hàng trước cửa
 
 - Mỗi người có nghề có một giỏ hàng cạnh cửa. Mỗi sáng giỏ thêm một ít hàng thật, đầy thì thôi.
-- Mỗi người cần một món của người khác. Giờ nghỉ trưa họ sang tận nơi lấy, hai người đứng nói với nhau một câu. Hôm nào có món mình cần thì sáng sau làm được nhiều hơn.
+- Mỗi người cần một món của người khác. Mỗi người có giờ đi lấy riêng, rải từ 8 giờ sáng tới 5 giờ chiều, để buổi nào cũng thấy có người sang nhà nhau (đổi 30/12/2026, trước đó dồn hết vào giờ nghỉ trưa). Tới nơi thì nói một câu xin, chủ giỏ ở gần thì đáp một câu. Hôm nào có món mình cần thì sáng sau làm được nhiều hơn.
 
 | Người | Mỗi sáng | Cần | Có thì thêm |
 |---|---|---|---|
@@ -393,9 +394,105 @@ Ba luật chung:
 - Máy chơi mười bốn ngày và một năm không lệch nhịp quá một phần mười so với bước 4.
 - Mở game thật: đứng yên một ngày trong game và ghi lại những gì thấy được.
 
-**Chưa làm ở bước này `[đề xuất]`:** câu nói nổi trên đầu khi sang nhà nhau lấy hàng, hình riêng cho từng nghề trong sổ, tiếng riêng, tay nghề mở món khó hơn, hàng xóm người chơi máy mua bán ở giỏ, vườn riêng của từng hộ.
+**Chưa làm ở bước này `[đề xuất]`:** hình riêng cho từng nghề trong sổ, tiếng riêng, tay nghề mở món khó hơn, hàng xóm người chơi máy mua bán ở giỏ, vườn riêng của từng hộ.
 
-## 7. Đầu việc
+## 7. Bước 6: Phố chợ
+
+Bước này trả lời: **có tự đi ra chợ khi không ai bảo không**. Vì vậy sổ việc không có việc nào bảo ra chợ; mọi lời gọi đều nằm trong thế giới. Mọi con số là `[tạm]`, tên người, lời thoại, danh sách hàng là `[đề xuất]`.
+
+Luật cho vùng mới, theo bản thiết kế: có người để gặp, có một việc chỉ ở đó mới làm được, có một điều lạ chưa ai giải thích.
+
+### 7.1 Học của ai
+
+| Game | Cách của họ | Về Làng áp dụng |
+|---|---|---|
+| Stardew Valley, xe hàng rong [1] | Hai ngày mỗi tuần, mỗi lần mười món khác nhau, mỗi món một hoặc năm cái | Ba ngày một phiên, mỗi phiên ba món lạ, mỗi món một cái |
+| Kingdom Come: Deliverance 2 [2] | Hai bên đưa giá qua lại; ép quá thì người bán hết kiên nhẫn, bỏ mua bán và mất tiếng | Mặc cả bằng lời; ép quá thì hôm ấy giữ giá cũ, không mất tiếng, không bị ghét |
+| Potionomics [3] | Mỗi khách một mức kiên nhẫn, nhìn dấu hiệu của khách mà chọn | Năm người năm tính; đọc nét mặt và câu nói, không có thanh số |
+| Chợ quê Bắc Bộ [4] | Họp theo ngày trong tháng, có hàng quà, là chỗ gặp nhau chuyện trò | Ngày phiên cố định, có hàng quà, gặp cả hàng xóm ngoài chợ |
+
+Nguồn: [1] [Stardew Valley Wiki](https://stardewvalleywiki.com/Traveling_Cart); [2] [VideoGamer](https://www.videogamer.com/guides/kingdom-come-deliverance-2-haggle-how-to); [3] [Gamepur](https://www.gamepur.com/guides/how-haggling-works-in-potionomics); [4] [Nhân Dân, "Chợ quê"](https://nhandan.vn/cho-que-post170805.html).
+
+### 7.2 Đường ra phố
+
+- Vùng `pho_cho`, 56 × 34 ô, mở từ ngày đầu. Đi theo đường cái về phía tây, ra khỏi mép bản đồ làng cũ. Từ giữa làng ra tới chợ mất khoảng một phút thật.
+- Trong phố: một con phố nhà ngói thấp, cổng chợ, hai dãy lều quán mái tranh, cây gạo cuối chợ. Không dựng nhà ở đây.
+- Phiên chợ họp ngày 3, 6, 9, 12 mỗi mùa, từ 06:00 tới 17:00. Ngày thường phố vẫn mở, chỉ có năm người ở phố.
+- **Lời gọi:** sáng ngày phiên, vài người hàng xóm quẩy gánh đi về phía tây, trưa mới về. Tối hôm trước, ở gốc đa có người nói ngoài phố đang hiếm món gì.
+
+### 7.3 Năm người ở phố
+
+| Người | Nghề | Ở đó mới có | Tính khi mặc cả |
+|---|---|---|---|
+| Bà Xuyến | Hàng xén | Hạt giống mùa này, ngày nào cũng bán, đắt gấp đôi thuyền; ngày phiên có thêm ba món lạ | Nói thách cao, chịu nghe lâu |
+| Ông Bễ | Thợ rèn | Rèn lại rìu, cuốc | Nói thách ít, nóng tính |
+| Cô Thoa | Thợ may | Nhuộm áo, may áo bông | Thích được hỏi thăm: thân thì bớt nhiều |
+| Bà Riêu | Hàng quà | Bún riêu, bánh đúc ăn tại chỗ | Không mặc cả, bát nào cũng một giá |
+| Ông Nhị | Hát xẩm | Bỏ một xu thì nghe một câu hát và một tin | Không bán gì |
+
+- Họ ở phố mãi, không dọn về làng, không tính vào hộ mới, không đỡ việc trong làng.
+- Trò chuyện, tặng quà, thân thiết dùng lại luật đang có.
+- **Rèn lại:** rìu 120 xu, cuốc 120 xu; lần hai 260 xu. Mỗi lần thì việc của món đó nhanh hơn và đỡ sức một phần năm. Công cụ vẫn là của mình, không phải gửi lại.
+- **Nhuộm áo** 25 xu, có thêm ba màu ngoài năm màu lúc đầu. **Áo bông** 150 xu, ấm như áo da, cho người không đi săn.
+- **Bún riêu** 6 xu, no 900 phút, thêm sức. Ăn ba lần thì bà Riêu dạy nấu, từ đó tự nấu được ở bếp nhà.
+- **Tin của ông Nhị:** phiên tới phố hiếm món gì, hoặc một câu úp mở về điều lạ. Mỗi ngày một tin.
+
+### 7.4 Mặc cả
+
+Việc chỉ ở phố mới có. Áp dụng cho hàng lạ, rèn, may; không áp dụng cho hạt giống và hàng quà.
+
+1. Mỗi món có giá thật. Người bán nói thách cao hơn 30 tới 80 % tùy tính. Giá sàn thấp hơn giá thật 10 tới 20 %, người chơi không thấy.
+2. Có ba câu để chọn:
+
+| Câu | Chuyện xảy ra |
+|---|---|
+| "Mua luôn" | Trả đúng giá đang nói |
+| "Bớt chút đi" | Giá xuống một phần ba quãng còn lại tới sàn, người bán bớt kiên nhẫn |
+| "Thôi, tôi đi đây" | Một lần mỗi món. Người bán còn muốn bán thì gọi giật lại với giá gần sàn, không thì để đi thật |
+
+3. Câu đáp và nét mặt cho biết còn bớt được không. Có ba loại: còn dư, gần sát, hết cỡ. Mỗi người có cách nói riêng, nghe quen thì đoán đúng. Không hiện phần trăm, không hiện kiên nhẫn.
+4. Ép quá thì người bán dỗi: hôm ấy món đó về lại giá nói thách, không bớt nữa. Mai lại như thường, không giảm thân.
+5. Thân hơn thì họ nói thách ít hơn.
+6. Kết quả suy từ ngày, người, món qua `Dice`, nên mở lại bản lưu cũng ra như cũ.
+
+### 7.5 Hàng lạ và hàng đang hiếm
+
+- **Hàng lạ:** mười hai món đồ bày trong nhà, làm kiểu đồ thủ công miền Bắc, ví dụ con rối nước, tranh in ván gỗ, đèn cá chép giấy, lồng chim tre. Giá thật 40 tới 160 xu. Mỗi phiên ba món, mỗi món một cái, không lặp lại món phiên trước. Mua về thì sáng hôm sau nằm ở nhà mình, dời được. Đủ mười hai món thì quay vòng.
+- **Hàng đang hiếm:** mỗi phiên phố cần hai món, trả gấp rưỡi thuyền, mỗi món tới 12 đơn vị, lấy từ kho làng như khi bán cho thuyền. Chỉ chọn trong những món làng đang làm ra được ở mùa ấy.
+- Ngoài hai thứ đó, ngày thường mỗi người ở phố cần một món như giỏ hàng ở mục 6.2. Vì vậy thuyền buôn vẫn là chỗ bán chính.
+
+### 7.6 Điều lạ: cái sạp không người bán
+
+- Dưới cây gạo cuối chợ, phiên nào cũng có một cái mẹt lá với hàng của rừng: mật ong, nấm, lá thuốc, và một ống tre để bỏ tiền. Không ai biết của ai.
+- Mua được như giỏ hàng. Mật ong là món mới, ăn thì ấm người khi mưa rét, chỉ ở đây có.
+- Có một mạch chuyện bốn kỳ kể ở gốc đa. Mỗi kỳ thêm một dấu: lá gói lạ, vết chân ướt, con thú đẽo bằng gỗ.
+- Hết bốn kỳ vẫn chưa nói đó là ai. Vết chân đi về phía Rừng già, là vùng của bước 7.
+
+### 7.7 Bản đồ giấy
+
+- Phím N, có từ ngày đầu, do thầy Khuê vẽ. Mở thì giờ dừng.
+- Ghi tên và địa hình mọi vùng đang có, lối nối giữa chúng, cách mở lối còn khóa, và ngày chợ họp. Vùng chưa tới thì nét mực nhạt. Vùng đã tới thì tô màu, thêm tên người đã gặp ở đó.
+- Rừng già hiện là một mảng mực mờ, ghi "Lối vào chưa dọn". Các vùng xa hơn chưa vẽ, vì chưa làm.
+- Không đánh dấu hỏi, không ghi có gì chưa thấy.
+
+### 7.8 Mã và dữ liệu
+
+| Lớp | Tệp |
+|---|---|
+| data | Bản đồ `pho_cho.json`, có khóa `cua_nha` cho người ở phố; năm tệp dân làng, thêm khóa `mac_ca`; `pho_cho` trong `can_bang.json` (ngày phiên, hàng hiếm, giá rèn, giá may); `hang_la.json`; mười hai món trong nhà ở `cong_trinh`; món `mat_ong`, món ăn `bun_rieu`; `nang` trong `cong_cu.json` |
+| core | `TownSystem` (ngày phiên, hàng lạ, hàng hiếm, rèn, may, hàng quà, tin), `Haggling` (mặc cả); lệnh `AskPrice`, `Haggle`, `WalkAway`, `BuyWare`, `ForgeTool`, `DyeShirt`, `HearNews` |
+| persistence | Bản lưu 22: vùng mới, món đang mặc cả hôm nay, hàng lạ đã mua, công cụ đã rèn, vùng đã tới. Bản 21 nâng lên được |
+| presentation | Bảng mặc cả, bản đồ giấy, cảnh phố, người đi chợ, bong bóng lời |
+
+### 7.9 Xong khi
+
+- Kiểm thử: chợ họp đúng ngày; mặc cả không bao giờ xuống dưới sàn, không lên quá giá nói thách, cùng ngày cùng món ra cùng kết quả; dỗi thì hôm sau hết; hàng lạ không lặp hai phiên liền; hàng hiếm bán đúng tiền và đúng hạn mức; không có vòng mua đi bán lại sinh lời; rèn, may, học nấu còn nguyên sau khi lưu; bảo toàn hàng; bản lưu 21 mở được.
+- Máy chơi mười bốn ngày và một năm không lệch nhịp quá một phần mười so với bước 5.
+- Mở game thật: đi từ làng ra chợ ngày phiên và ngày thường, đo thời gian đi, mặc cả đủ ba kết cục.
+
+**Chưa làm ở bước này `[đề xuất]`:** mở sạp của chính mình, xe trâu chở ra chợ, trò chơi ngày phiên, chợ đêm.
+
+## 8. Đầu việc
 
 - [x] **M6-T1.** Bụng, sức, bữa ăn trong lõi, bản lưu 16, kiểm thử.
 - [x] **M6-T2.** Bếp lửa, sáu món, bà Tơ mời, rau dại ở Bãi sông, việc đầu tiên "nấu một bữa".
@@ -414,3 +511,8 @@ Ba luật chung:
 - [x] **M6-T8b.** Lõi: buổi giúp, thẻ công, tay nghề, chuyện trong ngày, kiểm thử.
 - [x] **M6-T8c.** Màn hình, hình, tiếng, chữ, lời thoại.
 - [x] **M6-T8d.** Đo nhịp, mở game, gửi bản chơi bước 5.
+- [ ] **M6-T9a.** Chỉnh bước 5: giờ sang lấy hàng rải cả ngày, câu nói khi lấy.
+- [ ] **M6-T9b.** Lõi: vùng `pho_cho`, năm người, phiên chợ, mặc cả, hàng lạ, hàng hiếm, rèn, may, bản lưu 22, kiểm thử.
+- [ ] **M6-T9c.** Màn hình: bảng mặc cả, bản đồ giấy, người đi chợ, cảnh phố, chữ, tiếng.
+- [ ] **M6-T9d.** Hình của phố do Antigravity vẽ.
+- [ ] **M6-T9e.** Đo nhịp, mở game, gửi bản chơi bước 6.

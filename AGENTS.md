@@ -16,7 +16,7 @@ Nếu chưa thấy nội dung ba file trên trong ngữ cảnh thì phải tự 
 
 ## Nguyên tắc kỹ thuật (Luật sắt)
 - Engine: Godot 4.8 bản .NET (ngôn ngữ: C# 14, .NET 10).
-- Mốc hiện tại: Mốc 6, thế giới mở (`docs/MILESTONE_6_PLAN.md`). Chủ dự án chọn làm bước 1 tới 5 ngày 29/12/2026, mỗi bước một bản chơi thử; bước 6 tới 8 chưa chọn thì không làm. Mốc 4 và ba đợt đã làm của Mốc 5 vẫn chờ chủ dự án nghiệm thu.
+- Mốc hiện tại: Mốc 6, thế giới mở (`docs/MILESTONE_6_PLAN.md`). Chủ dự án chọn làm bước 1 tới 5 ngày 29/12/2026 và bảo làm tiếp ngày 30/12/2026, hiểu là bước 6; mỗi bước một bản chơi thử; bước 7 và 8 chưa chọn thì không làm. Mốc 4 và ba đợt đã làm của Mốc 5 vẫn chờ chủ dự án nghiệm thu.
 - Kiến trúc bắt buộc: Tách cứng lõi mô phỏng thuần dữ liệu `src/VeLang.Core` (không gọi Godot) khỏi phần hiển thị `game/`. Bốn lớp data, core, persistence, presentation: xem mục 2 của `docs/MILESTONE_1_PLAN.md`.
 - Đa làng / Thế giới mở: Đóng gói dữ liệu từng làng vào cấu trúc `VillageData` thay vì biến toàn cục.
 - Data-driven: Mọi thông số công trình, cây trồng, vật nuôi đọc từ `game/data/**/*.json`.
