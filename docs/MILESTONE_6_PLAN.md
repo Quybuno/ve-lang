@@ -424,8 +424,8 @@ Nguồn: [1] [Stardew Valley Wiki](https://stardewvalleywiki.com/Traveling_Cart)
 
 | Người | Nghề | Ở đó mới có | Tính khi mặc cả |
 |---|---|---|---|
-| Bà Xuyến | Hàng xén | Hạt giống mùa này, ngày nào cũng bán, đắt gấp đôi thuyền; ngày phiên có thêm ba món lạ | Nói thách cao, chịu nghe lâu |
-| Ông Bễ | Thợ rèn | Rèn lại rìu, cuốc | Nói thách ít, nóng tính |
+| Bà Xuyến | Hàng xén | Hạt giống mùa này, ngày nào cũng bán, đắt gấp đôi thuyền; ngày phiên có thêm ba món lạ | Bớt được nhiều, chịu nghe lâu |
+| Ông Bễ | Thợ rèn | Rèn lại rìu, cuốc | Bớt được ít, nóng tính |
 | Cô Thoa | Thợ may | Nhuộm áo, may áo bông | Thích được hỏi thăm: thân thì bớt nhiều |
 | Bà Riêu | Hàng quà | Bún riêu, bánh đúc ăn tại chỗ | Không mặc cả, bát nào cũng một giá |
 | Ông Nhị | Hát xẩm | Bỏ một xu thì nghe một câu hát và một tin | Không bán gì |
@@ -441,7 +441,7 @@ Nguồn: [1] [Stardew Valley Wiki](https://stardewvalleywiki.com/Traveling_Cart)
 
 Việc chỉ ở phố mới có. Áp dụng cho hàng lạ, rèn, may; không áp dụng cho hạt giống và hàng quà.
 
-1. Mỗi món có giá thật. Người bán nói thách cao hơn 30 tới 80 % tùy tính. Giá sàn thấp hơn giá thật 10 tới 20 %, người chơi không thấy.
+1. Mỗi món có giá niêm yết, là giá phải chăng: mua luôn không thiệt, mặc cả là tùy ý. Giá sàn thấp hơn niêm yết từ một nửa tới đủ mức bớt của người bán (12 tới 30 %), người chơi không thấy.
 2. Có ba câu để chọn:
 
 | Câu | Chuyện xảy ra |
@@ -451,8 +451,8 @@ Việc chỉ ở phố mới có. Áp dụng cho hàng lạ, rèn, may; không �
 | "Thôi, tôi đi đây" | Một lần mỗi món. Người bán còn muốn bán thì gọi giật lại với giá gần sàn, không thì để đi thật |
 
 3. Câu đáp và nét mặt cho biết còn bớt được không. Có ba loại: còn dư, gần sát, hết cỡ. Mỗi người có cách nói riêng, nghe quen thì đoán đúng. Không hiện phần trăm, không hiện kiên nhẫn.
-4. Ép quá thì người bán dỗi: hôm ấy món đó về lại giá nói thách, không bớt nữa. Mai lại như thường, không giảm thân.
-5. Thân hơn thì họ nói thách ít hơn.
+4. Ép quá thì người bán dỗi: hôm ấy món đó về lại giá niêm yết, không bớt nữa. Mai lại như thường, không giảm thân.
+5. Thân từ mức 2 thì họ nghe thêm được một lần. Riêng cô Thoa còn rẻ đi theo mức thân, tới hai mức.
 6. Kết quả suy từ ngày, người, món qua `Dice`, nên mở lại bản lưu cũng ra như cũ.
 
 ### 7.5 Hàng lạ và hàng đang hiếm
@@ -479,8 +479,8 @@ Việc chỉ ở phố mới có. Áp dụng cho hàng lạ, rèn, may; không �
 
 | Lớp | Tệp |
 |---|---|
-| data | Bản đồ `pho_cho.json`, có khóa `cua_nha` cho người ở phố; năm tệp dân làng, thêm khóa `mac_ca`; `pho_cho` trong `can_bang.json` (ngày phiên, hàng hiếm, giá rèn, giá may); `hang_la.json`; mười hai món trong nhà ở `cong_trinh`; món `mat_ong`, món ăn `bun_rieu`; `nang` trong `cong_cu.json` |
-| core | `TownSystem` (ngày phiên, hàng lạ, hàng hiếm, rèn, may, hàng quà, tin), `Haggling` (mặc cả); lệnh `AskPrice`, `Haggle`, `WalkAway`, `BuyWare`, `ForgeTool`, `DyeShirt`, `HearNews` |
+| data | Bản đồ `ban_do/pho_cho.json`; `pho_cho.json` (ngày phiên, năm người và tính mặc cả, hàng lạ, hàng hiếm, giá rèn, giá may, quán bún, sạp không người); mười hai món trong nhà ở `cong_trinh`; món `mat_ong`, món ăn `bun_rieu`, `ao_bong` trong `cong_cu.json` |
+| core | `TownSystem` (ngày phiên, hàng lạ, hàng hiếm, mặc cả, rèn, may, hàng quà, tin); lệnh `BuyWare`, `Haggle`, `WalkAway`, `SellWare`, `GiftStall` |
 | persistence | Bản lưu 22: vùng mới, món đang mặc cả hôm nay, hàng lạ đã mua, công cụ đã rèn, vùng đã tới. Bản 21 nâng lên được |
 | presentation | Bảng mặc cả, bản đồ giấy, cảnh phố, người đi chợ, bong bóng lời |
 
