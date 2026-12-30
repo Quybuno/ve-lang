@@ -11,7 +11,7 @@ internal sealed class Region
     private readonly Hands _player;
     private readonly ChoreSystem _chores;
 
-    public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, CalendarSystem calendar, LevelSystem levels, HelpSystem help, BagSystem bag, IReadOnlyList<Region> all, LivingVillageSystem living, List<IGameEvent> events)
+    public Region(GameData data, GameState game, TrangThaiVung state, TimeSystem time, CalendarSystem calendar, LevelSystem levels, HelpSystem help, BagSystem bag, IReadOnlyList<Region> all, LivingVillageSystem living, TownSystem town, List<IGameEvent> events)
     {
         State = state;
         Living = living;
@@ -37,12 +37,14 @@ internal sealed class Region
         Stories = new StorySystem(data, game, state, chores, Villagers, Festivals, Conditions, events);
         Wild = new WildSystem(data, game, game.NguoiChoi, state, Map, Storage, bag, events);
         Crafting = new CraftSystem(data, game, Stock, bag, events);
+        Town = town;
         _player = new Hands(data, game, this, game.NguoiChoi, calendar, help, all, events);
         Buildings = new BuildingSystem(data, game, state, Map, Access, Movement, Stock, levels, help, Villagers, events);
     }
 
     public TrangThaiVung State { get; }
     public LivingVillageSystem Living { get; }
+    public TownSystem Town { get; }
     public VillageMap Map { get; }
     public WildSystem Wild { get; }
     internal FishingSystem Fishing => _player.Fishing;

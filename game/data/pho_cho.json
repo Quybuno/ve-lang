@@ -1,0 +1,55 @@
+{
+  "vung": "pho_cho",
+  "ngay_phien": [3, 6, 9, 12],
+  "tu": "06:00",
+  "den": "17:00",
+  "nguoi": [
+    {"id": "ba_xuyen", "o": [26, 14], "tu": "06:00", "den": "19:00", "ban": ["hat", "hang_la"], "thich": ["hoa_sen", "che"], "loi": ["pho.ba_xuyen.1", "pho.ba_xuyen.2", "pho.ba_xuyen.3", "pho.ba_xuyen.4"],
+     "kien_nhan": 4, "bot_toi_da": 0.3, "can": {"trung": 4}, "tra": {"trung": 5}},
+    {"id": "ong_be", "o": [33, 14], "tu": "07:00", "den": "18:00", "ban": ["ren"], "thich": ["che", "banh_chung"], "loi": ["pho.ong_be.1", "pho.ong_be.2", "pho.ong_be.3", "pho.ong_be.4"],
+     "kien_nhan": 2, "bot_toi_da": 0.12, "can": {"go": 10}, "tra": {"go": 3}},
+    {"id": "co_thoa", "o": [40, 14], "tu": "07:00", "den": "18:00", "ban": ["may"], "thich": ["hoa_sen", "dua_hau"], "loi": ["pho.co_thoa.1", "pho.co_thoa.2", "pho.co_thoa.3", "pho.co_thoa.4"],
+     "kien_nhan": 3, "bot_toi_da": 0.2, "giam_than": 0.08, "can": {"rom": 10}, "tra": {"rom": 2}},
+    {"id": "ba_rieu", "o": [46, 14], "tu": "06:00", "den": "19:00", "ban": ["an"], "thich": ["cua", "rau_rung"], "loi": ["pho.ba_rieu.1", "pho.ba_rieu.2", "pho.ba_rieu.3", "pho.ba_rieu.4"],
+     "can": {"cua": 3}, "tra": {"cua": 3}},
+    {"id": "ong_nhi", "o": [20, 19], "tu": "08:00", "den": "20:00", "ban": ["tin"], "thich": ["che", "com_trang"], "loi": ["pho.ong_nhi.1", "pho.ong_nhi.2", "pho.ong_nhi.3", "pho.ong_nhi.4"],
+     "can": {"ngo": 3}, "tra": {"ngo": 4}}
+  ],
+  "hat": {"gap": 2},
+  "hang_la": {
+    "moi_phien": 3,
+    "mon": [
+      {"id": "roi_nuoc", "gia": 60},
+      {"id": "den_keo_quan", "gia": 90},
+      {"id": "chieu_hoa", "gia": 100},
+      {"id": "tranh_ga", "gia": 40},
+      {"id": "quat_giay", "gia": 40},
+      {"id": "trong_com", "gia": 120},
+      {"id": "tranh_ca", "gia": 45},
+      {"id": "chuong_gio", "gia": 55},
+      {"id": "trau_dat", "gia": 160},
+      {"id": "long_chim", "gia": 80},
+      {"id": "khay_tra", "gia": 65},
+      {"id": "binh_men", "gia": 70}
+    ]
+  },
+  "hang_hiem": {
+    "so_mon": 2,
+    "gap": 1.5,
+    "nhieu_nhat": 12,
+    "mon": {
+      "xuan": ["trung", "ca_ro", "rau_rung", "cua", "thoc", "dau_nanh"],
+      "ha": ["rau_muong", "dua_hau", "ca_tre", "hoa_sen", "trung_vit", "tom"],
+      "thu": ["khoai_lang", "lac", "bi_do", "ca_me", "nam", "gao"],
+      "dong": ["su_hao", "bap_cai", "ca_chua", "trung", "ban_ghe", "ca_chep"]
+    }
+  },
+  "ren": {"cong_cu": ["riu", "cuoc"], "gia": [120, 260], "giam": 0.2},
+  "may": {"ao_bong": "ao_bong", "gia_ao_bong": 150, "gia_nhuom": 25},
+  "an": {"mon": "bun_rieu", "gia": 6, "hoc_sau": 3},
+  "tin": {"gia": 1, "don": 4},
+  "sap": {
+    "o": [13, 25],
+    "mon": {"mat_ong": {"so": 3, "gia": 12}, "nam": {"so": 6, "gia": 6}, "la_thuoc": {"so": 4, "gia": 5}}
+  }
+}

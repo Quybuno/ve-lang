@@ -216,7 +216,7 @@ public sealed record BuaAn(int No, double Suc = 0) : IMonNo;
 /// <summary>Một món nấu ở bếp lửa, nguyên liệu lấy từ kho của làng, nấu xong ăn luôn.</summary>
 /// <param name="Ca">Thêm chừng này con cá, loài nào cũng được.</param>
 /// <param name="LoiThe">Ăn món này thì được lợi gì trong mấy giờ. Null thì chỉ no.</param>
-public sealed record MonAn(string Id, IReadOnlyDictionary<string, int> Vao, int No, double Suc, int Ca = 0, LoiThe? LoiThe = null) : IDefinition, IMonNo;
+public sealed record MonAn(string Id, IReadOnlyDictionary<string, int> Vao, int No, double Suc, int Ca = 0, LoiThe? LoiThe = null, bool PhaiHoc = false) : IDefinition, IMonNo;
 
 /// <param name="Loai">Một trong <see cref="RuleIds.MealGains"/>.</param>
 /// <param name="HeSo">Tốc độ đi, sức hồi, hoặc sức phải tốn nhân với số này.</param>
@@ -525,7 +525,11 @@ public sealed record NenHoang(string Id, TileSize KichThuoc, IReadOnlyList<LopNe
 /// <summary>Người chơi được chọn dáng vẻ nào, mục 6.3 của ART_UI_SPEC.md. Lựa chọn đầu tiên của mỗi danh sách là mặc định.</summary>
 /// <param name="Ten">Tên mặc định.</param>
 /// <param name="TenDaiNhat">Tên dài nhất chừng này chữ.</param>
-public sealed record DangNguoi(string Ten, int TenDaiNhat, IReadOnlyList<string> GuongMat, IReadOnlyList<string> KieuToc, IReadOnlyList<string> MauToc, IReadOnlyList<string> MauAo);
+public sealed record DangNguoi(string Ten, int TenDaiNhat, IReadOnlyList<string> GuongMat, IReadOnlyList<string> KieuToc, IReadOnlyList<string> MauToc, IReadOnlyList<string> MauAo, IReadOnlyList<string>? MauNhuom = null)
+{
+    /// <summary>Mọi màu áo mặc được: năm màu chọn lúc đầu và các màu nhuộm thêm ở phố.</summary>
+    public IEnumerable<string> EveryShirt => MauAo.Concat(MauNhuom ?? []);
+}
 
 /// <param name="Nhat">Số nhát để dọn xong lớp này.</param>
 public sealed record LopNen(string Id, int Nhat, IReadOnlyDictionary<string, int> Ra);
@@ -843,6 +847,10 @@ public sealed record QuenLuat(IReadOnlyList<int> Muc, int DiemNoi, int DiemTuoi,
 /// <summary>Các id mà mã biết tới vì chúng là luật, không phải nội dung.</summary>
 public static class RuleIds
 {
+    public const string VaoHang = "vao_hang", SapVang = "sap_vang";
+    public const string BanHat = "hat", BanHangLa = "hang_la", BanRen = "ren", BanMay = "may", BanNhuom = "nhuom", BanAn = "an", BanTin = "tin";
+    public const string ConDu = "con_du", GanSat = "gan_sat", HetCo = "het_co", MatDoi = "doi", TinHiem = "hiem:";
+
     /// <summary>Việc phím E có sẵn. Việc trên tài nguyên lấy thêm từ <see cref="TaiNguyen.Viec"/>.</summary>
     public const string Nhat = "nhat", CatKho = "cat_kho", ChoAn = "cho_an", Ngu = "ngu", Gieo = "gieo", Gat = "gat", Tuoi = "tuoi",
         LayHang = "lay_hang", DonNen = "don_nen", MuaBan = "mua_ban", Phoi = "phoi", NoiChuyen = "noi_chuyen", LamXuong = "che_bien", BonPhan = "bon_phan", XemLoiNho = "xem_loi_nho";

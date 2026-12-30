@@ -15,6 +15,14 @@ public static class PlayerLook
     public const string Plain = "nguoi_choi.buoc_hai_ben.mem_mai";
 
     /// <summary>Từ giờ khóa <paramref name="key"/> là hình của dáng vẻ này.</summary>
+    /// <summary>Hình cho người đi chợ: dùng lại hình người chơi, mỗi người một kiểu tóc, một màu áo.</summary>
+    public static void ApplyMarketGoers(Pictures pictures, DisplayData display, DangNguoi options)
+    {
+        for (int i = 0; i < StandingView.MarketGoers; i++)
+            Apply(pictures, display, new NhanVat("", options.GuongMat[i % options.GuongMat.Count], options.KieuToc[(i + 1) % options.KieuToc.Count],
+                options.MauToc[i % options.MauToc.Count], options.MauAo[(i + 2) % options.MauAo.Count], DoiNon: true), StandingView.Goer + i);
+    }
+
     public static void Apply(Pictures pictures, DisplayData display, NhanVat look, string key = StandingView.PlayerKey)
     {
         Dictionary<uint, Color> colors = [];

@@ -12,9 +12,18 @@ public static class Skills
     /// <summary>Thời gian và sức của việc này còn lại mấy phần.</summary>
     public static double Factor(GameData data, TrangThaiNguoiChoi player, string action)
     {
-        if (player.TayNgheList.Count == 0) return 1;
+        double forged = Forged(data, player, action);
+        if (player.TayNgheList.Count == 0) return forged;
         string key = $"{RuleIds.Viec}.{action}";
-        return data.TayNghe.Values.FirstOrDefault(s => s.Viec.Contains(key)) is { } skill ? 1 - LevelOf(data, player, skill.Id) * skill.Giam : 1;
+        return data.TayNghe.Values.FirstOrDefault(s => s.Viec.Contains(key)) is { } skill ? forged * (1 - LevelOf(data, player, skill.Id) * skill.Giam) : forged;
+    }
+
+    /// <summary>Công cụ đã rèn lại thì việc của nó còn chừng này phần.</summary>
+    private static double Forged(GameData data, TrangThaiNguoiChoi player, string action)
+    {
+        if (player.RenList.Count == 0 || data.PhoCho is not { } town
+            || (data.TaiNguyen.Values.FirstOrDefault(r => r.Viec == action)?.CanCongCu ?? data.CanBang.CanCongCu.GetValueOrDefault(action)) is not { } tool) return 1;
+        return 1 - town.Ren.Giam * (player.RenList.Find(s => s.Mon == tool)?.So ?? 0);
     }
 
     /// <summary>Khóa của việc vừa làm, cùng cách gọi với sổ việc. Null nếu sự kiện này không phải một việc.</summary>

@@ -35,7 +35,7 @@
     "ton_suc": {"dao_mang": 3, "giuong_cung": 2, "chat_cay": 5, "chat_tre": 4, "duc_da": 6, "dao_dat": 4, "don_nen": 4, "gieo": 1, "thao_nuoc": 3},
     "an_ngay": {
       "ngo": {"no": 90}, "lac": {"no": 90}, "rau_rung": {"no": 60}, "rau_muong": {"no": 60}, "su_hao": {"no": 90}, "ca_chua": {"no": 60}, "trung": {"no": 60}, "trung_vit": {"no": 60},
-      "khoai_lang": {"no": 150, "suc": 5}, "dua_hau": {"no": 180, "suc": 15}, "com_trang": {"no": 480, "suc": 20}, "banh_chung": {"no": 720, "suc": 30}
+      "khoai_lang": {"no": 150, "suc": 5}, "dua_hau": {"no": 180, "suc": 15}, "com_trang": {"no": 480, "suc": 20}, "banh_chung": {"no": 720, "suc": 30}, "mat_ong": {"no": 120, "suc": 40}
     }
   },
   "sang_tham": {"gio_den": "08:00", "qua_nhieu_nhat": 5},
