@@ -509,9 +509,9 @@ public partial class Main : Node2D
     private void VisitStall()
     {
         _sound.Play(SoundData.MoBang);
-        TownMenu menu = new(_data, _display, _sim!, Execute);
+        TownMenu menu = new(_data, _display, _pictures, _sim!, Execute);
         Execute(new GreetStall());
-        _choice.Open(menu.Title(), _display.Chu["nut.thoi"], menu.Choices, stays: true, menu.Note);
+        _choice.Open(menu.Title(), _display.Chu["nut.thoi"], menu.Choices, stays: true, menu.Note, menu.Face);
     }
 
     /// <summary>Đình làng vừa xong: một lời khép lại cốt truyện chính, đóng bảng là chơi tiếp.</summary>

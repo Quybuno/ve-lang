@@ -30,7 +30,7 @@ public sealed record Stall(
 public sealed record TownNow(IReadOnlyList<TownPerson> People, bool IsMarketNow, bool IsMarketDay, int NextMarketDay, bool SapIsBare, IReadOnlyList<string> Visited);
 
 /// <summary>Người đang đứng ở phố lúc này, để phần hình vẽ.</summary>
-public sealed record TownPerson(string Id, Tile Tile);
+public sealed record TownPerson(string Id, Tile Tile, string? Dang = null);
 
 /// <summary>
 /// Phố chợ: phiên chợ, năm người ở phố, mặc cả, hàng lạ, hàng đang hiếm, rèn, may, hàng quà, tin đồn và cái sạp không người.
@@ -94,7 +94,7 @@ internal sealed class TownSystem(
     private bool IsOut(NguoiPho p) => time.Now >= p.Tu && time.Now < p.Den;
 
     public IReadOnlyList<TownPerson> People(TrangThaiVung region) => !Here(region) ? [] :
-        [.. Town.Nguoi.Where(IsOut).Select(p => new TownPerson(p.Id, p.O)), .. IsMarketNow ? (TownPerson[])[new TownPerson(RuleIds.SapVang, Town.Sap.O)] : []];
+        [.. Town.Nguoi.Where(IsOut).Select(p => new TownPerson(p.Id, p.O, p.Dang)), .. IsMarketNow ? (TownPerson[])[new TownPerson(RuleIds.SapVang, Town.Sap.O)] : []];
 
     /// <summary>Id người, hoặc cái sạp, ở ô này.</summary>
     public string? At(TrangThaiVung region, Tile t) => !Here(region) ? null : People(region).FirstOrDefault(p => p.Tile == t)?.Id;

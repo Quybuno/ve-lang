@@ -14,6 +14,7 @@ public sealed record Choice(string Name, string Detail, Action Pick, string? Ico
 public partial class ChoicePanel : CenterContainer
 {
     private const int SwatchPx = 28, Width = 700, RowHeight = 60, AdjustPx = 44;
+    private const int FacePx = 192;
 
     /// <summary>Dài hơn thế này thì cuộn. Không chia hết cho một dòng, để dòng cuối hở một nửa và nhìn là biết còn nữa.</summary>
     private const int MostHeight = 750;
@@ -28,6 +29,8 @@ public partial class ChoicePanel : CenterContainer
     private Button _close = null!;
     private Func<IReadOnlyList<Choice>> _choices = null!;
     private Func<string>? _noteText;
+    private Func<Texture2D?>? _faceOf;
+    private TextureRect _face = null!;
     private bool _stays;
 
     public override void _Ready()
@@ -38,6 +41,14 @@ public partial class ChoicePanel : CenterContainer
         _rows = _scroll.GetNode<Control>("Items");
         _close = GetNode<Button>("Panel/Rows/Close");
         _close.Pressed += Hide;
+        _face = new TextureRect
+        {
+            CustomMinimumSize = new Vector2(FacePx, FacePx), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            SizeFlagsHorizontal = SizeFlags.ShrinkCenter, TextureFilter = TextureFilterEnum.Nearest, Visible = false,
+        };
+        Node rows = _note.GetParent();
+        rows.AddChild(_face);
+        rows.MoveChild(_face, _note.GetIndex());
     }
 
     public void Setup(Icons icons) => _icons = icons;
@@ -45,9 +56,9 @@ public partial class ChoicePanel : CenterContainer
     /// <param name="choices">Được gọi lại sau mỗi lần chọn nếu bảng còn mở, để số liệu luôn mới.</param>
     /// <param name="stays">Chọn xong thì bảng vẫn mở, ví dụ khi mua bán.</param>
     /// <param name="note">Dòng nhỏ dưới tiêu đề.</param>
-    public void Open(string title, string close, Func<IReadOnlyList<Choice>> choices, bool stays = false, Func<string>? note = null)
+    public void Open(string title, string close, Func<IReadOnlyList<Choice>> choices, bool stays = false, Func<string>? note = null, Func<Texture2D?>? face = null)
     {
-        (_title.Text, _close.Text, _choices, _stays, _noteText) = (title, close, choices, stays, note);
+        (_title.Text, _close.Text, _choices, _stays, _noteText, _faceOf) = (title, close, choices, stays, note, face);
         Show();
         Fill(focus: null);
     }
@@ -57,6 +68,8 @@ public partial class ChoicePanel : CenterContainer
     {
         _note.Text = _noteText?.Invoke() ?? "";
         _note.Visible = _note.Text != "";
+        _face.Texture = _faceOf?.Invoke();
+        _face.Visible = _face.Texture != null;
         foreach (Node old in _rows.GetChildren())
         {
             _rows.RemoveChild(old);

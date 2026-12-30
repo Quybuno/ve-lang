@@ -16,10 +16,11 @@ public sealed record PhoCho(
 /// <param name="GiamThan">Mỗi mức thân, tới hai mức, giá niêm yết rẻ đi chừng này phần.</param>
 /// <param name="Can">Món người này đang cần mỗi ngày, số lượng.</param>
 /// <param name="Tra">Giá trả cho một đơn vị món đang cần.</param>
+/// <param name="Dang">Đứng làm động tác này, hình là <c>dang.&lt;tên&gt;.png</c>.</param>
 public sealed record NguoiPho(
     string Id, Tile O, ClockTime Tu, ClockTime Den, IReadOnlyList<string> Ban, IReadOnlyList<string> Thich, IReadOnlyList<string> Loi,
     int KienNhan = 3, double BotToiDa = 0.2, double GiamThan = 0,
-    IReadOnlyDictionary<string, int>? Can = null, IReadOnlyDictionary<string, int>? Tra = null);
+    IReadOnlyDictionary<string, int>? Can = null, IReadOnlyDictionary<string, int>? Tra = null, string? Dang = null);
 
 /// <param name="Gap">Hạt ở phố đắt gấp chừng này lần giá thuyền.</param>
 public sealed record HatPho(double Gap);

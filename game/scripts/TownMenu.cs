@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Godot;
 using VeLang.Core;
 using VeLang.Data;
 
@@ -10,7 +11,7 @@ namespace VeLang.Game;
 /// Bảng ở một quầy ngoài phố. Món không mặc cả thì chọn là mua. Món mặc cả được thì mở ra ba câu: mua, xin bớt, làm bộ bỏ đi.
 /// Người bán không báo số nào ngoài giá; còn bớt được hay không là đọc ở lời đáp.
 /// </summary>
-public sealed class TownMenu(GameData data, DisplayData display, ISimulation sim, Func<ICommand, Result> execute)
+public sealed class TownMenu(GameData data, DisplayData display, Pictures pictures, ISimulation sim, Func<ICommand, Result> execute)
 {
     /// <summary>Món đang trả giá, null khi đang xem cả quầy.</summary>
     private string? _ware;
@@ -18,6 +19,14 @@ public sealed class TownMenu(GameData data, DisplayData display, ISimulation sim
     private string? _said;
 
     public string Title() => sim.StallHere() is { } stall ? display.Chu[$"pho.{stall.Person}"] : "";
+
+    /// <summary>Nét mặt người bán khi đang trả giá: còn vui, đang nghĩ, hay đã hết chịu.</summary>
+    public Texture2D? Face()
+    {
+        if (sim.StallHere() is not { } stall || stall.Wares.FirstOrDefault(w => w.Id == _ware) is not { } ware) return null;
+        string mood = ware.Mood switch { RuleIds.GanSat => "nghi", RuleIds.HetCo or RuleIds.MatDoi => "doi", _ => "vui" };
+        return pictures.Find($"mat.{stall.Person}.{mood}");
+    }
 
     public string Note()
     {

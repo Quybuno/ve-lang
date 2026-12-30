@@ -456,7 +456,8 @@ public partial class StandingView : Node2D
         {
             if (p.Id != RuleIds.SapVang)
             {
-                AddPerson(standing, CenterOf(p.Tile), p.Id, Huong.Xuong, walking: false, load: null);
+                AddPerson(standing, CenterOf(p.Tile), p.Id, Huong.Xuong, walking: false, load: null,
+                    work: p.Dang is { } craft ? SwingOf(craft, Huong.Xuong, p.Tile.X * StrideOffset) : null);
                 continue;
             }
             Vector2 foot = new Vector2(p.Tile.X + 0.5f, p.Tile.Y + 1) * WorldView.TilePx;
