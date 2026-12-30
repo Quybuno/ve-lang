@@ -732,6 +732,7 @@ internal sealed class GameDataValidator(GameData data, DataSources sources, List
                 Amounts(goods, s.File, $"gio_hang.{key}");
             Check(basket.Ra.Keys.Concat(basket.Them.Keys).All(basket.Ban.ContainsKey), s.File, "gio_hang.ban", "Món nào có trong giỏ cũng phải có giá.");
             Check(basket.Can.Keys.All(basket.Tra.ContainsKey), s.File, "gio_hang.tra", "Món đang cần phải có giá trả.");
+            Check(basket.Can.Count == 0 || basket.GioLay != null, s.File, "gio_hang.gio_lay", "Đang cần món gì thì phải có giờ đi lấy.");
         }
         if (s.Def.TraThe is { } way) OneOf([RuleIds.TraDung, RuleIds.TraTuoi, RuleIds.TraGanh], way, s.File, "tra_the", "cách giúp");
         if (s.Def.Buoi is { } shift) Check(shift.So > 0 && shift.Viec.Count > 0 && s.Def.TraThe != null, s.File, "buoi", "Phải có việc, số lần lớn hơn 0 và cách giúp lại.");

@@ -40,7 +40,7 @@
     {"id": "lang_ben"},
     {"id": "ve_lang"}
   ],
-  "gio_hang": {"ra": {"gach": 3}, "can": {"che": 1}, "them": {"gach": 3}, "ban": {"gach": 4}, "tra": {"che": 6}},
+  "gio_hang": {"gio_lay": "16:00", "ra": {"gach": 3}, "can": {"che": 1}, "them": {"gach": 3}, "ban": {"gach": 4}, "tra": {"che": 6}},
   "buoi": {"viec": ["viec.hai_rau"], "so": 3},
   "tra_the": "ganh",
   "loi_leu": ["o_leu_hang", "o_leu_cho", "o_leu_nha"]

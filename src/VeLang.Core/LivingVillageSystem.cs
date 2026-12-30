@@ -112,13 +112,15 @@ internal sealed class LivingVillageSystem(
     private bool ErrandPending(string person) => data.DanLang[person].GioHang is { } basket && basket.Can.Count > 0
         && !State.DaSangList.Contains(person) && !State.CoDuList.Contains(person);
 
+    private ClockTime ErrandTime(string person) => data.DanLang[person].GioHang!.GioLay!.Value;
+
     private string? SupplierOf(string person) => data.DanLang[person].GioHang!.Can is var need
         ? data.DanLang.Keys.FirstOrDefault(other => other != person && need.All(n => InBasket(other, n.Key) >= n.Value) && BasketOf(other) != null)
         : null;
 
-    /// <summary>Ô người này phải tới để lấy món mình cần, khi đang giờ nghỉ.</summary>
+    /// <summary>Ô người này phải tới để lấy món mình cần, từ giờ đi lấy của họ và chưa tới giờ về nhà.</summary>
     public Tile? ErrandGoal(string person, TrangThaiVung region) =>
-        IsOn && ErrandPending(person) && Doing(person) == RuleIds.Nghi && SupplierOf(person) is { } from && BasketOf(from) is var (at, tile) && at.State == region
+        IsOn && ErrandPending(person) && time.Now >= ErrandTime(person) && Doing(person) != RuleIds.ONha && SupplierOf(person) is { } from && BasketOf(from) is var (at, tile) && at.State == region
             ? tile : null;
 
     /// <summary>Đã tới giỏ của người có món mình cần thì lấy.</summary>
@@ -160,8 +162,8 @@ internal sealed class LivingVillageSystem(
             Head(camper, region, arrived: true);
         }
         // Ai không tự đi lấy được, vì ở xa hay bị chắn, thì tới hạn coi như đã sang rồi.
-        if (time.Now >= Rules.HanLay && IsThinking)
-            foreach (string person in data.DanLang.Keys.Where(p => IsPresent(p) && ErrandPending(p)).ToArray()) Fetch(person);
+        if (IsThinking)
+            foreach (string person in data.DanLang.Keys.Where(p => IsPresent(p) && ErrandPending(p) && time.Now.Minutes >= ErrandTime(p).Minutes + Rules.ChoLayPhut).ToArray()) Fetch(person);
         StepHappening();
     }
 

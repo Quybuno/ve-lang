@@ -41,7 +41,7 @@
     {"id": "cu_ti"},
     {"id": "ve_lang"}
   ],
-  "gio_hang": {"ra": {"com_trang": 4}, "can": {"ca_ro": 1}, "them": {"com_trang": 2}, "ban": {"com_trang": 14}, "tra": {"ca_ro": 2}},
+  "gio_hang": {"gio_lay": "10:30", "ra": {"com_trang": 4}, "can": {"ca_ro": 1}, "them": {"com_trang": 2}, "ban": {"com_trang": 14}, "tra": {"ca_ro": 2}},
   "buoi": {"viec": ["viec.nau_an"], "so": 1},
   "tra_the": "ganh",
   "loi_leu": ["o_leu_noi", "o_leu_bep", "o_leu_banh"]

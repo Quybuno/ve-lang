@@ -1009,18 +1009,19 @@ public sealed record GianNha(string Id, IReadOnlyDictionary<string, int> ChiPhi,
 /// <summary>Bật phần "làng tự sống": giỏ hàng, lều, buổi giúp, chuyện trong ngày.</summary>
 /// <param name="BanKinh">Đứng cách chỗ có chuyện chừng này ô thì coi như có mặt.</param>
 /// <param name="DiemCoMat">Điểm thân mỗi người trong chuyện được thêm khi người chơi có mặt.</param>
-/// <param name="HanLay">Tới giờ này ai chưa sang lấy được món mình cần thì coi như đã sang.</param>
+/// <param name="ChoLayPhut">Quá giờ đi lấy chừng này phút trong game mà chưa lấy được thì coi như đã sang.</param>
 /// <param name="GioKe">Từ giờ này, ra chỗ tụ họp thì được nghe kể chuyện trong ngày.</param>
-public sealed record ChiSoLangSong(int BanKinh, int DiemCoMat, ClockTime HanLay, ClockTime GioKe);
+public sealed record ChiSoLangSong(int BanKinh, int DiemCoMat, int ChoLayPhut, ClockTime GioKe);
 
 /// <param name="Ra">Mỗi sáng giỏ có chừng này, không dồn quá một ngày.</param>
 /// <param name="Can">Món cần lấy của người khác, trưa sang tận nơi.</param>
 /// <param name="Them">Hôm trước có đủ món cần thì sáng được thêm chừng này.</param>
 /// <param name="Ban">Người chơi mua một đơn vị trong giỏ hết mấy xu.</param>
 /// <param name="Tra">Bán lại cho họ món đang cần, một đơn vị được mấy xu.</param>
+/// <param name="GioLay">Từ giờ này mới sang nhà người khác lấy món mình cần. Mỗi người một giờ, để cả ngày đều có người qua lại.</param>
 public sealed record GioHang(
     IReadOnlyDictionary<string, int> Ra, IReadOnlyDictionary<string, int> Can, IReadOnlyDictionary<string, int> Them,
-    IReadOnlyDictionary<string, int> Ban, IReadOnlyDictionary<string, int> Tra);
+    IReadOnlyDictionary<string, int> Ban, IReadOnlyDictionary<string, int> Tra, ClockTime? GioLay = null);
 
 /// <param name="Viec">Những việc được tính, như <c>viec.tuoi</c> hay <c>cau_ca</c>.</param>
 public sealed record BuoiGiup(IReadOnlyList<string> Viec, int So);

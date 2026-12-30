@@ -1352,5 +1352,14 @@
   "tay_nghe.bac.1": "quen tay",
   "tay_nghe.bac.2": "thạo",
   "so.tay_nghe": "Tay nghề",
-  "so.the": "Thẻ công"
+  "so.the": "Thẻ công",
+  "sang.ba_to.xin": "Cho bà xin con cá rô, tối kho ăn.", "sang.ba_to.cho": "Cầm đi con, nóng đấy.",
+  "sang.ong_chai.xin": "Cho tôi bát cơm, đói meo từ sáng.", "sang.ong_chai.cho": "Mới kéo lên, còn giãy đấy.",
+  "sang.co_nep.xin": "Cho em xin con cá, thằng Tí đòi canh.", "sang.co_nep.cho": "Cơm mới xới, ăn kẻo nguội.",
+  "sang.chi_sen.xin": "Cho chị bát chè, rát cả cổ.", "sang.chi_sen.cho": "Lấy đi, hôm nào mở hàng cho chị nhé.",
+  "sang.chu_kha.xin": "Cho tôi suất cơm, đục xong cái mộng là đói.", "sang.chu_kha.cho": "Cứ lấy, tre này chẻ lạt tốt.",
+  "sang.co_may.xin": "Cho cháu xin ít gạo, gà réo rồi.", "sang.co_may.cho": "Trứng mới đẻ, cẩn thận kẻo vỡ.",
+  "sang.bac_dien.xin": "Cho tôi bát chè, ngoài đồng nắng quá.", "sang.bac_dien.cho": "Gạo vụ này thơm lắm đấy.",
+  "sang.anh_doan.xin": "Cho em nắm cơm, còn mấy chuyến nữa.", "sang.anh_doan.cho": "Củi khô sẵn đây, cầm đi.",
+  "sang.ong_gom.xin": "Cho tôi bát chè, đứng lò khô cả họng.", "sang.ong_gom.cho": "Gạch còn ấm, khéo bỏng tay."
 }

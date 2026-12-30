@@ -33,6 +33,7 @@ public partial class Main : Node2D
     private WorldView _world = null!;
     private WildView _traces = null!, _wild = null!;
     private PlayerView _player = null!;
+    private SpeechView _speech = null!;
     private StandingView _standing = null!;
     private WorkMotion _motion = null!;
     private FishingMotion _fishing = null!;
@@ -119,7 +120,7 @@ public partial class Main : Node2D
         _wild = new WildView(data, _display, _pictures, _sim, ground: false);
         AddChild(_wild);
         MoveChild(_wild, _player.GetIndex() + 1);
-        GetNode<SpeechView>("Sky/Speech").Setup(data, _display, _sim, _standing);
+        (_speech = GetNode<SpeechView>("Sky/Speech")).Setup(data, _display, _sim, _standing);
         _choice = GetNode<ChoicePanel>("Hud/Choice");
         _choice.Setup(icons);
         _bag = GetNode<BagBar>("Hud/Bag");
@@ -572,6 +573,7 @@ public partial class Main : Node2D
         if (events.Any(e => e is BecameHungry) && !morning) _hud.ShowNews(_display.Chu["tin.doi"]);
         TellQuests(events);
         TellVillage(events);
+        if (!morning) foreach (BasketTaken taken in events.OfType<BasketTaken>()) _speech.OnErrand(taken);
         if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
         if (events.OfType<StoryCompleted>().Any()) TellEnding();
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())

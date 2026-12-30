@@ -209,7 +209,7 @@ internal sealed class VillagerSystem(
         : WelcomeSpot(v) is { } spot ? spot
         : WaitingShop(v) is { } shop ? shop
         : Doing(v) is RuleIds.LamViec or RuleIds.ViecRieng or RuleIds.Nghi && living.HappeningSpot(v.Loai, state) is { } happening ? happening
-        : Doing(v) == RuleIds.Nghi && living.ErrandGoal(v.Loai, state) is { } errand ? errand
+        : Doing(v) is not (RuleIds.DiHoi or RuleIds.GatChung) && living.ErrandGoal(v.Loai, state) is { } errand ? errand
         : Doing(v) switch
         {
             RuleIds.LamViec => FreeTimeChore(v, RuleIds.LamViec)?.Place ?? storage.FirstDoor() ?? v.O, // không có việc vặt thì đứng chờ ở cửa kho

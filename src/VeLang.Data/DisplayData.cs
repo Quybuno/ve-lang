@@ -111,6 +111,7 @@ public sealed record DisplayData(IReadOnlyDictionary<string, string> Chu, IReadO
             .. data.CanBang.LangSong == null ? [] : (string[])["gio.tieu_de", "gio.con", "gio.can", "gio.thieu", "gio.het", "buoi.nhan", "buoi.thoi", "buoi.dang", "buoi.moi", "the.dua", "the.treo",
                 "tin.xong_buoi", "tin.ganh_toi", "tin.tay_nghe", "tay_nghe.bac.0", "tay_nghe.bac.1", "tay_nghe.bac.2", "so.tay_nghe", "so.the",
                 .. data.DanLang.Values.SelectMany(d => (d.LoiLeu ?? []).Select(line => $"noi.{d.Id}.{line}")),
+                .. data.DanLang.Values.Where(d => d.GioHang != null).SelectMany(d => (string[])[$"sang.{d.Id}.xin", $"sang.{d.Id}.cho"]),
                 .. data.DanLang.Values.Where(d => d.Buoi != null).Select(d => $"buoi.{d.Id}"), .. data.DanLang.Values.Where(d => d.TraThe != null).Select(d => $"the.{d.Id}"),
                 .. data.TayNghe.Keys.SelectMany(id => (string[])[$"tay_nghe.{id}", $"tay_nghe.{id}.cach"]),
                 .. data.ChuyenNgay.Keys.SelectMany(id => (string[])[$"chuyen_ngay.{id}.canh", $"chuyen_ngay.{id}.ke", $"chuyen_ngay.{id}.co_mat"])],
