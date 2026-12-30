@@ -85,8 +85,8 @@ Không bày hết mọi thứ từ phút đầu, cũng không để toàn dấu 
 
 - Mọi việc tay chân dùng một nút E, game tự chọn việc theo ô trước mặt. Không có thanh chọn công cụ.
 - Rìu, cuốc, gàu có sẵn từ đầu. Chỉ việc mới mới cần thêm công cụ, như cần câu và giỏ bắt cua ốc.
-- Có công cụ là dùng được mãi: không hỏng, không mất, không chiếm ô túi.
-- Công cụ mới do dân làng tặng, không bán bằng xu `[đề xuất]`. Rèn lại công cụ đang có cho tốt hơn thì trả xu cho thợ rèn ngoài phố chợ `[đề xuất]`. Thân hơn thì được đồ đỡ việc hơn, ví dụ gàu đôi, liềm gặt ba ô `[đề xuất]`.
+- Có công cụ là dùng được mãi: không hỏng, không mất, không chiếm ô túi. Riêng cần câu có độ bền, hỏng thì sửa bằng xu hoặc tre, không bao giờ mất (chủ dự án yêu cầu ngày 30/12/2026, `CAU_CA.md` mục 3.11).
+- Công cụ mới do dân làng tặng, không bán bằng xu `[đề xuất]`; riêng cần câu tốt hơn thì mua của ông Chài. Rèn lại công cụ đang có cho tốt hơn thì trả xu cho thợ rèn ngoài phố chợ `[đề xuất]`. Thân hơn thì được đồ đỡ việc hơn, ví dụ gàu đôi, liềm gặt ba ô `[đề xuất]`.
 - Xong mỗi nhát phải thấy đã tay: thanh tiến độ, tiếng, cây rung nhẹ, hàng nảy ra rồi rơi thành đống `[đề xuất]`.
 
 ### 3.2 Sổ việc làng
