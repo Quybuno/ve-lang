@@ -6,8 +6,8 @@ namespace VeLang.Core;
 /// <param name="ownSeconds">Mỗi việc mất mấy giây, thay cho <c>giay_lam</c> chung.</param>
 /// <param name="isNeighbours">Đất của người chơi máy: chỉ tưới giúp, nhặt lại hàng đã đặt xuống và chào hỏi, không gặt hay gieo hộ.</param>
 internal sealed class ActionSystem(
-    GameData data, TrangThaiNguoiChoi player, VillageMap map, MovementSystem movement, SurvivalSystem survival,
-    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours, Func<bool> hasHome, WildSystem? wild)
+    GameData data, TrangThaiNguoiChoi player, TrangThaiVung state, VillageMap map, MovementSystem movement, SurvivalSystem survival,
+    StorageSystem storage, WaySystem ways, ResourceSystem resources, RuinSystem ruins, FieldSystem fields, DryingSystem drying, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, TradeSystem trade, TalkSystem talk, RequestSystem requests, SharedHarvestSystem harvest, FishingSystem fishing, ToolBox tools, List<IGameEvent> events, IReadOnlyDictionary<string, double>? ownSeconds, Func<Tile, bool> isNeighbours, Func<bool> hasHome, WildSystem? wild, LivingVillageSystem living)
 {
     /// <summary>Người chơi là khách ở làng bạn: chỉ trò chuyện, để lại quà ở <see cref="_giftDoor"/> và lên đò về.</summary>
     private bool _isGuest;
@@ -22,7 +22,7 @@ internal sealed class ActionSystem(
     public Hint? Peek()
     {
         if (IsBusy) return null;
-        if (player.CauCa is { } line) return new Hint(line.IsBiting() ? RuleIds.GiatCan : RuleIds.ChoCa, line.O);
+        if (player.CauCa is { } line) return new Hint(line.Keo ? RuleIds.KeoCa : line.IsBiting() ? RuleIds.GiatCan : RuleIds.ChoCa, line.O);
         if (!_isGuest && wild?.AimTile is { } aimed) return new Hint(RuleIds.BanTen, aimed);
         // Đi khẽ mà có con thú trong tầm thì E là giương cung; không đi khẽ thì E vẫn chặt, hái như cũ.
         if (!_isGuest && wild?.Target() is { } prey && tools.Has(data.CanBang.CanCongCu.GetValueOrDefault(RuleIds.GiuongCung)) && survival.CanDo(RuleIds.GiuongCung))
@@ -33,7 +33,7 @@ internal sealed class ActionSystem(
         if (_isGuest) return null;
         // Sau mọi việc khác, để đứng ở bến ngày thuyền ghé thì vẫn mua bán được.
         foreach (Tile t in TilesInReach())
-            if (CanCast(t)) return new Hint(RuleIds.CauCa, t);
+            if (CanCast(t)) return new Hint(RuleIds.CauCa, fishing.Target()?.Tile ?? t);
         // Đứng ở cửa kho đầy mà có con gà chạy ngang trước mặt thì vẫn phải nghe được là kho đầy.
         if (Refusal() != Result.KHONG_CO_GI) return null;
         foreach (Tile t in TilesInReach())
@@ -175,7 +175,7 @@ internal sealed class ActionSystem(
         switch (hint.ActionId)
         {
             case RuleIds.CauCa: fishing.Cast(hint.Tile); break;
-            case RuleIds.ChoCa or RuleIds.GiatCan: fishing.Pull(); break;
+            case RuleIds.ChoCa or RuleIds.GiatCan or RuleIds.KeoCa: fishing.Pull(); break;
             case RuleIds.VuotVe: animals.Pet(hint.Tile); break;
             case RuleIds.MoiCom: harvest.Invite(); break;
             default: player.DangLam = new ViecDangLam(hint.ActionId, hint.Tile, BuocLam: 0); break;
@@ -192,7 +192,7 @@ internal sealed class ActionSystem(
     {
         ViecDangLam job = player.DangLam!;
         job = job with { BuocLam = job.BuocLam + 1 };
-        bool done = job.BuocLam >= (ownSeconds == null ? data.CanBang.StepsFor(job.Viec) : ownSeconds[job.Viec] * data.CanBang.BuocMoiGiay) * survival.WorkFactor;
+        bool done = job.BuocLam >= (ownSeconds == null ? data.CanBang.StepsFor(job.Viec) : ownSeconds[job.Viec] * data.CanBang.BuocMoiGiay) * survival.WorkFactor * Skills.Factor(data, player, job.Viec);
         player.DangLam = done ? null : job;
         // Kiểm lại điều kiện, vì mọi thứ có thể đã đổi trong lúc làm.
         if (done && ActionsAt(job.O).Contains(job.Viec)) Finish(job.Viec, job.O);
@@ -256,6 +256,7 @@ internal sealed class ActionSystem(
         if (harvest.CanInvite(t)) yield return RuleIds.MoiCom;
         if (requests.Board == t) yield return RuleIds.XemLoiNho;
         if (talk.PersonAt(t) != null) yield return RuleIds.NoiChuyen;   // sau cùng, để người đứng trước kho không chắn việc cất hàng
+        else if (living.BasketAt(state, t) != null) yield return RuleIds.MuaBan;
         if (wild?.CanSet(t) == true) yield return RuleIds.DatBay;
     }
 

@@ -13,6 +13,7 @@ namespace VeLang.Game;
 /// </summary>
 public partial class StandingView : Node2D
 {
+    private const int BasketPx = 10, MaxTags = 5, TagStepPx = 9;
     private const int StockKindsShown = 3, ProgressWidth = 32;
     private static readonly Vector2I ScreenMargin = new(3, 4);
 
@@ -149,7 +150,7 @@ public partial class StandingView : Node2D
     {
         _steps++;
         _smoke.OnStepped();
-        foreach (TrangThaiDanLang v in _sim!.Region.DanLang)
+        foreach (TrangThaiDanLang v in _sim!.Region.DanLang.Concat(_sim.Campers))
         {
             if (v.OToi != v.O)
             {
@@ -237,8 +238,10 @@ public partial class StandingView : Node2D
         AddSigns(standing);
         AddLetters(standing);
         AddFestival(standing);
+        AddVillageLife(standing);
         foreach (TrangThaiDanLang v in _sim.Region.DanLang)
             if (!_sim.IsHome(v)) AddVillager(standing, v);
+        foreach (TrangThaiDanLang v in _sim.Campers) AddVillager(standing, v);
         foreach ((int i, TrangThaiBanChoi b) in (_sim.State.BanChoi ?? []).Index())
         {
             if (b.Than.VungId != _sim.Region.VungId) continue;
@@ -483,6 +486,48 @@ public partial class StandingView : Node2D
         }
     }
 
+    /// <summary>Lều ngoài đầm, giỏ hàng trước cửa và thẻ công treo ở hiên.</summary>
+    private void AddVillageLife(List<(float, Action)> standing)
+    {
+        foreach (LeuCoSan hut in _sim!.Map.Huts)
+        {
+            Vector2 foot = new Vector2(hut.O.X + 1.5f, hut.O.Y + 2) * WorldView.TilePx;
+            standing.Add((foot.Y, () => DrawHut(foot)));
+        }
+        foreach ((_, Tile tile, bool full) in _sim.Baskets)
+        {
+            string basket = full ? "gio_hang" : "gio_hang_rong";
+            AddThing(standing, new Vector2(tile.X + 0.5f, tile.Y + 1) * WorldView.TilePx - new Vector2(0, 2), basket, BasketPx);
+        }
+        if (_sim.Porch is not { } porch) return;
+        for (int i = 0; i < Math.Min(porch.Count, MaxTags); i++)
+        {
+            // Treo bên phải cửa, sát dưới mái; xếp sau chân nhà để không bị nhà che.
+            Vector2 top = new((porch.Door.X + 1.2f) * WorldView.TilePx + i * TagStepPx, porch.Door.Y * WorldView.TilePx - 18);
+            standing.Add((porch.Door.Y * WorldView.TilePx + 0.6f, () =>
+            {
+                if (_pictures.Find("the_cong") is { } tag) DrawTexture(tag, (top - new Vector2(tag.GetWidth() / 2f, 0)).Round());
+                else
+                {
+                    DrawRect(new Rect2(top.Round(), 1, 4), Color("hoa"));
+                    DrawRect(new Rect2(top.Round() + new Vector2(-2, 4), 5, 8), Color("the_cong"));
+                }
+            }));
+        }
+    }
+
+    private void DrawHut(Vector2 foot)
+    {
+        if (_pictures.Find("leu_dam") is { } picture)
+        {
+            Pictures.DrawStanding(this, picture, foot, Colors.White);
+            return;
+        }
+        DrawRect(new Rect2(foot - new Vector2(21, 18), 42, 18), Color("vach_leu"));
+        DrawRect(new Rect2(foot - new Vector2(5, 14), 10, 14), Color("cua"));
+        DrawColoredPolygon([foot + new Vector2(-24, -17), foot + new Vector2(-12, -38), foot + new Vector2(12, -38), foot + new Vector2(24, -17)], Color("leu_dam"));
+    }
+
     private void DrawFlowers(Vector2 foot)
     {
         if (_pictures.Find("chau_hoa") is { } picture)
@@ -684,7 +729,8 @@ public partial class StandingView : Node2D
 
     private int SwingSteps => (int)(_data.CanBang.BuocMoiGiay * SecondsPerSwing);
 
-    private int StrideOf(TrangThaiDanLang v) => _sim!.Region.DanLang.Index().First(p => p.Item == v).Index * StrideOffset;
+    // Người còn ở lều không nằm trong danh sách dân, khỏi lệch nhịp.
+    private int StrideOf(TrangThaiDanLang v) => _sim!.Region.DanLang.Index().FirstOrDefault(p => p.Item == v).Index * StrideOffset;
 
     /// <summary>Mỗi hướng một hàng trong tệp hình người, công cụ và cần câu.</summary>
     public static int RowOf(Huong facing) => facing switch { Huong.Xuong => 0, Huong.Len => 1, Huong.Trai => 2, _ => 3 };

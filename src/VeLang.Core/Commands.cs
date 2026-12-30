@@ -112,7 +112,8 @@ public sealed record OpenGift(QuaTham Gift) : ICommand;
 public sealed record PlaceBuilding(string DefId, Tile Origin) : ICommand;
 
 /// <summary>Chỉ dời được công trình có trong <c>dung_duoc</c> và món đồ của việc chung.</summary>
-public sealed record MoveBuilding(int BuildingId, Tile Origin) : ICommand;
+/// <param name="Turned">Đặt xuống theo hướng kia, chỉ với công trình có <c>xoay</c>.</param>
+public sealed record MoveBuilding(int BuildingId, Tile Origin, bool Turned = false) : ICommand;
 
 public enum Result
 {
@@ -185,8 +186,28 @@ public sealed record LineCast(Tile Tile) : IGameEvent;
 /// <summary>Phao vừa chìm.</summary>
 public sealed record FishBit(Tile Tile) : IGameEvent;
 
-/// <summary>Giật cần đúng lúc, được một con.</summary>
-public sealed record FishCaught(string ItemId, Tile Tile) : IGameEvent;
+/// <summary>Được cá.</summary>
+public sealed record FishCaught(string ItemId, Tile Tile) : IGameEvent
+{
+    /// <summary>Xăng-ti-mét, 0 nếu người câu không ghi sổ.</summary>
+    public int Length { get; init; }
+    public bool Leader { get; init; }
+
+    /// <summary>Lần đầu câu được loài này.</summary>
+    public bool NewSpecies { get; init; }
+
+    /// <summary>Dài hơn mọi con cùng loài đã câu.</summary>
+    public bool Record { get; init; }
+}
+
+/// <summary>Giật trúng con vừa hoặc to, bắt đầu kéo.</summary>
+public sealed record FishHooked(Tile Tile, int Size) : IGameEvent;
+
+/// <summary>Cá bí mật ngó mồi rồi bỏ đi vì cần chưa đủ khỏe.</summary>
+public sealed record FishTooStrong(Tile Tile) : IGameEvent;
+
+/// <summary>Cá sổng lúc đang kéo.</summary>
+public sealed record FishEscaped(Tile Tile, int Size) : IGameEvent;
 
 /// <summary>Vừa tặng quà cho một người.</summary>
 /// <param name="Liked">Đúng món người đó thích.</param>
@@ -378,3 +399,37 @@ public sealed record HaulPicked(string VillagerId, string ItemId, int Amount) : 
 
 /// <summary>Dân làng vừa cất hàng trên vai vào kho.</summary>
 public sealed record HaulDelivered(string VillagerId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Nhận giúp một buổi cho người đang đứng trước mặt.</summary>
+public sealed record AcceptShift : ICommand;
+
+/// <summary>Thôi buổi đang giúp dở, không mất gì.</summary>
+public sealed record DropShift : ICommand;
+
+/// <summary>Đưa lại một thẻ công cho người đang đứng trước mặt để nhờ giúp.</summary>
+public sealed record SpendTag : ICommand;
+
+/// <summary>Sáng ra giỏ của người này có thêm hàng.</summary>
+public sealed record BasketStocked(string VillagerId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Người khác sang lấy món trong giỏ về dùng.</summary>
+public sealed record BasketTaken(string VillagerId, string TakerId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Người chơi mua trong giỏ.</summary>
+public sealed record BasketBought(string VillagerId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Người chơi bán cho họ món đang cần.</summary>
+public sealed record BasketSold(string VillagerId, string ItemId, int Amount) : IGameEvent;
+
+/// <summary>Người này gánh hàng tới kho vì đã nhận lại thẻ công.</summary>
+public sealed record GoodsCarried(string VillagerId, IReadOnlyDictionary<string, int> Goods) : IGameEvent;
+
+public sealed record ShiftDone(string VillagerId) : IGameEvent;
+public sealed record TagUsed(string VillagerId) : IGameEvent;
+public sealed record SkillRaised(string SkillId, int Level) : IGameEvent;
+
+/// <summary>Người chơi có mặt lúc đang có chuyện.</summary>
+public sealed record HappeningSeen(string Id) : IGameEvent;
+
+/// <summary>Được nghe kể lại chuyện hôm nay ở chỗ tụ họp.</summary>
+public sealed record HappeningTold(string Id, bool Present) : IGameEvent;

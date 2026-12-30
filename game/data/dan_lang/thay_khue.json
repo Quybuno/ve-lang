@@ -38,5 +38,6 @@
     {"id": "chi_sen"},
     {"id": "tim_kinh"},
     {"id": "cong_lang", "khi": {"co_cong_trinh": "cong_lang"}}
-  ]
+  ],
+  "loi_leu": ["o_leu_sach", "o_leu_chu", "o_leu_dem"]
 }

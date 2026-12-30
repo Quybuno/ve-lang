@@ -54,6 +54,7 @@ public partial class Main : Node2D
     private MiniMap _miniMap = null!;
     private BodyBar _body = null!;
     private QuestPanel _quests = null!;
+    private FishBook _fishBook = null!;
     private RegionSign _sign = null!;
     private ExitNames _exits = null!;
     private readonly Pictures _pictures = new();
@@ -161,6 +162,9 @@ public partial class Main : Node2D
         _quests = new QuestPanel();
         _hud.AddChild(_quests);
         _quests.Setup(_data, _display, icons, _sim, Execute);
+        _fishBook = new FishBook();
+        _hud.AddChild(_fishBook);
+        _fishBook.Setup(_data, _display, _pictures, _sim);
         _sign = new RegionSign();
         _hud.AddChild(_sign);
         _hud.MoveChild(_sign, 0);
@@ -180,7 +184,7 @@ public partial class Main : Node2D
         _chat.Setup(_data, _display, _pictures, _sim, _standing, _hud.ShowNews);
         _showcase = new FishShowcase();
         GetNode("Sky").AddChild(_showcase);
-        _showcase.Setup(_display, _pictures, _sim, _standing, _player, _fishing);
+        _showcase.Setup(_data, _display, _pictures, _sim, _standing, _player, _fishing);
         SetUpCompanions();
         _talk = new TalkMenu(data, _display, _sim, _choice, Execute);
         System.GC.Collect();   // lần dọn bộ nhớ đầu tiên sau khi nạp dữ liệu mất vài chục mili giây, làm luôn ở đây để lúc đang đi không khựng
@@ -312,7 +316,7 @@ public partial class Main : Node2D
     }
 
     /// <summary>Đang hỏi hoặc đang dựng nhà thì giờ trong game dừng.</summary>
-    private bool Paused => _hud.Asking || _build.Active || _choice.Visible || _volume.Visible || _look.Visible || _quests.Visible || _files.Asking;
+    private bool Paused => _hud.Asking || _build.Active || _choice.Visible || _volume.Visible || _look.Visible || _quests.Visible || _fishBook.Visible || _files.Asking;
 
     public override void _Process(double delta)
     {
@@ -394,6 +398,10 @@ public partial class Main : Node2D
             case >= Key.Key1 and <= Key.Key9 when !_build.Active: _bag.PickSlot((int)(key.PhysicalKeycode - Key.Key1)); break;
             case Key.Tab when _board != null && !_build.Active: _board.Toggle(); break;
             case Key.M when _miniMap.Visible: _miniMap.Toggle(); break;
+            case Key.C when !_build.Active && _sim.Visiting == null:
+                _sound.Play(SoundData.MoBang);
+                _fishBook.Open();
+                break;
             case Key.J when !_build.Active && _sim.Quests != null:
                 _sound.Play(SoundData.MoBang);
                 _quests.Open();
@@ -481,7 +489,9 @@ public partial class Main : Node2D
     {
         _sound.Play(SoundData.MoBang);
         TradeMenu menu = new(_data, _display, _sim!, Execute);
-        _choice.Open(_display.Chu[_sim!.ShopHere()?.IsMarket == true ? "tin.cho_lang" : "hoi.mua_ban"], _display.Chu["nut.thoi"], menu.Choices, stays: true, menu.Note);
+        string title = _sim!.ShopHere() is { Person: { } owner } ? _display.Text("gio.tieu_de", ("ten", _display.Chu[$"dan_lang.{owner}"]))
+            : _display.Chu[_sim.ShopHere()?.IsMarket == true ? "tin.cho_lang" : "hoi.mua_ban"];
+        _choice.Open(title, _display.Chu["nut.thoi"], menu.Choices, stays: true, menu.Note);
     }
 
     /// <summary>Đình làng vừa xong: một lời khép lại cốt truyện chính, đóng bảng là chơi tiếp.</summary>
@@ -558,8 +568,10 @@ public partial class Main : Node2D
         foreach (StoryHeard story in events.OfType<StoryHeard>().Where(s => s.Last)) _hud.ShowNews(_display.Text("tin.nghe_xong_mach", ("mach", _display.Chu[$"mach.{story.ThreadId}"])));
         foreach (MealEaten eating in events.OfType<MealEaten>())
             if (_display.MealNews(eating.FoodId, _data) is { } eaten) _hud.ShowNews(eaten);
+        if (events.Any(e => e is FishTooStrong)) _hud.ShowNews(_display.Chu["tin.can_yeu"]);
         if (events.Any(e => e is BecameHungry) && !morning) _hud.ShowNews(_display.Chu["tin.doi"]);
         TellQuests(events);
+        TellVillage(events);
         if (morning && _sim.IsMarketDay) _hud.ShowNews(_display.Chu["tin.hop_cho"]);
         if (events.OfType<StoryCompleted>().Any()) TellEnding();
         foreach (RuinLayerCleared cleared in events.OfType<RuinLayerCleared>())
@@ -590,6 +602,17 @@ public partial class Main : Node2D
             _miniMap.OnGroundChanged();
         }
         _hud.OnChanged();
+    }
+
+    /// <summary>Tin của làng tự sống: buổi giúp xong, hàng gánh ra kho, tay nghề lên và chuyện trong ngày.</summary>
+    private void TellVillage(IReadOnlyList<IGameEvent> events)
+    {
+        foreach (ShiftDone done in events.OfType<ShiftDone>()) _hud.ShowNews(_display.Text("tin.xong_buoi", ("ten", _display.Chu[$"dan_lang.{done.VillagerId}"])));
+        foreach (GoodsCarried carried in events.OfType<GoodsCarried>()) _hud.ShowNews(_display.Text("tin.ganh_toi", ("ten", _display.Chu[$"dan_lang.{carried.VillagerId}"])));
+        foreach (SkillRaised raised in events.OfType<SkillRaised>())
+            _hud.ShowNews(_display.Text("tin.tay_nghe", ("nghe", _display.Chu[$"tay_nghe.{raised.SkillId}"].ToLowerInvariant()), ("bac", _display.Chu[$"tay_nghe.bac.{raised.Level}"])));
+        foreach (HappeningSeen seen in events.OfType<HappeningSeen>()) _hud.ShowNews(_display.Chu[$"chuyen_ngay.{seen.Id}.canh"]);
+        foreach (HappeningTold told in events.OfType<HappeningTold>()) _hud.ShowNews(_display.Chu[$"chuyen_ngay.{told.Id}.{(told.Present ? "co_mat" : "ke")}"]);
     }
 
     /// <summary>Tin của sổ việc. Xong nhiều việc cùng lúc thì gộp một tin, để không phải chờ đọc cả hàng dài.</summary>

@@ -48,5 +48,8 @@
     {"id": "thich_dua"},
     {"id": "gat_ho"},
     {"id": "ve_lang"}
-  ]
+  ],
+  "gio_hang": {"ra": {"gao": 2}, "can": {"che": 1}, "them": {"gao": 1}, "ban": {"gao": 9}, "tra": {"che": 6}},
+  "buoi": {"viec": ["viec.tuoi"], "so": 6},
+  "tra_the": "tuoi"
 }

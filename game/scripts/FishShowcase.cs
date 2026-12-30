@@ -18,7 +18,8 @@ public partial class FishShowcase : Node2D
     private const int NameFontSize = 28, EscapeFontSize = 26, TextOutline = 8;
     private const float NameTagClearance = 34f;
     private const float ShowcasePopSec = 0.22f;
-    private const float ShowcaseFadeStart = 1.25f;
+    private const float ShowcaseFadeStart = 2.25f;
+    private const int DetailFontSize = 24;
     private const float BitePopSec = 0.18f;
     private const float RaySpinSpeed = 0.72f;
     private const int RayCount = 8;
@@ -75,6 +76,7 @@ public partial class FishShowcase : Node2D
     private static readonly Color Tier3Ray = new("#FF9F43", 0.60f);
     private static readonly Color Tier3InnerRay = new("#FFF6C8", 0.50f);
 
+    private GameData _data = null!;
     private DisplayData _display = null!;
     private Pictures _pictures = null!;
     private ISimulation? _sim;
@@ -97,8 +99,9 @@ public partial class FishShowcase : Node2D
         TextureFilter = TextureFilterEnum.Nearest;
     }
 
-    public void Setup(DisplayData display, Pictures pictures, ISimulation sim, StandingView standing, PlayerView player, FishingMotion fishing)
+    public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim, StandingView standing, PlayerView player, FishingMotion fishing)
     {
+        _data = data;
         (_display, _pictures, _sim, _standing, _player, _fishing) = (display, pictures, sim, standing, player, fishing);
         _font = ThemeDB.GetProjectTheme().DefaultFont ?? ThemeDB.FallbackFont;
     }
@@ -126,7 +129,10 @@ public partial class FishShowcase : Node2D
 
         // 3. Tấm khoe cá phía trên đầu người chơi.
         if (_fishing.TryGetShowcase(_part, out string itemId, out int tier, out float age, out float dur))
-            DrawShowcase(itemId, tier, age, dur);
+            DrawShowcase(itemId, Math.Min(tier, 3), age, dur);
+
+        // 4. Nhịp kéo khi đang giằng co.
+        if (_sim.Fight is { } fight) DrawFight(fight);
     }
 
     private void DrawBiteForAngler(string id, float elapsed)
@@ -189,8 +195,9 @@ public partial class FishShowcase : Node2D
         if (alpha <= 0.01f) return;
 
         // Kích thước tấm khoe: hình cá phóng đúng số nguyên bằng tỉ lệ camera (điểm ảnh đều nhau, Nearest).
-        float fishW = FishSpriteW * _zoom;
-        float fishH = FishSpriteH * _zoom;
+        Texture2D? bigPic = _pictures.Find($"khoe.{itemId}");
+        float fishW = (bigPic?.GetWidth() ?? FishSpriteW) * _zoom;
+        float fishH = (bigPic?.GetHeight() ?? FishSpriteH) * _zoom;
         string name = _display.Chu.GetValueOrDefault($"mon.{itemId}", itemId);
         Vector2 nameSize = _font.GetStringSize(name, fontSize: NameFontSize);
         float starPx = _zoom;
@@ -199,8 +206,10 @@ public partial class FishShowcase : Node2D
         float starsGap = 6f;
         float starsRowW = tier * starW + (tier - 1) * starsGap;
 
-        float cardW = MathF.Max(fishW + 24f, MathF.Max(nameSize.X + 36f, starsRowW + 24f));
-        float cardH = fishH + 10f + nameSize.Y + 8f + starH + 10f;
+        string detail = Detail(itemId);
+        Vector2 detailSize = _font.GetStringSize(detail, fontSize: DetailFontSize);
+        float cardW = MathF.Max(MathF.Max(fishW + 24f, detailSize.X + 24f), MathF.Max(nameSize.X + 36f, starsRowW + 24f));
+        float cardH = fishH + 10f + nameSize.Y + 8f + starH + 10f + detailSize.Y + 6f;
 
         Vector2 playerHead = _toScreen * (_player.Position - new Vector2(0, _standing.PlayerHeight));
         float desiredCx = playerHead.X;
@@ -219,7 +228,7 @@ public partial class FishShowcase : Node2D
         // 2. Hình cá khoe to 48 × 32 phóng nguyên đúng bằng tỉ lệ camera (Nearest).
         Vector2 fishCorner = new Vector2(MathF.Round(fishCenter.X - fishW * 0.5f), MathF.Round(fishCenter.Y - fishH * 0.5f));
         Color tint = new(1f, 1f, 1f, alpha);
-        if (_pictures.Find($"khoe.{itemId}") is { } bigPic)
+        if (bigPic != null)
         {
             DrawTextureRect(bigPic, new Rect2(fishCorner, fishW, fishH), tile: false, modulate: tint);
         }
@@ -250,6 +259,41 @@ public partial class FishShowcase : Node2D
             float twinkle = tier >= 3 && MathF.Sin(age * 10f + i * 2.1f) > 0.35f ? 1f : 0f;
             DrawPixelBitmap(StarArt, new Vector2(sx, starsTop), starPx, twinkle > 0f ? GoldBright : GoldMain, GoldBright, GoldShade, alpha);
         }
+
+        // 5. Dài, nặng và dấu loài mới, kỷ lục, đầu đàn.
+        Vector2 detailAt = new(MathF.Round(fishCenter.X - detailSize.X * 0.5f), MathF.Round(starsTop + starH + 4f + _font.GetAscent(DetailFontSize)));
+        DrawStringOutline(_font, detailAt, detail, fontSize: DetailFontSize, size: TextOutline, modulate: new Color(OutlineColor, alpha));
+        DrawString(_font, detailAt, detail, fontSize: DetailFontSize, modulate: new Color(NameLight, alpha));
+    }
+
+    private string Detail(string itemId)
+    {
+        (int length, bool leader, bool newSpecies, bool record) = _fishing.ShowcaseMarks;
+        string text = FishText.Size(_display, _data, itemId, length);
+        if (leader) text += "  " + _display.Chu["so_ca.dau_dan"];
+        if (newSpecies) text += "  " + _display.Chu["so_ca.loai_moi"];
+        else if (record) text += "  " + _display.Chu["so_ca.ky_luc"];
+        return text;
+    }
+
+    /// <summary>Chấm nhịp trên đầu người kéo, kèm chữ nhắc với cá to.</summary>
+    private void DrawFight(FishFight fight)
+    {
+        Vector2 head = _toScreen * (_player.Position - new Vector2(0, _standing.PlayerHeight));
+        float dot = _zoom * 5f, gap = _zoom * 2f, width = fight.Needed * dot + (fight.Needed - 1) * gap;
+        Vector2 at = new(MathF.Round(head.X - width * 0.5f), MathF.Max(SafeTop, MathF.Round(head.Y - NameTagClearance - dot - _zoom * 6f)));
+        for (int i = 0; i < fight.Needed; i++)
+        {
+            Rect2 pip = new(at.X + i * (dot + gap), at.Y, dot, dot);
+            DrawRect(pip.Grow(_zoom), OutlineColor);
+            DrawRect(pip, i < fight.Beats ? GoldMain : new Color(NameLight, 0.45f));
+        }
+        if (fight.Size < 2) return;
+        string text = _display.Chu[fight.Red ? "tin.day_do" : fight.Bubbling ? "tin.bam_di" : "tin.cho_bot"];
+        Vector2 size = _font.GetStringSize(text, fontSize: EscapeFontSize);
+        Vector2 baseline = new(MathF.Round(head.X - size.X * 0.5f), at.Y - 10f);
+        DrawStringOutline(_font, baseline, text, fontSize: EscapeFontSize, size: TextOutline, modulate: OutlineColor);
+        DrawString(_font, baseline, text, fontSize: EscapeFontSize, modulate: fight.Red ? EscapeBigColor : fight.Bubbling ? GoldBright : NameLight);
     }
 
     private void DrawRarityRays(Vector2 center, int tier, float age, float scale, float alpha)

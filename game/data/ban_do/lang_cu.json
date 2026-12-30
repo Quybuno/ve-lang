@@ -124,5 +124,10 @@
     "vffTffrfTfT...T.TffTvf.u...rr......rT...r....rrrrTf.ff.fTfffTvfr...r..rT..r.r........rr..........fTffff.r..-~~~~~~~~~~~~",
     "frTfTf.ff.r....r...ff..u...........f..r.......rT.ffffrTr..ffffr...r.....r.rrr.......Tr........r.TfTfrrfT..r-~~~~~~~~~~~~",
     "fvmfff.r...rrrT.T..rr..u....C..rrrr..........t.....frf....ff.r....r..r.r..rr.rrT.rrr.rr....r...rfrfvrfvrr..r~~~~~~~~~~~~"
+  ],
+  "leu": [
+    {"o": [46, 45], "nguoi": ["ong_chai"]},
+    {"o": [54, 28], "nguoi": ["co_nep", "cu_ti"]},
+    {"o": [51, 37], "nguoi": ["chi_sen", "thay_khue"]}
   ]
 }

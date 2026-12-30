@@ -145,6 +145,7 @@ const wide = {
   cho_nghi: Object.fromEntries(Object.entries(village.cho_nghi).map(([who, t]) => [who, shift(t)])),
   dau: village.dau.map(d => ({ ...d, o: shift(d.o) })),
   nen_hoang: village.nen_hoang.map(n => ({ ...n, o: shift(n.o) })), cong_trinh: village.cong_trinh.map(c => ({ ...c, o: shift(c.o) })),
+  leu: plan.leu.map(([x, y, nguoi]) => ({ o: [x, y], nguoi })),
   nen: map.map(row => row.join('')),
 };
 write(path.join(target, 'lang_cu.json'), wide);

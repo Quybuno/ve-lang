@@ -365,19 +365,35 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         // Hàng rào, cây cảnh có khi quây kín một đoạn bờ, nên chỉ tính chỗ đi tới được.
         IReadOnlyDictionary<Tile, int> reach = Paths.DistancesFrom(Standing, IsPassable);
         Tile[] water = [.. new TileSize(_sim.Map.Cols, _sim.Map.Rows).TilesFrom(new Tile(0, 0))
-            .Where(t => _sim.Map.GroundAt(t).Cau && Paths.Neighbors(t).Any(reach.ContainsKey)).OrderBy(Distance).Take(3)];
-        if (!water.Any(t => FaceTile(Main, t) && _sim.PeekInteract()?.ActionId == RuleIds.CauCa)) return false;
-        while (_fishToday < FishPerDay && wants?.Invoke() != false && _sim.PeekInteract()?.ActionId == RuleIds.CauCa)
+            .Where(t => _sim.Map.GroundAt(t).Cau && Paths.Neighbors(t).Any(reach.ContainsKey))];
+        while (_fishToday < FishPerDay && wants?.Invoke() != false && Aim(water))
         {
             _sim.Execute(new Interact());
-            while (_sim.State.NguoiChoi.CauCa!.IsBiting() == false) Step(default);
+            while (_sim.State.NguoiChoi.CauCa?.IsBiting() == false) Step(default);
             Wait(ReactSeconds);
-            See($"câu {_sim.State.NguoiChoi.CauCa!.Mon}");
+            string hooked = _sim.State.NguoiChoi.CauCa!.Mon;
             _sim.Execute(new Interact());
+            while (_sim.Fight is { } fight)   // cá vừa bấm đều tay, cá to đợi sủi bọt
+            {
+                if (fight.Size >= 2) while (_sim.Fight is { Bubbling: false }) Step(default);
+                Wait(ReactSeconds);
+                if (_sim.Fight != null) _sim.Execute(new Interact());
+            }
+            See($"câu {hooked}");
             _fishToday++;
             Think();
         }
         return true;
+    }
+
+    /// <summary>Như người chơi thật: tìm chỗ đứng quăng được vào bóng cá; không thấy bóng nào thì quăng chỗ nước gần nhất.</summary>
+    private bool Aim(Tile[] water)
+    {
+        bool OnShadow() => _sim.PeekInteract() is { ActionId: RuleIds.CauCa } hint && _sim.Shadows.Any(s => s.Tile == hint.Tile);
+        if (OnShadow()) return true;
+        IEnumerable<Tile> near = water.Where(t => _sim.Shadows.Any(s => Math.Max(Math.Abs(s.Tile.X - t.X), Math.Abs(s.Tile.Y - t.Y)) <= 2)).OrderBy(Distance).Take(4);
+        if (near.Any(t => FaceTile(Main, t) && OnShadow())) return true;
+        return water.OrderBy(Distance).Take(3).Any(t => FaceTile(Main, t) && _sim.PeekInteract()?.ActionId == RuleIds.CauCa);
     }
 
     /// <summary>Chỉ còn thiếu đúng món dân làng đang gánh về thì đứng chờ, không ai đi ngủ lúc đó.</summary>

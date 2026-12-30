@@ -11,7 +11,9 @@
   "bac_dong": [1, 20, 50, 100],
   "giay_lam": {"dao_mang": 0.8, "hai_nam": 0.5, "hai_la": 0.5, "dat_bay": 0.5, "go_bay": 0.5, "giuong_cung": 1.0, "chat_cay": 1.5, "cat_co": 0.6, "dao_dat": 0.8, "gieo": 0.4, "tuoi": 0.4, "gat": 0.5, "nhat": 0.3, "cat_kho": 0.3, "cho_an": 0.4, "don_nen": 0.8, "phoi": 0.4, "che_bien": 1.5, "bon_phan": 0.4, "bat": 0.6, "chat_tre": 1.2, "duc_da": 1.8, "hai_rau": 0.5, "tha_vit": 0.6, "thao_nuoc": 0.8},
   "can_cong_cu": {"tuoi": "gau", "don_nen": "cuoc", "thao_nuoc": "cuoc", "cau_ca": "can_cau", "giuong_cung": "cung"},
-  "cau_ca": {"giay_cho": [3, 8], "giay_can": 1},
+  "cau_ca": {"giay_cho": [3, 8], "giay_can": 1,
+    "bong": {"o_moi_bong": 12, "it_nhat": 2, "gio_o_lai": 1, "giay_can": [2, 5], "tam_ngang": 1},
+    "keo": {"nhip_vua": 5, "giay_gianh": 1.2, "nhip_to": 3, "giay_vung": [0.8, 1.8], "giay_bot": 0.9, "giay_do": 1.0, "lo_bot": 2}},
   "tui": {"so_loai": 12, "moi_loai": 99},
   "ban_dau": {"hat_ngo": 24},
   "giu_lai": {"ngo": 10},
@@ -54,5 +56,6 @@
   "san": {"bay": "bay_tre", "di_khe": 0.5, "giay_an": [2.5, 5], "giay_ngo": [1.2, 2.2], "giay_chua_ro": 0.5, "tam_chay": 1.2, "gio_tro_lai": 2,
     "tam_ban": 7, "tam_khit": [2, 7], "giay_khit": [0.9, 0.35], "giay_mo": 0.5, "giay_ngo_khi_ngam": 1.0,
     "bay_nhieu_nhat": 4, "trung_tren_vet": 0.85, "trung_cho_khac": 0.2, "ve_lai_dem": 2},
-  "dung_duoc": ["leu", "nha_tranh", "san_phoi", "chuong_ga", "gieng", "kho_thoc", "kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc", "ban_che_tre", "lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cau_go", "bep_lang", "nha_ngoi_ba_gian", "cho_lang", "dinh_lang", "cay_buoi", "hang_rao_tre", "chum_nuoc", "bep_lua"]
+  "dung_duoc": ["leu", "nha_tranh", "san_phoi", "chuong_ga", "gieng", "kho_thoc", "kho_chung", "quan_nuoc", "cong_lang", "chuong_heo", "ao_ca", "xuong_moc", "ban_che_tre", "lo_gach", "coi_xay", "chuong_trau", "duong_gach", "muong_nuoc", "cau_go", "bep_lang", "nha_ngoi_ba_gian", "cho_lang", "dinh_lang", "cay_buoi", "hang_rao_tre", "chum_nuoc", "bep_lua"],
+  "lang_song": {"ban_kinh": 6, "diem_co_mat": 2, "han_lay": "13:00", "gio_ke": "17:00"}
 }

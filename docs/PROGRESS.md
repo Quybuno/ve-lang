@@ -78,7 +78,13 @@ Trạng thái các đầu việc ở mục 5 của `MILESTONE_1_PLAN.md`, mục 
 | M6-T5. Một làng chung (bước 2) | Đã vào `dev` 29/12/2026, chờ chủ dự án thử | Gộp hai bản, bản lưu 17 (bản lưu cũ không chuyển sang); `NeighbourSystem`, phím T, lời thoại riêng, bảng cả xóm. Máy chơi trên bản đồ rộng mà không nhờ ai thì mở cổng làng khoảng ngày 17 |
 | M6-T6. Nhà mình (bước 3) | Đã vào `dev` 29/12/2026, chờ chủ dự án thử | Ngủ nhờ, lều, nhà tranh, nhà ngói, thêm bốn gian, trong nhà bày đồ, hàng xóm qua hiên; bản lưu 18. Đã mở game trên Linux, chưa mở trên Windows. Máy chơi thử: có nhà tranh ngày 7, không kịp thêm gian trong 14 ngày vì thiếu gỗ |
 | M6-T7. Săn và hái ở Đồi tre (bước 4) | Đã vào `dev` 29/12/2026, chờ chủ dự án thử | Bàn chẻ tre, bàn mộc trong gian Xưởng, cung, bẫy, gùi, áo da; thỏ, dúi, gà rừng, chim cu; măng, nấm, lá thuốc; bản lưu 19, bản 18 mở được. Đã mở game trên Linux, chưa mở trên Windows. Khác kế hoạch: bàn mộc tốn 20 gỗ 10 tre `[đề xuất]`; máy chơi thử không hái lá thuốc và chưa dựng gian Xưởng |
+| M6-T8. Làng tự sống (bước 5) | Đã vào `dev` 29/12/2026, chờ chủ dự án thử | Ba hộ ở lều ngoài đầm, giỏ hàng trước cửa và sang nhà nhau lấy hàng, mua bán ở giỏ, buổi giúp đổi thẻ công, tay nghề, chuyện trong ngày; bản lưu 20, bản 19 mở được. Đã mở game trên Linux, chưa mở trên Windows |
+| Câu cá theo Play Together | Đã vào `dev` 29/12/2026, chờ chủ dự án thử | Luật ở `CAU_CA.md`: bóng cá, kéo cá, sổ cá (phím C), trắm cỏ, trắm đen, cụ trắm bí mật, cân nặng. Bản lưu lên phiên bản 21. Hình ba loại trắm là hình tạm (`tools/hinh/tram_tam.js`), chờ Antigravity. Đã chạy game thật trên Linux, chưa mở trên Windows |
 | Biển tên khi sang vùng, tên vùng kế bên tại lối đi | Đã vào `dev` 29/12/2026 (PR 121, 149), đã xem trong game trên Linux, chờ chủ dự án thử | Đến gần lối đi thì tên vùng tới hiện ngay ở lối. Biển thả xuống lớn ở lần đầu vào vùng, nhỏ và sát mép trên ở các lần sau, đang đi thì mờ bớt. `RegionSign`, `ExitNames`, `ISimulation.Exits` |
+
+## Xoay dọc hàng rào (29/12/2026, PR 161, trong `dev`)
+
+Phím X hoặc chuột phải khi đang cầm hàng rào tre trong màn dựng. `hang_rao_tre` và `hang_rao_tre_doc` trỏ nhau qua khóa `xoay`; khóa `rao` bỏ ô cửa. Chủ dự án chưa chơi thử.
 
 ## Hình tạm
 

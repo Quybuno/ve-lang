@@ -197,7 +197,7 @@ public partial class Hud : CanvasLayer
     private string? BuildGoalText(string id)
     {
         (string, object) name = ("ten", _display.Chu[$"cong_trinh.{id}"]);
-        TrangThaiCongTrinh[] built = [.. Buildings().Where(c => c.Loai == id)];
+        TrangThaiCongTrinh[] built = [.. Buildings().Where(c => _data.ListedAs(c.Loai) == id)];
         if (built.Any(c => _data.CongTrinh[id].IsFinished(c.DemDaQua))) return null;
         if (built.Length > 0) return _display.Text("muc_tieu.cho_nha", name);
         IReadOnlyDictionary<string, int> missing = _sim!.Missing(id);
@@ -333,6 +333,7 @@ public partial class Hud : CanvasLayer
         ShowGoods(building || _choice.Visible || IsNearStorage(), building);
         bool canWork = !Asking && !building && !_choice.Visible;
         Hint? hint = canWork ? _sim.PeekInteract() : null;
+        if (_sim.Fight is { Size: >= 2, Bubbling: false }) hint = null; // đang quẫy, bấm là bị phạt
         _action.Visible = hint != null || (_messageLeft > 0 && canWork);
         if (!_action.Visible) return;
         _actionName.Visible = hint != null;

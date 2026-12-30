@@ -19,6 +19,7 @@
     {"tu": "17:00", "lam": "o_nha"}
   ],
   "thich_viec": "cau_ca",
+  "tang": [{"cong_cu": "can_truc", "sau_ngay": 1, "so_loai": 4}, {"cong_cu": "can_ong_chai", "sau_ngay": 1, "so_loai": 9}],
   "viec_vat": [{"dang": "cau_ca", "gan": "nuoc"}, {"dang": "cau_ca", "gan": "nuoc"}, {"dang": "noi_chuyen", "gan": "nguoi"}],
   "loi": [
     {"id": "hoi_lang", "khi": {"hoi": "hoi_lang"}},
@@ -36,9 +37,16 @@
     {"id": "than_vay_ca", "khi": {"than_thiet": 5}},
     {"id": "co_dinh", "khi": {"co_cong_trinh": "dinh_lang"}},
     {"id": "do_cu", "khi": {"co_cong_trinh": "do_cu"}},
+    {"id": "don_cu_tram", "khi": {"so_loai": 4, "chua_cau": "cu_tram"}},
+    {"id": "gio_cu_tram", "khi": {"so_loai": 9, "chua_cau": "cu_tram"}},
+    {"id": "gap_cu_tram", "khi": {"da_cau": "cu_tram"}},
     {"id": "ca_sang"},
     {"id": "ca_song"},
     {"id": "ben_kia_song"},
     {"id": "ve_lang"}
-  ]
+  ],
+  "gio_hang": {"ra": {"ca_ro": 4}, "can": {"com_trang": 1}, "them": {"ca_ro": 2}, "ban": {"ca_ro": 3}, "tra": {"com_trang": 12}},
+  "buoi": {"viec": ["cau_ca"], "so": 2},
+  "tra_the": "ganh",
+  "loi_leu": ["o_leu_luoi", "o_leu_cau", "o_leu_dam"]
 }

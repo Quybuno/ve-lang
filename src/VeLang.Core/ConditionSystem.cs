@@ -25,6 +25,9 @@ internal sealed class ConditionSystem(GameData data, GameState game, TrangThaiVu
             && (when.ChuaCoNguoi is not { } absent || !LivesHere(absent))
             && (when.DaTrao is not { } given || game.DoCuDaTraoList.Contains(given))
             && (person == null || !(friends.LevelOf(person.Loai) < when.ThanThiet))
+            && !((game.SoCa?.Count ?? 0) < when.SoLoai)
+            && (when.DaCau is not { } caught || game.SoCaList.Exists(f => f.Mon == caught))
+            && (when.ChuaCau is not { } uncaught || game.SoCaList.TrueForAll(f => f.Mon != uncaught))
             && (when.Hoi is not { } today || festivals.IsToday(today))
             && (when.TruocHoi is not { } tomorrow || festivals.IsTomorrow(tomorrow))
             && (!when.GanThuThich || person != null && LivesNear(person, data.DanLang[person.Loai].ThichGan!));
@@ -34,7 +37,7 @@ internal sealed class ConditionSystem(GameData data, GameState game, TrangThaiVu
     {
         TrangThaiCongTrinh house = state.CongTrinhList.Find(c => c.Id == person.Nha)!;
         Tile door = data.CongTrinh[house.Loai].DoorAt(house.O);
-        return state.CongTrinhList.Exists(c => c.Loai == building && data.CongTrinh[building].IsFinished(c.DemDaQua) && data.CongTrinh[building].AccessAt(c.O) is var other
+        return state.CongTrinhList.Exists(c => data.ListedAs(c.Loai) == building && data.CongTrinh[c.Loai].IsFinished(c.DemDaQua) && data.CongTrinh[c.Loai].AccessAt(c.O) is var other
             && Math.Max(Math.Abs(other.X - door.X), Math.Abs(other.Y - door.Y)) <= data.CanBang.ThanThiet.TamThichGan);
     }
 }

@@ -4,7 +4,7 @@ namespace VeLang.Core;
 
 /// <summary>Dân làng: hộ mới dọn về, đi từng ô một theo lịch và theo việc đang chở, theo mục 3 của MILESTONE_1_PLAN.md.</summary>
 internal sealed class VillagerSystem(
-    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, CalendarSystem calendar, StorageSystem storage, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, FarmhandSystem farm, SharedHarvestSystem harvest, ChoreSystem chores, FestivalSystem festivals, FriendshipSystem friends, List<IGameEvent> events)
+    GameData data, GameState game, TrangThaiVung state, VillageMap map, TimeSystem time, CalendarSystem calendar, StorageSystem storage, AnimalSystem animals, WorkshopSystem workshops, HaulSystem hauls, FarmhandSystem farm, SharedHarvestSystem harvest, ChoreSystem chores, FestivalSystem festivals, FriendshipSystem friends, LivingVillageSystem living, List<IGameEvent> events)
 {
     public void Step()
     {
@@ -184,6 +184,7 @@ internal sealed class VillagerSystem(
         if (farming && v.Viec == null && game.BuocTrongNgay % data.CanBang.FieldWorkSteps == 0 && farm.WorkAt(v.O) != null) Tend(v, farm.Work);
 
         if (WaitingShop(v) == v.O) workshops.StartFor(v.Loai);
+        if (v.Viec == null) living.Arrive(v.Loai, state, v.O);
 
         if (!working) HaulSystem.StopPickingUp(v);
         if (hauls.Goal(v) == v.O)
@@ -207,6 +208,8 @@ internal sealed class VillagerSystem(
         : v.MoiVe ? HomeDoor(v)
         : WelcomeSpot(v) is { } spot ? spot
         : WaitingShop(v) is { } shop ? shop
+        : Doing(v) is RuleIds.LamViec or RuleIds.ViecRieng or RuleIds.Nghi && living.HappeningSpot(v.Loai, state) is { } happening ? happening
+        : Doing(v) == RuleIds.Nghi && living.ErrandGoal(v.Loai, state) is { } errand ? errand
         : Doing(v) switch
         {
             RuleIds.LamViec => FreeTimeChore(v, RuleIds.LamViec)?.Place ?? storage.FirstDoor() ?? v.O, // không có việc vặt thì đứng chờ ở cửa kho

@@ -13,8 +13,9 @@ namespace VeLang.Game;
 public sealed class FishShadow
 {
     /// <summary>Cỡ bóng cá theo bậc hiếm 1, 2, 3 (px chiều dài).</summary>
-    private const float SmallLength = 7f, MediumLength = 11f, LargeLength = 15f;
-    private const float SmallWidth = 1.6f, MediumWidth = 2.3f, LargeWidth = 3.1f;
+    private const float SmallLength = 10f, MediumLength = 15f, LargeLength = 21f;
+    private const float SmallWidth = 2.4f, MediumWidth = 3.6f, LargeWidth = 5f;
+    private const float GiantLength = 32f, GiantWidth = 7.5f;
     private const float EelLength = 16f, EelHalfWidth = 1.15f;
     private const float ShrimpLength = 8.5f, ShrimpHalfWidth = 1.6f;
 
@@ -22,7 +23,7 @@ public sealed class FishShadow
     private const int BankMarginPx = 2;
 
     /// <summary>Ô đệm dùng lại để mỗi điểm ảnh mờ chỉ tô một lần, tránh chồng đục.</summary>
-    private const int StampSide = 36;
+    private const int StampSide = 80;
     private const int StampHalf = StampSide / 2;
 
     private static readonly Color ShadowTint = new("#122B3E");
@@ -36,7 +37,7 @@ public sealed class FishShadow
         for (int i = 0; i < fish.Count; i++)
         {
             if (fish[i].Mon != mon) continue;
-            return fish[i].HeSo <= 3 ? 3 : fish[i].HeSo == 4 ? 2 : 1;
+            return fish[i].Cu != null ? 4 : fish[i].Size() + 1;
         }
         return 1;
     }
@@ -130,8 +131,8 @@ public sealed class FishShadow
     private void StampFish(Vector2 mouth, int ox, int oy, float bx, float by, float px, float py, int tier,
         float wagPhase, float wagAmp, ref int minX, ref int maxX, ref int minY, ref int maxY)
     {
-        float length = tier >= 3 ? LargeLength : tier == 2 ? MediumLength : SmallLength;
-        float maxHalfW = tier >= 3 ? LargeWidth : tier == 2 ? MediumWidth : SmallWidth;
+        float length = tier >= 4 ? GiantLength : tier >= 3 ? LargeLength : tier == 2 ? MediumLength : SmallLength;
+        float maxHalfW = tier >= 4 ? GiantWidth : tier >= 3 ? LargeWidth : tier == 2 ? MediumWidth : SmallWidth;
         int steps = (int)MathF.Ceiling(length * 2f);
 
         for (int i = 0; i <= steps; i++)
@@ -149,7 +150,7 @@ public sealed class FishShadow
             // Hai vây ngực mảnh ở vai cho cá vừa và to.
             if (tier >= 2 && u >= 0.28f && u <= 0.42f)
             {
-                float finOut = halfW + (tier == 3 ? 1.5f : 1.0f) * MathF.Sin((u - 0.28f) / 0.14f * MathF.PI);
+                float finOut = halfW + (tier >= 3 ? tier - 1.5f : 1.0f) * MathF.Sin((u - 0.28f) / 0.14f * MathF.PI);
                 Plot(cx + px * finOut, cy + py * finOut, ox, oy, 1, ref minX, ref maxX, ref minY, ref maxY);
                 Plot(cx - px * finOut, cy - py * finOut, ox, oy, 1, ref minX, ref maxX, ref minY, ref maxY);
             }

@@ -13,6 +13,7 @@ public sealed class TradeMenu(GameData data, DisplayData display, ISimulation si
     public string Note()
     {
         string money = display.Text("thuyen.ghi_chu", ("xu", sim.State.Xu));
+        if (sim.ShopHere() is { Person: not null } basket) return basket.Ban.Count > 0 ? money : $"{money} {display.Chu["gio.het"]}";
         if (sim.ShopHere() is not { NextDay: { } next } shop) return money;
         string key = !shop.IsMarket ? "thuyen.ngay_toi" : shop.IsBusyDay ? "cho.phien" : "cho.ngay_thuong";
         return $"{money} {display.Text(key, ("ngay", display.DayName(data, sim, next)))}";
@@ -22,12 +23,23 @@ public sealed class TradeMenu(GameData data, DisplayData display, ISimulation si
     [
         .. from g in shop.Ban
            where sim.Check(new BuyItem(g.Key, 1)) != Result.KHONG_CO_GI   // hạt trái mùa thì không ai bán
-           let amount = data.Thuyen.LotOf(data.Mon[g.Key])
-           select Row(new BuyItem(g.Key, amount), Named("thuyen.ban", amount, display.Item(g.Key)), Price(g.Value * amount), $"mon.{g.Key}"),
+           let amount = shop.Con == null ? data.Thuyen.LotOf(data.Mon[g.Key]) : 1   // giỏ hàng thì mua từng món một
+           let price = shop.Con == null ? Price(g.Value * amount) : $"{Price(g.Value)}, {display.Text("gio.con", ("so", shop.Con[g.Key]))}"
+           select Row(new BuyItem(g.Key, amount), Named("thuyen.ban", amount, display.Item(g.Key)), price, $"mon.{g.Key}"),
         .. from a in shop.BanVatNuoi
            select Row(new BuyAnimal(a.Key), Named("thuyen.ban", 1, display.Chu[$"vat_nuoi.{a.Key}"].ToLowerInvariant()), Price(a.Value), a.Key),
-        .. shop.ThuMua.Select(g => SellRow(g.Key, g.Value)),
+        .. shop.ThuMua.Select(g => shop.Can == null ? SellRow(g.Key, g.Value) : NeedRow(g.Key, g.Value, shop.Can[g.Key])),
     ];
+
+    /// <summary>Món chủ giỏ đang cần: chỉ đưa đúng số họ cần, thiếu thì dòng mờ đi.</summary>
+    private Choice NeedRow(string item, int price, int need)
+    {
+        int left = sim.InStock(item), spare = left - sim.KeepOf(item);
+        string name = $"{display.Chu["gio.can"]}: {Named("thuyen.thu_mua", need, display.Item(item)).ToLower()}";
+        return spare >= need
+            ? Row(new SellGoods(item, need), name, display.Text("thuyen.con", ("xu", need * price), ("con", left - need)), $"mon.{item}")
+            : new Choice(name, $"{Price(need * price)}, {display.Chu["gio.thieu"]}", () => { }, $"mon.{item}", Enabled: false);
+    }
 
     /// <summary>Món kho không có vẫn giữ một dòng: để biết thuyền mua gì, và để các dòng không dồn lên khi vừa bán hết.</summary>
     private Choice SellRow(string item, int price)

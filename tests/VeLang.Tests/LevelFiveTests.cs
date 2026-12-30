@@ -50,6 +50,9 @@ public class LevelFiveTests
         Assert.Equal(Result.SAI_CHO_CAU, sim.Check(new PlaceBuilding("cau_go", Bridge with { X = 34 })));
         Assert.Equal(Result.O_KHONG_XAY_DUOC, sim.Check(new PlaceBuilding("cau_go", new Tile(0, 0))));
         Assert.Equal(Result.O_KHONG_XAY_DUOC, sim.Check(new PlaceBuilding("nha_tranh", new Tile(35, 12))));
+        // Chỗ bước lên cầu ở ô (34, 13) phải chừa lại, kể cả khi chưa bắc cầu.
+        Assert.Equal(Result.CHAN_DUONG, sim.Check(new PlaceBuilding("chuong_ga", new Tile(32, 12))));
+        Assert.Equal(Result.CHAN_DUONG, sim.Check(new PlaceBuilding("hang_rao_tre_doc", new Tile(34, 12))));
         Assert.Equal(Result.OK, sim.Execute(new PlaceBuilding("cau_go", Bridge)));
         Assert.False(sim.Map.IsWalkable(new Tile(37, 13)));
         while (!Data.CongTrinh["cau_go"].IsFinished(sim.State.CongTrinh[^1].DemDaQua)) sim.Execute(new Sleep());

@@ -321,16 +321,17 @@ Ba luật chung:
 
 | Người | Mỗi sáng | Cần | Có thì thêm |
 |---|---|---|---|
-| Bà Tơ | 1 nước chè | 1 cá rô | 1 nước chè |
-| Ông Chài | 2 cá rô | 1 cơm trắng | 2 cá rô |
-| Cô Nếp | 1 cơm trắng | 1 cá rô | 2 cơm trắng |
+| Bà Tơ | 4 nước chè | 1 cá rô | 2 nước chè |
+| Ông Chài | 4 cá rô | 1 cơm trắng | 2 cá rô |
+| Cô Nếp | 4 cơm trắng | 1 cá rô | 2 cơm trắng |
 | Chị Sen | 3 gạch | 1 nước chè | 3 gạch |
 | Chú Kha | 3 tre | 1 cơm trắng | 3 tre |
-| Cô Mây | 1 trứng | 2 ngô | 2 trứng |
-| Bác Điền | 1 gạo | 1 nước chè | 1 gạo |
+| Cô Mây | 1 trứng | 1 gạo | 2 trứng |
+| Bác Điền | 2 gạo | 1 nước chè | 1 gạo |
 | Anh Đoàn | 4 gỗ | 1 cơm trắng | 4 gỗ |
 | Ông Gốm | 3 gạch | 1 nước chè | 2 ngói |
 
+- Giỏ đầy nhất bằng đúng một ngày làm, nên mua không thay được việc tự làm.
 - Người chơi bấm E ở giỏ thì mua được, trả xu vào ống tre, chủ đi vắng cũng mua được. Giá cao hơn giá thuyền trả, nên không mua đi bán lại kiếm lời được.
 - Món họ đang cần thì bán lại cho họ ngay ở giỏ, giá hơn thuyền. Bán đủ thì coi như họ đã có món đó cho sáng mai.
 - Vậy thứ gì cũng có hai cách: tự làm, hoặc mua, đổi với người làm nghề đó.
@@ -365,8 +366,9 @@ Ba luật chung:
 | Bếp | Nấu ăn |
 
 - Ba bậc: mới làm, quen tay, thạo. Lên một bậc thì việc của nghề đó tốn ít sức hơn và nhanh hơn một phần sáu.
+- Số lần để lên bậc `[tạm]`: ruộng 40 và 140, chài 15 và 50, rừng 20 và 70, mộc 30 và 100, đất 20 và 70, bếp 10 và 35.
 - Làm đúng nghề trong buổi giúp người có nghề ấy thì tính gấp đôi, vì vừa làm vừa học.
-- Sổ việc có một dải sáu nghề: hình, bậc, một vạch đầy dần, và câu nói rõ làm gì thì lên. Không hiện số.
+- Sổ việc có một dải sáu nghề: tên, bậc, một vạch đầy dần, và câu nói rõ làm gì thì lên. Không hiện số.
 
 ### 6.5 Chuyện trong ngày
 
@@ -380,8 +382,8 @@ Ba luật chung:
 
 | Lớp | Tệp |
 |---|---|
-| data | Khóa mới của dân làng: `nha_tam` (lều, chỗ, lịch), `gio_hang`, `buoi`, `tra_the`; công trình `leu_dam` có khóa `tam`; `tay_nghe.json`; `chuyen_ngay.json` |
-| core | `TradeCraftSystem` (giỏ hàng, sang nhà nhau, buổi giúp, thẻ), `SkillSystem`, `HappeningSystem`; mua bán ở giỏ dùng lại `TradeSystem`; lệnh `AcceptShift`, `DropShift`, `SpendTag` |
+| data | Khóa mới của dân làng: `gio_hang`, `buoi`, `tra_the`, `loi_leu`; lều khai ở `leu` của bản đồ; `lang_song` trong `can_bang.json`; `tay_nghe.json`; `chuyen_ngay.json` |
+| core | `LivingVillageSystem` (lều, giỏ hàng, sang nhà nhau, buổi giúp, thẻ, chuyện trong ngày), `Skills`; mua bán ở giỏ dùng lại `TradeSystem`; lệnh `AcceptShift`, `DropShift`, `SpendTag` |
 | persistence | Bản lưu 20: giỏ, thẻ, buổi đang giúp, tay nghề, chuyện hôm nay. Bản 19 nâng lên được, lều tự dựng nếu chỗ còn trống |
 | presentation | Lều, giỏ hàng cạnh cửa, thẻ ở hiên, hai mục mới trong bảng trò chuyện, dải tay nghề trong sổ |
 
@@ -391,7 +393,7 @@ Ba luật chung:
 - Máy chơi mười bốn ngày và một năm không lệch nhịp quá một phần mười so với bước 4.
 - Mở game thật: đứng yên một ngày trong game và ghi lại những gì thấy được.
 
-**Chưa làm ở bước này `[đề xuất]`:** tay nghề mở món khó hơn, hàng xóm người chơi máy mua bán ở giỏ, vườn riêng của từng hộ.
+**Chưa làm ở bước này `[đề xuất]`:** câu nói nổi trên đầu khi sang nhà nhau lấy hàng, hình riêng cho từng nghề trong sổ, tiếng riêng, tay nghề mở món khó hơn, hàng xóm người chơi máy mua bán ở giỏ, vườn riêng của từng hộ.
 
 ## 7. Đầu việc
 
@@ -408,7 +410,7 @@ Ba luật chung:
 - [x] **M6-T6c.** Màn hình: bảng Nhà mình, cảnh trong nhà, hình ghép theo gian, việc đầu tiên trong sổ.
 - [x] **M6-T6d.** Đo nhịp, đóng bản chơi bước 3.
 - [x] **M6-T7.** Bước 4: săn và hái ở Đồi tre. T7a: luật trong lõi. T7b: màn hình, hình thú và bẫy, việc trong sổ. T7c: đo nhịp, mở game, gửi bản chơi.
-- [ ] **M6-T8a.** Lõi: lều ngoài đầm, giỏ hàng, sang nhà nhau, mua bán ở giỏ, bản lưu 20, kiểm thử.
-- [ ] **M6-T8b.** Lõi: buổi giúp, thẻ công, tay nghề, chuyện trong ngày, kiểm thử.
-- [ ] **M6-T8c.** Màn hình, hình, tiếng, chữ, lời thoại.
-- [ ] **M6-T8d.** Đo nhịp, mở game, gửi bản chơi bước 5.
+- [x] **M6-T8a.** Lõi: lều ngoài đầm, giỏ hàng, sang nhà nhau, mua bán ở giỏ, bản lưu 20, kiểm thử.
+- [x] **M6-T8b.** Lõi: buổi giúp, thẻ công, tay nghề, chuyện trong ngày, kiểm thử.
+- [x] **M6-T8c.** Màn hình, hình, tiếng, chữ, lời thoại.
+- [x] **M6-T8d.** Đo nhịp, mở game, gửi bản chơi bước 5.
