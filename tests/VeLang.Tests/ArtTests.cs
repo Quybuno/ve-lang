@@ -222,6 +222,11 @@ public class ArtTests
             return (width, height) == (name.EndsWith(".di") ? (192, 128) : (96, 128)) ? null : "người ở phố: tờ đứng 96 × 128, tờ đi 192 × 128";
         if (name.EndsWith(".di") && name[..^".di".Length] is var walker && (Data.DanLang.ContainsKey(walker) || walker == "nguoi_choi" || Looks.Contains(walker)))
             return (width, height) == (192, 128) ? null : "dáng đi đủ 8 cột, 4 hàng khung 24 × 32";
+        if (name.EndsWith(".ganh") && Data.DanLang.ContainsKey(name[..^".ganh".Length]))
+            return (width, height) == (192, 128) ? null : "dáng mang hàng đủ 8 cột, 4 hàng khung 24 × 32";
+        if (name.Split(".lam.") is [var crafter, var action] && Data.DanLang.ContainsKey(crafter))
+            return !File.Exists(Path.Combine(RealData.RepoFolder, "game", "art", $"dang.{action}.png")) ? "không có việc nào tên này"
+                : (width, height) == (48, 128) ? null : "dáng làm nghề 2 cột, 4 hàng khung 24 × 32";
         if (Data.DanLang.ContainsKey(name) || name == "nguoi_choi")
             return width is 24 or 96 && height is 32 or 128 ? null : "mỗi hình người 24 × 32, xếp 1 hoặc 4 cột, 1 hoặc 4 hàng";
         if (Looks.Contains(name)) return (width, height) == (96, 128) ? null : "dáng người chơi đủ 4 cột, 4 hàng khung 24 × 32";

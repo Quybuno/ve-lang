@@ -46,3 +46,7 @@ C# 14, chú thích tiếng Việt ngắn, tên tiếng Anh, số đặt thành h
 - `dotnet build game/VeLang.csproj` không lỗi không cảnh báo.
 - `dotnet test tests/VeLang.Tests --filter "LayerTests|ArtTests|FishingTests|SoundTests"` qua.
 - Tự nhìn 13 hình phóng ×6 trên nền `#9CBC50`, hình nào na ná nhau thì vẽ lại.
+
+## 6. Hụt cá to (chỉ hiệu ứng, luật giữ nguyên)
+- Game đã có hụt: giật sớm, hoặc để quá 1 giây. Khi con vừa hụt là cỡ to (hoặc vừa, làm nhẹ hơn), đọc `Mon` của `CauCa` trước đó: cá to quẫy vọt nửa thân khỏi mặt nước, đập đuôi tóe nước lớn, lặn rồi bóng vút đi và tan; dây chùng quất ngược, cần bật thẳng rồi rung; người ngả ra sau 2 px rồi chùng xuống; chữ "Sổng mất!" trên đầu khoảng 1 giây (khóa mới `tin.song_ca` trong game/data/chu/vi.json, được phép thêm đúng khóa này), chỉ cho người chơi.
+- Cá nhỏ giữ như cũ. Không chặn thao tác, quăng lại ngay.

@@ -71,6 +71,12 @@ public partial class StandingView : Node2D
     /// <summary>Đuôi tên của hình đi: bốn hàng như hình người, mỗi cột một hình của vòng đi.</summary>
     public const string Walking = ".di";
 
+    /// <summary>Đuôi tên của hình mang hàng riêng theo nghề, xếp như hình đi.</summary>
+    public const string Carrying = ".ganh";
+
+    /// <summary>Đuôi tên của hình làm nghề, theo sau là tên việc: hai cột lấy đà và ra tay, bốn hàng như hình người.</summary>
+    public const string Working = ".lam.";
+
     /// <summary>Người làm cùng một việc vung tay lệch nhau chừng này bước.</summary>
     private const int StrideOffset = 7;
 
@@ -744,10 +750,19 @@ public partial class StandingView : Node2D
     /// <param name="work">Đang làm việc: cả người nhào tới trước rồi ngả về, công cụ trên tay giơ lên rồi bổ xuống.</param>
     private void AddPerson(List<(float, Action)> standing, Vector2 center, string id, Huong facing, bool walking, string? load, Swing? work = null, bool seated = false, Vector2 lean = default)
     {
-        Vector2 ground = center + new Vector2(0, _feetPx), foot = ground + (work?.Lean ?? Vector2.Zero) + lean;
+        // Hình nghề đã vẽ sẵn dáng và đồ nghề, nên không nhào người và không chồng thêm công cụ.
+        Texture2D? craft = work is { } job && !seated ? _pictures.Find(id + Working + job.Action) : null;
+        Vector2 ground = center + new Vector2(0, _feetPx), foot = ground + (craft == null ? work?.Lean ?? Vector2.Zero : Vector2.Zero) + lean;
         standing.Add((ground.Y, () =>
         {
-            Texture2D? picture = _pictures.WalkOf(id, walking);
+            if (craft != null)
+            {
+                Vector2 size = new(FrameWidth, FrameHeight);
+                DrawTextureRectRegion(craft, new Rect2(foot - new Vector2(FrameWidth / 2f, FrameHeight), size), new Rect2(new Vector2(work!.Value.Hit ? 1 : 0, RowOf(facing)) * size, size));
+                if (load != null) DrawLoad(load, foot - new Vector2(0, BodyHeight(craft)));
+                return;
+            }
+            Texture2D? picture = (load != null && !seated ? _pictures.Find(id + Carrying) : null) ?? _pictures.WalkOf(id, walking);
             // Quay lưng lại thì người che công cụ.
             if (work is { } behind && facing == Huong.Len) DrawTool(behind, facing, foot);
             if (picture == null) DrawSquare(foot - new Vector2(0, PersonPx / 2f), PersonPx, Color(id));
