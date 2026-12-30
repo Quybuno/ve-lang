@@ -1,7 +1,6 @@
 // Vẽ game/art/bui_tre.3.png (48x62):
-// Bụi cao nhất, xòe chữ V hai phía, giữa rỗng, một cành gãy rủ xuống.
-// Vòng 3: không chạm mép (x: 1..46), hai cánh chữ V cong vút cần câu bất đối xứng tự nhiên,
-// cành gãy vươn dọc mép trong cánh trái rồi gãy gập rõ góc nhọn rủ sang khoảng rỗng giữa V (có khe cỏ thoáng tách biệt thân và cành gãy!).
+// Bụi cao nhất, xòe chữ V hai phía, giữa rỗng. Cành gãy bị bỏ vì nhỏ quá, nhìn thành cục nâu.
+// Vòng 3: không chạm mép (x: 1..46), hai cánh chữ V cong vút cần câu bất đối xứng tự nhiên.
 const path = require('path');
 const {
   Pic, B, K, C, O,
@@ -53,28 +52,16 @@ function buildBuiTre3() {
     wBase: 2, taperAt: 0.48, nodeStep: 6.0, nodeOffset: 2.2, sheathFrac: 0.15,
   });
 
-  // 5. CÀNH TRE GÃY RỦ XUỐNG — nổi bật trong khoảng rỗng chữ V với khe cỏ rõ giữa thân đứng và phần gãy rủ!
-  // Thân mọc sát mép trong cánh trái vươn lên đến chỗ gãy ở (19, 23)
-  drawCulm(p, [[22.5, 58], [21.5, 44], [20.5, 33], [19, 23]], {
-    wBase: 2, taperAt: 0.62, nodeStep: 6.0, nodeOffset: 2.8, sheathFrac: 0.14,
+  // 5. Thân non ở giữa, thấp hẳn, để bụi không rỗng tuếch mà vẫn ra chữ V.
+  drawCulm(p, [[23.5, 58], [23, 47], [23.5, 37], [26, 30]], {
+    wBase: 2, taperAt: 0.55, nodeStep: 6.0, nodeOffset: 2.8, sheathFrac: 0.14,
   });
-  // Đoạn gãy gập góc nhọn vắt ngang vào lòng chữ V rồi rủ xuống tự do ở (27.5, 38):
-  // Khoảng giữa x=21..25, y=27..42 là NỀN CỎ TRỐNG -> bóng đen đọc ra ngay nét gãy gập!
-  drawCulm(p, [[19, 23], [24, 24], [27, 30], [27.5, 38]], {
-    ramp: B, outlineColor: B[0],
-    wBase: 1, taperAt: 0, nodeStep: 5.5, nodeOffset: 3.0, sheathFrac: 0,
-  });
-  // Vết gãy xước lộ lõi vàng sáng + 1 mảnh xước chỉa lên ở (19, 22)
-  p.set(19, 22, K[5]);
-  p.set(18, 22, O);
-  p.set(19, 23, K[4]);
-  p.set(20, 23, K[5]);
-  // Chùm lá vàng úa rủ thõng thẳng xuống từ đầu cành gãy ở (27.5, 38)
-  drawLeafFan(p, 27.5, 38, [
-    { ox: -1, oy: 0, len: 5.5, ang: 112, droop: 0.8, belly: false, tone: 3, brightTop: false },
-    { ox: 0, oy: 1, len: 6.5, ang: 88, droop: 0.3, belly: true, tone: 2, brightTop: false },
-    { ox: 1, oy: 0, len: 5.2, ang: 62, droop: 0.9, belly: false, tone: 4, brightTop: true },
-  ], { ramp: K, outlineColor: O });
+  drawLeafFan(p, 25.5, 30, [
+    { ox: 0, oy: 0, len: 5.4, ang: 20, droop: 2.0, belly: true, tone: 4, brightTop: true },
+    { ox: 0, oy: 1, len: 5.6, ang: 72, droop: 0.9, belly: true, tone: 3, brightTop: false },
+    { ox: -1, oy: 1, len: 5.0, ang: 118, droop: 0.8, belly: false, tone: 2, brightTop: false },
+    { ox: -1, oy: 0, len: 4.4, ang: 168, droop: 1.8, belly: false, tone: 3, brightTop: true },
+  ]);
 
   // 6. Gốc tre già chắc khỏe (chụm giữa đáy x=19..29) + búp măng nhỏ + lá khô rụng
   drawGnarledBase(p, [

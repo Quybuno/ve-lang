@@ -11,7 +11,7 @@ Xem hạn trước khi chạy: `agy usage`. Trong khoảng này hạn 5 giờ đ
 
 ## Đã xong, đã vào `game/art`
 
-- Tre: `bui_tre`, `bui_tre.2`, `bui_tre.3`, `luy_tre`.
+- Tre: `bui_tre`, `bui_tre.2`, `bui_tre.3`, `luy_tre`. Cành gãy của `bui_tre.3` nhìn như cục nâu nên Claude đã thay bằng một thân non.
 - Cây: `cay_da`, `cay_buoi.xong`, `cay_go.2`, `cay_go.3` (đủ biến thể mùa đang có), `cay_go.5`, `cay_go.6`, `cay_go.8`.
 - Mang hàng (`<id>.ganh.png`): anh_doan, ba_to, chi_sen, chi_tham, chu_kha, co_may, co_nep, cu_ti, ong_gom.
 - Làm nghề (`<id>.lam.<viec>.png`): chu_kha (deo_go), ong_gom (nhao_dat), co_may (rai_thoc), co_nep (nau_an), cu_ti (tha_dieu), chi_tham (cham_ruong).
@@ -22,5 +22,4 @@ Xem hạn trước khi chạy: `agy usage`. Trong khoảng này hạn 5 giờ đ
 - Vẽ rồi, chưa cắm: `art_src/cho_ghep/{ba_to,anh_doan,chi_sen}.lam.png` (rót nước, vác bao, buộc thúng). Ba người này chưa có việc trong game khớp dáng đó.
 - `ba_to`, `chi_sen`, `cu_ti` hiện không gánh hàng trong game, nên hình `.ganh` của họ chưa hiện.
 - `cay_gao`: giữ bản cũ. Bản mới vẽ hoa mùa xuân thành từng chùm như lá thu, mất dáng hoa gạo.
-- `bui_tre.3`: cành gãy giữa bụi trông như cục nâu, nên sửa.
 - Rà cảnh vật (`agy_canh.md`) mới làm tới cây. Chưa rà: các cây còn lại, bụi và đá, `canh.*`, đồ trong làng, công trình nhỏ.
