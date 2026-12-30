@@ -61,6 +61,7 @@ public partial class PaperMap : Control
     {
         if (_sim.Town is not { } town) return;
         Rect2 whole = new(Vector2.Zero, Paper * Zoom);
+        bool drawn = _pictures.Find("ban_do_giay") != null;
         if (_pictures.Find("ban_do_giay") is { } paper) _sheet.DrawTextureRect(paper, whole, tile: false);
         else
         {
@@ -89,7 +90,9 @@ public partial class PaperMap : Control
                 _sheet.DrawRect(rect, seen ? Ink : Faint, filled: false, width: 3);
             }
             Color ink = seen ? Ink : Faint;
-            Text(at + new Vector2(Patch.X / 2, Patch.Y + 2), _display.Chu[$"vung.{region}"], NameSize, ink);
+            // Bãi sông nằm sát mép dưới tờ giấy nên tên đứng bên trái ô.
+            Vector2 name = region == "bai_song" ? new Vector2(-40, Patch.Y / 2 - 6) : new Vector2(Patch.X / 2, Patch.Y + 2);
+            Text(at + name, _display.Chu[$"vung.{region}"], NameSize, ink);
             string? locked = home.LoiDi.FirstOrDefault(w => w.Vung == region)?.MoKhi switch
             {
                 { CapLang: { } level } when _sim.Level < level => _display.Text("ban_do.mo_cap", ("cap", level)),
@@ -100,10 +103,13 @@ public partial class PaperMap : Control
             if (locked != null) Text(at + new Vector2(Patch.X / 2, Patch.Y + 18), locked, NoteSize, Faint);
         }
 
-        _sheet.DrawRect(new Rect2(DeepForest.Position * Zoom, DeepForest.Size * Zoom), Faint with { A = 0.18f });
-        Text(DeepForest.GetCenter() - new Vector2(0, 14), _display.Chu["ban_do.rung_gia"], NameSize, Faint);
-        Text(DeepForest.GetCenter() + new Vector2(0, 6), _display.Chu["ban_do.chua_don"], NoteSize, Faint);
-        Text(new Vector2(Paper.X / 2, Paper.Y - 20), _display.Text("ban_do.phien", ("ngay", string.Join(", ", _data.PhoCho!.NgayPhien))), NoteSize, Ink);
+        // Tờ giấy đã vẽ sẵn mảng rừng thì chỉ cần lót một dải giấy dưới chữ cho đọc được.
+        Rect2 forest = drawn ? new Rect2(DeepForest.GetCenter() - new Vector2(54, 16), new Vector2(108, 42)) : DeepForest;
+        _sheet.DrawRect(new Rect2(forest.Position * Zoom, forest.Size * Zoom), drawn ? PaperColor with { A = 0.9f } : Faint with { A = 0.18f });
+        Text(DeepForest.GetCenter() - new Vector2(0, 14), _display.Chu["ban_do.rung_gia"], NameSize, Ink);
+        Text(DeepForest.GetCenter() + new Vector2(0, 6), _display.Chu["ban_do.chua_don"], NoteSize, Ink);
+        // Góc dưới bên trái còn trống; giữa mép dưới là chỗ tên Bãi sông.
+        Text(new Vector2(150, Paper.Y - 24), _display.Text("ban_do.phien", ("ngay", string.Join(", ", _data.PhoCho!.NgayPhien))), NoteSize, Ink);
     }
 
     /// <summary>Một dòng chữ canh giữa, tọa độ tính trên tờ giấy gốc.</summary>

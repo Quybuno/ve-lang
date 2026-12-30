@@ -101,14 +101,19 @@ public sealed class TownMenu(GameData data, DisplayData display, Pictures pictur
         _ => display.Item(w.Key),
     };
 
-    private string? Icon(Ware w) => w.Kind switch
+    /// <summary>Hình của món, chưa vẽ thì ô màu; không có cả hai (rìu, cuốc) thì dòng đó không có biểu tượng.</summary>
+    private string? Icon(Ware w)
     {
-        RuleIds.BanHat or RuleIds.SapVang => $"mon.{w.Key}",
-        RuleIds.BanHangLa => $"{w.Key}.xong",
-        RuleIds.BanRen => w.Key,
-        RuleIds.BanAn => $"mon_an.{w.Key}",
-        _ => data.CongCu.ContainsKey(w.Key) ? w.Key : null,
-    };
+        string? key = w.Kind switch
+        {
+            RuleIds.BanHat or RuleIds.SapVang => $"mon.{w.Key}",
+            RuleIds.BanHangLa => pictures.Find($"{w.Key}.xong") != null ? $"{w.Key}.xong" : w.Key,
+            RuleIds.BanRen => w.Key,
+            RuleIds.BanAn => $"mon_an.{w.Key}",
+            _ => data.CongCu.ContainsKey(w.Key) ? w.Key : null,
+        };
+        return key != null && (pictures.Find(key) != null || display.MauTam.ContainsKey(key)) ? key : null;
+    }
 
     /// <summary>Không làm được thì mờ đi và nói vì sao ở chỗ của giá tiền.</summary>
     private Choice Row(ICommand command, string name, string detail, string? icon, Action? then = null)
