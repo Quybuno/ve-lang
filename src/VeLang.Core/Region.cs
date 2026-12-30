@@ -48,6 +48,7 @@ internal sealed class Region
     public VillageMap Map { get; }
     public WildSystem Wild { get; }
     internal FishingSystem Fishing => _player.Fishing;
+    internal RodSystem Rods => _player.Rods;
     public CraftSystem Crafting { get; }
     public StorageSystem Storage { get; }
     public AccessSystem Access { get; }

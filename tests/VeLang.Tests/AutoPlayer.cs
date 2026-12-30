@@ -89,7 +89,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
 
     /// <summary>Việc gấp nhất lúc này. False là hôm nay hết việc.</summary>
     private bool DoSomething() =>
-        FillHand() || PutAway() || LayDown() || EatWhenHungry() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Fertilize() || Feed() || RunWorkshops() || Place() || BuildHome() || Trade() || Market() || Gift() || Dig() || Haul() || FishBeforeLongWork() || Gather() || Catch() || Fish() || WaitForHelper() || Place();
+        FillHand() || PutAway() || LayDown() || EatWhenHungry() || GiveRelic() || Greet() || Harvest() || Sow() || Water() || Fertilize() || Feed() || RunWorkshops() || Place() || BuildHome() || Trade() || Market() || Tackle() || Gift() || Dig() || Haul() || FishBeforeLongWork() || Gather() || Catch() || Fish() || WaitForHelper() || Place();
 
     // ---- Từng việc ----
 
@@ -148,6 +148,25 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     }
 
     /// <summary>Mỗi ngày chào mỗi người một câu.</summary>
+    /// <summary>Đủ tiền thì mua cần tốt hơn của người bán; cần mòn quá nửa thì đưa họ sửa. Mỗi ngày một lần.</summary>
+    private bool Tackle()
+    {
+        if (_tackleDay == _sim.State.Ngay) return false;
+        RodView? buy = _sim.Rods.FirstOrDefault(r => !r.Owned && r.Rod.Mua is { } price && (_sim.State.SoCa?.Count ?? 0) >= price.SoLoai
+            && _sim.State.Xu - SavingsForBuildings() >= price.Xu && (price.Do ?? new Dictionary<string, int>()).All(g => _sim.InStock(g.Key) >= g.Value));
+        RodView? mend = _sim.Rods.LastOrDefault(r => r.Owned && r.Left * 2 < r.Rod.Ben && _sim.State.Xu >= r.RepairXu);
+        string? seller = _data.CongCu.Values.Select(t => t.Cau?.Mua?.Cua).FirstOrDefault(c => c != null);
+        if (buy == null && mend == null || Village.DanLang.All(p => p.Loai != seller)) return false;
+        _tackleDay = _sim.State.Ngay;
+        if (!MeetPerson(seller!)) return true;
+        Read();
+        if (buy != null && _sim.Execute(new BuyRod(buy.ToolId)) == Result.OK) See($"mua {buy.ToolId}");
+        if (mend != null && _sim.Execute(new RepairRod(mend.ToolId, WithGoods: false)) == Result.OK) See($"sửa {mend.ToolId}");
+        return true;
+    }
+
+    private int _tackleDay;
+
     private bool Greet()
     {
         if (Village.DanLang.FirstOrDefault(p => _data.DanLang[p.Loai].Loi != null && !_toldToday.Contains(p.Loai)) is not { } person) return false;
@@ -356,7 +375,7 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
     /// <summary>Từ cấp 3, gom vật liệu là việc cả ngày không hết. Đang có loài chưa câu được bao giờ thì thử câu đã, được rồi mới đi gom.</summary>
     private bool FishBeforeLongWork() => _sim.Level >= LongWorkLevel && Hand == null && HasNewFish() && Fish(HasNewFish);
 
-    private bool HasNewFish() => _data.Ca.Any(f => !_seen.Contains($"câu {f.Mon}") && f.Nuoc.Any(water => f.Bites(water, _sim.Season, Now, _sim.IsRaining)));
+    private bool HasNewFish() => _data.Ca.Any(f => !_seen.Contains($"câu {f.Mon}") && (f.Size() == 0 || _sim.Rods.Any(r => r.Owned && r.Left > 0)) && f.Nuoc.Any(water => f.Bites(water, _sim.Season, Now, _sim.IsRaining)));
 
     /// <summary>Câu ở chỗ gần nhất trong làng, được con nào thì cất con đó khi đổi loài hoặc đầy tay. Hết muốn câu thì thôi sớm.</summary>
     private bool Fish(Func<bool>? wants = null)
@@ -366,9 +385,17 @@ internal sealed class AutoPlayer(GameData data, PlayStyle style, IReadOnlyList<s
         IReadOnlyDictionary<Tile, int> reach = Paths.DistancesFrom(Standing, IsPassable);
         Tile[] water = [.. new TileSize(_sim.Map.Cols, _sim.Map.Rows).TilesFrom(new Tile(0, 0))
             .Where(t => _sim.Map.GroundAt(t).Cau && Paths.Neighbors(t).Any(reach.ContainsKey))];
+        // Cần mòn thì sửa bằng tre nếu kho có; không thì đành câu cá nhỏ.
+        foreach (RodView rod in _sim.Rods.Where(r => r.Owned && r.Left * 2 < r.Rod.Ben))
+            if (_sim.Execute(new RepairRod(rod.ToolId, WithGoods: true)) == Result.OK) See($"sửa {rod.ToolId}");
         while (_fishToday < FishPerDay && wants?.Invoke() != false && Aim(water))
         {
             _sim.Execute(new Interact());
+            if (_sim.State.NguoiChoi.CauCa == null)   // cần hỏng, con vừa và to bỏ đi
+            {
+                _fishToday++;
+                continue;
+            }
             while (_sim.State.NguoiChoi.CauCa?.IsBiting() == false) Step(default);
             Wait(ReactSeconds);
             string hooked = _sim.State.NguoiChoi.CauCa!.Mon;

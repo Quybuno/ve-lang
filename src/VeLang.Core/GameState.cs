@@ -15,8 +15,12 @@ public sealed class GameState(
     IReadOnlyList<MucGiu> giuLai, IReadOnlyList<ThanThiet> thanThiet, IReadOnlyList<TrangThaiBanChoi>? banChoi = null,
     string? maLang = null, IReadOnlyList<string>? quaDaMo = null, IReadOnlyList<DaGopHoi>? gopHoi = null, IReadOnlyList<DaDanLoiNho>? loiNho = null,
     IReadOnlyList<DaNgheChuyen>? chuyenDaNghe = null, DangKe? dangKe = null, IReadOnlyList<SoViec>? soViec = null, TrangThaiNha? nha = null, TrangThaiLangSong? langSong = null,
-    IReadOnlyList<DaCau>? soCa = null, TrangThaiPho? pho = null)
+    IReadOnlyList<DaCau>? soCa = null, TrangThaiPho? pho = null, IReadOnlyList<CanMon>? canMon = null)
 {
+    internal readonly List<CanMon> CanMonList = [.. canMon ?? []];
+
+    /// <summary>Độ mòn của các cần đã dùng. Null khi chưa cần nào mòn.</summary>
+    public IReadOnlyList<CanMon>? CanMon => CanMonList.Count == 0 ? null : CanMonList;
     internal readonly List<string> DoCuDaTraoList = [.. doCuDaTrao];
     internal readonly List<string> CongCuList = [.. congCu];
     internal readonly List<MucGiu> GiuLaiList = [.. giuLai];
@@ -104,7 +108,7 @@ public sealed class GameState(
 
     /// <summary>Bản sao không dùng chung phần nào đổi được với bản gốc.</summary>
     internal GameState Copy() => new(Ngay, BuocTrongNgay, IdKe, Xu, DoCuDaTraoList, CongCuList, NhanVat,
-        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())], MaLang, QuaDaMoList, GopHoiList, LoiNhoList, ChuyenDaNgheList, DangKe, [.. SoViecList.Select(b => b.Copy())], Nha, LangSong?.Copy(), SoCaList, Pho?.Copy());
+        NguoiChoi.Copy(), [.. VungList.Select(v => v.Copy())], GiuLaiList, ThanThietList, [.. BanChoiList.Select(b => b.Copy())], MaLang, QuaDaMoList, GopHoiList, LoiNhoList, ChuyenDaNgheList, DangKe, [.. SoViecList.Select(b => b.Copy())], Nha, LangSong?.Copy(), SoCaList, Pho?.Copy(), CanMonList);
 }
 
 /// <summary>Người chơi là ai, chọn từ các danh sách trong <c>dang_nguoi.json</c>. Chỉ để nhìn và để gọi tên, không đổi luật chơi.</summary>
@@ -670,6 +674,9 @@ public sealed class TrangThaiTro(string loai, Tile o, Tile oToi, int buocDi)
     public Tile OToi { get; internal set; } = oToi;
     public int BuocDi { get; internal set; } = buocDi;
 }
+
+/// <summary>Cần <paramref name="Can"/> đã mòn mất <paramref name="Mon"/> điểm độ bền.</summary>
+public sealed record CanMon(string Can, int Mon);
 
 /// <summary>Một món đang trả giá dở hôm nay.</summary>
 /// <param name="Mon">Id dòng hàng.</param>

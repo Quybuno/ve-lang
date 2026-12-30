@@ -94,6 +94,33 @@ public class LivingVillageTests
     }
 
     [Fact]
+    public void A_better_rod_is_bought_from_Mr_Chai_and_mended_by_him_or_with_bamboo()
+    {
+        Simulation sim = New();
+        sim.State.CongCuList.Add("can_cau");
+        sim.State.Xu = 100;
+        StandAt(sim, Village(sim), BasketTile(sim, "ong_chai"));
+        Assert.Equal(Result.KHONG_CO_GI, sim.Check(new BuyRod("can_truc")));      // chưa đủ bốn loài
+        sim.State.SoCaList.AddRange(new[] { "ca_ro", "ca_diec", "tom", "ca_bong" }.Select(f => new DaCau(f, 1, 10, false)));
+        Assert.Equal(Result.THIEU_XU, sim.Check(new BuyRod("can_truc")));
+        sim.State.Xu = 200;
+        Assert.Equal(Result.OK, sim.Execute(new BuyRod("can_truc")));
+        Assert.Equal(50, sim.State.Xu);
+        Assert.Equal(Result.KHONG_CO_GI, sim.Check(new BuyRod("can_truc")));
+        Assert.Equal(Result.KHONG_CO_GI, sim.Check(new RepairRod("can_truc", WithGoods: false)));   // chưa mòn
+
+        sim.State.CanMonList.Add(new CanMon("can_truc", 75));
+        Assert.Equal(Result.THIEU_VAT_LIEU, sim.Check(new RepairRod("can_truc", WithGoods: true)));
+        Assert.Equal(Result.OK, sim.Execute(new RepairRod("can_truc", WithGoods: false)));
+        Assert.Equal(40, sim.State.Xu);
+        Assert.Null(sim.State.CanMon);
+
+        sim.State.CanMonList.Add(new CanMon("can_truc", 150));
+        StandAt(sim, Village(sim), new Tile(1, 1));
+        Assert.Equal(Result.KHONG_CO_GI, sim.Check(new RepairRod("can_truc", WithGoods: false)));   // đứng xa ông
+    }
+
+    [Fact]
     public void Basket_goods_are_bought_with_coins_and_the_needed_thing_is_bought_back()
     {
         Simulation sim = New();

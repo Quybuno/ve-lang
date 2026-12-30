@@ -23,6 +23,7 @@ public partial class FishBook : Control
     private Label _title = null!;
     private GridContainer _grid = null!;
     private ScrollContainer _scroll = null!;
+    private HBoxContainer _rods = null!;
     private Button _close = null!;
 
     public void Setup(GameData data, DisplayData display, Pictures pictures, ISimulation sim)
@@ -44,6 +45,10 @@ public partial class FishBook : Control
         _close.Pressed += Hide;
         top.AddChild(_close);
         rows.AddChild(top);
+
+        _rods = new HBoxContainer();
+        _rods.AddThemeConstantOverride("separation", 24);
+        rows.AddChild(_rods);
 
         _scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         _grid = new GridContainer { Columns = Columns, SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -72,6 +77,7 @@ public partial class FishBook : Control
         _title.Text = _display.Text("so_ca.tieu_de", ("so", book.Count), ("tong", _data.Ca.Count));
         foreach (Ca fish in _data.Ca.OrderBy(f => f.Cu != null).ThenBy(f => f.Size()))
             _grid.AddChild(Cell(fish, book.FirstOrDefault(c => c.Mon == fish.Mon), book.Count));
+        ShowRods(book.Count);
         Show();
         _scroll.ScrollVertical = 0;
         _close.GrabFocus();
@@ -85,6 +91,53 @@ public partial class FishBook : Control
         else if (key.PhysicalKeycode is Key.Down or Key.S) _scroll.ScrollVertical += 120;
         GetViewport().SetInputAsHandled();
     }
+
+    private void ShowRods(int species)
+    {
+        foreach (Node child in _rods.GetChildren())
+        {
+            _rods.RemoveChild(child);
+            child.QueueFree();
+        }
+        foreach (RodView rod in _sim.Rods) _rods.AddChild(RodCard(rod, species));
+    }
+
+    private Control RodCard(RodView rod, int species)
+    {
+        VBoxContainer card = new() { CustomMinimumSize = new Vector2(510, 0) };
+        card.AddChild(Line(_display.Chu[$"cong_cu.{rod.ToolId}"], rod.Owned ? Gold : Dim, NameSize));
+        if (rod.Owned)
+        {
+            card.AddChild(Line(rod.Left > 0 ? _display.Text("can.do_ben", ("con", rod.Left), ("tong", rod.Rod.Ben)) : _display.Chu["can.hong"], rod.Left > 0 ? Light : Gold, SmallSize));
+            if (rod.Left == rod.Rod.Ben) return card;
+            HBoxContainer mend = new();
+            mend.AddChild(Command(_display.Text("can.sua_xu", ("xu", rod.RepairXu)), new RepairRod(rod.ToolId, WithGoods: false)));
+            mend.AddChild(Command(_display.Text("can.sua_hang", ("hang", Goods(rod.RepairGoods))), new RepairRod(rod.ToolId, WithGoods: true)));
+            card.AddChild(mend);
+            return card;
+        }
+        if (rod.Rod.Mua is not { } price)
+        {
+            card.AddChild(Line(_display.Chu[$"thieu.{rod.ToolId}"], Light, SmallSize));
+            return card;
+        }
+        string cost = _display.Text("can.gia", ("xu", price.Xu)) + (price.Do is { } goods ? $" + {Goods(goods)}" : "");
+        card.AddChild(Line(species < price.SoLoai ? _display.Text("can.chua_ban", ("gia", cost), ("loai", price.SoLoai)) : cost, Light, SmallSize));
+        card.AddChild(Command(_display.Chu["can.mua"], new BuyRod(rod.ToolId)));
+        return card;
+    }
+
+    private Button Command(string text, ICommand command)
+    {
+        Button button = new() { Text = text, Disabled = _sim.Check(command) != Result.OK };
+        button.Pressed += () =>
+        {
+            if (_sim.Execute(command) == Result.OK) Open();
+        };
+        return button;
+    }
+
+    private string Goods(IReadOnlyDictionary<string, int> goods) => string.Join(", ", goods.Select(g => $"{g.Value} {_display.Item(g.Key).ToLower()}"));
 
     private Control Cell(Ca fish, DaCau? caught, int species)
     {

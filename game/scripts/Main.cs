@@ -592,7 +592,9 @@ public partial class Main : Node2D
         foreach (StoryHeard story in events.OfType<StoryHeard>().Where(s => s.Last)) _hud.ShowNews(_display.Text("tin.nghe_xong_mach", ("mach", _display.Chu[$"mach.{story.ThreadId}"])));
         foreach (MealEaten eating in events.OfType<MealEaten>())
             if (_display.MealNews(eating.FoodId, _data) is { } eaten) _hud.ShowNews(eaten);
-        if (events.Any(e => e is FishTooStrong)) _hud.ShowNews(_display.Chu["tin.can_yeu"]);
+        if (events.OfType<FishTooStrong>().LastOrDefault() is { } strong) _hud.ShowNews(_display.Chu[strong.Broken ? "tin.can_hong_bo" : "tin.can_yeu"]);
+        if (events.OfType<RodBroke>().LastOrDefault() is { } broke) _hud.ShowNews(_display.Text("tin.can_hong", ("ten", _display.Chu[$"cong_cu.{broke.ToolId}"])));
+        else if (events.OfType<RodWorn>().LastOrDefault() is { } worn) _hud.ShowNews(_display.Text("tin.can_mon", ("ten", _display.Chu[$"cong_cu.{worn.ToolId}"])));
         if (events.Any(e => e is BecameHungry) && !morning) _hud.ShowNews(_display.Chu["tin.doi"]);
         TellQuests(events);
         TellVillage(events);

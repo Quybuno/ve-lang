@@ -141,8 +141,9 @@ public class FishingTests
     public void A_big_fish_is_landed_on_the_bubbles()
     {
         Simulation sim = Hooked(2);
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 5; i++)
         {
+            Assert.Equal(5, sim.Fight!.Value.Needed);
             WaitForBubble(sim);
             Press(sim);
         }
@@ -226,9 +227,78 @@ public class FishingTests
         Assert.DoesNotContain(sim.Shadows, s => s.Size == 3);
     }
 
+    /// <summary>Phần trăm kéo được cá to của một người bấm sau khi thấy bọt chừng <paramref name="reaction"/> giây, lệch 0,1 giây.</summary>
+    private static double Landed(string rod, double reaction)
+    {
+        Simulation sim = Hooked(2);
+        if (rod != "can_cau") sim.State.CongCuList.Add(rod);
+        Tile water = sim.State.NguoiChoi.CauCa!.O;
+        Random hand = new(7);
+        int landed = 0;
+        const int Trials = 1000;
+        for (int trial = 0; trial < Trials; trial++)
+        {
+            (sim.State.NguoiChoi.Tay, sim.State.NguoiChoi.SoLanCau) = (null, trial);
+            sim.State.CanMonList.Clear();
+            sim.State.NguoiChoi.CauCa = new CauCa(water, "ca_chep", Cho: 0, Co: 2, Keo: true);
+            while (sim.State.NguoiChoi.CauCa != null)
+            {
+                WaitForBubble(sim);
+                if (sim.Fight == null) break;
+                double normal = Math.Sqrt(-2 * Math.Log(1 - hand.NextDouble())) * Math.Cos(2 * Math.PI * hand.NextDouble());
+                sim.Wait(reaction == 0 ? 1 : (int)Math.Round(Math.Max(0.15, reaction + 0.1 * normal) * Data.CanBang.BuocMoiGiay));
+                if (sim.State.NguoiChoi.CauCa != null) Press(sim);
+            }
+            if (sim.State.NguoiChoi.Tay != null) landed++;
+            sim.DrainEvents();
+        }
+        return 100.0 * landed / Trials;
+    }
+
     [Fact]
-    public void Mr_Chai_gives_the_longer_rod_only_after_four_species() =>
-        Assert.Equal([4, 9], Data.DanLang["ong_chai"].Tang!.Select(g => g.SoLoai));
+    public void An_average_player_lands_about_thirty_percent_of_big_fish_on_the_bamboo_rod()
+    {
+        double[] rates = [Landed("can_cau", 0.35), Landed("can_cau", 0.45), Landed("can_cau", 0.55)];
+        double cane = new[] { 0.35, 0.45, 0.55 }.Average(r => Landed("can_truc", r)), best = new[] { 0.35, 0.45, 0.55 }.Average(r => Landed("can_ong_chai", r));
+        Assert.True(rates.Average() is >= 25 and <= 35 && cane is >= 55 and <= 75 && best >= 90,
+            $"tre {string.Join('/', rates.Select(r => r.ToString("0")))}; trúc {cane:0}; ông Chài {best:0}");
+    }
+
+    [Theory]
+    [InlineData("can_cau")]
+    [InlineData("can_truc")]
+    [InlineData("can_ong_chai")]
+    public void A_player_who_hits_every_bubble_never_loses_the_fish(string rod) => Assert.Equal(100, Landed(rod, 0));
+
+    [Fact]
+    public void A_fish_wears_the_rod_and_a_worn_out_rod_keeps_only_small_fish()
+    {
+        Simulation sim = Hooked(1);
+        for (int i = 0; i < Data.CanBang.CauCa.Keo!.NhipVua; i++) Press(sim);
+        Assert.Equal(new CanMon("can_cau", 3), Assert.Single(sim.State.CanMon!));
+
+        sim = AtTheRiver();
+        sim.State.CanMonList.Add(new CanMon("can_cau", 100));
+        for (int minute = 0; minute < 900 && !(sim.PeekInteract() is { } h && sim.Shadows.Any(s => s.Tile == h.Tile && s.Size >= 1)); minute++)
+            sim.Wait(Data.CanBang.BuocMoiPhutGame * 5);
+        sim.DrainEvents();
+        Press(sim);
+        Assert.Contains(sim.DrainEvents(), e => e is FishTooStrong { Broken: true });
+
+        // Cây tốt hơn còn lành thì dùng cây đó.
+        sim.State.CongCuList.Add("can_truc");
+        Assert.Equal(150, sim.Rods.Single(r => r.ToolId == "can_truc").Left);
+        Assert.Equal((0, 6, 3), sim.Rods.Where(r => r.ToolId == "can_cau").Select(r => (r.Left, r.RepairXu, r.RepairGoods["tre"])).Single());
+    }
+
+    [Fact]
+    public void A_worn_rod_and_an_old_save_survive_a_reload()
+    {
+        Simulation sim = AtTheRiver();
+        sim.State.CanMonList.Add(new CanMon("can_cau", 40));
+        Simulation loaded = new(Data, GameStateJson.FromJson(GameStateJson.ToJson(sim.Snapshot())));
+        Assert.Equal(sim.State.CanMon, loaded.State.CanMon);
+    }
 
     [Fact]
     public void Walking_away_or_sleeping_winds_the_line_in()

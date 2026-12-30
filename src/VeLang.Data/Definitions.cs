@@ -235,7 +235,14 @@ public sealed record CongCu(string Id, bool CoSan, int? SucGanh = null, bool Am 
 /// <param name="Tam">Quăng xa nhất chừng này ô.</param>
 /// <param name="GiayCan">Phao chìm trong chừng này giây.</param>
 /// <param name="DauDan">Phần bóng cá là con đầu đàn, từ 0 tới 1.</param>
-public sealed record CanCau(int Tam, double GiayCan, double DauDan);
+public sealed record CanCau(
+    int Tam, double GiayCan, double DauDan, int NhipTo = 0, IReadOnlyList<double>? GiayBot = null, int Ben = 0, IReadOnlyList<int>? Mon = null, MuaCan? Mua = null, SuaCan? Sua = null);
+
+/// <summary>Bán cần: ai bán, giá xu, hàng phải góp thêm, và phải câu đủ mấy loài người ấy mới chịu bán.</summary>
+public sealed record MuaCan(string Cua, int Xu, int SoLoai = 0, IReadOnlyDictionary<string, int>? Do = null);
+
+/// <summary>Sửa cần đã hỏng hẳn, trả bằng xu hoặc bằng hàng trong kho. Mòn ít thì trả ít.</summary>
+public sealed record SuaCan(int Xu, IReadOnlyDictionary<string, int> Do);
 
 /// <summary>Một loài thú rừng, chỉ sống ở vùng ghi nó trong <see cref="BanDo.Thu"/>.</summary>
 /// <param name="SoCon">Đàn đông nhất chừng này con. Bắt một con thì bớt một, vài đêm lại về một con.</param>
