@@ -152,7 +152,7 @@ Chủ dự án yêu cầu ngày 30/12/2026: cần càng tốt càng phải mua b
 
 ## 4. Tiền và bữa ăn
 
-- Giá từng loài giữ nguyên. Luật cũ vẫn giữ: một phút câu không được quá nửa một phút làm ruộng, tính cả khi chỉ nhằm bóng to và bấm trúng hết.
+- Từ đầu việc KT-T1 của `KINH_TE.md`, cá vừa và cá to lên giá, và câu cá to bằng cần xịn được phép ngang làm ruộng. Trước đó thì giá từng loài giữ nguyên, luật cũ vẫn giữ: một phút câu không được quá nửa một phút làm ruộng, tính cả khi chỉ nhằm bóng to và bấm trúng hết.
 - Đo lại bằng `AutoPlayer` sau khi đổi. Lệch thì sửa số bóng và thời gian bóng ở lại trước, giá sau cùng.
 
 ## 5. Kiểm thử
@@ -165,7 +165,7 @@ Chủ dự án yêu cầu ngày 30/12/2026: cần càng tốt càng phải mua b
 6. Bấm bừa 20 ngày, bảo toàn hàng, tính cả xu và tre trả cho mua và sửa.
 7. Ba kiểu người bấm ở mục 3.11 kéo được cá to bằng cần tre trung bình từ 25 tới 35 %; bấm trúng hết thì cần nào cũng được 100 %.
 8. Mỗi điều kiện mua có một kiểm thử. Hết xu, hết tre, cần tre hỏng thì vẫn câu được cá nhỏ và gom đủ tiền sửa.
-9. Một phút câu bằng cần nào, trừ tiền sửa, cũng không quá nửa một phút làm ruộng.
+9. Một phút câu bằng cần nào, trừ tiền sửa, cũng không quá nửa một phút làm ruộng. Tới KT-T1 thì nới thành không quá một phút làm ruộng.
 
 ## 6. Đợt sau
 
