@@ -448,8 +448,10 @@ public partial class StandingView : Node2D
         foreach (Sign sign in _sim!.Signs)
         {
             Vector2 foot = new Vector2(sign.Tile.X + 0.5f, sign.Tile.Y + 1) * WorldView.TilePx;
-            Texture2D? picture = _pictures.Find($"dau.{sign.ThreadId}");
+            Texture2D? picture = _pictures.Find($"dau.{sign.Picture}");
             if (picture != null) standing.Add((foot.Y, () => Pictures.DrawStanding(this, picture, foot, Colors.White)));
+            // Chưa có hình mà có màu trong mau_tam thì vẽ tạm một mảng nhỏ, để câu hiện ra không chỉ vào chỗ trống.
+            else if (_display.MauTam.ContainsKey($"dau.{sign.Picture}")) standing.Add((foot.Y, () => DrawRect(new Rect2(foot - new Vector2(4, 8), new Vector2(8, 5)), Color($"dau.{sign.Picture}"))));
             if (sign.Lit) standing.Add((foot.Y, () => DrawGlow(picture == null ? foot : foot - new Vector2(0, picture.GetHeight() * 0.6f), 5, sign.Tile.X)));
         }
     }

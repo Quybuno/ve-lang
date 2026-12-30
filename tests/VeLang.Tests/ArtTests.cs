@@ -14,7 +14,8 @@ public class ArtTests
     private static readonly GameData Data = GameData.Load(RealData.Files());
     private static readonly DisplayData Display = DisplayData.Load(RealData.Files(), Data);
 
-    private static readonly PhoCho Town = GameData.Load(RealData.TogetherFiles()).PhoCho!;
+    private static readonly GameData Together = GameData.Load(RealData.TogetherFiles());
+    private static readonly PhoCho Town = Together.PhoCho!;
 
     /// <summary>Việc nào làm bằng tay thì được có hình công cụ.</summary>
     private static readonly HashSet<string> Actions =
@@ -195,7 +196,7 @@ public class ArtTests
         if (name == "bang_loi_nho") return (width, height) == (24, 28) ? null : "24 × 28, mặt bảng khớp chỗ dán giấy trong StandingView.AddRequestBoard";
         if (name == "giay_nhan") return (width, height) == (8, 8) ? null : "8 × 8, cài vừa cánh cửa";
         if (name.StartsWith("dau."))
-            return !Data.MachChuyen.Values.Any(m => m.Dau != null && $"dau.{m.Id}" == name) ? "không có mạch chuyện nào có dấu lạ tên này"
+            return !Together.MachChuyen.Values.Any(m => m.Dau != null && $"dau.{m.Id}" == name) && !Together.BanDo.Values.SelectMany(m => m.Dau).Any(d => $"dau.{d.Ten}" == name) ? "không có mạch chuyện nào có dấu lạ tên này"
                 : width % 2 == 0 && width <= 3 * TilePx && height <= 2 * TilePx ? null : "dấu lạ bề ngang chẵn, không quá 48 × 32";
         if (name == "leu_dam") return (width, height) == (3 * TilePx, 40) ? null : "48 × 40, lều ba ô, mái đua lên 8 px";
         if (name is "gio_hang" or "gio_hang_rong") return (width, height) == (TilePx, TilePx) ? null : "16 × 16";

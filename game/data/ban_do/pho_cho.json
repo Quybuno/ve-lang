@@ -7,6 +7,12 @@
   "dung_nha": false,
   "loi_di": [{"o": [55, 16], "vung": "lang_cu", "toi": [1, 32]}, {"o": [55, 17], "vung": "lang_cu", "toi": [1, 32]}],
   "diem_nghi": [30, 17],
+  "dau": [
+    {"mach": "sap_vang", "o": [15, 25]},
+    {"mach": "sap_vang", "o": [12, 26], "tu_ky": 1, "ten": "sap_vang_chan"},
+    {"mach": "sap_vang", "o": [14, 26], "tu_ky": 2, "ten": "sap_vang_thu"},
+    {"mach": "sap_vang", "o": [5, 21], "tu_ky": 3, "ten": "sap_vang_loi", "hinh": "sap_vang_chan"}
+  ],
   "cong_trinh": [
     {"loai": "nha_pho", "o": [12, 10]},
     {"loai": "nha_pho_2", "o": [18, 10]},

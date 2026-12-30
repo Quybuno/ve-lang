@@ -50,6 +50,6 @@ public sealed class SignWatch(GameData data, DisplayData display, ISimulation si
             if (data.CongTrinh[house.Loai] is { Nguoi: not null, Cua: not null } def && Away(def.DoorAt(house.O)) <= LetterTiles && sim.LetterAt(house.Id) is { } letter)
                 return ($"nha.{house.Id}", display.LetterText(letter), def.DoorAt(house.O).Y - 1);
         return sim.Signs.Where(s => s.Active && !s.Explained && Away(s.Tile) <= SignTiles).OrderBy(s => Away(s.Tile)).FirstOrDefault() is { } sign
-            ? (sign.ThreadId, display.Chu[$"dau.{sign.ThreadId}"], sign.Tile.Y) : null;
+            ? (sign.Key, display.Chu[$"dau.{sign.Key}"], sign.Tile.Y) : null;
     }
 }

@@ -762,7 +762,10 @@ public sealed record BanDo(
 }
 
 /// <param name="Mach">Dấu của mạch chuyện nào.</param>
-public sealed record DauCoSan(string Mach, Tile O);
+/// <param name="TuKy">Nghe xong chừng này kỳ thì dấu mới hiện, để một mạch để lại thêm dấu sau mỗi kỳ.</param>
+/// <param name="Ten">Tên riêng khi một mạch có nhiều dấu: câu hiện ra là <c>dau.&lt;ten&gt;</c>. Không ghi thì lấy id mạch.</param>
+/// <param name="Hinh">Dùng chung hình của dấu khác. Không ghi thì hình là <c>dau.&lt;ten&gt;.png</c>.</param>
+public sealed record DauCoSan(string Mach, Tile O, int TuKy = 0, string? Ten = null, string? Hinh = null);
 
 /// <param name="DoCu">Món đồ cũ lộ ra khi dọn xong lớp cuối.</param>
 public sealed record NenCoSan(string Loai, Tile O, string DoCu);
