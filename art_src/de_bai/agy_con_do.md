@@ -23,3 +23,10 @@ Xem hạn trước khi chạy: `agy usage`. Trong khoảng này hạn 5 giờ đ
 - `ba_to`, `chi_sen`, `cu_ti` hiện không gánh hàng trong game, nên hình `.ganh` của họ chưa hiện.
 - `cay_gao`: giữ bản cũ. Bản mới vẽ hoa mùa xuân thành từng chùm như lá thu, mất dáng hoa gạo.
 - Rà cảnh vật (`agy_canh.md`) mới làm tới cây. Chưa rà: các cây còn lại, bụi và đá, `canh.*`, đồ trong làng, công trình nhỏ.
+
+## Đợt chiều 30/12
+
+- Xong, đã vào `game/art`: bac_dien, ong_chai, thay_khue (mang hàng và làm nghề); ngọn ba bụi tre; lúa nếp và ba món nếp; ga_con, vit_con, heo_con, trau_con; Phố chợ: roi_nuoc, tranh_ca, trau_dat, bốn mảnh bản đồ giấy, biển tên, hai dấu lạ.
+- `quat_giay`: hai bản đầu không ra cái quạt, để ở `art_src/cho_ghep/`, chưa vào game.
+- Mã vẽ `art_src/ve/pho_hang_la.js` còn chứa bản cũ của quat_giay và trau_dat; chạy lại sẽ ghi đè bản đã vẽ lại (`trau_dat.js`, `quat_giay.js`).
+- Chạy `agy -p --mode auto`: lượt sửa ngọn tre có một lệnh bị từ chối vì không hỏi quyền được; hình vẫn ghi đủ.
