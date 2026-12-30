@@ -106,8 +106,9 @@ public sealed class TownMenu(GameData data, DisplayData display, Pictures pictur
                 string species = display.Chu[$"vat_nuoi.{first.Species}"].ToLowerInvariant();
                 string name = display.Text(meat ? "pho.ban_thit" : "pho.ban_song", ("con", first.Name is { } named ? $"{species} {named}" : species));
                 int left = meat ? first.MeatLeft : first.LiveLeft;
-                string detail = $"{Price((meat ? first.MeatPrice : first.LivePrice)!.Value)} · {(left > 0 ? display.Text("thuyen.con_mua", ("so", left)) : display.Chu["pho.du_roi"])}"
-                    + (first.Name == null ? $" · {display.Text("pho.du_tuoi", ("so", same.Count()))}" : "");
+                string detail = $"{Price((meat ? first.MeatPrice : first.LivePrice)!.Value)} · {(left > 0 ? display.Text("thuyen.con_mua", ("so", left)) : display.Chu["pho.du_roi"])}";
+                // Số con đứng sau tên, để phần giá không tràn khỏi dòng.
+                if (first.Name == null) name += $" {display.Text("pho.du_tuoi", ("so", same.Count()))}";
                 SellAnimal sale = new(first.Id, meat);
                 yield return first.Name != null && left > 0
                     ? new Choice(name, detail, () => _asking = sale)
