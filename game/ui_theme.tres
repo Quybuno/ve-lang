@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=7 format=3]
+[gd_resource type="Theme" load_steps=8 format=3]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 20.0
@@ -64,6 +64,18 @@ border_width_right = 4
 border_width_bottom = 4
 border_color = Color(0.72549, 0.513726, 0.313726, 0.5)
 
+[sub_resource type="StyleBoxFlat" id="hint"]
+content_margin_left = 10.0
+content_margin_top = 2.0
+content_margin_right = 10.0
+content_margin_bottom = 2.0
+bg_color = Color(0.168627, 0.117647, 0.0823529, 0.82)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.478431, 0.333333, 0.203922, 1)
+
 [resource]
 default_font_size = 28
 Button/colors/font_color = Color(0.290196, 0.172549, 0.101961, 1)
@@ -75,6 +87,10 @@ Button/styles/focus = SubResource("button_focus")
 Button/styles/hover = SubResource("button_hover")
 Button/styles/normal = SubResource("button")
 Button/styles/pressed = SubResource("button_hover")
+Hint/base_type = &"PanelContainer"
+Hint/styles/panel = SubResource("hint")
+HintLabel/base_type = &"Label"
+HintLabel/font_sizes/font_size = 20
 Label/colors/font_color = Color(1, 0.972549, 0.909804, 1)
 PanelContainer/styles/panel = SubResource("panel")
 Slot/base_type = &"Button"
